@@ -15,7 +15,11 @@ export default defineConfig({
         forgotPassword: resolve(import.meta.dirname, 'forgot-password.html'),
         resetPassword: resolve(import.meta.dirname, 'reset-password.html'),
         app: resolve(import.meta.dirname, 'app.html'),
-        members: resolve(import.meta.dirname, 'members.html')
+        members: resolve(import.meta.dirname, 'members.html'),
+        business: resolve(import.meta.dirname, 'business.html'),
+        createBusiness: resolve(import.meta.dirname, 'create-business.html'),
+        admin: resolve(import.meta.dirname, 'admin.html'),
+        error: resolve(import.meta.dirname, 'error.html')
       }
     }
   }

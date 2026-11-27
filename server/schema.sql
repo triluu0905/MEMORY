@@ -94,3 +94,196 @@ CREATE TABLE IF NOT EXISTS sample_history (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS sample_history_sample_idx ON sample_history(workspace_owner_id, sample_id, created_at DESC);
+
+-- Business workspaces, additive tables (specs/business-workspaces/TECH.md, slice 0 prep).
+-- Nothing here changes existing tables except one nullable-safe column on users.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_system_admin boolean NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS organizations (
+  id uuid PRIMARY KEY,
+  name text NOT NULL CHECK (length(name) BETWEEN 1 AND 120),
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
+  plan_code text,
+  plan_expires_at timestamptz,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- One row per slug ever used. The primary key makes slugs globally unique, including reserved and redirect ones.
+CREATE TABLE IF NOT EXISTS organization_slugs (
+  slug text PRIMARY KEY CHECK (slug ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$' AND length(slug) BETWEEN 3 AND 40),
+  organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('current', 'reserved', 'redirect')),
+  expires_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS organization_slugs_one_current_idx ON organization_slugs(organization_id) WHERE kind = 'current';
+CREATE INDEX IF NOT EXISTS organization_slugs_expiry_idx ON organization_slugs(expires_at) WHERE expires_at IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS organization_members (
+  organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('admin', 'member')),
+  joined_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (organization_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS organization_members_user_idx ON organization_members(user_id);
+
+CREATE TABLE IF NOT EXISTS organization_invitations (
+  id uuid PRIMARY KEY,
+  organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  email text NOT NULL,
+  role text NOT NULL CHECK (role IN ('admin', 'member')),
+  token_hash text NOT NULL UNIQUE,
+  invited_by uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL,
+  accepted_at timestamptz,
+  revoked_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS organization_invitations_org_idx ON organization_invitations(organization_id);
+CREATE INDEX IF NOT EXISTS organization_invitations_email_idx ON organization_invitations(email);
+
+CREATE TABLE IF NOT EXISTS organization_activities (
+  id uuid PRIMARY KEY,
+  organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  actor_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  type text NOT NULL,
+  detail jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS organization_activities_org_idx ON organization_activities(organization_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS slug_change_requests (
+  id uuid PRIMARY KEY,
+  organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  requested_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  old_slug text NOT NULL,
+  new_slug text NOT NULL,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled', 'applied')),
+  reason text,
+  decided_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  decided_at timestamptz,
+  apply_at timestamptz,
+  applied_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS slug_change_requests_one_open_idx ON slug_change_requests(organization_id) WHERE status IN ('pending', 'approved');
+CREATE INDEX IF NOT EXISTS slug_change_requests_due_idx ON slug_change_requests(apply_at) WHERE status = 'approved';
+
+CREATE TABLE IF NOT EXISTS payment_orders (
+  id uuid PRIMARY KEY,
+  organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  provider text NOT NULL CHECK (provider IN ('mock', 'vnpay', 'momo')),
+  provider_ref text,
+  plan_code text NOT NULL,
+  plan_days integer NOT NULL CHECK (plan_days > 0),
+  amount bigint NOT NULL CHECK (amount >= 0),
+  currency text NOT NULL DEFAULT 'VND',
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'failed', 'expired', 'cancelled')),
+  settled_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (provider, provider_ref)
+);
+CREATE INDEX IF NOT EXISTS payment_orders_org_idx ON payment_orders(organization_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS email_outbox (
+  id uuid PRIMARY KEY,
+  dedupe_key text NOT NULL UNIQUE,
+  recipient text NOT NULL,
+  subject text NOT NULL,
+  body text NOT NULL,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed')),
+  attempts integer NOT NULL DEFAULT 0,
+  next_attempt_at timestamptz NOT NULL DEFAULT now(),
+  last_error text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  sent_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS email_outbox_due_idx ON email_outbox(next_attempt_at) WHERE status = 'pending';
+
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+  id uuid PRIMARY KEY,
+  actor_id uuid, -- no foreign key: a cascade would be an UPDATE or DELETE, which the append-only trigger blocks
+  action text NOT NULL,
+  organization_id uuid,
+  detail jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS admin_audit_log_created_idx ON admin_audit_log(created_at DESC);
+
+CREATE OR REPLACE FUNCTION admin_audit_log_immutable() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION 'admin_audit_log is append-only';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS admin_audit_log_no_change ON admin_audit_log;
+CREATE TRIGGER admin_audit_log_no_change BEFORE UPDATE OR DELETE ON admin_audit_log
+  FOR EACH ROW EXECUTE FUNCTION admin_audit_log_immutable();
+
+-- Slice 0: workspace registry (TECH.md). A personal workspace keeps id = owner user id, so every
+-- existing row and query stays valid. A business workspace has its own id and an organization.
+CREATE TABLE IF NOT EXISTS workspace_registry (
+  id uuid PRIMARY KEY,
+  kind text NOT NULL CHECK (kind IN ('personal', 'business')),
+  owner_user_id uuid REFERENCES users(id) ON DELETE CASCADE,
+  organization_id uuid REFERENCES organizations(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK ((kind = 'personal' AND owner_user_id = id AND organization_id IS NULL)
+      OR (kind = 'business' AND owner_user_id IS NULL AND organization_id IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS workspace_registry_org_idx ON workspace_registry(organization_id) WHERE organization_id IS NOT NULL;
+
+INSERT INTO workspace_registry(id, kind, owner_user_id, name)
+SELECT id, 'personal', id, name FROM users
+ON CONFLICT (id) DO NOTHING;
+
+-- Every new user gets a personal registry row, whichever code path inserts the user.
+CREATE OR REPLACE FUNCTION workspace_registry_for_user() RETURNS trigger AS $$
+BEGIN
+  INSERT INTO workspace_registry(id, kind, owner_user_id, name) VALUES (NEW.id, 'personal', NEW.id, NEW.name)
+  ON CONFLICT (id) DO NOTHING;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS users_workspace_registry ON users;
+CREATE TRIGGER users_workspace_registry AFTER INSERT ON users
+  FOR EACH ROW EXECUTE FUNCTION workspace_registry_for_user();
+
+-- Point the workspace-id columns at the registry instead of users. Deleting a user still cascades:
+-- users -> workspace_registry -> workspace data. Safe to run again.
+DO $$
+DECLARE
+  target record;
+  old_name text;
+BEGIN
+  FOR target IN SELECT * FROM (VALUES
+    ('workspaces', 'user_id'),
+    ('attachments', 'user_id'),
+    ('workspace_members', 'workspace_owner_id'),
+    ('workspace_invitations', 'workspace_owner_id'),
+    ('workspace_activities', 'workspace_owner_id'),
+    ('sample_history', 'workspace_owner_id')
+  ) AS t(table_name, column_name)
+  LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = target.table_name || '_' || target.column_name || '_registry_fk') THEN
+      FOR old_name IN
+        SELECT c.conname FROM pg_constraint c
+        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey)
+        WHERE c.contype = 'f' AND c.conrelid = target.table_name::regclass AND c.confrelid = 'users'::regclass
+          AND a.attname = target.column_name AND array_length(c.conkey, 1) = 1
+      LOOP
+        EXECUTE format('ALTER TABLE %I DROP CONSTRAINT %I', target.table_name, old_name);
+      END LOOP;
+      EXECUTE format('ALTER TABLE %I ADD CONSTRAINT %I FOREIGN KEY (%I) REFERENCES workspace_registry(id) ON DELETE CASCADE',
+        target.table_name, target.table_name || '_' || target.column_name || '_registry_fk', target.column_name);
+    END IF;
+  END LOOP;
+END $$;
+
+-- One person administers at most one business (PRODUCT.md item 9).
+CREATE UNIQUE INDEX IF NOT EXISTS organization_members_one_admin_role_idx ON organization_members(user_id) WHERE role = 'admin';

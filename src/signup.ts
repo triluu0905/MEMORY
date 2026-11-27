@@ -1,3 +1,4 @@
+import { safeNext } from './next';
 import { auth } from './auth';
 import { ApiError } from './api';
 
@@ -56,7 +57,7 @@ password.addEventListener('input', () => {
   if (validationAttempted.value) validateFields();
 }));
 document.getElementById('f')!.addEventListener('input', clearMessage);
-void auth.restore().then(user => { if (user) location.replace('app.html'); }).catch(error => message(String(error)));
+void auth.restore().then(user => { if (user) location.replace(safeNext(new URLSearchParams(location.search).get('next'))); }).catch(error => message(String(error)));
 document.getElementById('f')!.addEventListener('submit', async event => {
   event.preventDefault();
   const name = field('n').value.trim(), email = field('e').value.trim(), pass = password.value;
@@ -70,7 +71,7 @@ document.getElementById('f')!.addEventListener('submit', async event => {
   if (!field('ag').checked) { message('Bạn cần đồng ý với Điều khoản và Chính sách bảo mật.'); return; }
   const button = document.querySelector<HTMLButtonElement>('#f button[type="submit"]');
   if (button) button.disabled = true;
-  try { await auth.register({ name, email, pass }); location.href = 'app.html'; }
+  try { await auth.register({ name, email, pass }); location.href = safeNext(new URLSearchParams(location.search).get('next')); }
   catch (error) { message(error instanceof ApiError ? error.message : 'Đăng ký thất bại.'); }
   finally { if (button) button.disabled = false; }
 });

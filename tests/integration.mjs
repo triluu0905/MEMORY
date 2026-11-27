@@ -54,6 +54,14 @@ test('HTTP API persists and isolates user data', async () => {
     assert.equal((await call('/login.html')).status, 200);
     const suffix = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const emailA = `a-${suffix}@example.test`, emailB = `b-${suffix}@example.test`;
+    // N23: browsers get the error page for a missing path, API callers keep JSON.
+    const missing = await fetch(`${base}/missing/page.html`);
+    assert.equal(missing.status, 404);
+    assert.match(missing.headers.get('content-type'), /text\/html/);
+    assert.match(await missing.text(), /<meta name="status" content="404">/);
+    const missingApi = await fetch(`${base}/api/missing`);
+    assert.notEqual(missingApi.status, 200);
+    assert.match(missingApi.headers.get('content-type'), /application\/json/);
     const a = await call('/api/register', 'POST', { name: 'Test A', email: emailA, password: 'strong-password-123' });
     assert.equal(a.status, 200);
     users.push(a.data.user.id);
@@ -71,6 +79,21 @@ test('HTTP API persists and isolates user data', async () => {
     assert.equal((await call('/api/workspace', 'PUT', { data: first, revision: '0' }, a.cookie)).data.revision, '1');
     assert.equal((await call('/api/workspace', 'PUT', { data: second, revision: '1' }, a.cookie)).data.revision, '2');
     assert.equal((await call('/api/workspace', 'PUT', { data: first, revision: '1' }, a.cookie)).status, 409);
+    // N30, N31: markup in an identifier is refused and nothing is stored.
+    const evil = { projects: [{ id: 'x" onmouseover="alert(1)', name: 'p', samples: [] }], charts: [] };
+    assert.equal((await call('/api/workspace', 'PUT', { data: evil, revision: '2' }, a.cookie)).status, 400);
+    assert.equal((await call('/api/workspace', 'PUT', { data: { projects: [], charts: [{ id: 'c1', images: [{ src: 'javascript:alert(1)' }] }] }, revision: '2' }, a.cookie)).status, 400);
+    assert.equal((await call('/api/workspace', 'GET', undefined, a.cookie)).data.revision, '2');
+    // N32: every page carries a CSP without unsafe-inline scripts, and framing is denied.
+    for (const page of ['/login.html', '/app.html', '/api/health']) {
+      const r = await fetch(base + page);
+      const csp = r.headers.get('content-security-policy') || '';
+      assert.match(csp, /script-src 'self'(;|$)/, page);
+      assert.match(csp, /frame-ancestors 'none'/, page);
+      assert.equal(r.headers.get('x-content-type-options'), 'nosniff', page);
+    }
+    const loginHtml = await (await fetch(`${base}/login.html`)).text();
+    assert.doesNotMatch(loginHtml, /<script>/);
     assert.equal((await call('/api/workspace', 'GET', undefined, a.cookie)).data.data.projects[0].name, 'Renamed');
     assert.equal((await call('/api/workspace', 'GET', undefined, b.cookie)).data.data, null);
 
@@ -129,6 +152,19 @@ test('HTTP API persists and isolates user data', async () => {
     assert.equal((await call('/api/login', 'POST', { email: emailA, password: 'strong-password-123' })).status, 401);
     assert.equal((await call('/api/login', 'POST', { email: emailA, password: 'changed-password-456' })).status, 200);
     assert.equal((await call('/api/reset-password', 'POST', { token: resetToken, password: 'another-password-789' })).status, 400);
+    // Routes moved out of server.ts: profile language and personal member removal.
+    const again = await call('/api/login', 'POST', { email: emailA, password: 'changed-password-456' });
+    const owner = again.cookie;
+    const profile = await call('/api/me', 'PATCH', { name: 'Test A', language: 'en' }, owner);
+    assert.equal(profile.status, 200);
+    assert.equal(profile.data.user.language, 'en');
+    assert.equal((await call('/api/me', 'PATCH', { name: 'Test A', language: 'xx' }, owner)).status, 400);
+    const ownWorkspace = again.data.user.id;
+    assert.equal((await call(`/api/workspaces/${ownWorkspace}/members/${ownWorkspace}`, 'DELETE', undefined, owner)).status, 400);
+    assert.equal((await call(`/api/workspaces/${ownWorkspace}/members/${b.data.user.id}`, 'DELETE', undefined, b.cookie)).status, 403);
+    assert.equal((await call(`/api/workspaces/${ownWorkspace}/members/${b.data.user.id}`, 'DELETE', undefined, owner)).status, 200);
+    assert.equal((await call(`/api/workspaces/${ownWorkspace}/members/${b.data.user.id}`, 'DELETE', undefined, owner)).status, 404);
+    assert.equal((await call(`/api/workspace?workspace=${ownWorkspace}`, 'GET', undefined, b.cookie)).status, 403);
   } finally {
     if (server && server.exitCode === null && server.signalCode === null) {
       server.kill('SIGTERM');

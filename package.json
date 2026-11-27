@@ -7,7 +7,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.ui.json",
     "build": "npm run typecheck && vite build && tsc -p tsconfig.server.json",
     "test:integration": "npm run build && node --test tests/integration.mjs",
-    "start": "node --env-file=.env dist-server/server/server.js"
+    "start": "node --env-file=.env dist-server/server/server.js",
+    "test:unit": "tsc -p tsconfig.server.json && node --test tests/business-units.mjs tests/security-units.mjs",
+    "test:access": "npm run build && node --test tests/business-access.mjs"
   },
   "dependencies": {
     "nodemailer": "^10.6.1",

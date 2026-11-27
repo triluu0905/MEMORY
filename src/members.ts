@@ -1,5 +1,7 @@
 import { ApiError, json, request } from './api';
 import { auth } from './auth';
+import { confirmAction, notice } from './dialog';
+import { fail } from './fail';
 import { setLanguage, translateText } from './i18n';
 
 type Workspace = { id: string; role: 'owner' | 'editor' | 'viewer'; name: string; email: string };
@@ -41,6 +43,6 @@ async function load(): Promise<void> {
     output.innerHTML = `${t('Gửi liên kết này. Hết hạn sau')} ${result.expiresInDays} ${t('ngày')}: <a href="${link}">${esc(link)}</a> <button id="copy">${t('Sao chép')}</button>`;
     document.querySelector<HTMLButtonElement>('#copy')!.onclick = async () => { await navigator.clipboard.writeText(link); document.querySelector<HTMLButtonElement>('#copy')!.textContent = t('Đã sao chép'); };
   });
-  document.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach(button => button.onclick = async () => { if (!confirm('Xóa thành viên này khỏi workspace?')) return; await request(`/workspaces/${workspaceId}/members/${button.dataset.remove}`, { method: 'DELETE' }); await load(); });
+  document.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach(button => button.onclick = async () => { if (!await confirmAction({ title: translateText('Xóa thành viên'), message: translateText('Xóa thành viên này khỏi workspace?'), submit: translateText('Xóa'), cancel: translateText('Hủy'), danger: true })) return; try { await request(`/workspaces/${workspaceId}/members/${button.dataset.remove}`, { method: 'DELETE' }); await load(); } catch (error) { notice(main, error instanceof ApiError ? error.message : String(error), true); } });
 }
-void load().catch(error => { main.textContent = `Không tải được thành viên: ${error instanceof Error ? error.message : String(error)}`; });
+void load().catch(fail);
