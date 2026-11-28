@@ -7,6 +7,91 @@ const SAFE_SRC = /^(data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]*|\/ap
 
 export type ValidationResult = { ok: true } | { ok: false; reason: string };
 
+/** Limits for a sample's flowchart (specs/flowchart/PRODUCT.md items 20 and 24). */
+export const FLOW_LIMITS = { nodes: 60, edges: 120, text: 500, coordinate: 100_000 } as const;
+const FLOW_NODE_TYPES = new Set(['step', 'decision', 'product']);
+const FLOW_LABELS = new Set(['', 'yes', 'no']);
+const NODE_KEYS = new Set(['id', 'type', 'x', 'y', 'title', 'params', 'equip']);
+const EDGE_KEYS = new Set(['id', 'fromId', 'toId', 'label']);
+const TEXT_KEYS = ['title', 'params', 'equip'] as const;
+
+function plain(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+function onlyKeys(value: Record<string, unknown>, allowed: Set<string>): boolean {
+  return Object.keys(value).every(key => allowed.has(key));
+}
+function coordinate(value: unknown): boolean {
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= FLOW_LIMITS.coordinate;
+}
+
+/** Checks one flowchart. Returns a reason when it must be refused, otherwise null. Pure, so tests can call it directly. */
+export function flowProblem(flow: unknown): string | null {
+  if (!plain(flow) || !onlyKeys(flow, new Set(['v', 'nodes', 'edges'])) || flow.v !== 1) return 'bad flow';
+  if (!Array.isArray(flow.nodes) || !Array.isArray(flow.edges)) return 'bad flow';
+  if (flow.nodes.length > FLOW_LIMITS.nodes) return 'too many flow nodes';
+  if (flow.edges.length > FLOW_LIMITS.edges) return 'too many flow edges';
+  const types = new Map<string, string>();
+  for (const node of flow.nodes) {
+    if (!plain(node) || !onlyKeys(node, NODE_KEYS)) return 'bad flow node';
+    if (typeof node.id !== 'string' || !TOKEN.test(node.id) || types.has(node.id)) return 'bad flow node id';
+    if (typeof node.type !== 'string' || !FLOW_NODE_TYPES.has(node.type)) return 'bad flow node type';
+    if (!coordinate(node.x) || !coordinate(node.y)) return 'bad flow coordinate';
+    for (const key of TEXT_KEYS) {
+      const text = node[key];
+      if (text === undefined) continue;
+      if (typeof text !== 'string' || text.length > FLOW_LIMITS.text) return `bad flow ${key}`;
+      if (key !== 'title' && node.type !== 'step' && text !== '') return `bad flow ${key}`;
+    }
+    types.set(node.id, node.type);
+  }
+  const edgeIds = new Set<string>();
+  const pairs = new Set<string>();
+  const outgoing = new Map<string, string[]>();
+  for (const edge of flow.edges) {
+    if (!plain(edge) || !onlyKeys(edge, EDGE_KEYS)) return 'bad flow edge';
+    if (typeof edge.id !== 'string' || !TOKEN.test(edge.id) || edgeIds.has(edge.id)) return 'bad flow edge id';
+    const { fromId, toId } = edge;
+    if (typeof fromId !== 'string' || typeof toId !== 'string' || !types.has(fromId) || !types.has(toId)) return 'flow edge points nowhere';
+    if (fromId === toId) return 'flow edge loops to itself';
+    const label = edge.label === undefined ? '' : edge.label;
+    if (typeof label !== 'string' || !FLOW_LABELS.has(label)) return 'bad flow label';
+    const pair = `${fromId}>${toId}>${label}`;
+    if (pairs.has(pair)) return 'duplicate flow edge';
+    edgeIds.add(edge.id);
+    pairs.add(pair);
+    outgoing.set(fromId, [...(outgoing.get(fromId) || []), label]);
+  }
+  for (const [id, labels] of outgoing) {
+    const type = types.get(id);
+    if (type === 'product') return 'product has an outgoing edge';
+    if (type === 'decision') {
+      if (labels.length > 2) return 'decision has more than two outgoing edges';
+      if (labels.some(label => label === '')) return 'decision edge needs a yes or no label';
+      if (new Set(labels).size !== labels.length) return 'decision labels repeat';
+    } else if (labels.some(label => label !== '')) return 'only decisions have labels';
+  }
+  return null;
+}
+
+function flowProblems(projects: unknown, depth: number): string | null {
+  if (!Array.isArray(projects)) return null;
+  if (depth > MAX_DEPTH) return 'too deep';
+  for (const project of projects) {
+    if (!plain(project)) continue;
+    if (Array.isArray(project.samples)) {
+      for (const sample of project.samples) {
+        if (!plain(sample) || sample.flow === undefined) continue;
+        const bad = flowProblem(sample.flow);
+        if (bad) return bad;
+      }
+    }
+    const nested = flowProblems(project.children, depth + 1);
+    if (nested) return nested;
+  }
+  return null;
+}
+
 export function validateWorkspace(data: unknown): ValidationResult {
   let nodes = 0;
   const walk = (value: unknown, depth: number, key: string): string | null => {
@@ -31,6 +116,6 @@ export function validateWorkspace(data: unknown): ValidationResult {
     if (key === 'src' && typeof value === 'string' && value !== '' && !SAFE_SRC.test(value)) return 'bad src';
     return null;
   };
-  const reason = walk(data, 0, '');
+  const reason = walk(data, 0, '') || flowProblems((data as { projects?: unknown } | null)?.projects, 0);
   return reason ? { ok: false, reason } : { ok: true };
 }

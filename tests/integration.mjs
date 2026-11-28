@@ -70,6 +70,16 @@ test('HTTP API persists and isolates user data', async () => {
     const b = await call('/api/register', 'POST', { name: 'Test B', email: emailB, password: 'strong-password-456' });
     assert.equal(b.status, 200);
     users.push(b.data.user.id);
+    // Username login: optional at signup, unique ignoring case, usable instead of email.
+    const uname = `user.${Date.now().toString(36)}`;
+    const c = await call('/api/register', 'POST', { name: 'Test C', email: `c-${uname}@example.test`, username: uname, password: 'strong-password-789' });
+    assert.equal(c.status, 200);
+    users.push(c.data.user.id);
+    assert.equal((await call('/api/register', 'POST', { name: 'Test D', email: `d-${uname}@example.test`, username: uname.toUpperCase(), password: 'strong-password-789' })).status, 409);
+    assert.equal((await call('/api/register', 'POST', { name: 'Test D', email: `d-${uname}@example.test`, username: 'a b', password: 'strong-password-789' })).status, 400);
+    assert.equal((await call('/api/login', 'POST', { identifier: uname.toUpperCase(), password: 'strong-password-789' })).status, 200);
+    assert.equal((await call('/api/login', 'POST', { identifier: uname, password: 'wrong-password-000' })).status, 401);
+    assert.equal((await call('/api/login', 'POST', { identifier: `c-${uname}@example.test`, password: 'strong-password-789' })).status, 200);
     assert.equal((await call('/api/me', 'GET', undefined, a.cookie)).data.user.email, emailA);
     assert.equal((await call('/api/workspace', 'GET', undefined, b.cookie)).data.data, null);
     assert.equal((await call('/api/sample-history?sample=s1&workspace=' + a.data.user.id, 'GET', undefined, b.cookie)).status, 403);
@@ -84,6 +94,21 @@ test('HTTP API persists and isolates user data', async () => {
     assert.equal((await call('/api/workspace', 'PUT', { data: evil, revision: '2' }, a.cookie)).status, 400);
     assert.equal((await call('/api/workspace', 'PUT', { data: { projects: [], charts: [{ id: 'c1', images: [{ src: 'javascript:alert(1)' }] }] }, revision: '2' }, a.cookie)).status, 400);
     assert.equal((await call('/api/workspace', 'GET', undefined, a.cookie)).data.revision, '2');
+    // F1, F3, F13, F20: a sample may carry a flowchart; bad flowcharts are refused and nothing is stored.
+    const flowNodes = [{ id: 'n1', type: 'step', x: 0, y: 0, title: 'Nghiền', params: 'pH 7', equip: 'Máy xay' }, { id: 'n2', type: 'product', x: 0, y: 120, title: 'Oleosome' }];
+    const withFlow = { projects: [{ ...first.projects[0], samples: [{ id: 'fl1', code: 'M1', steps: [], flow: { v: 1, nodes: flowNodes, edges: [{ id: 'e1', fromId: 'n1', toId: 'n2', label: '' }] } }] }], charts: [] };
+    assert.equal((await call('/api/workspace', 'PUT', { data: withFlow, revision: '2' }, a.cookie)).data.revision, '3');
+    assert.deepEqual((await call('/api/workspace', 'GET', undefined, a.cookie)).data.data.projects[0].samples[0].flow, withFlow.projects[0].samples[0].flow);
+    const badFlow = flow => ({ projects: [{ ...first.projects[0], samples: [{ id: 'fl1', code: 'M1', steps: [], flow }] }], charts: [] });
+    for (const flow of [{ v: 1, nodes: [{ id: 'n1', type: 'step', x: 0, y: 0 }], edges: [{ id: 'e1', fromId: 'n1', toId: 'ghost', label: '' }] }, { v: 1, nodes: [{ id: 'n"1', type: 'step', x: 0, y: 0 }], edges: [] }, { v: 1, nodes: Array.from({ length: 61 }, (_, i) => ({ id: `n${i}`, type: 'step', x: 0, y: 0 })), edges: [] }, 'oops']) {
+      assert.equal((await call('/api/workspace', 'PUT', { data: badFlow(flow), revision: '3' }, a.cookie)).status, 400);
+    }
+    assert.equal((await call('/api/workspace', 'GET', undefined, a.cookie)).data.revision, '3');
+    const sampleHistory = await call('/api/sample-history?sample=fl1', 'GET', undefined, a.cookie);
+    assert.equal(sampleHistory.status, 200);
+    // Deleting the sample removes its flowchart with it.
+    assert.equal((await call('/api/workspace', 'PUT', { data: second, revision: '3' }, a.cookie)).data.revision, '4');
+    assert.equal(JSON.stringify((await call('/api/workspace', 'GET', undefined, a.cookie)).data.data).includes('"flow"'), false);
     // N32: every page carries a CSP without unsafe-inline scripts, and framing is denied.
     for (const page of ['/login.html', '/app.html', '/api/health']) {
       const r = await fetch(base + page);

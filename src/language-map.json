@@ -650,6 +650,10 @@
   "Công cụ tính toán và biểu đồ chuyên biệt": "Specialized calculators and charts",
   "Dữ liệu riêng tư cho phòng lab của bạn": "Private data for your lab",
   "Email hoặc tên đăng nhập": "Email or username",
+  "Tên đăng nhập (không bắt buộc)": "Username (optional)",
+  "Tên đăng nhập đã được sử dụng.": "This username is already taken.",
+  "Tên đăng nhập gồm 3 đến 30 ký tự: chữ thường, số, dấu chấm, gạch dưới hoặc gạch ngang.": "Username must be 3 to 30 characters: lowercase letters, numbers, dots, underscores or hyphens.",
+  "Nhập email hoặc tên đăng nhập và mật khẩu.": "Enter your email or username and password.",
   "Ghi nhớ đăng nhập": "Remember me",
   "Gửi liên kết": "Send link",
   "Họ và tên": "Full name",
@@ -673,5 +677,9 @@
   "Đã có tài khoản?": "Already have an account?",
   "Đặt lại mật khẩu": "Reset password",
   "← Quay lại đăng nhập": "← Back to sign in",
-  "← Trang chủ": "← Home"
+  "← Trang chủ": "← Home",
+  "Mở flowchart mẫu": "Open flowchart for sample",
+  "Vừa khung": "Fit",
+  "Xuất PNG": "Export PNG",
+  "Xuất PDF": "Export PDF"
 }
