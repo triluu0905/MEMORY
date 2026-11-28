@@ -370,10 +370,49 @@ export function openFlowView(input: ViewInput): void {
   const pointers = new Map<number, { x: number; y: number }>();
   let pinch = 0;
   type Drag =
-    | { kind: 'node'; id: string; startFlow: Flow; ox: number; oy: number; px: number; py: number; moved: boolean }
+    | { kind: 'node'; id: string; startFlow: Flow; ox: number; oy: number; px: number; py: number; moved: boolean; x0: number; y0: number; target: { x: number; y: number } | null; frame: number }
     | { kind: 'connect'; from: string; line: SVGLineElement | null }
     | { kind: 'pan'; moved: number };
   let drag: Drag | null = null;
+  type NodeDrag = Extract<Drag, { kind: 'node' }>;
+
+  /** At most one update per screen frame, however many pointer events arrive. */
+  function scheduleDragFrame(d: NodeDrag): void {
+    if (!d.frame) d.frame = requestAnimationFrame(() => applyDrag(d));
+  }
+  /**
+   * Move the dragged box by a transform and only re-aim the arrows that touch it. The SVG is not rebuilt
+   * while dragging (that was the jank); the full redraw happens once when the pointer is released.
+   * `d.x0,d.y0` is where the box is currently drawn.
+   */
+  function applyDrag(d: NodeDrag): void {
+    d.frame = 0;
+    const t = d.target, node = flow.nodes.find(n => n.id === d.id);
+    if (!t || !node || !svg) return;
+    const lim = EDIT_LIMITS.coordinate;
+    node.x = Math.max(-lim, Math.min(lim, Math.round(t.x)));
+    node.y = Math.max(-lim, Math.min(lim, Math.round(t.y)));
+    const next = buildScene(flow, text.labels, measure);
+    // An arrow that appears or disappears (boxes start or stop overlapping) needs a real rebuild.
+    if (next.edges.map(e => e.id).join('|') !== scene.edges.map(e => e.id).join('|')) {
+      redraw();
+      d.x0 = node.x; d.y0 = node.y;
+      return;
+    }
+    scene = next;
+    svg.querySelector(`[data-id="${CSS.escape(d.id)}"]`)?.setAttribute('transform', `translate(${node.x - d.x0} ${node.y - d.y0})`);
+    const byId = new Map<string, Element[]>();
+    svg.querySelectorAll('[data-vis],[data-edge],[data-lbl]').forEach(el => {
+      const id = el.getAttribute('data-vis') ?? el.getAttribute('data-edge') ?? el.getAttribute('data-lbl') ?? '';
+      const list = byId.get(id); if (list) list.push(el); else byId.set(id, [el]);
+    });
+    for (const e of next.edges) {
+      for (const el of byId.get(e.id) ?? []) {
+        if (el.tagName === 'text') { el.setAttribute('x', String(e.lx)); el.setAttribute('y', String(e.ly)); }
+        else { el.setAttribute('x1', String(e.x1)); el.setAttribute('y1', String(e.y1)); el.setAttribute('x2', String(e.x2)); el.setAttribute('y2', String(e.y2)); }
+      }
+    }
+  }
 
   stage.addEventListener('pointerdown', e => {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -395,7 +434,7 @@ export function openFlowView(input: ViewInput): void {
           e.preventDefault();
           if (selection?.kind !== 'node' || selection.id !== id) select({ kind: 'node', id });
           const p = toWorld(e.clientX, e.clientY);
-          drag = { kind: 'node', id, startFlow: flow, ox: node.x - p.x, oy: node.y - p.y, px: e.clientX, py: e.clientY, moved: false };
+          drag = { kind: 'node', id, startFlow: flow, ox: node.x - p.x, oy: node.y - p.y, px: e.clientX, py: e.clientY, moved: false, x0: node.x, y0: node.y, target: null, frame: 0 };
           return;
         }
       }
@@ -420,10 +459,11 @@ export function openFlowView(input: ViewInput): void {
     if (!drag) return;
     if (drag.kind === 'node') {
       if (!drag.moved && Math.hypot(now.x - drag.px, now.y - drag.py) < 3) return;
+      if (!drag.moved) flow = cloneFlow(flow); // one copy per drag; startFlow stays untouched for undo
       drag.moved = true;
       const p = toWorld(now.x, now.y);
-      const r = moveNode(flow, drag.id, p.x + drag.ox, p.y + drag.oy);
-      if (r.ok) { flow = r.flow; redraw(); }
+      drag.target = { x: p.x + drag.ox, y: p.y + drag.oy };
+      scheduleDragFrame(drag);
     } else if (drag.kind === 'connect') {
       const from = scene.nodes.find(n => n.id === (drag as { from: string }).from);
       if (!from || !svg) return;
@@ -454,7 +494,10 @@ export function openFlowView(input: ViewInput): void {
     if (!d) return;
     if (d.kind === 'node') {
       if (d.moved) {
+        if (d.frame) { cancelAnimationFrame(d.frame); d.frame = 0; }
         if (cancelled) { flow = d.startFlow; redraw(); return; }
+        applyDrag(d);
+        redraw();
         history.record(d.startFlow);
         updateNote();
         persist();

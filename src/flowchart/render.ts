@@ -70,7 +70,7 @@ export function renderScene(scene: Scene, options: RenderOptions = {}): SVGSVGEl
   const edges = el('g', { class: 'flow-edges' });
   for (const e of scene.edges) {
     const chosen = e.id === options.selectedEdge;
-    edges.appendChild(el('line', { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, stroke: chosen ? SEL : LINEC, 'stroke-width': chosen ? 3 : 1.5, 'marker-end': 'url(#flow-arrow)' }));
+    edges.appendChild(el('line', { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, stroke: chosen ? SEL : LINEC, 'stroke-width': chosen ? 3 : 1.5, 'marker-end': 'url(#flow-arrow)', 'data-vis': e.id }));
     if (options.interactive) {
       edges.appendChild(el('line', {
         x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, stroke: 'transparent', 'stroke-width': 16, 'data-edge': e.id,
@@ -80,7 +80,7 @@ export function renderScene(scene: Scene, options: RenderOptions = {}): SVGSVGEl
     if (e.label) {
       const t = el('text', {
         x: e.lx, y: e.ly, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 13,
-        'font-weight': 600, stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke'
+        'font-weight': 600, stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke', 'data-lbl': e.id
       });
       t.textContent = e.label;
       edges.appendChild(t);
