@@ -3,8 +3,9 @@ import { auth } from './auth';
 import { ask, confirmAction, notice } from './dialog';
 import { fail } from './fail';
 import { locale, setLanguage, translateText } from './i18n';
+import { businessWorkspacePath } from './urls';
 
-type Workspace = { id: string; name: string; role: string };
+type Workspace = { id: string; name: string; role: string; slug?: string | null };
 type Overview = { id: string; name: string; slug: string; status: string; role: 'admin' | 'member'; workspaces: Workspace[]; plan: { code: string | null; expiresAt: string | null; active: boolean; warning: string } };
 type Member = { user_id: string; role: string; name: string; email: string };
 const main = document.querySelector<HTMLElement>('main')!;
@@ -45,7 +46,7 @@ async function load(): Promise<void> {
   const openRequest = slugRequests?.requests.find(item => item.status === 'pending' || item.status === 'approved');
   const planText = org.plan.code ? `${esc(org.plan.code)} · ${org.plan.active ? t('còn hạn đến') : t('đã hết hạn')} ${org.plan.expiresAt ? date(org.plan.expiresAt) : ''}` : t('Chưa có gói');
   main.innerHTML = `<header><a href="app.html">${t('← Workspace cá nhân')}</a><h1>${esc(org.name)}</h1><p>/${esc(org.slug)} · ${admin ? t('Bạn là admin') : t('Bạn là thành viên')}${org.status === 'suspended' ? ` · <b class="err">${t('Đang bị tạm khóa, chỉ đọc')}</b>` : ''}</p>${admin ? `<p>${t('Gói')}: ${planText}</p>` : ''}</header>
-    <section><h2>Workspace</h2><ul>${org.workspaces.map(w => `<li><span><a href="app.html?workspace=${encodeURIComponent(w.id)}">${esc(w.name)}</a> <span class="tag">${roleName(w.role)}</span></span>${admin ? `<span><button data-rename="${w.id}">${t('Đổi tên')}</button> <button data-delete="${w.id}" data-name="${esc(w.name)}">${t('Xóa')}</button></span>` : ''}</li>`).join('') || `<li>${t('Chưa có workspace nào bạn được truy cập.')}</li>`}</ul>
+    <section><h2>Workspace</h2><ul>${org.workspaces.map(w => `<li><span><a href="${businessWorkspacePath({ ...w, org_slug: slug })}">${esc(w.name)}</a> <span class="tag">${roleName(w.role)}</span></span>${admin ? `<span><button data-rename="${w.id}">${t('Đổi tên')}</button> <button data-delete="${w.id}" data-name="${esc(w.name)}">${t('Xóa')}</button></span>` : ''}</li>`).join('') || `<li>${t('Chưa có workspace nào bạn được truy cập.')}</li>`}</ul>
       ${admin ? `<form id="ws"><input name="name" placeholder="${t('Tên workspace mới')}" required><button>${t('Thêm workspace')}</button></form>` : ''}</section>
     ${admin ? `<section><h2>${t('Thành viên')}</h2><ul>${members!.members.map(m => `<li><span><b>${esc(m.name)}</b> · ${esc(m.email)} <span class="tag">${roleName(m.role)}</span></span><span><button data-toggle="${m.user_id}" data-role="${m.role}">${m.role === 'admin' ? t('Hạ xuống thành viên') : t('Nâng lên admin')}</button> <button data-remove="${m.user_id}">${t('Xóa')}</button></span></li>`).join('')}</ul>
       <h3>${t('Mời')}</h3><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" required><select name="role"><option value="member">${t('Thành viên')}</option><option value="admin">${t("Admin")}</option></select><button>${t('Tạo lời mời')}</button></form><p id="invite-result"></p>

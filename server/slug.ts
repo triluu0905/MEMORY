@@ -6,7 +6,7 @@ export const SLUG_MAX_LENGTH = 40;
 // tests/business-units.mjs checks that each root *.html file has an entry.
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'admin', 'api', 'app', 'assets', 'billing', 'business', 'create-business', 'dashboard', 'error',
-  'forgot-password', 'health', 'help', 'index', 'login', 'logout', 'members', 'memory',
+  'forgot-password', 'health', 'help', 'index', 'login', 'logout', 'me', 'members', 'memory',
   'pay', 'payments', 'reset-password', 'settings', 'signup', 'static', 'support', 'www'
 ]);
 
@@ -29,3 +29,16 @@ export function validateSlug(input: unknown): SlugCheck {
   if (RESERVED_SLUGS.has(slug)) return { ok: false, reason: 'reserved' };
   return { ok: true, slug };
 }
+
+/** Which built page serves a URL path, or null when the path is a plain file or unknown. Pure, shared by server and dev server.
+ *  /<biz> business page, /<biz>/<workspace> app, /me app (own workspace), /me/members members page. */
+export function pageForPath(pathname: string): string | null {
+  const parts = pathname.replace(/\/$/, '').split('/').slice(1);
+  if (!parts.length || parts.length > 2 || parts.some(part => !part || part.includes('.'))) return null;
+  const [first, second] = parts;
+  if (first === 'me') return !second ? '/app.html' : second === 'members' ? '/members.html' : null;
+  if (!validateSlug(first).ok) return null;
+  if (!second) return '/business.html';
+  return WORKSPACE_FORMAT.test(second) ? '/app.html' : null;
+}
+const WORKSPACE_FORMAT = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;

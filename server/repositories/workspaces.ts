@@ -40,7 +40,7 @@ export class PgWorkspaceRepository implements WorkspaceRepository {
       WHERE m.user_id=$1 ORDER BY (m.workspace_owner_id=$1) DESC,u.name`, [userId])).rows;
   }
   async listBusiness(userId: string): Promise<unknown[]> {
-    return (await this.pool.query(`SELECT r.id,r.name,s.slug AS org_slug,o.name AS org_name,
+    return (await this.pool.query(`SELECT r.id,r.name,r.slug,s.slug AS org_slug,o.name AS org_name,
         CASE WHEN om.role='admin' THEN 'editor' ELSE wm.role END AS role
       FROM organization_members om
       JOIN organizations o ON o.id=om.organization_id

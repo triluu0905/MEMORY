@@ -1,6 +1,7 @@
 // Storage for businesses (organizations): slugs, members, invitations, business workspaces, slug-change requests.
 // SQL lives here; business.ts keeps the HTTP rules. Unique violations (23505) are rethrown for the caller to map.
 import { randomUUID } from 'node:crypto';
+import { newWorkspaceSlug } from '../workspace-slug.js';
 import type pg from 'pg';
 import { withTransaction, isUnique } from '../db.js';
 import { enqueueMail } from '../outbox.js';
@@ -77,7 +78,7 @@ export class PgOrganizationRepository implements OrganizationRepository {
       await client.query('INSERT INTO organizations(id,name,created_by) VALUES($1,$2,$3)', [orgId, input.name, input.ownerId]);
       await client.query("INSERT INTO organization_slugs(slug,organization_id,kind) VALUES($1,$2,'current')", [input.slug, orgId]);
       await client.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'admin')", [orgId, input.ownerId]);
-      await client.query("INSERT INTO workspace_registry(id,kind,name,organization_id) VALUES($1,'business',$2,$3)", [workspaceId, input.workspaceName, orgId]);
+      await client.query("INSERT INTO workspace_registry(id,kind,name,organization_id,slug) VALUES($1,'business',$2,$3,$4)", [workspaceId, input.workspaceName, orgId, await newWorkspaceSlug(client, orgId, input.workspaceName)]);
       await recordActivity(client, orgId, input.ownerId, 'org_created', { slug: input.slug });
       return { id: orgId, workspaceId };
     });
@@ -108,8 +109,8 @@ export class PgOrganizationRepository implements OrganizationRepository {
 
   async workspacesFor(orgId: string, viewer: { id: string; isAdmin: boolean }): Promise<unknown[]> {
     const { rows } = await this.pool.query(viewer.isAdmin
-      ? 'SELECT r.id,r.name,\'editor\' AS role FROM workspace_registry r WHERE r.organization_id=$1 ORDER BY r.created_at'
-      : 'SELECT r.id,r.name,wm.role FROM workspace_registry r JOIN workspace_members wm ON wm.workspace_owner_id=r.id AND wm.user_id=$2 WHERE r.organization_id=$1 ORDER BY r.created_at',
+      ? 'SELECT r.id,r.name,r.slug,\'editor\' AS role FROM workspace_registry r WHERE r.organization_id=$1 ORDER BY r.created_at'
+      : 'SELECT r.id,r.name,r.slug,wm.role FROM workspace_registry r JOIN workspace_members wm ON wm.workspace_owner_id=r.id AND wm.user_id=$2 WHERE r.organization_id=$1 ORDER BY r.created_at',
       viewer.isAdmin ? [orgId] : [orgId, viewer.id]);
     return rows;
   }
@@ -169,7 +170,7 @@ export class PgOrganizationRepository implements OrganizationRepository {
   async createWorkspace(orgId: string, actorId: string, name: string): Promise<string> {
     const id = randomUUID();
     await withTransaction(this.pool, async client => {
-      await client.query("INSERT INTO workspace_registry(id,kind,name,organization_id) VALUES($1,'business',$2,$3)", [id, name, orgId]);
+      await client.query("INSERT INTO workspace_registry(id,kind,name,organization_id,slug) VALUES($1,'business',$2,$3,$4)", [id, name, orgId, await newWorkspaceSlug(client, orgId, name)]);
       await recordActivity(client, orgId, actorId, 'workspace_created', { workspaceId: id, name });
     });
     return id;

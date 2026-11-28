@@ -875,7 +875,7 @@ document.addEventListener('click',function(e){
  case 'saveSettings':(async function(){try{var user=await window.MemoryAuth.update({name:$('setName').value.trim()||S.user.name,lab:$('setLab').value.trim(),language:$('setLanguage').value,username:$('setUsername').value.trim()});S.user.name=user.name;S.user.username=user.username||'';S.user.lab=user.lab;S.user.language=user.language;setLanguage(user.language);save();closeDlg();render()}catch(error){toast(error&&error.message?error.message:'Không lưu được cài đặt')}})();break;
  case 'profile':$('upop').classList.remove('on');profileDlg();break;
  case 'help':$('upop').classList.remove('on');helpDlg();break;
- case 'logout':(async function(){clearTimeout(saveT);STORE.save(S);if(!await STORE.flush()){toast('Chưa lưu được dữ liệu, hãy thử lại sau.');return}try{await window.MemoryAuth.logout();location.href='login.html?out=1'}catch(error){toast('Không đăng xuất được. Hãy thử lại.')}})();break;
+ case 'logout':(async function(){clearTimeout(saveT);STORE.save(S);if(!await STORE.flush()){toast('Chưa lưu được dữ liệu, hãy thử lại sau.');return}try{await window.MemoryAuth.logout();location.href='/login.html?out=1'}catch(error){toast('Không đăng xuất được. Hãy thử lại.')}})();break;
 
  case 'exportJson':dl('memory-lab.json',JSON.stringify(S,null,2),'application/json');break;
  case 'exportLanguageMap':dl('memory-language-map.json',JSON.stringify(languageMapping(),null,2),'application/json');break;

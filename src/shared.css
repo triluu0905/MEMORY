@@ -1,24 +1,62 @@
-/* Shared by business, admin, create-business, members and error pages. */
-body{margin:0;background:#f4faf7;color:#0e2123;font:15px system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:40px 20px}
-header,section{background:#fff;border:1px solid #dde8e4;border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 2px 12px #10302d0d}
-h1,h2{margin:0 0 10px}h2{font-size:18px}
-p,small{color:#59706b}
+/* Shared by business, admin, create-business, members and error pages.
+   Uses the same tokens as app.html (palette, Be Vietnam Pro, radius, shadow). Keep both in step. */
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+:root{
+ --g950:#0B2422;--g900:#10302D;--g800:#1B3F3B;--g700:#2E5C57;--g600:#3F7A72;--g500:#5E9C8F;--g200:#CFE3DC;--g100:#EAF4F0;--g50:#F4FAF7;
+ --paper:#F5F8F7;--card:#FFFFFF;--line:#DDE8E4;--line2:#EBF1EF;--ink:#0E2123;--muted:#3B5550;--soft:#5A706B;
+ --cyan:#1FB5BD;--rose:#C1654E;--rose2:#FBEAE5;
+ --sans:'Be Vietnam Pro',system-ui,sans-serif;--r:14px;--sh:0 1px 2px rgba(19,41,42,.04),0 8px 28px rgba(46,92,87,.07)
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:14px var(--sans);font-variant-numeric:tabular-nums;background-color:var(--paper);background-image:linear-gradient(rgba(46,92,87,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(46,92,87,.045) 1px,transparent 1px);background-size:24px 24px}
+/* Top bar: same height, blur and border as .top in app.html. */
+body::before{content:"MEMORY";position:sticky;top:0;z-index:20;display:flex;align-items:center;height:76px;padding:0 max(20px,calc((100vw - 880px)/2 + 20px)) 0 max(66px,calc((100vw - 880px)/2 + 66px));background:rgba(245,248,247,.86) url(/assets/logo.svg) no-repeat max(20px,calc((100vw - 880px)/2 + 20px)) center/34px 34px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);color:var(--g800);font-weight:500;font-size:20px;letter-spacing:.08em}
+main{max-width:880px;margin:0 auto;padding:28px 20px 40px;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+section{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:18px;box-shadow:var(--sh)}
+/* Page header: same gradient hero as .hello in app.html. */
+header{position:relative;overflow:hidden;margin-bottom:18px;padding:26px 28px;border-radius:18px;color:#fff;background:linear-gradient(115deg,var(--g900) 0%,var(--g700) 55%,#347C78 100%);box-shadow:0 18px 40px rgba(16,48,45,.18)}
+header h1{margin:8px 0 6px;font-size:28px;letter-spacing:-.01em;color:#fff}
+header p,header small{margin:0;color:#CFE5DF;font-size:13.5px}
+header p+p{margin-top:4px}
+header a{color:#BFE8E3;font-size:12.5px;font-weight:600;text-decoration:none}
+header a:hover{color:#fff;text-decoration:underline}
+header b{color:#fff}header .err{color:#FFC2B6}
+h1,h2,h3{margin:0 0 10px;font-weight:700}h1{font-size:22px}
+/* Section title: accent bar like .ch h3 in app.html. */
+h2{position:relative;margin-bottom:14px;padding-left:12px;font-size:17px;letter-spacing:-.01em;color:var(--g800)}
+h2::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:4px;border-radius:2px;background:linear-gradient(var(--cyan),var(--g700))}
+h3{font-size:14px;color:var(--g800);margin-top:16px}
+p,small{color:var(--soft)}
 ul{list-style:none;padding:0;margin:0}
-li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px solid #edf3f1}
+li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line2)}
 li>*{min-width:0;overflow-wrap:anywhere}
 li:last-child{border:0}
 small{display:block;margin-top:3px}
-input,select,button,textarea{font:inherit;padding:9px 11px;border-radius:8px;border:1px solid #cfe3dc;max-width:100%;box-sizing:border-box}
+input,select,button,textarea{font:inherit;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);max-width:100%;color:var(--ink)}
+textarea{height:auto;padding:9px 12px}
+input,select,textarea{background:#fff}
 input,textarea{min-width:min(240px,100%)}
-button{background:#2e5c57;color:white;cursor:pointer}
-a{color:#176f6b}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+input:focus,select:focus,textarea:focus{border-color:transparent}
+button,a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:var(--g700);border:1px solid var(--line);font-weight:600;font-size:13px;cursor:pointer;text-decoration:none}
+button:hover,a.btn:hover{background:var(--g100)}
+form button,a.btn.go{background:var(--g700);border-color:var(--g700);color:#fff;box-shadow:0 8px 18px rgba(46,92,87,.25)}
+form button:hover,a.btn.go:hover{background:var(--g800)}
+.who{display:flex;align-items:center;gap:12px;min-width:0}
+.who>span{min-width:0}
+.av{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--g100);color:var(--g700);font-style:normal;font-weight:700;font-size:13px;text-transform:uppercase}
+.row-actions{display:flex;align-items:center;gap:8px}
+.hint{margin:0 0 12px;font-size:13px}
+button[data-remove],button[data-delete],button[data-reject],button[data-revoke],button[data-cancel],button[data-suspend]{color:var(--rose);border-color:#EED3CB}
+button[data-remove]:hover,button[data-delete]:hover,button[data-reject]:hover,button[data-revoke]:hover,button[data-cancel]:hover,button[data-suspend]:hover{background:var(--rose2)}
+a{color:var(--g600);font-weight:500}
 form{display:flex;gap:8px;flex-wrap:wrap}
 #invite-result{overflow-wrap:anywhere}
-.err{color:#b3261e}.ok{color:#176f6b}
-.tag{background:#e6f2ee;border-radius:6px;padding:2px 8px;font-size:12px}
+.err{color:#b3261e}.ok{color:var(--g600)}
+.tag{background:var(--g100);color:var(--g700);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
 @media (max-width:860px){input,select,textarea{font-size:16px}}
-@media (max-width:480px){main{padding:24px 12px}header,section{padding:16px}}
+@media (max-width:480px){main{padding:20px 12px}header,section{padding:16px}header h1{font-size:24px}body::before{padding-right:12px}}
 @media (pointer:coarse){
   button,input,select,textarea,a.btn{min-height:44px}
   li a,summary{display:inline-flex;align-items:center;min-height:44px}

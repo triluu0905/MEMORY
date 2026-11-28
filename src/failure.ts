@@ -12,9 +12,9 @@ export function failureCopy(status: number): FailureCopy {
 /** Only same-origin paths are allowed as a return target. */
 export function safeReturn(value: string | null): string {
   if (value && /^\/(?![/\\])[\w\-./?=&%]*$/.test(value)) return value;
-  return 'app.html';
+  return '/app.html';
 }
 
 export function failureUrl(status: number, from: string): string {
-  return `error.html?code=${encodeURIComponent(String(status))}&from=${encodeURIComponent(from)}`;
+  return `/error.html?code=${encodeURIComponent(String(status))}&from=${encodeURIComponent(from)}`;
 }

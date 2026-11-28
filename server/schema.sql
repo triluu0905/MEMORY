@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS users (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS language text NOT NULL DEFAULT 'vi';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS username text;
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_idx ON users (lower(username)) WHERE username IS NOT NULL;
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_language_check;
 ALTER TABLE users ADD CONSTRAINT users_language_check CHECK (language IN ('vi', 'en'));
 CREATE TABLE IF NOT EXISTS sessions (
@@ -287,3 +289,8 @@ END $$;
 
 -- One person administers at most one business (PRODUCT.md item 9).
 CREATE UNIQUE INDEX IF NOT EXISTS organization_members_one_admin_role_idx ON organization_members(user_id) WHERE role = 'admin';
+
+-- Readable workspace address: /<business-slug>/<workspace-slug>. Additive and nullable; server start fills existing rows
+-- (server/workspace-slug.ts). Personal workspaces have no slug and use /me.
+ALTER TABLE workspace_registry ADD COLUMN IF NOT EXISTS slug text;
+CREATE UNIQUE INDEX IF NOT EXISTS workspace_registry_org_slug_idx ON workspace_registry(organization_id, slug) WHERE slug IS NOT NULL;

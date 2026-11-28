@@ -23,7 +23,8 @@ import { memberRoutes } from './routes/members.js';
 import { match, type AccountCtx, type Deps, type Route } from './routes/route.js';
 import { workspaceRoutes } from './routes/workspace.js';
 import { hash } from './security.js';
-import { validateSlug } from './slug.js';
+import { pageForPath } from './slug.js';
+import { backfillWorkspaceSlugs } from './workspace-slug.js';
 
 const root = resolve(import.meta.dirname, '../..');
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
@@ -73,9 +74,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
 
 async function staticFile(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
   let name = url.pathname === '/' ? '/index.html' : url.pathname;
-  // A single path segment that is a valid, non-reserved slug opens the business page. The API decides if it exists.
-  const segment = name.match(/^\/([^/.]+)\/?$/);
-  if (segment && validateSlug(segment[1]).ok) name = '/business.html';
+  // /<biz> opens the business page, /<biz>/<workspace> and /me the app, /me/members the members page. The API decides if it exists.
+  name = pageForPath(name) ?? name;
   const path = resolve(root, 'dist', '.' + name);
   if (!path.startsWith(resolve(root, 'dist') + '/')) return errorPage(res, 404);
   try {
@@ -85,6 +85,21 @@ async function staticFile(req: IncomingMessage, res: ServerResponse, url: URL): 
     createReadStream(path).pipe(res);
   } catch { await errorPage(res, 404); }
 }
+
+/** Bring the database up to the schema this code expects, then refuse to start if a required column is still missing.
+ *  schema.sql is written to be re-run safely (IF NOT EXISTS). Skipped with SKIP_SCHEMA=1. */
+async function prepareDatabase(): Promise<void> {
+  if (process.env.SKIP_SCHEMA !== '1') await pool.query(await readFile(resolve(root, 'server/schema.sql'), 'utf8'));
+  if (process.env.SKIP_SCHEMA !== '1') await backfillWorkspaceSlugs(pool);
+  const need: Record<string, string[]> = { users: ['id', 'email', 'username'], workspace_registry: ['slug'] };
+  for (const [table, columns] of Object.entries(need)) {
+    const { rows } = await pool.query('SELECT column_name FROM information_schema.columns WHERE table_name = $1', [table]);
+    const have = new Set(rows.map(r => r.column_name));
+    const missing = columns.filter(c => !have.has(c));
+    if (missing.length) throw new Error(`Database is behind the code: table ${table} lacks ${missing.join(', ')}. Run server/schema.sql.`);
+  }
+}
+try { await prepareDatabase(); } catch (e) { console.error('Startup stopped:', (e as Error).message); process.exit(1); }
 
 const server = http.createServer(async (req, res) => {
   try {

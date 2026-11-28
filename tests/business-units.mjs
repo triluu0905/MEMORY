@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { validateSlug, RESERVED_SLUGS } from '../dist-server/server/slug.js';
+import { validateSlug, RESERVED_SLUGS, pageForPath } from '../dist-server/server/slug.js';
+import { slugifyName, uniqueSlug } from '../dist-server/server/workspace-slug.js';
 import { isFeatureEnabled, isPlanActive, planWarning, featureMap } from '../dist-server/server/entitlements.js';
 import { decideSettlement, planExpiryAfterPayment, canTransition } from '../dist-server/server/payments/rules.js';
 import { MockPaymentProvider, assertMockPaymentAllowed, mockPaymentEnabled } from '../dist-server/server/payments/mock.js';
@@ -137,4 +138,27 @@ test('small-screen rules exist in shared CSS, dialog and app.html (N25 to N29)',
   assert.match(app, /\.nv \.nm\{[^}]*text-overflow:ellipsis/, 'business nav names are truncated');
   assert.match(app, /\.side:not\(\.on\)\{box-shadow:none\}/, 'closed sidebar casts no shadow');
   assert.match(await read('src/app.ts'), /className = 'nm'/);
+});
+
+test('readable paths pick the right page', () => {
+  assert.equal(pageForPath('/me'), '/app.html');
+  assert.equal(pageForPath('/me/members'), '/members.html');
+  assert.equal(pageForPath('/me/other'), null);
+  assert.equal(pageForPath('/phong-lab'), '/business.html');
+  assert.equal(pageForPath('/phong-lab/may-1'), '/app.html');
+  assert.equal(pageForPath('/phong-lab/may-1/'), '/app.html');
+  assert.equal(pageForPath('/phong-lab/may-1/extra'), null);
+  assert.equal(pageForPath('/assets/logo.svg'), null);
+  assert.equal(pageForPath('/app.html'), null);
+  assert.equal(pageForPath('/api/orgs'), null, 'reserved first segment is never a business');
+  assert.equal(pageForPath('/'), null);
+});
+test('workspace slug from a Vietnamese name', () => {
+  assert.equal(slugifyName('Phòng Lab Đo Mẫu 1'), 'phong-lab-do-mau-1');
+  assert.equal(slugifyName('  !! '), 'workspace-ws');
+  assert.equal(slugifyName('ab'), 'ab-ws');
+  assert.equal(slugifyName('Members'), 'members-ws');
+  assert.ok(slugifyName('x'.repeat(100)).length <= 40);
+  assert.equal(uniqueSlug('lab', new Set(['lab', 'lab-2'])), 'lab-3');
+  assert.equal(uniqueSlug('lab', new Set()), 'lab');
 });
