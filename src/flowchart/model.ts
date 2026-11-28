@@ -1,5 +1,6 @@
 // Pure flowchart editing rules (tier C). No DOM, so the server test build can check them
 // against the server's own validator. Every operation returns a new flow and never changes its input.
+import { STEP_W, DIAMOND_W } from './layout.js';
 import type { Flow, FlowEdge, FlowNode, NodeType } from './layout.js';
 
 export const EDIT_LIMITS = { nodes: 60, edges: 120, text: 500, undo: 30, coordinate: 100000 } as const;
@@ -46,6 +47,26 @@ export function moveNode(flow: Flow, id: string, x: number, y: number): Result {
   const node = next.nodes.find(n => n.id === id) as FlowNode;
   node.x = clamp(x);
   node.y = clamp(y);
+  return { ok: true, flow: next };
+}
+
+/** Box width limits by type. The height follows the text, so only the width is stored (as `w`). */
+export function widthRange(type: NodeType): { def: number; min: number; max: number } {
+  return type === 'step' ? { def: STEP_W, min: 140, max: 440 } : { def: DIAMOND_W, min: 180, max: 520 };
+}
+export function widthOfNode(n: FlowNode): number {
+  const r = widthRange(n.type);
+  return typeof n.w === 'number' && n.w >= r.min && n.w <= r.max ? n.w : r.def;
+}
+
+/** Make a box wider or narrower by about 15% per step, clamped to its type's range. */
+export function resizeNode(flow: Flow, id: string, direction: 1 | -1): Result {
+  const node = flow.nodes.find(n => n.id === id);
+  if (!node) return { ok: false, error: 'missing' };
+  const r = widthRange(node.type);
+  const w = Math.round(Math.min(r.max, Math.max(r.min, widthOfNode(node) * (direction > 0 ? 1.15 : 1 / 1.15))));
+  const next = cloneFlow(flow);
+  (next.nodes.find(n => n.id === id) as FlowNode).w = w;
   return { ok: true, flow: next };
 }
 

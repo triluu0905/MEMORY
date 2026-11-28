@@ -2,7 +2,7 @@
 // Node x,y are the CENTER of the node.
 
 export type NodeType = 'step' | 'decision' | 'product';
-export interface FlowNode { id: string; type: NodeType; x: number; y: number; title: string; params: string; equip: string }
+export interface FlowNode { id: string; type: NodeType; x: number; y: number; title: string; params: string; equip: string; w?: number }
 export interface FlowEdge { id: string; fromId: string; toId: string; label: '' | 'yes' | 'no' }
 export interface Flow { v: 1; nodes: FlowNode[]; edges: FlowEdge[] }
 
@@ -21,8 +21,12 @@ export interface Scene { nodes: SceneNode[]; edges: SceneEdge[]; bounds: Bounds 
 
 export const LINE = 18;
 const PAD = 12;
-const STEP_W = 220;
-const DIAMOND_W = 260;
+export const STEP_W = 220;
+export const DIAMOND_W = 260;
+/** A stored width is trusted only inside this range; anything else falls back to the default. */
+function widthOf(n: FlowNode, fallback: number): number {
+  return finite(n.w) && n.w >= 100 && n.w <= 600 ? n.w : fallback;
+}
 const SIDE_W = 190;
 const SIDE_GAP = 12;
 const MARGIN = 24;
@@ -100,11 +104,11 @@ export function buildScene(input: unknown, labels: Labels, measure: Measure): Sc
     const title = typeof n.title === 'string' ? n.title : '';
     let w: number, h: number, lines: string[];
     if (n.type === 'step') {
-      w = STEP_W;
+      w = widthOf(n, STEP_W);
       lines = wrapText(title, w - 2 * PAD, measure);
       h = Math.max(48, lines.length * LINE + 2 * PAD);
     } else {
-      w = DIAMOND_W;
+      w = widthOf(n, DIAMOND_W);
       lines = wrapText(title, w / 2 - 8, measure);
       h = Math.max(100, lines.length * LINE * 2 + 16);
     }

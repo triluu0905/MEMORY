@@ -11,7 +11,7 @@ export type ValidationResult = { ok: true } | { ok: false; reason: string };
 export const FLOW_LIMITS = { nodes: 60, edges: 120, text: 500, coordinate: 100_000 } as const;
 const FLOW_NODE_TYPES = new Set(['step', 'decision', 'product']);
 const FLOW_LABELS = new Set(['', 'yes', 'no']);
-const NODE_KEYS = new Set(['id', 'type', 'x', 'y', 'title', 'params', 'equip']);
+const NODE_KEYS = new Set(['id', 'type', 'x', 'y', 'title', 'params', 'equip', 'w']);
 const EDGE_KEYS = new Set(['id', 'fromId', 'toId', 'label']);
 const TEXT_KEYS = ['title', 'params', 'equip'] as const;
 
@@ -37,6 +37,7 @@ export function flowProblem(flow: unknown): string | null {
     if (typeof node.id !== 'string' || !TOKEN.test(node.id) || types.has(node.id)) return 'bad flow node id';
     if (typeof node.type !== 'string' || !FLOW_NODE_TYPES.has(node.type)) return 'bad flow node type';
     if (!coordinate(node.x) || !coordinate(node.y)) return 'bad flow coordinate';
+    if (node.w !== undefined && !(typeof node.w === 'number' && Number.isFinite(node.w) && node.w >= 100 && node.w <= 600)) return 'bad flow width';
     for (const key of TEXT_KEYS) {
       const text = node[key];
       if (text === undefined) continue;

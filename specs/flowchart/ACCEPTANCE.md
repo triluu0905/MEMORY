@@ -36,6 +36,9 @@ Trạng thái: viết trước khi code (Gate 3). Tầng A (kiểm tra phía má
 | F19 | 34 | 60 nút, 120 mũi tên kéo thả không giật rõ | Đo thời gian khung hình trên trình duyệt; ngưỡng chốt ở tech spec | Một phần: 60 ô, 120 mũi tên: vẽ lại trung bình 7 ms (JS), từ phím tới khung hình trung bình 50 ms trong khung trình duyệt tích hợp; chưa đo trên Chrome hoặc Safari thật, chưa chốt ngưỡng |
 | F20 | 35 | Dữ liệu flowchart hỏng không làm hỏng trang mẫu và không bị ghi đè khi lưu mẫu | Test API với dữ liệu hỏng đặt sẵn | Một phần: dữ liệu `flow` hỏng bị từ chối khi lưu; chưa kiểm dữ liệu hỏng đã nằm sẵn trong DB khi tải (giao diện) |
 | F21 | giao diện | Trang flowchart không dùng `alert`, `prompt`, `confirm` | `tests/business-units.mjs` mở rộng (quét nguồn) | Đạt (tầng D, 2026-11-28): `tests/flowchart-layout.mjs` quét `src/flowchart/*.ts`: không `alert/prompt/confirm`, không trình xử lý nội tuyến; kiểm tay: không vi phạm CSP khi mở khung |
+| F22 | phản hồi 2026-11-28 | Đổi độ rộng ô bằng nút hoặc phím `[` `]`, trong giới hạn; dữ liệu `w` ngoài 100 đến 600 bị từ chối | `tests/flowchart-model.mjs`, kiểm tay | Đạt (kiểm tay trên desktop); chưa có thao tác kéo mép ô |
+| F23 | phản hồi 2026-11-28 | Cuộn chuột hoặc touchpad thu phóng theo quãng cuộn, một nhịp nhỏ chỉ đổi dưới 1% | Kiểm tay | Đạt (một nhịp 4 đơn vị đổi khoảng 0,6%); chưa thử touchpad thật |
+| F24 | phản hồi 2026-11-28 | Chọn ô trong "Nối tới" là nối ngay, không có nút Nối; Cmd/Ctrl+R tạo bước mới nối sẵn, Cmd/Ctrl+Shift+R tạo quyết định mới nối sẵn, hoàn tác một lần | Kiểm tay | Đạt (kiểm bằng phím thật và sự kiện); chưa thử Windows hay Firefox |
 
 ## Điều kiện trước khi chạy trên DB thật
 

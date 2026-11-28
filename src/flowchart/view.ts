@@ -1,7 +1,7 @@
 import { buildScene, flowIsEmpty, flowReadable, type Flow, type FlowEdge, type FlowNode, type Labels, type NodeType, type Scene } from './layout.js';
 import { exportPdf, exportPng } from './export.js';
 import { renderScene, FONT } from './render.js';
-import { addNode, cloneFlow, connect, deleteEdge, deleteNode, emptyFlow, EDIT_LIMITS, History, moveNode, setText, swapLabel, type ModelError, type Result, type TextField } from './model.js';
+import { addNode, cloneFlow, connect, deleteEdge, deleteNode, emptyFlow, EDIT_LIMITS, History, moveNode, resizeNode, setText, swapLabel, widthOfNode, widthRange, type ModelError, type Result, type TextField } from './model.js';
 
 // Flowchart panel. View: pan by dragging, zoom by wheel or pinch, "Fit" button (tier B).
 // Edit: add, move, connect, edit text, undo and redo (tier C). Editing is off on phones and for viewers.
@@ -9,7 +9,7 @@ import { addNode, cloneFlow, connect, deleteEdge, deleteNode, emptyFlow, EDIT_LI
 export interface EditText {
   addStep: string; addDecision: string; addProduct: string; undo: string; redo: string;
   emptyHint: string; selectHint: string; nodeTitle: string; params: string; equip: string;
-  connectTo: string; connectNone: string; connectBtn: string; outgoing: string; noExits: string;
+  connectTo: string; connectNone: string; size: string; smaller: string; larger: string; shortcuts: string; outgoing: string; noExits: string;
   deleteNode: string; deleteEdge: string; swap: string; side: string;
   errors: Record<ModelError, string>;
 }
@@ -264,6 +264,13 @@ export function openFlowView(input: ViewInput): void {
     const node = flow.nodes.find(n => n.id === selection!.id);
     if (!node) return;
     side.append(h('h3', '', nameOf(node)), field(node, 'title', tx.nodeTitle, 2));
+    const sz = h('div', 'flow-field flow-size');
+    sz.append(h('span', '', tx.size));
+    const smaller = button('−', 'btn sm'), larger = button('+', 'btn sm');
+    smaller.setAttribute('aria-label', tx.smaller); larger.setAttribute('aria-label', tx.larger);
+    smaller.onclick = () => resizeSelected(-1); larger.onclick = () => resizeSelected(1);
+    sz.append(smaller, larger);
+    side.append(sz);
     if (node.type === 'step') side.append(field(node, 'params', tx.params, 2), field(node, 'equip', tx.equip, 2));
     if (node.type !== 'product') {
       const box = h('div', 'flow-field');
@@ -273,9 +280,8 @@ export function openFlowView(input: ViewInput): void {
       none.value = '';
       pick.append(none);
       for (const o of flow.nodes) if (o.id !== node.id) { const op = h('option', '', describe(o)); op.value = o.id; pick.append(op); }
-      const go = button(tx.connectBtn);
-      go.onclick = () => { if (pick.value) commit(connect(flow, node.id, pick.value)); };
-      box.append(pick, go);
+      pick.onchange = () => { const to = pick.value; if (to) commit(connect(flow, node.id, to)); };
+      box.append(pick);
       side.append(box);
     }
     const out = flow.edges.filter(e => e.fromId === node.id);
@@ -296,8 +302,34 @@ export function openFlowView(input: ViewInput): void {
     const del = button(tx.deleteNode, 'btn sm danger');
     del.onclick = () => commit(deleteNode(flow, node.id));
     side.append(del);
+    side.append(h('p', 'flow-hint', tx.shortcuts));
   }
 
+  function resizeSelected(direction: 1 | -1): void {
+    if (selection?.kind !== 'node') return;
+    const before = flow.nodes.find(n => n.id === selection!.id);
+    const r = resizeNode(flow, selection.id, direction);
+    if (!before || !r.ok || widthOfNode(r.flow.nodes.find(n => n.id === before.id) as FlowNode) === widthOfNode(before)) return;
+    commit(r);
+  }
+  /** Cmd/Ctrl+R: a new box below the selected one, already joined to it by an arrow. One undo step. */
+  function addLinked(type: NodeType): void {
+    if (selection?.kind !== 'node') return;
+    const from = flow.nodes.find(n => n.id === selection!.id);
+    const drawn = scene.nodes.find(n => n.id === selection!.id);
+    if (!from || !drawn) return;
+    const newH = type === 'step' ? 48 : 100;
+    const y = Math.round(from.y + drawn.h / 2 + newH / 2 + 70);
+    let x = from.x;
+    for (let i = 0; i < 40 && flow.nodes.some(n => Math.abs(n.x - x) < 40 && Math.abs(n.y - y) < 40); i++) x += widthRange(type).def + 40;
+    const added = addNode(flow, type, x, y);
+    if (!added.ok || !added.id) { commit(added); return; }
+    const joined = connect(added.flow, from.id, added.id);
+    if (!joined.ok) { commit(joined); return; }
+    if (!commit({ ok: true, flow: joined.flow })) return;
+    select({ kind: 'node', id: added.id }, false);
+    (side.querySelector('textarea') as HTMLTextAreaElement | null)?.focus();
+  }
   function addAtCenter(type: NodeType): void {
     const { w, h: hh } = size();
     let x = Math.round(view.x + w / (2 * view.scale)), y = Math.round(view.y + hh / (2 * view.scale));
@@ -442,7 +474,9 @@ export function openFlowView(input: ViewInput): void {
   stage.addEventListener('wheel', e => {
     e.preventDefault();
     const r = stage.getBoundingClientRect();
-    zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.15 : 1 / 1.15);
+    // Proportional to how far the wheel turned, so a trackpad's many tiny events zoom gently.
+    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY;
+    zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-Math.max(-100, Math.min(100, dy)) * (e.ctrlKey ? 0.01 : 0.0015)));
   }, { passive: false });
 
   stage.addEventListener('keydown', e => {
@@ -489,8 +523,14 @@ export function openFlowView(input: ViewInput): void {
   panel.addEventListener('keydown', e => {
     if (!editing) return;
     const t = e.target as HTMLElement;
-    if (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.tagName === 'SELECT') return;
     const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'r' && !e.altKey) {
+      e.preventDefault();
+      if (selection?.kind === 'node') addLinked(e.shiftKey ? 'decision' : 'step');
+      return;
+    }
+    if (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.tagName === 'SELECT') return;
+    if (!mod && (e.key === '[' || e.key === ']')) { e.preventDefault(); resizeSelected(e.key === ']' ? 1 : -1); return; }
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
     else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   });

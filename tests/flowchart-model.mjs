@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addNode, moveNode, connect, deleteNode, deleteEdge, setText, swapLabel, emptyFlow, newId, History, EDIT_LIMITS } from '../dist-server/src/flowchart/model.js';
+import { addNode, moveNode, connect, deleteNode, deleteEdge, setText, swapLabel, emptyFlow, newId, History, EDIT_LIMITS, resizeNode, widthOfNode, widthRange } from '../dist-server/src/flowchart/model.js';
 import { flowProblem } from '../dist-server/server/workspace-validate.js';
 
 const ok = r => { assert.equal(r.ok, true, JSON.stringify(r)); return r; };
@@ -122,4 +122,20 @@ test('history keeps 30 steps, redo is cleared by a new change', () => {
   const before = h.size;
   h.discardLast();
   assert.equal(h.size, before - 1);
+});
+
+test('resizing widens and narrows within the range and passes the server validator', () => {
+  const { f, ids } = sample();
+  let g = f;
+  for (let i = 0; i < 20; i++) g = ok(resizeNode(g, ids.a, 1)).flow;
+  const stepMax = widthRange('step').max;
+  assert.equal(widthOfNode(g.nodes[0]), stepMax);
+  assert.equal(flowProblem(g), null);
+  for (let i = 0; i < 20; i++) g = ok(resizeNode(g, ids.a, -1)).flow;
+  assert.equal(widthOfNode(g.nodes[0]), widthRange('step').min);
+  assert.equal(flowProblem(g), null);
+  assert.equal(f.nodes[0].w, undefined);
+  assert.equal(resizeNode(f, 'zz', 1).ok, false);
+  assert.ok(flowProblem({ ...f, nodes: [{ ...f.nodes[0], w: 5000 }] }));
+  assert.ok(flowProblem({ ...f, nodes: [{ ...f.nodes[0], w: 'wide' }] }));
 });
