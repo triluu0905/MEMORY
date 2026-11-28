@@ -2,7 +2,7 @@ import { ApiError, json, request } from './api';
 import { auth } from './auth';
 import { confirmAction, notice } from './dialog';
 import { fail } from './fail';
-import { setLanguage, translateText } from './i18n';
+import { locale, setLanguage, translateText } from './i18n';
 
 type Workspace = { id: string; role: 'owner' | 'editor' | 'viewer'; name: string; email: string };
 type Member = { user_id: string; role: string; joined_at: string; name: string; email: string };
@@ -31,9 +31,9 @@ async function load(): Promise<void> {
   main.innerHTML = `<header><a href="${appUrl(workspaceId)}">${t('← Quay lại')}</a><h1>${t('Thành viên')}</h1><p>${esc(current.name)} · ${t('Quyền của bạn')}: <b>${roleLabel(current.role)}</b></p></header>
     <section><label>${t('Không gian làm việc')} <select id="workspace">${workspaces.map(item => `<option value="${item.id}" ${item.id === workspaceId ? 'selected' : ''}>${esc(item.name)} (${roleLabel(item.role)})</option>`).join('')}</select></label></section>
     ${canManage ? `<section><h2>${t('Mời thành viên')}</h2><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" required><select name="role"><option value="editor">${t('Có thể sửa')}</option><option value="viewer">${t('Chỉ xem')}</option></select><button>${t('Tạo liên kết mời')}</button></form><p id="invite-result"></p></section>` : ''}
-    <section><h2>${t('Đã tham gia')}</h2><ul>${membersResult.members.map(member => `<li><span><b>${esc(member.name)}</b> · ${esc(member.email)} <small>${roleLabel(member.role)} · ${new Date(member.joined_at).toLocaleString('vi-VN')}</small></span>${canManage && member.role !== 'owner' ? `<button data-remove="${member.user_id}">${t('Xóa')}</button>` : ''}</li>`).join('')}</ul></section>
-    ${canManage && invitationsResult.invitations.length ? `<section><h2>${t('Đang chờ')}</h2><ul>${invitationsResult.invitations.map(invite => `<li>${esc(invite.email)} · ${roleLabel(invite.role)} <small>${t('Hết hạn')} ${new Date(invite.expires_at).toLocaleString('vi-VN')}</small></li>`).join('')}</ul></section>` : ''}
-    <section><h2>${t('Hoạt động gần đây')}</h2><ul>${activitiesResult.activities.length ? activitiesResult.activities.map(event => `<li>${esc(event.name || event.email || t('Một thành viên'))} ${event.type === 'member_joined' ? t('đã tham gia') : event.type === 'member_removed' ? t('đã bị xóa') : t('đã rời đi')} <small>${new Date(event.created_at).toLocaleString('vi-VN')}</small></li>`).join('') : `<li>${t('Chưa có hoạt động.')}</li>`}</ul></section>`;
+    <section><h2>${t('Đã tham gia')}</h2><ul>${membersResult.members.map(member => `<li><span><b>${esc(member.name)}</b> · ${esc(member.email)} <small>${roleLabel(member.role)} · ${new Date(member.joined_at).toLocaleString(locale())}</small></span>${canManage && member.role !== 'owner' ? `<button data-remove="${member.user_id}">${t('Xóa')}</button>` : ''}</li>`).join('')}</ul></section>
+    ${canManage && invitationsResult.invitations.length ? `<section><h2>${t('Đang chờ')}</h2><ul>${invitationsResult.invitations.map(invite => `<li>${esc(invite.email)} · ${roleLabel(invite.role)} <small>${t('Hết hạn')} ${new Date(invite.expires_at).toLocaleString(locale())}</small></li>`).join('')}</ul></section>` : ''}
+    <section><h2>${t('Hoạt động gần đây')}</h2><ul>${activitiesResult.activities.length ? activitiesResult.activities.map(event => `<li>${esc(event.name || event.email || t('Một thành viên'))} ${event.type === 'member_joined' ? t('đã tham gia') : event.type === 'member_removed' ? t('đã bị xóa') : t('đã rời đi')} <small>${new Date(event.created_at).toLocaleString(locale())}</small></li>`).join('') : `<li>${t('Chưa có hoạt động.')}</li>`}</ul></section>`;
   document.querySelector<HTMLSelectElement>('#workspace')!.onchange = event => { location.href = `members.html?workspace=${encodeURIComponent((event.target as HTMLSelectElement).value)}`; };
   document.querySelector<HTMLFormElement>('#invite')?.addEventListener('submit', async event => {
     event.preventDefault(); const form = new FormData(event.currentTarget as HTMLFormElement);

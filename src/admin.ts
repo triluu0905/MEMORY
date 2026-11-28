@@ -2,12 +2,12 @@ import { ApiError, json, request } from './api';
 import { auth } from './auth';
 import { fail } from './fail';
 import { ask, notice } from './dialog';
-import { setLanguage, translateText } from './i18n';
+import { locale, setLanguage, translateText } from './i18n';
 
 const main = document.querySelector<HTMLElement>('main')!;
 const t = (value: string) => translateText(value);
 function esc(value: unknown) { return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!)); }
-const date = (value: string | null) => value ? new Date(value).toLocaleString('vi-VN') : '';
+const date = (value: string | null) => value ? new Date(value).toLocaleString(locale()) : '';
 type Req = { id: string; old_slug: string; new_slug: string; organization_name: string; requested_by: string; created_at: string };
 type Org = { id: string; name: string; slug: string; status: string; plan_code: string | null; plan_expires_at: string | null; member_count: number; admin_count: number };
 let query = '';

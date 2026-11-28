@@ -1,3 +1,4 @@
+import './auth-language';
 import { auth } from './auth';
 import { ApiError } from './api';
 

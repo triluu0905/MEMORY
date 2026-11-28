@@ -1,3 +1,4 @@
+import './auth-language';
 import { failureCopy, safeReturn } from './failure';
 
 const params = new URLSearchParams(location.search);

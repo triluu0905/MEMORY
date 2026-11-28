@@ -2,7 +2,7 @@ import { ApiError, json, request } from './api';
 import { auth } from './auth';
 import { ask, confirmAction, notice } from './dialog';
 import { fail } from './fail';
-import { setLanguage, translateText } from './i18n';
+import { locale, setLanguage, translateText } from './i18n';
 
 type Workspace = { id: string; name: string; role: string };
 type Overview = { id: string; name: string; slug: string; status: string; role: 'admin' | 'member'; workspaces: Workspace[]; plan: { code: string | null; expiresAt: string | null; active: boolean; warning: string } };
@@ -14,7 +14,7 @@ let flash: { text: string; failed: boolean } | null = null;
 const messageOf = (error: unknown) => error instanceof ApiError ? error.message : String(error);
 const slug = location.pathname.replace(/^\/|\/$/g, '');
 function esc(value: unknown) { return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!)); }
-const date = (value: string) => new Date(value).toLocaleString('vi-VN');
+const date = (value: string) => new Date(value).toLocaleString(locale());
 const del = (confirmName?: string): RequestInit => ({ method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify(confirmName === undefined ? {} : { confirmName }) });
 
 async function acceptInvite(token: string): Promise<void> {
