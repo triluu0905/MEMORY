@@ -12,5 +12,5 @@
     "types": ["vite/client"]
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/workspace-ui.ts"]
+  "exclude": ["src/workspace-ui.ts", "src/workspace/**"]
 }

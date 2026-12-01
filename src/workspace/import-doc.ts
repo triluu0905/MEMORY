@@ -1,0 +1,34 @@
+import { findP, touch } from './tree';
+import { route } from './route';
+import { procById, procRestore, procSamples, procSnap } from './process';
+import { closeDlg, dhead, openDlg } from './dialogs';
+import { $, esc, uid } from './util';
+import { chem, logA, save, step } from './state';
+import { pushUndo } from './feedback';
+import { render } from './render';
+function unzipEntry(buf:ArrayBuffer,name:string):Promise<string>{var u=new Uint8Array(buf),dv=new DataView(buf),e=-1;for(var i=u.length-22;i>=0&&i>u.length-70000;i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)return Promise.reject('zip');
+ var n=dv.getUint16(e+10,true),o=dv.getUint32(e+16,true),td=new TextDecoder();
+ for(var k=0;k<n;k++){var meth=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),fl=dv.getUint16(o+28,true),xl=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true),fn=td.decode(u.subarray(o+46,o+46+fl));
+  if(fn===name){var ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),data=u.subarray(ds,ds+cs);if(meth===0)return Promise.resolve(td.decode(data));return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}o+=46+fl+xl+cl}return Promise.reject('nf')}
+function docxText(buf:ArrayBuffer):Promise<string>{return unzipEntry(buf,'word/document.xml').then(function(xml){var d=new DOMParser().parseFromString(xml,'application/xml'),W='http://schemas.openxmlformats.org/wordprocessingml/2006/main',ps=d.getElementsByTagNameNS(W,'p'),out=[];
+ var av=function(el){return el?(el.getAttributeNS(W,'val')||el.getAttribute('w:val')||''):''};
+ for(var i=0;i<ps.length;i++){var pp=ps[i],t=Array.prototype.map.call(pp.getElementsByTagNameNS(W,'t'),function(x){return x.textContent}).join('').trim();if(!t){out.push('');continue}
+  var sv=av(pp.getElementsByTagNameNS(W,'pStyle')[0]),num=pp.getElementsByTagNameNS(W,'numPr')[0],lvl=num?+(av(num.getElementsByTagNameNS(W,'ilvl')[0])||0):-1;
+  if(/heading|title/i.test(sv))out.push('# '+t);else if(lvl===0)out.push('§ '+t);else if(lvl>0)out.push('- '+t);else out.push(t)}return out.join('\n')})}
+function readProc(file:File):Promise<string>{var n=file.name.toLowerCase();if(/\.docx$/.test(n))return file.arrayBuffer().then(docxText);if(/\.(txt|md|csv|text)$/.test(n)||/^text\//.test(file.type))return file.text();return Promise.reject('fmt')}
+var IMP:any=null;
+function impDlg(){if(!IMP)return;var p=findP(route.id),pr=p&&procById(p,IMP.proc);if(!pr){IMP=null;return}
+ var h=dhead('Nhập quy trình','Nhập vào “'+esc(pr.name)+'”')+'<div class="db">';
+ if(IMP.stage==='paste'){h+='<div class="hint">Dán văn bản quy trình. Dòng tiêu đề (Bước 1, 1., #) tách thành từng bước.</div><textarea class="pin" rows="10" data-imptext aria-label="Văn bản quy trình" placeholder="Dán văn bản quy trình tại đây">'+esc(IMP.text||'')+'</textarea><div class="prow"><button type="button" class="btn pri" data-act="impParse">Tách thành các bước</button></div></div>';$('dlg').innerHTML=h;return}
+ h+='<div class="hint">Kiểm tra '+IMP.rows.length+' bước. Sửa tên, cách thực hiện, gộp hoặc xóa trước khi áp dụng.</div><div class="improws">';
+ IMP.rows.forEach(function(r,i){h+='<div class="improw"><b>'+(i+1)+'</b><div><input class="pin" value="'+esc(r.t)+'" data-impt="'+i+'" aria-label="Tên bước '+(i+1)+'"><textarea class="pin pdet" rows="3" data-impd="'+i+'" aria-label="Cách thực hiện bước '+(i+1)+'">'+esc(r.d)+'</textarea></div><div class="impb">'+(i?'<button type="button" class="x" data-act="impMerge" data-i="'+i+'" title="Gộp vào bước trên" aria-label="Gộp vào bước trên">↑+</button>':'')+'<button type="button" class="x" data-act="impDel" data-i="'+i+'" aria-label="Xóa bước nhập '+(i+1)+'"><svg class="i"><use href="#i-x"/></svg></button></div></div>'});
+ h+='</div><div class="prow"><label class="phint"><input type="radio" name="impmode" data-impmode="append"'+(IMP.mode==='append'?' checked':'')+'> Thêm vào cuối</label><label class="phint"><input type="radio" name="impmode" data-impmode="map"'+(IMP.mode==='map'?' checked':'')+'> Ghi đè các bước hiện có theo thứ tự (giữ số liệu)</label></div><div class="prow"><button type="button" class="btn" data-act="impBack">Quay lại</button><button type="button" class="btn pri" data-act="impApply"'+(IMP.rows.length?'':' disabled')+'>Áp dụng '+IMP.rows.length+' bước</button></div></div>';$('dlg').innerHTML=h}
+function impOpen(procId,stage,text?:string,rows?:any[]){IMP={proc:procId,stage:stage,text:text||'',rows:rows||[],mode:'append'};openDlg('');impDlg()}
+function impApply(){var p=findP(route.id),pr=p&&IMP&&procById(p,IMP.proc);if(!pr)return;var rows=IMP.rows.filter(function(r){return r.t.trim()||r.d.trim()});if(!rows.length)return;
+ var snap=procSnap(p,pr),px=p.id,prid=pr.id,sm=procSamples(p,pr),mode=IMP.mode;
+ var linkBox=function(r,stp){if(!r.n||!pr.flow)return;var nd=pr.flow.nodes.filter(function(x){return x.id===r.n})[0];if(!nd)return;pr.flow.nodes.forEach(function(x){if(x.stepId===stp.id)delete x.stepId});nd.stepId=stp.id};
+ rows.forEach(function(r,i){var ex=mode==='map'?pr.steps[i]:null;if(ex){ex.title=r.t.trim()||ex.title;ex.detail=r.d;linkBox(r,ex);return}
+  var ns={id:uid(),title:r.t.trim(),detail:r.d,ownerId:null};pr.steps.push(ns);linkBox(r,ns);sm.forEach(function(x){x.steps.push(step({chems:[chem('','','g')]}))})});
+ if(IMP.file)pr.srcName=String(IMP.file).slice(0,200);touch(p);logA('Nhập '+rows.length+' bước vào quy trình <b>'+esc(pr.name)+'</b>',p.id);pushUndo('Đã nhập '+rows.length+' bước',function(){return procRestore(px,prid,snap)});IMP=null;closeDlg();save();render()}
+
+export { readProc, IMP, impDlg, impOpen, impApply };

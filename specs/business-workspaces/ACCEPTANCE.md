@@ -61,6 +61,55 @@ Phải chạy tuần tự (`--test-concurrency=1`) vì các file test cùng áp 
 4. **Quyền riêng tư:** admin hệ thống gọi `GET` và `PUT /api/workspace?workspace=<id business>` đều nhận 403.
 5. **Cách ly business:** admin business A gọi workspace của B nhận 403, không lộ thông tin workspace có tồn tại hay không.
 
+### Hoàn thành lần thử
+
+- Bấm dấu tích ở ô Bước đánh dấu đúng một lần thử (một mẫu, một bước). Các mẫu và bước khác không đổi.
+- Tải lại trang vẫn giữ trạng thái. Bấm lần nữa để bỏ.
+- Lịch sử mẫu ghi dòng `Bước N · Hoàn thành`. Đổi mốc thời gian không tạo dòng mới.
+
+### Quy trình và người phụ trách
+
+- Dự án cũ mở lên có một quy trình "Quy trình chung"; mọi mẫu thuộc quy trình đó.
+- Thêm, xóa, đổi thứ tự bước trên tab Quy trình đổi cả các mẫu của quy trình đó. Bảng Thí nghiệm khớp theo.
+- Xóa bước hỏi lại, nêu số lần thử có số liệu, và hoàn tác được.
+- `GET /api/workspace-people`: thành viên đọc được danh sách chỉ có `id` và `name`; người ngoài workspace nhận 403.
+- Chỉ chủ workspace cá nhân hoặc admin business có `canAssign`; editor và viewer không giao được.
+- Quy trình còn mẫu thì không xóa được.
+- Mỗi bước có "Cách thực hiện" (mỗi dòng một thao tác). Tab Thí nghiệm hiện nó ở từng hàng và trong panel Quy trình.
+- Panel Quy trình ở tab Thí nghiệm luôn hiện cạnh bảng, cố định khi cuộn, thu gọn được, kéo giãn 220 đến 520 px và nhớ sau khi tải lại.
+- Nhập quy trình từ file hoặc văn bản dán: xem lại, sửa, gộp, xóa; áp dụng thêm cuối hoặc ghi đè theo thứ tự; hoàn tác được; số liệu cũ giữ nguyên.
+- Dự án có từ 2 quy trình: bảng Thí nghiệm chỉ hiện mẫu của quy trình đang chọn trên panel. "Thêm mẫu" thêm vào quy trình đó. Dòng mẫu không có nút đổi quy trình.
+- Bảng Thí nghiệm có một cột "Hóa chất & định lượng": mỗi dòng gồm tên, lượng, đơn vị, xóa.
+
+### Output và đầu trang dự án
+
+- Bấm ghim ở cột Bước mở hộp chọn dữ liệu và ghi chú. Lưu xong, lần thử hiện ở tab Output và số trên tab tăng.
+- Tab Output: "Chỉ mục đã ghim" ẩn các lần thử chưa ghim. Bật tắt cột đổi bảng. Bỏ ghim đưa thẻ ra khỏi danh sách. Xuất CSV theo các cột đang bật.
+- Đầu trang dự án gọn một hàng. Không còn nút Thêm mẫu và Xuất CSV ở đó.
+- Bảng Quy trình: gõ tên bước ngay trong bảng thì lưu; có vạch nối giữa các vòng số; thu gọn hiện số bước; chưa mô tả thì có ô gợi ý.
+- Ghi chú chung của quy trình lưu khi gõ và còn sau khi tải lại. Quy trình nhập từ tệp hiện chip tên tệp, bấm × gỡ chip. Ngôn ngữ English: dòng số bước hiện "3 steps".
+- Bấm "Hoàn thành bước" ở đầu một bước: mọi lần thử của bước thành "Đã xong" và bị khóa (không gõ, không mở được ô điều kiện, kết quả). Bấm lại thì mở khóa. Hoàn tác khôi phục trạng thái cũ.
+- Ô mã mẫu chỉ có ngày, lịch sử và ⋯. Không có nút + Bước và Xóa riêng.
+- Thanh tab dự án gọn một hàng, nhãn chữ hoa, tab đang mở nền xanh đậm, không hiện dòng mô tả nhỏ (có gợi ý khi rê chuột).
+
+### Sơ đồ quy trình
+
+- Thanh "Hiển thị" của tab Thí nghiệm: Tóm tắt không có ô nhập, mỗi mẫu một dòng. Không có chế độ Chỉ tên bước. "Mở mọi bước" chỉ hiện khi có nhóm thu gọn. Thanh tiến độ đếm lần thử đã hoàn thành.
+
+- Tab "Sơ đồ" của dự án thêm, đổi tên, xóa được sơ đồ tự do. Xóa hoàn tác được. Sơ đồ tự do không đổi bước nào của quy trình.
+- Máy chủ từ chối `project.flows[].flow` sai cấu trúc.
+
+- [ ] Tab Quy trình có kiểu xem Bảng và Sơ đồ; sơ đồ vẽ ngay trong trang, không popup.
+- [ ] "Tạo sơ đồ từ các bước" dựng sơ đồ nối các bước; hoàn tác được.
+- [ ] "Tạo bước từ sơ đồ" mở hộp kiểm tra nhập với các hộp bước theo thứ tự đọc.
+- [ ] Màn hình Thí nghiệm cho xem sơ đồ của quy trình đang chọn, chỉ đọc. Dòng mẫu không còn nút flowchart.
+- [ ] Đổi tên bước ở bảng, mở Sơ đồ: hộp đã đổi tên. Đổi tên hộp trong sơ đồ, mở Bảng: bước đã đổi tên.
+- [ ] "Tạo bước từ sơ đồ" chỉ liệt kê hộp chưa gắn; sau khi áp dụng, bấm lại báo mọi hộp đã gắn.
+
+### Lưu trữ dự án
+
+- "Hoàn thành và lưu trữ" đưa dự án ra khỏi cây, vào mục Lưu trữ (có số đếm); hoàn tác được. Tải lại trang vẫn còn lưu trữ. "Khôi phục" đưa dự án về cây.
+
 ### Quyền và vai trò
 6. Thành viên business không có vai trò workspace: 403. Có vai trò `viewer`: đọc được, ghi 403.
 7. Business bị khóa: ghi 403 cho cả admin, đọc vẫn được.

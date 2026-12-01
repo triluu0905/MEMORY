@@ -61,6 +61,14 @@ Nút là `<g tabindex="0" role="button" aria-label="...">`; phím mũi tên di c
 
 Dùng nguyên `STORE.save(workspace)` hiện có; không thêm đường lưu riêng. Đã đọc `src/workspace.ts`: khi gặp 409, store đặt `stopped = true`, hiện "Dữ liệu đã thay đổi ở nơi khác. Tải lại để xem bản mới." và **ngừng lưu**. Không có nút giữ bản của mình, không có xem khác biệt. 409 xảy ra khi bất kỳ ai lưu workspace, kể cả họ sửa mẫu khác. Hệ quả cho canvas: tải lại sau xung đột sẽ mất phần vừa vẽ. Giảm nhẹ trong MVP: sơ đồ còn trên màn hình cho tới khi tải lại và vẫn xuất PNG, PDF được (mục 22 trong spec đã sửa cho khớp). "Giữ bản của tôi" để quyết sau.
 
+### Phím tắt (D-18)
+
+Không dùng phím trùng trình duyệt (xem danh sách cấm trong D-18). Tab và Shift+Tab chỉ tạo bước hoặc quyết định mới nối sẵn khi chính ô đang chọn giữ tiêu điểm, nên Tab vẫn chuyển giữa các ô như thường. Chấm xanh: bấm chọn ô đã nối bên dưới, nối ô lẻ ngay bên dưới (cùng cột, trong 200 px), hoặc tạo bước mới; kéo ra khoảng trống tạo bước mới tại chỗ thả.
+
+### Tự sắp xếp (F28)
+
+`autoLayout(flow, ids?, heightOf?)` trong `model.ts`, hàm thuần. Bỏ mũi tên vòng lại (duyệt sâu), xếp tầng theo đường dài nhất, hàng trong tầng theo vị trí cha, lối ra ô quyết định theo thứ tự Có rồi Không (Có ở dưới, Không bên phải). Mỗi nhóm ô nối với nhau xếp riêng rồi đặt cạnh nhau. Chữ thông số và thiết bị hai bên được chừa chỗ. Góc trên trái của phần được xếp giữ nguyên. Phím `L` hoặc nút trên thanh công cụ gọi `arrange()` trong `view.ts`: một bước hoàn tác, xếp cả flow thì kèm "Vừa khung".
+
 ### Chế độ xem (mục 5, 6, 26, 27)
 
 Chỉ xem khi một trong ba điều kiện đúng: `STORE.role === 'viewer'`, business bị khóa, hoặc cửa sổ rộng tối đa 860 px (khớp ngưỡng CSS hiện có). Kéo và chụm dùng Pointer Events, `touch-action: none` trên canvas.
@@ -74,6 +82,10 @@ Chỉ xem khi một trong ba điều kiện đúng: `STORE.role === 'viewer'`, b
 ### Hiệu năng (mục 34, F19)
 
 Ngưỡng đề xuất: với 60 nút và 120 cạnh, kéo một nút giữ trung vị khung hình từ 50 fps trở lên, đo bằng `performance.now()` trong 100 sự kiện kéo trên trình duyệt. Chốt sau khi có bản đầu.
+
+### Gõ tiêu đề trong ô (F32)
+
+`view.ts` giữ một `textarea.flow-inline` đặt tuyệt đối trong `.flow-stage`; `placeInline()` đặt lại vị trí sau mỗi `apply()` (thu phóng, kéo nền, ô to ra). Mỗi lần gõ gọi `setText`, lần gõ đầu ghi một bước hoàn tác. Esc gọi `history.undo` nếu đã gõ. Bấm vẽ lại SVG nên mục tiêu sự kiện `dblclick` có thể đã bị gỡ: xác định ô bằng `document.elementFromPoint`, không dùng `e.target`.
 
 ## Thứ tự làm (theo tầng rủi ro, D-6)
 
@@ -93,3 +105,13 @@ Mỗi tầng giao kèm các ca F tương ứng đã chạy, theo mẫu D-6. Test
 3. Giới hạn: 60 nút, 120 cạnh, 500 ký tự mỗi trường, 30 bước hoàn tác.
 4. Xung đột vẫn như hiện tại: dừng lưu, tải lại sẽ mất phần chưa lưu; có làm "giữ bản của tôi" hay không (đã sửa mục 22).
 5. Chỉnh flowchart không vào lịch sử chỉnh sửa mẫu trong MVP.
+
+### Đường nối vuông góc (F29)
+
+`routeEdge` trong `layout.ts` trả về danh sách điểm (`Pt[]`) cho mỗi cạnh: ra đáy và vào đỉnh khi đích nằm dưới, cạnh đối diện khi cùng hàng, vòng ra ngoài một làn (`LANE`) khi đích nằm trên. Hai ô chồng nhau trả `null` nên không có mũi tên. `edgePath` biến danh sách điểm thành `d` của `<path>` với góc bo; `labelSpot` đặt nhãn Có/Không. `render.ts` vẽ `<path>`, `view.ts` cập nhật `d` khi kéo ô. 
+
+### Tránh ô và dời đường tay (F30, F31)
+
+`routeEdgeFull(a, b, label, isDecision, obstacles, bend)` trả `{pts, axis, at}`. Nếu đường mặc định cắt qua ô khác và chưa có `bend`, `detour` tìm đường trên lưới gồm cạnh các ô (cách 12 px) và hai cổng: Dijkstra theo (điểm, hướng), chi phí là độ dài cộng 30 cho mỗi góc rẽ, giới hạn 60 000 điểm lưới, quá thì giữ đường mặc định. Cạnh có `bend` (số y hoặc x của đoạn dời được, `FlowEdge.bend`) không tự đi vòng. `bendAxis` và `bendAt` cho giao diện biết có ô vuông không và đặt ở đâu; đường thẳng hoặc đường vòng tự động thì không có.
+
+Mô hình: `setEdgeBend` và `reconnectEdge` (trả `Result`, giữ luật `connect`); `autoLayout` và `reconnectEdge` xóa `bend`. Máy chủ chấp nhận khóa `bend` là số trong giới hạn tọa độ. Giao diện: đầu tròn `data-ehandle`, ô vuông `data-bend` trong `render.ts`; kéo xử lý trong `view.ts` (`reconnect`, `bend`, xem trước `showPreview` dùng `routeEdge`).

@@ -21,6 +21,7 @@ import { publicRoutes } from './routes/auth.js';
 import { fileRoutes } from './routes/files.js';
 import { memberRoutes } from './routes/members.js';
 import { match, type AccountCtx, type Deps, type Route } from './routes/route.js';
+import { projectAccessRoutes } from './routes/project-access.js';
 import { workspaceRoutes } from './routes/workspace.js';
 import { hash } from './security.js';
 import { pageForPath } from './slug.js';
@@ -34,7 +35,7 @@ const mailer = createMailer();
 const files = new DiskFileStore(resolve(root, process.env.UPLOAD_DIR || 'uploads'));
 const repos = createRepositories(pool);
 const deps: Deps = { repos, access: new AccessPolicy(repos.workspaces), mailer, files, limiter: new RateLimiter(20, 15 * 60_000, trustProxy), appOrigin, isProduction };
-const accountTable: Route<AccountCtx>[] = [...accountRoutes, ...workspaceRoutes, ...memberRoutes, ...fileRoutes];
+const accountTable: Route<AccountCtx>[] = [...accountRoutes, ...workspaceRoutes, ...projectAccessRoutes, ...memberRoutes, ...fileRoutes];
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 /** Browser pages get the error page; the status travels in a meta tag so the page can show the right message. */
@@ -114,5 +115,5 @@ const server = http.createServer(async (req, res) => {
     else await errorPage(res, failure.status || 500);
   }
 });
-server.listen(Number(process.env.PORT || 3000), '127.0.0.1');
+server.listen(Number(process.env.PORT || 3000), process.env.HOST || '127.0.0.1');
 startJobs(pool, mailer);

@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
-import { EMAIL_RE } from '../patterns.js';
+import { EMAIL_RE, USERNAME_RE } from '../patterns.js';
 import { jsonBody, send, type Account } from '../http.js';
 import { hash, password, validPassword } from '../security.js';
 import { route, type PublicCtx, type Route, type Deps } from './route.js';
@@ -12,7 +12,7 @@ export async function startSession(res: ServerResponse, deps: Deps, account: Acc
   const age = remember ? 30 * 86400 : 86400;
   await deps.repos.users.createSession(hash(token), account.id, age);
   const secure = deps.isProduction ? '; Secure' : '';
-  send(res, 200, { user: { id: account.id, email: account.email, name: account.name, lab: account.lab, language: account.language || 'vi' } }, { 'set-cookie': `memory_session=${token}; HttpOnly; SameSite=Lax; Path=/api${remember ? `; Max-Age=${age}` : ''}${secure}` });
+  send(res, 200, { user: { id: account.id, email: account.email, username: account.username ?? null, name: account.name, lab: account.lab, language: account.language || 'vi' } }, { 'set-cookie': `memory_session=${token}; HttpOnly; SameSite=Lax; Path=/api${remember ? `; Max-Age=${age}` : ''}${secure}` });
 }
 
 async function sendPasswordReset(deps: Deps, email: string, token: string): Promise<void> {
@@ -34,20 +34,25 @@ async function register({ req, res, deps }: PublicCtx): Promise<void> {
   if (deps.limiter.limited(req)) return send(res, 429, { error: 'Too many attempts' });
   const input = await jsonBody(req);
   const email = String(input.email || '').trim().toLowerCase();
-  const name = String(input.name || '').trim();
   const pass = String(input.password || '');
+  const username = String(input.username || '').trim().toLowerCase() || null;
+  if (username && !USERNAME_RE.test(username)) return send(res, 400, { error: 'Tên đăng nhập gồm 3 đến 30 ký tự: chữ thường, số, dấu chấm, gạch dưới hoặc gạch ngang.' });
+  // The display name is the username. Without a username (older clients) the sent name is kept.
+  const name = username ?? String(input.name || '').trim();
   if (!EMAIL_RE.test(email) || !name || pass.length < 12 || pass.length > 256) return send(res, 400, { error: 'Name, email and password of at least 12 characters required' });
   const id = randomUUID(), salt = randomBytes(16).toString('hex');
-  const created = await deps.repos.users.create({ id, email, name, salt, hash: password(pass, salt).toString('hex') });
+  const created = await deps.repos.users.create({ id, email, username, name, salt, hash: password(pass, salt).toString('hex') });
   if (created === 'duplicate') return send(res, 409, { error: 'Email already registered' });
+  if (created === 'duplicate_username') return send(res, 409, { error: 'Tên đăng nhập đã được sử dụng.' });
   return startSession(res, deps, { id, email, name, lab: '', language: 'vi' }, true);
 }
 
 async function login({ req, res, deps }: PublicCtx): Promise<void> {
   if (deps.limiter.limited(req)) return send(res, 429, { error: 'Too many attempts' });
   const input = await jsonBody(req);
-  if (String(input.email || '').length > 254 || String(input.password || '').length > 256) return send(res, 400, { error: 'Invalid credentials' });
-  const found = await deps.repos.users.findByEmail(String(input.email || '').trim().toLowerCase());
+  const identifier = String(input.identifier ?? input.email ?? '').trim().toLowerCase();
+  if (identifier.length > 254 || String(input.password || '').length > 256) return send(res, 400, { error: 'Invalid credentials' });
+  const found = identifier.includes('@') ? await deps.repos.users.findByEmail(identifier) : await deps.repos.users.findByUsername(identifier);
   const candidate = password(String(input.password || ''), found?.password_salt || '00000000000000000000000000000000');
   const stored = found ? Buffer.from(found.password_hash, 'hex') : Buffer.alloc(64);
   if (!found || !timingSafeEqual(candidate, stored)) return send(res, 401, { error: 'Invalid credentials' });

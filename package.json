@@ -8,8 +8,15 @@
     "build": "npm run typecheck && vite build && tsc -p tsconfig.server.json",
     "test:integration": "npm run build && node --test tests/integration.mjs",
     "start": "node --env-file=.env dist-server/server/server.js",
-    "test:unit": "tsc -p tsconfig.server.json && node --test tests/business-units.mjs tests/security-units.mjs",
-    "test:access": "npm run build && node --test tests/business-access.mjs"
+    "test:unit": "tsc -p tsconfig.server.json && node --test tests/business-units.mjs tests/security-units.mjs tests/project-access-ui.mjs tests/style-fitness.mjs tests/i18n-coverage.mjs",
+    "test:access": "npm run build && node --test tests/business-access.mjs",
+    "test:projects": "tsc -p tsconfig.server.json && node --test --test-concurrency=1 tests/project-backfill.mjs",
+    "test:project-merge": "npm run build && node --test --test-concurrency=1 tests/project-merge.mjs",
+    "test:project-grants": "npm run build && node --test --test-concurrency=1 tests/project-grants.mjs",
+    "test:project-batches": "npm run build && node --test --test-concurrency=1 tests/project-batches.mjs",
+    "test:email-invite": "npm run build && node --test --test-concurrency=1 tests/email-invite.mjs",
+    "test:project-access": "npm run build && node --test --test-concurrency=1 tests/project-access.mjs",
+    "backfill:projects": "node --env-file=.env dist-server/server/backfill-projects.js"
   },
   "dependencies": {
     "nodemailer": "^10.6.1",

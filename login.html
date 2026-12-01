@@ -101,12 +101,14 @@ body{background:#F4FBF8}
 @keyframes glow{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
 .field label{line-height:18px}
 .field input{padding-left:46px}
-.field.pw input{padding-right:64px}
+.field.pw input{padding-right:48px}
 .field .ic{position:absolute;left:16px;top:43px;width:18px;height:18px;fill:none;stroke:#5F726D;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;transition:stroke .2s}
 .field:focus-within .ic{stroke:#2E5C57}
 .field.pw:focus-within::after{display:none}
-.tog{position:absolute;right:12px;top:40px;height:24px;padding:0 8px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:12px;font-weight:600;color:#2E5C57;cursor:pointer}
+.tog{position:absolute;right:10px;top:38px;width:28px;height:28px;padding:0;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#2E5C57;cursor:pointer}
 .tog:hover{background:#EAF4F0}
+.tog svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tog .e2{display:none}.tog.on .e2{display:inline}
 .meter{display:flex;gap:6px}
 .meter i{flex:1;height:4px;border-radius:2px;background:#D5E3DE;transition:background .25s}
 .mlabel{min-height:16px;font-size:12px;color:#4A5F5A}
@@ -158,11 +160,11 @@ body{background:#F4FBF8}
 .demo{padding:10px 12px;border:1px dashed #9FD8DC;border-radius:10px;background:rgba(227,246,247,.6);font-size:12.5px;color:#0F5F65;line-height:1.5}
 .demo b{font-weight:700}
 .demo button{margin-left:4px;padding:2px 8px;border:0;border-radius:6px;background:#1FB5BD;color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-.home{position:absolute;top:28px;right:32px;z-index:2;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid #D5E3DE;color:#1B3F3B;font-size:13px;font-weight:600;text-decoration:none;box-shadow:0 4px 12px rgba(46,92,87,.08)}
+.home{position:absolute;top:28px;right:84px;z-index:2;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid #D5E3DE;color:#1B3F3B;font-size:13px;font-weight:600;text-decoration:none;box-shadow:0 4px 12px rgba(46,92,87,.08)}
 .home:hover{border-color:#5E9C8F}
 .agree{color:#3B5550}
 .signup{color:#3B5550}
-@media (max-width:860px){.home{top:16px;right:16px}.page{grid-template-columns:minmax(0,1fr)}.main{padding:72px 16px 48px}.socials{grid-template-columns:repeat(3,minmax(0,1fr))}.soc{font-size:13px;gap:6px}}
+@media (max-width:860px){.home{top:16px;right:76px}.page{grid-template-columns:minmax(0,1fr)}.main{padding:72px 16px 48px}.socials{grid-template-columns:repeat(3,minmax(0,1fr))}.soc{font-size:13px;gap:6px}}
 .panel h1+.sub{margin-top:6px}
 </style>
 
@@ -202,13 +204,13 @@ body{background:#F4FBF8}
 <div class="field">
 <label for="u">Email hoặc tên đăng nhập</label>
 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"></path><circle cx="12" cy="8" r="4"></circle></svg>
-<input id="u" type="text" placeholder="vd: ban@phonglab.vn" autocomplete="username">
+<input id="u" type="text" placeholder="vd: ban@phonglab.vn hoặc ten.dang.nhap" autocomplete="username">
 </div>
 <div class="field pw">
 <label for="p">Mật khẩu</label>
 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="3"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
 <input id="p" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password">
-<button class="tog" type="button" id="tg" aria-label="Hiện mật khẩu">Hiện</button>
+<button class="tog" type="button" id="tg" aria-label="Hiện mật khẩu" title="Hiện mật khẩu" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="e1" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"></path><circle class="e1" cx="12" cy="12" r="3"></circle><path class="e2" d="M4 4l16 16"></path></svg></button>
 </div>
 <div class="row"><label><input type="checkbox" id="rm" checked>Ghi nhớ đăng nhập</label><a href="#" id="fg">Quên mật khẩu?</a></div>
 <button class="cta" type="submit">Đăng nhập</button>

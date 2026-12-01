@@ -10,6 +10,25 @@ let currentLanguage: Language = 'vi';
 // Sentences that embed numbers or user data. Each pair is [Vietnamese, English].
 // `{0}` captures text as-is (names, numbers); `{t0}` captures text and translates it as well.
 const patternPairs: Array<[string, string]> = [
+  ['Chào buổi sáng, {0}.', 'Good morning, {0}.'],
+  ['Chào buổi trưa, {0}.', 'Good afternoon, {0}.'],
+  ['Chào buổi chiều, {0}.', 'Good afternoon, {0}.'],
+  ['Chào buổi tối, {0}.', 'Good evening, {0}.'],
+  ['Trong {#1} dự án', 'In {#1} projects'],
+  ['Tiến độ {#1} %', 'Progress {#1} %'],
+  ['Cao nhất: {0}', 'Highest: {0}'],
+  ['Cần nhập: {t0}', 'Required: {t0}'],
+  ['Upload thất bại: {0}', 'Upload failed: {0}'],
+  // More specific patterns first: the first match wins, so '{0} bước' must not shadow this one.
+  ['{t0} · {#1} bước', '{t0} · {#1} steps'],
+  ['Nhập vào “{0}”', 'Import into “{0}”'],
+  ['Kiểm tra {#1} bước. Sửa tên, cách thực hiện, gộp hoặc xóa trước khi áp dụng.', 'Review {#1} steps. Edit names and instructions, merge or delete them before applying.'],
+  ['Áp dụng {#1} bước', 'Apply {#1} steps'],
+  ['Đã nhập {#1} bước', 'Imported {#1} steps'],
+  ['Nhập {#1} bước vào quy trình {0}', 'Imported {#1} steps into process {0}'],
+  ['Dự án mới {#1}', 'New project {#1}'],
+  ['Đổi màu bước {#1}', 'Change color of step {#1}'],
+  ['Màu của bước {#1}', 'Color of step {#1}'],
   ['{0} gốc · {1} con', '{0} root · {1} sub'],
   ['{0} dự án · {1} mẫu', '{0} projects · {1} samples'],
   ['{0} dự án · A4', '{0} projects · A4'],
@@ -77,6 +96,18 @@ const patternPairs: Array<[string, string]> = [
   ['Quyền của bạn: {0}', 'Your permission: {0}'],
   ['Yêu cầu đang xử lý: {0}', 'Pending request: {0}'],
   ['Gửi liên kết này. Hết hạn sau {0} ngày:', 'Share this link. Expires in {0} days:'],
+  // `{#0}` captures digits only, so user text ending in "mẫu" is never rewritten.
+  ['{#0} mẫu', '{#0} samples'],
+  ['{#0}/{#1} xong', '{#0}/{#1} done'],
+  ['{#0}/{#1} lần thử xong', '{#0}/{#1} trials done'],
+  ['{#0} có số liệu', '{#0} with data'],
+  ['Tên bước {#0}', 'Step name {#0}'],
+  ['Bước {#0}', 'Step {#0}'],
+  ['Bước {#0} · {t1}', 'Step {#0} · {t1}'],
+  ['Cách thực hiện bước {#0}', 'Procedure for step {#0}'],
+  ['Xóa bước nhập {#0}', 'Delete imported step {#0}'],
+  ['{t0} (bản sao)', '{t0} (copy)'],
+  ['Kéo để đổi thứ tự bước {#0}', 'Drag to reorder step {#0}'],
 ];
 
 function escapeRegExp(value: string): string { return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
@@ -85,11 +116,11 @@ type Pattern = { regex: RegExp; order: string[]; out: string };
 
 function compilePattern(from: string, to: string): Pattern {
   const order: string[] = [];
-  const source = from.split(/(\{t?\d+\})/).map(part => {
-    const token = /^\{(t?\d+)\}$/.exec(part);
+  const source = from.split(/(\{[t#]?\d+\})/).map(part => {
+    const token = /^\{([t#]?\d+)\}$/.exec(part);
     if (!token) return escapeRegExp(part);
     order.push(token[1]);
-    return '(.+?)';
+    return token[1].startsWith('#') ? '(\\d+)' : '(.+?)';
   }).join('');
   return { regex: new RegExp('^' + source + '$'), order, out: to };
 }
@@ -104,9 +135,9 @@ function applyPatterns(value: string, patterns: Pattern[], dict: Record<string, 
     const captured: Record<string, string> = {};
     pattern.order.forEach((name, index) => {
       const raw = match[index + 1];
-      captured[name.replace(/^t/, '')] = name.startsWith('t') ? lookup(raw, dict) ?? raw : raw;
+      captured[name.replace(/^[t#]/, '')] = name.startsWith('t') ? lookup(raw, dict) ?? raw : raw;
     });
-    return pattern.out.replace(/\{t?(\d+)\}/g, (_all, n: string) => captured[n] ?? '');
+    return pattern.out.replace(/\{[t#]?(\d+)\}/g, (_all, n: string) => captured[n] ?? '');
   }
   return undefined;
 }

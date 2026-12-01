@@ -2,6 +2,7 @@
 // as the change that causes it, then sent by the sweeper, so a crash never loses or double-sends a mail.
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
+import { closeBatches } from './project-changes.js';
 import type { Mailer } from './mailer.js';
 
 type Queryable = Pick<pg.Pool, 'query'>;
@@ -24,6 +25,10 @@ const templates: Record<string, Record<'vi' | 'en', (p: Record<string, string>) 
   slug_approved_member: {
     vi: p => ({ subject: `Địa chỉ của ${p.org} sẽ đổi`, body: `Địa chỉ mới của "${p.org}" là ${p.link}, áp dụng lúc ${p.applyAt}. Bạn không cần làm gì thêm. Địa chỉ cũ vẫn chuyển hướng ${p.redirectDays} ngày.` }),
     en: p => ({ subject: `The address of ${p.org} is changing`, body: `The new address of "${p.org}" is ${p.link}, effective ${p.applyAt}. You do not need to do anything. The old address keeps redirecting for ${p.redirectDays} days.` })
+  },
+  workspace_invitation: {
+    vi: p => ({ subject: `${p.by} mời bạn vào workspace của ${p.owner}`, body: `${p.by} mời bạn vào workspace của "${p.owner}" trên MEMORY với quyền ${p.role}.${p.message ? `\n\nLời nhắn: ${p.message}` : ''}\n\nMở liên kết (hết hạn sau 7 ngày): ${p.link}` }),
+    en: p => ({ subject: `${p.by} invited you to the workspace of ${p.owner}`, body: `${p.by} invited you to the workspace of "${p.owner}" on MEMORY as ${p.role}.${p.message ? `\n\nMessage: ${p.message}` : ''}\n\nOpen this link (expires in 7 days): ${p.link}` })
   },
   org_invitation: {
     vi: p => ({ subject: `Lời mời tham gia ${p.org}`, body: `${p.by} mời bạn tham gia "${p.org}" trên MEMORY. Mở liên kết (hết hạn sau 7 ngày): ${p.link}` }),
@@ -96,6 +101,7 @@ export async function runJobsOnce(pool: pg.Pool, mailer: Mailer): Promise<void> 
   const steps: Array<[string, () => Promise<unknown>]> = [
     ['slug changes', () => applyDueSlugChanges(pool)],
     ['expired redirects', () => pool.query("DELETE FROM organization_slugs WHERE expires_at IS NOT NULL AND expires_at<=now() AND kind='redirect'")],
+    ['project change batches', () => closeBatches(pool)],
     ['mail', () => sendDueMail(pool, mailer)]
   ];
   // One failing step must not stop the others.

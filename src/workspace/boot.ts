@@ -1,0 +1,19 @@
+import { closeHistory } from './history';
+import { go, parse, route } from './route';
+import { render } from './render';
+import { S, SESS, STORE, saveT } from './state';
+import { installTranslations, locale, setLanguage } from '../i18n';
+import { installProjectAccess } from '../project-access-ui';
+import { toast } from './feedback';
+import { openDlg } from './dialogs';
+addEventListener('hashchange',function(){closeHistory();parse();render()});
+
+/* boot */
+addEventListener('beforeunload',function(e){if(saveT||STORE.hasPending()){e.preventDefault();e.returnValue=''}});
+parse();
+addEventListener('hashchange',function(){if(route.v==='project'&&route.id){S.lastP=route.id}});
+setLanguage(SESS.language||'vi');installTranslations();
+render();
+installProjectAccess({projects:function(){return S.projects},workspaceId:function(){return STORE.workspaceId},wsRole:function(){return STORE.role},me:function(){return SESS.id},go:function(v,id){go(v,id||null)},toast:toast,openDlg:function(h){openDlg(h)},rerender:function(){render()},locale:locale,people:function(){return STORE.people()}});
+
+export {};

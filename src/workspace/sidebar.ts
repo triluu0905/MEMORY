@@ -1,0 +1,53 @@
+import { paCanEdit, paVisible } from '../project-access-ui';
+import { go, route } from './route';
+import { $, esc } from './util';
+import { S, save } from './state';
+import { archived, findP, inArchive, parentOf, touch } from './tree';
+import { render } from './render';
+import { closeSide } from './topbar';
+import { openContextMenu } from '../context-menu';
+import type { MenuItem } from '../context-menu';
+/* ---------- sidebar ---------- */
+function renderTree(){
+ function node(p){if(p.archived||!paVisible(p.id))return '';var ed=paCanEdit(p.id);var on=route.v==='project'&&route.id===p.id;
+  return '<div class="tn'+(on?' on':'')+'" data-pid="'+esc(p.id)+'" title="Nhấp đúp để đổi tên"><i class="dot'+(p.status==='done'?' done':'')+'"></i><span class="nm">'+esc(p.name)+'</span>'+(ed?'<span class="ac"><button data-act="treeMenu" data-pid="'+esc(p.id)+'" aria-label="Tùy chọn dự án" aria-haspopup="menu"><svg class="i"><use href="#i-dots"/></svg></button></span>':'<span class="pa-ro" title="Chỉ xem">👁</span>')+'</div>'+(p.children&&p.children.length?'<div class="tree">'+p.children.map(node).join('')+'</div>':'')}
+ $('tree').innerHTML=S.projects.map(node).join('')+'<button class="addp" data-act="addRoot"><svg class="i" style="width:14px;height:14px"><use href="#i-plus"/></svg>Dự án mới</button>';
+ var open=S.open.tree!==false;$('tree').classList.toggle('open',open);$('nvProject').classList.toggle('open',open);
+ document.querySelectorAll<HTMLElement>('.nv[data-go]').forEach(function(b){b.classList.toggle('on',b.dataset.go===route.v)});
+ var cpA=route.v==='project'?findP(route.id):null,inA=inArchive(cpA);$('nvProject').classList.toggle('on',route.v==='project'&&!inA);$('nvArch').classList.toggle('on',route.v==='archive'||inA);$('archN').textContent=String(archived().length);
+}
+function startRename(pid,el){var p=findP(pid);if(!p)return;var nm=el.querySelector('.nm');if(!nm)return;var inp=document.createElement('input');inp.value=p.name;nm.replaceWith(inp);inp.focus();inp.select();
+ var done=function(ok){if(ok&&inp.value.trim()){p.name=inp.value.trim();touch(p);save()}renderTree();if(route.v==='project')render()};
+ inp.addEventListener('keydown',function(e){if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)});inp.addEventListener('blur',function(){done(true)})}
+$('tree').addEventListener('click',function(e){var b=(e.target as HTMLInputElement).closest('[data-act]');if(b)return;var n=(e.target as HTMLInputElement).closest('.tn');if(n&&!(e.target as HTMLInputElement).closest('input')){go('project',n.dataset.pid);closeSide()}});
+$('tree').addEventListener('dblclick',function(e){var n=(e.target as HTMLInputElement).closest('.tn');if(n)startRename(n.dataset.pid,n)});
+
+/* ---------- project context menu (right-click, long-press, ⋯ button) ---------- */
+function siblingsOf(id){var par=parentOf(id);return par?par.children:S.projects}
+function treeMenuItems(pid):MenuItem[]{var p=findP(pid);if(!p)return [];var list=siblingsOf(pid),i=list.indexOf(p),done=p.status==='done';
+ return [
+  {label:'Thêm dự án con',icon:'i-sub',act:'addChild',data:{pid:pid}},
+  {label:'Đổi tên',icon:'i-edit',act:'renameTree',data:{pid:pid}},
+  {separator:true},
+  {label:done?'Mở lại':'Đánh dấu hoàn thành',icon:'i-flask',act:'toggleDone',data:{pid:pid}},
+  {label:'Hoàn thành và lưu trữ',icon:'i-ok',act:'archive',data:{pid:pid}},
+  {label:'Di chuyển lên',icon:'i-right',act:'moveUp',data:{pid:pid},disabled:i<=0},
+  {label:'Di chuyển xuống',icon:'i-down',act:'moveDown',data:{pid:pid},disabled:i<0||i>=list.length-1},
+  {separator:true},
+  {label:'Xóa dự án',icon:'i-trash',act:'delProject',data:{pid:pid},danger:true}]}
+function showTreeMenu(row:HTMLElement,x:number,y:number,opener:HTMLElement|null){var pid=row.dataset.pid;if(!pid)return;
+ row.classList.add('ctx');
+ openContextMenu(treeMenuItems(pid),x,y,{label:'Tùy chọn dự án',opener:opener,onClose:function(){row.classList.remove('ctx')}})}
+$('tree').addEventListener('contextmenu',function(e){var row=(e.target as HTMLElement).closest<HTMLElement>('.tn');if(!row||(e.target as HTMLElement).closest('input'))return;
+ e.preventDefault();showTreeMenu(row,e.clientX,e.clientY,null)});
+/* Long-press opens the same menu on touch screens. */
+var lpTimer:any=null,lpFired=false;
+function lpCancel(){clearTimeout(lpTimer);lpTimer=null}
+$('tree').addEventListener('touchstart',function(e){var row=(e.target as HTMLElement).closest<HTMLElement>('.tn');if(!row||(e.target as HTMLElement).closest('input,button'))return;lpFired=false;var t=e.touches[0],x=t.clientX,y=t.clientY;
+ lpCancel();lpTimer=setTimeout(function(){lpFired=true;showTreeMenu(row,x,y,null)},500)},{passive:true});
+['touchmove','touchend','touchcancel'].forEach(function(n){$('tree').addEventListener(n,lpCancel,{passive:true})});
+/* Swallow the click that follows a long-press so the row does not navigate. */
+$('tree').addEventListener('click',function(e){if(lpFired){lpFired=false;e.stopPropagation();e.preventDefault()}},true);
+
+
+export { renderTree, startRename, siblingsOf, showTreeMenu };

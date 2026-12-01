@@ -1,5 +1,6 @@
 // Storage for businesses (organizations): slugs, members, invitations, business workspaces, slug-change requests.
 // SQL lives here; business.ts keeps the HTTP rules. Unique violations (23505) are rethrown for the caller to map.
+import { releaseProjects } from './project-release.js';
 import { randomUUID } from 'node:crypto';
 import { newWorkspaceSlug } from '../workspace-slug.js';
 import type pg from 'pg';
@@ -140,6 +141,8 @@ export class PgOrganizationRepository implements OrganizationRepository {
       } else {
         await client.query('DELETE FROM organization_members WHERE organization_id=$1 AND user_id=$2', [orgId, targetId]);
         await client.query('DELETE FROM workspace_members WHERE user_id=$2 AND workspace_owner_id IN (SELECT id FROM workspace_registry WHERE organization_id=$1)', [orgId, targetId]);
+        const spaces = await client.query<{ id: string }>('SELECT id FROM workspace_registry WHERE organization_id=$1', [orgId]);
+        if (!await releaseProjects(client, spaces.rows.map(row => row.id), targetId)) return 'last_admin';
         await recordActivity(client, orgId, actorId, change.self ? 'member_left' : 'member_removed', { userId: targetId });
       }
       return 'ok';
@@ -204,7 +207,10 @@ export class PgOrganizationRepository implements OrganizationRepository {
   }
 
   async removeWorkspaceMember(workspaceId: string, userId: string): Promise<void> {
-    await this.pool.query('DELETE FROM workspace_members WHERE workspace_owner_id=$1 AND user_id=$2', [workspaceId, userId]);
+    await withTransaction(this.pool, async client => {
+      await client.query('DELETE FROM workspace_members WHERE workspace_owner_id=$1 AND user_id=$2', [workspaceId, userId]);
+      if (!await releaseProjects(client, [workspaceId], userId)) throw new Error('No admin can take over the projects');
+    });
   }
 
   async slugRequests(orgId: string): Promise<unknown[]> {

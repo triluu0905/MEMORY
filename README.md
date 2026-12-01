@@ -37,6 +37,10 @@ docker compose up -d --wait db
 npm start
 ```
 
+## Truy cập từ mạng LAN
+
+Đặt `HOST=0.0.0.0` và `APP_ORIGIN=http://IP_LAN_CUA_MAY:3000` trong `.env`, rồi khởi động lại bằng `npm start`. Các máy cùng mạng mở `http://IP_LAN_CUA_MAY:3000`.
+
 ## Dùng cùng AI coding agent
 
 Sau khi đã `git clone`, mở thư mục `YOUR_FOLDER` bằng Codex, Cursor, Claude Code hoặc công cụ AI khác và gửi:

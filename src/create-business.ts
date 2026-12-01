@@ -1,3 +1,4 @@
+import './shell/page-entry';
 import { ApiError, json, request } from './api';
 import { auth } from './auth';
 import { fail } from './fail';

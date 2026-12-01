@@ -1,0 +1,50 @@
+import logo from './logo.png?inline';
+import { ICON_SPRITE } from './icons';
+import { auth } from '../auth';
+import { renderBusinessNav } from './business-nav';
+import { bindSidebarToggle } from './sidebar-toggle';
+
+const icon = (id: string) => `<svg class="i"><use href="#i-${id}"/></svg>`;
+
+/** Sidebar and topbar for pages that are not the workspace screen. Same classes as the workspace shell, links instead of hash routes. */
+const PAGE_SHELL = `<div class="app">
+ <aside class="side" id="side">
+  <button class="sidetog" id="sidetog" type="button" title="Thu nhỏ menu" aria-label="Thu nhỏ menu">${icon('right')}</button>
+  <a class="brand" href="/me"><img src="${logo}" alt=""><span><b>MEMORY</b><small>LAB NOTEBOOK</small></span></a>
+  <nav class="nav" aria-label="Main">
+   <div class="cap">Không gian làm việc</div>
+   <a class="nv" href="/me">${icon('home')}Tổng quan</a>
+   <a class="nv" id="membersLink" href="/me/members">${icon('user')}Thành viên</a>
+   <div id="orgNav"></div>
+  </nav>
+  <div class="sfoot">
+   <button class="avbtn" id="avBtn" type="button" aria-label="Tài khoản">${icon('user')}</button>
+   <button class="setbtn" id="pageLogout" type="button">${icon('out')}Đăng xuất</button>
+  </div>
+ </aside>
+ <div class="sidescrim" id="sidescrim"></div>
+ <div class="main">
+  <header class="top">
+   <button class="burger" id="burger" aria-label="Ẩn/hiện menu" aria-expanded="true">${icon('menu')}</button>
+   <div class="crumb" id="crumb"></div>
+   <span class="sp"></span>
+   <div class="uname"><svg viewBox="0 0 24 24"><use href="#i-user"/></svg><span id="topName"></span></div>
+  </header>
+  <main id="view" class="pg">Đang tải…</main>
+ </div>
+</div>`;
+
+/** Mount the shell and return the content area. Page scripts keep finding it with `querySelector('main')`. */
+export function mountPageShell(): HTMLElement {
+  document.body.insertAdjacentHTML('afterbegin', ICON_SPRITE + PAGE_SHELL);
+  document.body.classList.add('shelled');
+  const crumb = document.getElementById('crumb')!;
+  crumb.textContent = document.title.replace(/^MEMORY\s*·\s*/, '');
+  bindSidebarToggle();
+  document.getElementById('pageLogout')!.addEventListener('click', () => {
+    void auth.logout().catch(() => undefined).finally(() => { location.href = '/login.html?out=1'; });
+  });
+  void auth.restore().then(user => { if (user) document.getElementById('topName')!.textContent = user.name; }).catch(() => undefined);
+  void renderBusinessNav(document.querySelector<HTMLAnchorElement>('#membersLink'), new URLSearchParams(location.search).get('workspace'));
+  return document.getElementById('view')!;
+}

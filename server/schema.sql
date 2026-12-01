@@ -74,6 +74,10 @@ CREATE TABLE IF NOT EXISTS workspace_invitations (
 );
 CREATE INDEX IF NOT EXISTS workspace_invitations_workspace_idx ON workspace_invitations(workspace_owner_id);
 CREATE INDEX IF NOT EXISTS workspace_invitations_email_idx ON workspace_invitations(email);
+ALTER TABLE workspace_invitations ADD COLUMN IF NOT EXISTS message text NOT NULL DEFAULT '';
+ALTER TABLE workspace_invitations ADD COLUMN IF NOT EXISTS notify boolean NOT NULL DEFAULT false;
+ALTER TABLE workspace_invitations ADD COLUMN IF NOT EXISTS resend_count integer NOT NULL DEFAULT 0;
+ALTER TABLE workspace_invitations ADD COLUMN IF NOT EXISTS last_mail_at timestamptz;
 
 CREATE TABLE IF NOT EXISTS workspace_activities (
   id uuid PRIMARY KEY,
@@ -294,3 +298,68 @@ CREATE UNIQUE INDEX IF NOT EXISTS organization_members_one_admin_role_idx ON org
 -- (server/workspace-slug.ts). Personal workspaces have no slug and use /me.
 ALTER TABLE workspace_registry ADD COLUMN IF NOT EXISTS slug text;
 CREATE UNIQUE INDEX IF NOT EXISTS workspace_registry_org_slug_idx ON workspace_registry(organization_id, slug) WHERE slug IS NOT NULL;
+
+-- Per-project edit rights (D-27, specs/project-permissions/TECH.md). Additive only: nothing here changes workspaces.data,
+-- so older code keeps working. A project with no row in project_members counts as owned by the workspace owner
+-- (personal) or the earliest business admin (business) until server/backfill-projects.ts fills it.
+CREATE TABLE IF NOT EXISTS project_members (
+  workspace_id uuid NOT NULL REFERENCES workspace_registry(id) ON DELETE CASCADE,
+  project_id text NOT NULL,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('owner', 'editor')),
+  granted_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (workspace_id, project_id, user_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS project_members_one_owner_idx ON project_members(workspace_id, project_id) WHERE role = 'owner';
+CREATE INDEX IF NOT EXISTS project_members_user_idx ON project_members(user_id);
+
+-- Hash of a project's own fields (children excluded), used for per-project merge on save.
+CREATE TABLE IF NOT EXISTS project_state (
+  workspace_id uuid NOT NULL REFERENCES workspace_registry(id) ON DELETE CASCADE,
+  project_id text NOT NULL,
+  parent_id text,
+  hash text NOT NULL,
+  rev bigint NOT NULL DEFAULT 1,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (workspace_id, project_id)
+);
+
+CREATE TABLE IF NOT EXISTS project_access_requests (
+  id uuid PRIMARY KEY,
+  workspace_id uuid NOT NULL REFERENCES workspace_registry(id) ON DELETE CASCADE,
+  project_id text NOT NULL,
+  requester_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  decided_by uuid REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS project_access_requests_pending_idx ON project_access_requests(workspace_id, project_id, requester_id) WHERE status = 'pending';
+
+CREATE TABLE IF NOT EXISTS project_follows (
+  workspace_id uuid NOT NULL REFERENCES workspace_registry(id) ON DELETE CASCADE,
+  project_id text NOT NULL,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (workspace_id, project_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS project_changes (
+  id bigserial PRIMARY KEY,
+  workspace_id uuid NOT NULL REFERENCES workspace_registry(id) ON DELETE CASCADE,
+  project_id text NOT NULL,
+  actor_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  saved_at timestamptz NOT NULL DEFAULT now(),
+  parts text[] NOT NULL DEFAULT '{}',
+  batch_id uuid
+);
+CREATE INDEX IF NOT EXISTS project_changes_open_idx ON project_changes(workspace_id, actor_id) WHERE batch_id IS NULL;
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('project_changes_batch', 'access_request')),
+  payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  read_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications(user_id, created_at DESC);

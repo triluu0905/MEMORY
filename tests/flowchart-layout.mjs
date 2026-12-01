@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { buildScene, flowIsEmpty, flowReadable, wrapText } from '../dist-server/src/flowchart/layout.js';
+import { buildScene, routeEdge, routeEdgeFull, edgePath, flowIsEmpty, flowReadable, wrapText } from '../dist-server/src/flowchart/layout.js';
 
 const measure = text => text.length * 7;
 const labels = { yes: 'Có', no: 'Không', step: 'Bước', decision: 'Quyết định', product: 'Sản phẩm', to: 'nối tới', empty: '(trống)' };
@@ -120,6 +120,132 @@ test('F20 damaged or empty data is reported, not thrown', () => {
 
 test('F10 a loop back between two nodes does not draw on top of the forward arrow', () => {
   const scene = buildScene(flow([n('a', 'step', 0, 0), n('b', 'step', 0, 200)], [e('1', 'a', 'b'), e('2', 'b', 'a')]), labels, measure);
-  assert.notEqual(scene.edges[0].x1, scene.edges[1].x1);
-  assert.equal(Math.abs(scene.edges[0].x1 - scene.edges[1].x1), 20);
+  assert.notDeepEqual(scene.edges[0].pts, scene.edges[1].pts);
+  const [fwd, back] = scene.edges;
+  assert.equal(fwd.pts.length, 2, 'forward arrow is one straight run');
+  assert.ok(back.pts.every(([x]) => x >= 0), 'loop goes out to the right of both boxes');
+  assert.ok(Math.max(...back.pts.map(p => p[0])) > 110, 'and clear of the box edge');
+});
+
+test('F29 every arrow is made of horizontal and vertical runs and ends on box sides', () => {
+  const scene = buildScene(flow(
+    [n('a', 'step', 0, 0), n('d', 'decision', 0, 160), n('y', 'step', 0, 360), n('o', 'step', 400, 360), n('s', 'step', 0, 560)],
+    [e('1', 'a', 'd'), e('2', 'd', 'y', 'yes'), e('3', 'd', 'o', 'no'), e('4', 'y', 's'), e('5', 'o', 's'), e('6', 's', 'a')]), labels, measure);
+  assert.equal(scene.edges.length, 6);
+  for (const ed of scene.edges) {
+    assert.ok(ed.pts.length >= 2, ed.id);
+    for (let i = 1; i < ed.pts.length; i++) {
+      const [p, q] = [ed.pts[i - 1], ed.pts[i]];
+      assert.ok(p[0] === q[0] || p[1] === q[1], `edge ${ed.id} segment ${i} is not horizontal or vertical`);
+    }
+    assert.deepEqual([ed.x1, ed.y1], ed.pts[0]);
+  }
+  const byId = Object.fromEntries(scene.edges.map(x => [x.id, x]));
+  const dec = scene.nodes[1];
+  // Yes leaves the bottom point, No leaves the right point of the diamond.
+  assert.deepEqual(byId['2'].pts[0], [0, 160 + dec.h / 2]);
+  assert.deepEqual(byId['3'].pts[0], [dec.w / 2, 160]);
+  assert.deepEqual(byId['3'].pts.at(-1), [400, 360 - scene.nodes[3].h / 2]);
+  // The label sits next to the start of its arrow, not on top of the box.
+  assert.ok(byId['3'].lx > dec.w / 2 && byId['3'].ly < 160);
+  // The edges are in the scene bounds.
+  const b = scene.bounds;
+  for (const ed of scene.edges) for (const [x, y] of ed.pts) assert.ok(x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+});
+
+test('F29 side by side boxes connect with the facing sides; overlapping boxes get no arrow', () => {
+  const scene = buildScene(flow([n('a', 'step', 0, 0), n('b', 'step', 400, 30), n('c', 'step', -400, 0), n('x', 'step', 10, 10)],
+    [e('1', 'a', 'b'), e('2', 'a', 'c'), e('3', 'a', 'x')]), labels, measure);
+  const byId = Object.fromEntries(scene.edges.map(x => [x.id, x]));
+  assert.deepEqual(byId['1'].pts[0], [110, 0]);
+  assert.deepEqual(byId['1'].pts.at(-1), [290, 30]);
+  assert.deepEqual(byId['2'].pts[0], [-110, 0]);
+  assert.equal(byId['3'], undefined);
+});
+
+test('F29 edgePath rounds corners and keeps the end points', () => {
+  assert.equal(edgePath([[0, 0], [0, 100]]), 'M0 0L0 100');
+  const d = edgePath([[0, 0], [0, 50], [100, 50], [100, 100]]);
+  assert.ok(d.startsWith('M0 0L0 40Q0 50 10 50'), d);
+  assert.ok(d.endsWith('L100 100'), d);
+  assert.equal(edgePath([]), '');
+});
+
+test('F29 a decision whose Yes and No both loop back leaves by different sides', () => {
+  const scene = buildScene(flow([n('a', 'step', 0, 0), n('d', 'decision', 0, 300), n('b', 'step', 400, 0)], [e('1', 'a', 'd'), e('2', 'd', 'a', 'yes'), e('3', 'd', 'b', 'no')]), labels, measure);
+  const byId = Object.fromEntries(scene.edges.map(x => [x.id, x]));
+  const dec = scene.nodes[1];
+  assert.equal(byId['2'].pts[0][0], -dec.w / 2, 'yes leaves the left point');
+  assert.equal(byId['3'].pts[0][0], dec.w / 2, 'no leaves the right point');
+  assert.ok(byId['2'].pts.some(([x]) => x < -dec.w / 2), 'yes runs outside the left of the diamond');
+});
+
+const box = (cx, cy, w = 220, h = 60) => ({ cx, cy, w, h });
+const hits = (pts, b) => pts.slice(1).some((q, i) => {
+  const p = pts[i];
+  return Math.max(p[0], q[0]) > b.cx - b.w / 2 && Math.min(p[0], q[0]) < b.cx + b.w / 2
+    && Math.max(p[1], q[1]) > b.cy - b.h / 2 && Math.min(p[1], q[1]) < b.cy + b.h / 2;
+});
+
+test('F30 an arrow goes round a box that sits in its way and stays axis aligned', () => {
+  const a = box(0, 0), b = box(0, 400), wall = box(0, 200, 220, 60);
+  const plain = routeEdge(a, b, '', false);
+  assert.ok(hits(plain, wall));
+  const pts = routeEdge(a, b, '', false, [wall]);
+  assert.ok(!hits(pts, wall), JSON.stringify(pts));
+  assert.deepEqual(pts[0], [0, 30]);
+  assert.deepEqual(pts[pts.length - 1], [0, 370]);
+  assert.ok(pts.slice(1).every((q, i) => q[0] === pts[i][0] || q[1] === pts[i][1]));
+  // first run leaves downward, last run enters downward
+  assert.ok(pts[1][1] > 30 && pts[1][0] === 0);
+  assert.ok(pts[pts.length - 2][0] === 0 && pts[pts.length - 2][1] < 370);
+});
+
+test('F30 a free route is left alone, and several boxes in a column are all avoided', () => {
+  const a = box(0, 0), b = box(0, 400);
+  assert.deepEqual(routeEdge(a, b, '', false, [box(500, 200)]), routeEdge(a, b, '', false));
+  const wall = [box(0, 120), box(0, 200), box(0, 280)];
+  const pts = routeEdge(a, b, '', false, wall);
+  assert.ok(wall.every(w => !hits(pts, w)));
+});
+
+test('F30 bend moves the adjustable run and switches detours off', () => {
+  const a = box(0, 0), b = box(100, 400);
+  const r = routeEdgeFull(a, b, '', false, [], 250);
+  assert.equal(r.axis, 'y');
+  assert.deepEqual(r.pts, [[0, 30], [0, 250], [100, 250], [100, 370]]);
+  assert.deepEqual(r.at, [50, 250]);
+  const wall = box(50, 250, 300, 40);
+  assert.deepEqual(routeEdgeFull(a, b, '', false, [wall], 250).pts, r.pts); // user's choice is kept
+  const loop = routeEdgeFull(box(0, 400), box(0, 0), '', false, [], 300);
+  assert.equal(loop.axis, 'x');
+  assert.equal(loop.pts[1][0], 300);
+});
+
+test('F30 buildScene avoids other boxes and reports the bend handle', () => {
+  const f = flow([n('a', 'step', 0, 0), n('m', 'step', 0, 200), n('b', 'step', 0, 400)], [e('e1', 'a', 'b')]);
+  const sc = buildScene(f, labels, measure);
+  const edge = sc.edges[0];
+  const mid = sc.nodes[1];
+  assert.ok(!hits(edge.pts, mid));
+  const f2 = flow([n('a', 'step', 0, 0), n('b', 'step', 100, 400)], [{ ...e('e1', 'a', 'b'), bend: 150 }]);
+  const e2 = buildScene(f2, labels, measure).edges[0];
+  assert.equal(e2.bendAxis, 'y');
+  assert.equal(e2.bendAt[1], 150);
+  assert.equal(buildScene(f, labels, measure).edges[0].bendAxis, null);
+});
+
+test('F30 a straight arrow has no bend handle', () => {
+  assert.equal(routeEdgeFull(box(0, 0), box(0, 300), '', false).axis, null);
+  assert.equal(routeEdgeFull(box(0, 0), box(400, 0), '', false).axis, null);
+});
+
+test('F41 oval and triangle nodes are laid out, a triangle arrow leaves its side at the sloped edge', () => {
+  const l2 = { ...labels, start: 'Đầu vào', separation: 'Lọc' };
+  const sc = buildScene(flow([n('s', 'start', 0, 0, { title: 'Hạt' }), n('t', 'separation', 0, 200, { title: 'Lọc' }), n('r', 'product', 400, 200)], [e('1', 's', 't'), e('2', 't', 'r')]), l2, measure);
+  const tri = sc.nodes.find(x => x.id === 't');
+  assert.equal(tri.tri, true);
+  const out = sc.edges.find(x => x.id === '2');
+  assert.equal(out.x1, tri.cx + tri.w / 4);
+  assert.ok(sc.nodes[0].aria.includes('Đầu vào'));
 });

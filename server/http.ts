@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-export type Account = { id: string; email: string; name: string; lab: string; language: 'vi' | 'en' };
+export type Account = { id: string; email: string; name: string; lab: string; language: 'vi' | 'en'; username?: string | null };
 export type Role = 'owner' | 'editor' | 'viewer';
 export type HttpError = Error & { status?: number };
 

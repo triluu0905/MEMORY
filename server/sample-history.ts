@@ -36,6 +36,7 @@ function fields(sample: RecordValue): Map<string, string> {
     add('Hiệu suất', res.yield);
     add('Hình ảnh', list(step.images).map(file => value(file.name)).filter(Boolean).join(', '));
     add('Ghi chú', step.note);
+    add('Hoàn thành', step.done ? 'Có' : '');
   });
   return result;
 }

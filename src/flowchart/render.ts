@@ -1,4 +1,4 @@
-import type { Scene, SceneNode, SideText, TextLine } from './layout.js';
+import { edgePath, type Scene, type SceneNode, type SideText, type TextLine } from './layout.js';
 
 // SVG is built only with createElementNS, setAttribute and textContent.
 // User text never goes through innerHTML, so tags in titles stay plain text (spec item 25).
@@ -26,30 +26,44 @@ function text(lines: TextLine[], anchor: string, fill: string): SVGTextElement {
   return t;
 }
 
-function shape(n: SceneNode, selected: boolean): SVGElement[] {
-  const stroke = selected ? SEL : LINEC, sw = selected ? 3 : 1.5;
+function shape(n: SceneNode, selected: boolean, color: string | null): SVGElement[] {
+  const stroke = selected ? SEL : (color ?? LINEC), sw = selected ? 3 : 1.5;
   const l = n.cx - n.w / 2, t = n.cy - n.h / 2;
   if (n.type === 'step') {
-    return [el('rect', { x: l, y: t, width: n.w, height: n.h, rx: 6, fill: FILL, stroke, 'stroke-width': sw })];
+    return [el('rect', { x: l, y: t, width: n.w, height: n.h, rx: 6, fill: color ? tint(color) : FILL, stroke, 'stroke-width': sw })];
   }
-  const points = (inset: number) =>
-    `${n.cx},${t + inset} ${l + n.w - inset * 1.6},${n.cy} ${n.cx},${t + n.h - inset} ${l + inset * 1.6},${n.cy}`;
-  const outer = el('polygon', { points: points(0), fill: n.type === 'product' ? '#e5f4ef' : FILL, stroke, 'stroke-width': sw });
-  // Product has a double outline so it differs from a decision by shape, not only by color.
-  return n.type === 'product'
-    ? [outer, el('polygon', { points: points(6), fill: 'none', stroke, 'stroke-width': 1.5 })]
-    : [outer];
+  // Input material: oval.
+  if (n.type === 'start') {
+    return [el('ellipse', { cx: n.cx, cy: n.cy, rx: n.w / 2, ry: n.h / 2, fill: FILL, stroke, 'stroke-width': sw })];
+  }
+  // Settling / filtering: triangle, apex up.
+  if (n.type === 'separation') {
+    return [el('polygon', { points: `${n.cx},${t} ${l + n.w},${t + n.h} ${l},${t + n.h}`, fill: FILL, stroke, 'stroke-width': sw })];
+  }
+  // Result (and the legacy decision): one plain diamond, single outline.
+  const points = `${n.cx},${t} ${l + n.w},${n.cy} ${n.cx},${t + n.h} ${l},${n.cy}`;
+  return [el('polygon', { points, fill: n.type === 'product' ? '#e5f4ef' : FILL, stroke, 'stroke-width': sw })];
 }
 
 function side(s: SideText | null): SVGElement | null {
   return s ? text(s.lines, s.anchor, MUTED) : null;
 }
 
+/** Pale version of a #RRGGBB color, used as the fill of a colored step box. */
+function tint(hex: string): string {
+  const n = parseInt(hex.slice(1), 16), m = (v: number) => Math.round(v + (255 - v) * 0.88);
+  return `rgb(${m(n >> 16)},${m((n >> 8) & 255)},${m(n & 255)})`;
+}
+
 export interface RenderOptions {
+  /** Color (#RRGGBB) of a process step, or null for the default look. */
+  stepColor?: (stepId: string) => string | null;
   background?: boolean;
   /** Editing: nodes and arrows can take focus, arrows get a wide invisible hit area. */
   interactive?: boolean;
   selectedNode?: string | null;
+  /** Several boxes picked together: outlined like a selected box, but no plus dot. */
+  markedNodes?: ReadonlySet<string>;
   selectedEdge?: string | null;
 }
 const SEL = '#2563eb';
@@ -70,10 +84,11 @@ export function renderScene(scene: Scene, options: RenderOptions = {}): SVGSVGEl
   const edges = el('g', { class: 'flow-edges' });
   for (const e of scene.edges) {
     const chosen = e.id === options.selectedEdge;
-    edges.appendChild(el('line', { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, stroke: chosen ? SEL : LINEC, 'stroke-width': chosen ? 3 : 1.5, 'marker-end': 'url(#flow-arrow)', 'data-vis': e.id }));
+    const d = edgePath(e.pts);
+    edges.appendChild(el('path', { d, fill: 'none', stroke: chosen ? SEL : LINEC, 'stroke-width': chosen ? 3 : 1.5, 'marker-end': 'url(#flow-arrow)', 'data-vis': e.id }));
     if (options.interactive) {
-      edges.appendChild(el('line', {
-        x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, stroke: 'transparent', 'stroke-width': 16, 'data-edge': e.id,
+      edges.appendChild(el('path', {
+        d, fill: 'none', stroke: 'transparent', 'stroke-width': 16, 'data-edge': e.id,
         tabindex: 0, role: 'button', 'aria-label': e.aria, style: 'cursor:pointer;outline:none'
       }));
     }
@@ -93,7 +108,7 @@ export function renderScene(scene: Scene, options: RenderOptions = {}): SVGSVGEl
     const chosen = n.id === options.selectedNode;
     const g = el('g', { 'data-id': n.id, role: options.interactive ? 'button' : 'img', 'aria-label': n.aria });
     if (options.interactive) { g.setAttribute('tabindex', '0'); g.setAttribute('style', 'cursor:move;outline:none'); }
-    for (const s of shape(n, chosen)) g.appendChild(s);
+    for (const s of shape(n, chosen || !!options.markedNodes?.has(n.id), n.stepId && options.stepColor ? options.stepColor(n.stepId) : null)) g.appendChild(s);
     g.appendChild(text(n.lines, 'middle', INK));
     for (const s of [side(n.params), side(n.equip)]) if (s) g.appendChild(s);
     if (options.interactive && chosen) {
@@ -105,5 +120,22 @@ export function renderScene(scene: Scene, options: RenderOptions = {}): SVGSVGEl
     nodes.appendChild(g);
   }
   svg.appendChild(nodes);
+
+  const picked = options.interactive && options.selectedEdge ? scene.edges.find(e => e.id === options.selectedEdge) : null;
+  if (picked) {
+    // Round ends: drag onto another box to reconnect. Square: drag to move the adjustable run of the arrow.
+    const handles = el('g', { class: 'flow-edge-handles' });
+    for (const [end, x, y] of [['from', picked.x1, picked.y1], ['to', picked.x2, picked.y2]] as const) {
+      handles.appendChild(el('circle', { cx: x, cy: y, r: 7, fill: '#ffffff', stroke: SEL, 'stroke-width': 2.5, 'data-ehandle': end, 'data-eid': picked.id, style: 'cursor:grab' }));
+    }
+    if (picked.bendAt && picked.bendAxis) {
+      const [bx, by] = picked.bendAt;
+      handles.appendChild(el('rect', {
+        x: bx - 6, y: by - 6, width: 12, height: 12, rx: 2, fill: SEL, stroke: '#ffffff', 'stroke-width': 2,
+        'data-bend': picked.id, 'data-axis': picked.bendAxis, style: picked.bendAxis === 'y' ? 'cursor:ns-resize' : 'cursor:ew-resize'
+      }));
+    }
+    svg.appendChild(handles);
+  }
   return svg;
 }

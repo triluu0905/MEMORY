@@ -113,22 +113,24 @@ test('pages send load failures to error.html and error.html cannot loop or redir
 
 test('small-screen rules exist in shared CSS, dialog and app.html (N25 to N29)', async () => {
   const read = name => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
-  const shared = await read('src/shared.css');
+  const shared = await read('src/styles/page.css');
   assert.equal(/input[^{]*\{[^}]*min-width:\s*\d+px/.test(shared), false, 'no fixed min-width on inputs');
   assert.match(shared, /min-width:min\(240px,100%\)/);
   assert.match(shared, /li\{[^}]*flex-wrap:wrap/);
-  assert.match(shared, /@media \(max-width:860px\)\{input,select,textarea\{font-size:16px\}\}/);
+  assert.match(shared, /@media \(max-width:860px\)\{\s*:is\(\.pg,\.mbr\) input,:is\(\.pg,\.mbr\) select,:is\(\.pg,\.mbr\) textarea\{font-size:16px\}\s*\}/);
   assert.match(shared, /@media \(pointer:coarse\)[\s\S]*min-height:44px/);
   for (const page of ['business', 'admin', 'create-business', 'members', 'error']) {
     const html = await read(`${page}.html`);
-    assert.match(html, /href="\/src\/shared\.css"/, page);
+    assert.match(html, /href="\/src\/styles\/pages\.css"/, page);
     if (page !== 'error') assert.equal(/<style>/.test(html), false, `${page} keeps its own style block`);
     assert.match(html, /name="viewport"/, page);
   }
   const dialog = await read('src/dialog.ts');
   assert.match(dialog, /pointer:coarse/);
   assert.match(dialog, /dialog\.md input\{font-size:16px\}/);
-  const app = await read('app.html');
+  const { readdir } = await import('node:fs/promises');
+  const sheets = (await readdir(new URL('../src/styles/', import.meta.url))).filter(f => f.endsWith('.css') && f !== 'app.css' && f !== 'pages.css');
+  const app = (await Promise.all(sheets.map(f => read(`src/styles/${f}`)))).join('\n');
   assert.match(app, /@media \(max-width:860px\)\{input,select,textarea,[^}]*font-size:16px!important/);
   assert.match(app, /@media \(pointer:coarse\)\{\.btn/);
   for (const line of app.split('\n').filter(l => l.includes('100vh'))) {
@@ -137,7 +139,7 @@ test('small-screen rules exist in shared CSS, dialog and app.html (N25 to N29)',
   }
   assert.match(app, /\.nv \.nm\{[^}]*text-overflow:ellipsis/, 'business nav names are truncated');
   assert.match(app, /\.side:not\(\.on\)\{box-shadow:none\}/, 'closed sidebar casts no shadow');
-  assert.match(await read('src/app.ts'), /className = 'nm'/);
+  assert.match(await read('src/shell/business-nav.ts'), /className = 'nm'/);
 });
 
 test('readable paths pick the right page', () => {

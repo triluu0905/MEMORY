@@ -1,0 +1,171 @@
+// D-27 step 6: pure, DOM-free builders for the Workspace page, the grant dialog and the notification list.
+// Every piece of user text goes through esc() (P23); no builder concatenates a raw name. This file is compiled for the
+// unit tests (tests/project-access-ui.mjs) as well as bundled into the app.
+
+export type Role = 'owner' | 'editor' | 'none';
+export interface Member { projectId: string; userId: string; name: string; role: Role; inherited?: boolean }
+export interface Node { id: string; name: string; status: string; archived: boolean; parentId: string | null; depth: number }
+export interface Model { me: string; wsRole: 'owner' | 'editor' | 'viewer'; privileged: boolean; members: Member[]; follows: string[]; requested: string[] }
+export interface Filter { q: string; owner: string; status: string; mine: boolean }
+export interface Note { id: string; kind: string; payload: Record<string, unknown>; created_at: string; read_at: string | null }
+
+export function esc(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!));
+}
+
+/** Flatten the nested project blob into rows in display order, with depth and parent. */
+export function flatten(projects: unknown, parentId: string | null = null, depth = 0, out: Node[] = []): Node[] {
+  if (!Array.isArray(projects)) return out;
+  for (const raw of projects) {
+    const p = raw as { id?: unknown; name?: unknown; status?: unknown; archived?: unknown; children?: unknown };
+    if (typeof p?.id !== 'string') continue;
+    out.push({ id: p.id, name: String(p.name ?? ''), status: p.status === 'done' ? 'done' : 'running', archived: Boolean(p.archived), parentId, depth });
+    flatten(p.children, p.id, depth + 1, out);
+  }
+  return out;
+}
+
+/** The project and its ancestors, nearest first. */
+export function chainOf(nodes: Node[], id: string): string[] {
+  const by = new Map(nodes.map(node => [node.id, node]));
+  const out: string[] = [];
+  for (let at: string | null = id; at && by.has(at) && !out.includes(at); at = by.get(at)!.parentId) out.push(at);
+  return out;
+}
+
+const rowsFor = (model: Model, ids: string[]) => model.members.filter(row => ids.includes(row.projectId));
+
+/** Nearest owner's name up the chain, or '' when no owner row exists (data from before the migration). */
+export function ownerName(model: Model, nodes: Node[], id: string): string {
+  const ids = chainOf(nodes, id);
+  for (const at of ids) { const row = model.members.find(member => member.projectId === at && member.role === 'owner'); if (row) return row.name; }
+  return '';
+}
+
+export function ownerId(model: Model, nodes: Node[], id: string): string {
+  const ids = chainOf(nodes, id);
+  for (const at of ids) { const row = model.members.find(member => member.projectId === at && member.role === 'owner'); if (row) return row.userId; }
+  return '';
+}
+
+/** What this person may do with the project. Mirrors the server rule; the server stays the authority. */
+export function canEdit(model: Model, nodes: Node[], id: string): boolean {
+  if (model.wsRole === 'viewer') return false;
+  if (model.privileged) return true;
+  return rowsFor(model, chainOf(nodes, id)).some(row => row.userId === model.me && (row.role === 'owner' || row.role === 'editor'));
+}
+
+/** May this person hand out edit rights on the project: workspace owner or admin, or owner of it or an ancestor. */
+export function manages(model: Model, nodes: Node[], id: string): boolean {
+  if (model.wsRole === 'viewer') return false;
+  return model.privileged || rowsFor(model, chainOf(nodes, id)).some(row => row.userId === model.me && row.role === 'owner');
+}
+
+/** My projects: a direct owner or editor row on the project or an ancestor. Admins are not "mine" for every project. */
+export function isMine(model: Model, nodes: Node[], id: string): boolean {
+  return rowsFor(model, chainOf(nodes, id)).some(row => row.userId === model.me && (row.role === 'owner' || row.role === 'editor'));
+}
+
+export type Relation = 'owner' | 'editor' | 'admin' | 'follow' | 'view';
+export function relation(model: Model, nodes: Node[], id: string): Relation {
+  const mine = rowsFor(model, chainOf(nodes, id)).filter(row => row.userId === model.me);
+  if (mine.some(row => row.role === 'owner')) return 'owner';
+  if (mine.some(row => row.role === 'editor')) return 'editor';
+  if (canEdit(model, nodes, id)) return 'admin';
+  return model.follows.includes(id) ? 'follow' : 'view';
+}
+const RELATION_LABEL: Record<Relation, string> = { owner: 'Chủ dự án', editor: 'Được sửa', admin: 'Quản trị', follow: 'Đang theo dõi', view: 'Chỉ xem' };
+export const relationLabel = (value: Relation) => RELATION_LABEL[value];
+
+/** Sidebar: show my projects, followed projects and the ancestors that hold them, so nesting stays readable. */
+export function visibleIds(model: Model, nodes: Node[]): Set<string> {
+  const show = new Set<string>();
+  for (const node of nodes) {
+    if (!isMine(model, nodes, node.id) && !model.follows.includes(node.id)) continue;
+    for (const at of chainOf(nodes, node.id)) show.add(at);
+  }
+  return show;
+}
+
+export function filterNodes(model: Model, nodes: Node[], filter: Filter): Node[] {
+  const q = filter.q.trim().toLowerCase();
+  return nodes.filter(node => {
+    if (node.archived) return false;
+    if (filter.status && node.status !== filter.status) return false;
+    if (filter.owner && ownerId(model, nodes, node.id) !== filter.owner) return false;
+    if (filter.mine && !isMine(model, nodes, node.id)) return false;
+    if (q && !node.name.toLowerCase().includes(q) && !ownerName(model, nodes, node.id).toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+export function ownersOf(model: Model, nodes: Node[]): { id: string; name: string }[] {
+  const seen = new Map<string, string>();
+  for (const node of nodes) { const id = ownerId(model, nodes, node.id); if (id && !seen.has(id)) seen.set(id, ownerName(model, nodes, node.id)); }
+  return [...seen].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The Workspace page: every project in the workspace, readable by everyone, with search and filters. */
+export function workspacePageHtml(model: Model, nodes: Node[], filter: Filter): string {
+  const rows = filterNodes(model, nodes, filter);
+  const owners = ownersOf(model, nodes);
+  const row = (node: Node) => {
+    const rel = relation(model, nodes, node.id), edit = canEdit(model, nodes, node.id);
+    const followed = model.follows.includes(node.id), asked = model.requested.includes(node.id);
+    const owner = ownerName(model, nodes, node.id);
+    return `<div class="pa-row" data-pa-row="${esc(node.id)}" style="--d:${Math.min(node.depth, 4)}">`
+      + `<div class="pa-main"><b class="pa-name">${esc(node.name || 'Không tên')}</b>`
+      + `<small class="pa-sub">${owner ? esc(owner) : 'Chưa có chủ'} · ${node.status === 'done' ? 'Hoàn thành' : 'Đang thực hiện'}</small></div>`
+      + `<span class="pa-rel pa-${rel}">${relationLabel(rel)}</span>`
+      + `<div class="pa-acts"><button class="btn sm" data-pa="open" data-id="${esc(node.id)}">Mở</button>`
+      + (edit ? '' : `<button class="btn sm" data-pa="follow" data-id="${esc(node.id)}" aria-pressed="${followed}">${followed ? 'Bỏ theo dõi' : 'Theo dõi'}</button>`)
+      + (!edit && model.wsRole !== 'viewer' ? `<button class="btn sm" data-pa="ask" data-id="${esc(node.id)}"${asked ? ' disabled' : ''}>${asked ? 'Đã xin' : 'Xin quyền sửa'}</button>` : '')
+      + '</div></div>';
+  };
+  return `<div class="view"><div class="phead"><div style="min-width:0;flex:1"><h1 style="margin:0">Workspace</h1><span class="pupd">Mọi người trong workspace đều xem được mọi dự án. Chỉ chủ dự án và người được cấp quyền mới sửa được.</span></div></div>`
+    + `<div class="card pa-bar"><input class="pa-q" id="paQ" type="search" value="${esc(filter.q)}" placeholder="Tìm dự án hoặc chủ dự án" aria-label="Tìm dự án" autocomplete="off">`
+    + `<select class="sel" id="paOwner" aria-label="Lọc theo chủ"><option value="">Mọi chủ dự án</option>${owners.map(o => `<option value="${esc(o.id)}"${o.id === filter.owner ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>`
+    + `<select class="sel" id="paStatus" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="running"${filter.status === 'running' ? ' selected' : ''}>Đang thực hiện</option><option value="done"${filter.status === 'done' ? ' selected' : ''}>Hoàn thành</option></select>`
+    + `<label class="pa-chk"><input type="checkbox" id="paMine"${filter.mine ? ' checked' : ''}> Chỉ dự án của tôi</label></div>`
+    + `<div class="card pa-list">${rows.length ? rows.map(row).join('') : '<div class="empty"><h3>Không có dự án nào khớp</h3><p>Thử bỏ bớt bộ lọc.</p></div>'}</div></div>`;
+}
+
+/** Banner for a project the viewer cannot edit. */
+export function readOnlyBannerHtml(model: Model, nodes: Node[], id: string): string {
+  if (canEdit(model, nodes, id)) return '';
+  const owner = ownerName(model, nodes, id), followed = model.follows.includes(id), asked = model.requested.includes(id);
+  return `<div class="pa-banner" role="status"><span>Bạn đang xem dự án${owner ? ' của <b>' + esc(owner) + '</b>' : ''} ở chế độ chỉ xem.</span><span class="pa-acts">`
+    + `<button class="btn sm" data-pa="follow" data-id="${esc(id)}" aria-pressed="${followed}">${followed ? 'Bỏ theo dõi' : 'Theo dõi'}</button>`
+    + (model.wsRole !== 'viewer' ? `<button class="btn sm pri" data-pa="ask" data-id="${esc(id)}"${asked ? ' disabled' : ''}>${asked ? 'Đã xin quyền' : 'Xin quyền sửa'}</button>` : '') + '</span></div>';
+}
+
+const ROLE_LABEL: Record<Role, string> = { owner: 'Chủ dự án', editor: 'Được sửa', none: 'Không có quyền' };
+/** The grant dialog. Inherited rows come from a parent project and are shown, not editable, here. */
+export function grantDialogHtml(projectName: string, projectId: string, members: Member[], people: { id: string; name: string }[]): string {
+  const direct = members.filter(member => !member.inherited), inherited = members.filter(member => member.inherited);
+  const have = new Set(members.map(member => member.userId));
+  const candidates = people.filter(person => !have.has(person.id));
+  const roleSelect = (userId: string, role: Role) => `<select class="sel" data-pa-role="${esc(userId)}" aria-label="Quyền"><option value="owner"${role === 'owner' ? ' selected' : ''}>${ROLE_LABEL.owner}</option><option value="editor"${role === 'editor' ? ' selected' : ''}>${ROLE_LABEL.editor}</option><option value="none">Thu hồi</option></select>`;
+  return `<div class="dh"><div><span class="tagm">Quyền sửa</span><h3>${esc(projectName)}</h3></div><button class="x" data-act="close" aria-label="Đóng"><svg class="i"><use href="#i-x"/></svg></button></div><div class="db pa-grant" data-pid="${esc(projectId)}">`
+    + `<p class="pa-hint">Mọi người trong workspace luôn xem được. Chỉ người ở đây mới sửa được. Quyền áp xuống cả dự án con.</p>`
+    + `<div class="pa-members">${direct.map(member => `<div class="pa-mrow"><span class="pa-name">${esc(member.name)}</span>${roleSelect(member.userId, member.role)}</div>`).join('') || '<div class="pa-hint">Chưa có ai.</div>'}`
+    + inherited.map(member => `<div class="pa-mrow pa-inh"><span class="pa-name">${esc(member.name)}</span><small>${ROLE_LABEL[member.role]} (từ dự án cha)</small></div>`).join('') + '</div>'
+    + (candidates.length ? `<div class="pa-add"><select class="sel" id="paWho" aria-label="Thêm người">${candidates.map(person => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('')}</select><button class="btn sm pri" data-pa="addeditor">Cho phép sửa</button></div>` : '')
+    + '<div class="pa-err" id="paErr" role="alert"></div></div><div class="df"><button class="btn pri" data-act="close">Xong</button></div>';
+}
+
+const PART_LABEL: Record<string, string> = { samples: 'mẫu', processes: 'quy trình', flowchart: 'flowchart', files: 'tệp', details: 'thông tin dự án' };
+/** One bell entry. `fmt` formats ISO times for the viewer's locale. */
+export function noteHtml(note: Note, fmt: (iso: string) => string = iso => iso, canDecide = false): string {
+  const p = note.payload ?? {};
+  const unread = note.read_at ? '' : ' pa-unread';
+  if (note.kind === 'access_request') {
+    return `<div class="pa-note${unread}" data-note="${esc(note.id)}"><span><b>${esc(p.requesterName)}</b> xin quyền sửa <b>${esc(p.projectName)}</b><br><small>${esc(fmt(note.created_at))}</small></span>`
+      + (canDecide ? `<span class="pa-acts"><button class="btn sm pri" data-pa="approve" data-req="${esc(p.requestId)}">Duyệt</button><button class="btn sm" data-pa="reject" data-req="${esc(p.requestId)}">Từ chối</button></span>` : '') + '</div>';
+  }
+  if (note.kind === 'project_changes_batch') {
+    const parts = (Array.isArray(p.parts) ? p.parts : []).map(part => PART_LABEL[String(part)] ?? String(part)).join(', ');
+    return `<div class="pa-note${unread}" data-note="${esc(note.id)}" data-goP="${esc(p.projectId)}"><span><b>${esc(p.actorName)}</b> đã sửa <b>${esc(p.projectName)}</b><br><small>${esc(p.saves)} lần lưu${parts ? ' · ' + esc(parts) : ''} · ${esc(fmt(String(p.to ?? note.created_at)))}</small></span></div>`;
+  }
+  return '';
+}

@@ -74,12 +74,22 @@ test('HTTP API persists and isolates user data', async () => {
     const uname = `user.${Date.now().toString(36)}`;
     const c = await call('/api/register', 'POST', { name: 'Test C', email: `c-${uname}@example.test`, username: uname, password: 'strong-password-789' });
     assert.equal(c.status, 200);
+    assert.equal(c.data.user.name, uname, 'display name follows the username');
     users.push(c.data.user.id);
     assert.equal((await call('/api/register', 'POST', { name: 'Test D', email: `d-${uname}@example.test`, username: uname.toUpperCase(), password: 'strong-password-789' })).status, 409);
     assert.equal((await call('/api/register', 'POST', { name: 'Test D', email: `d-${uname}@example.test`, username: 'a b', password: 'strong-password-789' })).status, 400);
     assert.equal((await call('/api/login', 'POST', { identifier: uname.toUpperCase(), password: 'strong-password-789' })).status, 200);
     assert.equal((await call('/api/login', 'POST', { identifier: uname, password: 'wrong-password-000' })).status, 401);
     assert.equal((await call('/api/login', 'POST', { identifier: `c-${uname}@example.test`, password: 'strong-password-789' })).status, 200);
+    // Existing accounts can set a username from their profile; it must stay unique.
+    const bCookie = (await call('/api/login', 'POST', { email: emailB, password: 'strong-password-456' })).cookie;
+    assert.equal((await call('/api/me', 'PATCH', { name: 'Test B', username: uname.toUpperCase() }, bCookie)).status, 409);
+    const bName = `b.${uname}`;
+    const setB = await call('/api/me', 'PATCH', { name: 'Test B', username: bName.toUpperCase() }, bCookie);
+    assert.equal(setB.status, 200);
+    assert.equal(setB.data.user.username, bName);
+    assert.equal((await call('/api/login', 'POST', { identifier: bName, password: 'strong-password-456' })).status, 200);
+    assert.equal((await call('/api/me', 'PATCH', { name: 'Test B' }, bCookie)).data.user.username, bName);
     assert.equal((await call('/api/me', 'GET', undefined, a.cookie)).data.user.email, emailA);
     assert.equal((await call('/api/workspace', 'GET', undefined, b.cookie)).data.data, null);
     assert.equal((await call('/api/sample-history?sample=s1&workspace=' + a.data.user.id, 'GET', undefined, b.cookie)).status, 403);
@@ -132,19 +142,41 @@ test('HTTP API persists and isolates user data', async () => {
     const shared = await call(`/api/workspace?workspace=${workspaceId}`, 'GET', undefined, b.cookie);
     assert.equal(shared.status, 200);
     assert.equal(shared.data.data.projects[0].name, 'Renamed');
+    // D-27: an invited editor changes a project only after its owner grants it (grant endpoint comes in step 4, so insert the row).
+    assert.equal((await call(`/api/workspace?workspace=${workspaceId}`, 'PUT', { data: { projects: [{ ...second.projects[0], name: 'Hijack' }], charts: [] }, revision: shared.data.revision }, b.cookie)).status, 403, 'editor without a grant');
+    await pool.query("INSERT INTO project_members(workspace_id,project_id,user_id,role,granted_by) VALUES($1,'p1',$2,'editor',$3)", [workspaceId, b.data.user.id, a.data.user.id]);
     assert.equal((await call(`/api/workspace?workspace=${workspaceId}`, 'PUT', { data: second, revision: shared.data.revision }, b.cookie)).status, 200);
     const members = await call(`/api/workspaces/${workspaceId}/members`, 'GET', undefined, a.cookie);
     assert.equal(members.data.members.length, 2);
+    // Step owners are picked from this list: any member reads it, only the workspace owner may assign.
+    const peopleA = await call(`/api/workspace-people?workspace=${workspaceId}`, 'GET', undefined, a.cookie);
+    assert.equal(peopleA.status, 200);
+    assert.equal(peopleA.data.canAssign, true);
+    assert.equal(peopleA.data.people.length, 2);
+    assert.ok(peopleA.data.people.every(person => Object.keys(person).sort().join() === 'id,name'), 'people list must not expose emails');
+    const peopleB = await call(`/api/workspace-people?workspace=${workspaceId}`, 'GET', undefined, b.cookie);
+    assert.equal(peopleB.status, 200);
+    assert.equal(peopleB.data.canAssign, false);
+    assert.equal((await call('/api/workspace-people?workspace=00000000-0000-4000-8000-000000000000', 'GET', undefined, b.cookie)).status, 403);
     const activities = await call(`/api/workspaces/${workspaceId}/activities`, 'GET', undefined, a.cookie);
     assert.equal(activities.data.activities[0].type, 'member_joined');
 
-    const sample = { id: 's1', code: 'B1', steps: [{ id: 'st1', date: '2026-11-24', procText: 'Mix', chems: [], cond: {}, res: {}, images: [], note: '' }] };
-    const withSample = { projects: [{ ...second.projects[0], samples: [sample] }], charts: [] };
+    const sample = { id: 's1', code: 'B1', processId: 'pr1', steps: [{ id: 'st1', date: '2026-11-24', procText: 'Mix', chems: [], cond: {}, res: {}, images: [], note: '' }] };
+    const processes = [{ id: 'pr1', name: 'Quy trình chung', steps: [{ id: 'ps1', title: 'Trộn', ownerId: peopleA.data.people[0].id }] }];
+    const withSample = { projects: [{ ...second.projects[0], processes, samples: [sample] }], charts: [] };
     const current = await call(`/api/workspace?workspace=${workspaceId}`, 'GET', undefined, a.cookie);
     assert.equal((await call(`/api/workspace?workspace=${workspaceId}`, 'PUT', { data: withSample, revision: current.data.revision }, a.cookie)).status, 200);
-    const edited = { projects: [{ ...second.projects[0], samples: [{ ...sample, steps: [{ ...sample.steps[0], procText: 'Mix and heat' }] }] }], charts: [] };
+    const edited = { projects: [{ ...second.projects[0], processes, samples: [{ ...sample, steps: [{ ...sample.steps[0], procText: 'Mix and heat' }] }] }], charts: [] };
     const afterCreate = await call(`/api/workspace?workspace=${workspaceId}`, 'GET', undefined, b.cookie);
     assert.equal((await call(`/api/workspace?workspace=${workspaceId}`, 'PUT', { data: edited, revision: afterCreate.data.revision }, b.cookie)).status, 200);
+    // FR-PC-07: an editor cannot assign or change step owners, the server refuses it.
+    const freshB = await call(`/api/workspace?workspace=${workspaceId}`, 'GET', undefined, b.cookie);
+    const stepsWith = steps => ({ projects: [{ ...second.projects[0], processes: [{ ...processes[0], steps }], samples: edited.projects[0].samples }], charts: [] });
+    const putB = data => call(`/api/workspace?workspace=${workspaceId}`, 'PUT', { data, revision: freshB.data.revision }, b.cookie);
+    assert.equal((await putB(stepsWith([{ ...processes[0].steps[0], ownerId: peopleA.data.people[1].id }]))).status, 403, 'editor reassigns');
+    assert.equal((await putB(stepsWith([{ ...processes[0].steps[0], ownerId: null }]))).status, 403, 'editor clears owner');
+    assert.equal((await putB(stepsWith([processes[0].steps[0], { id: 'ps2', title: 'Mới', ownerId: peopleA.data.people[0].id }]))).status, 403, 'editor adds owned step');
+    assert.equal((await putB(stepsWith([processes[0].steps[0], { id: 'ps3', title: 'Mới', ownerId: null }]))).status, 200, 'editor adds unassigned step');
     assert.equal((await call(`/api/workspace?workspace=${workspaceId}`, 'PUT', { data: withSample, revision: afterCreate.data.revision }, a.cookie)).status, 409);
     const history = await call(`/api/sample-history?sample=s1&workspace=${workspaceId}`, 'GET', undefined, a.cookie);
     assert.equal(history.status, 200);

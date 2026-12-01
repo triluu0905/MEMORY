@@ -9,10 +9,10 @@ export type ValidationResult = { ok: true } | { ok: false; reason: string };
 
 /** Limits for a sample's flowchart (specs/flowchart/PRODUCT.md items 20 and 24). */
 export const FLOW_LIMITS = { nodes: 60, edges: 120, text: 500, coordinate: 100_000 } as const;
-const FLOW_NODE_TYPES = new Set(['step', 'decision', 'product']);
+const FLOW_NODE_TYPES = new Set(['step', 'decision', 'product', 'start', 'separation']);
 const FLOW_LABELS = new Set(['', 'yes', 'no']);
-const NODE_KEYS = new Set(['id', 'type', 'x', 'y', 'title', 'params', 'equip', 'w']);
-const EDGE_KEYS = new Set(['id', 'fromId', 'toId', 'label']);
+const NODE_KEYS = new Set(['id', 'type', 'x', 'y', 'title', 'params', 'equip', 'w', 'stepId']);
+const EDGE_KEYS = new Set(['id', 'fromId', 'toId', 'label', 'bend']);
 const TEXT_KEYS = ['title', 'params', 'equip'] as const;
 
 function plain(value: unknown): value is Record<string, unknown> {
@@ -44,6 +44,7 @@ export function flowProblem(flow: unknown): string | null {
       if (typeof text !== 'string' || text.length > FLOW_LIMITS.text) return `bad flow ${key}`;
       if (key !== 'title' && node.type !== 'step' && text !== '') return `bad flow ${key}`;
     }
+    if (node.stepId !== undefined && (node.type !== 'step' || typeof node.stepId !== 'string' || !TOKEN.test(node.stepId))) return 'bad flow stepId';
     types.set(node.id, node.type);
   }
   const edgeIds = new Set<string>();
@@ -55,6 +56,7 @@ export function flowProblem(flow: unknown): string | null {
     const { fromId, toId } = edge;
     if (typeof fromId !== 'string' || typeof toId !== 'string' || !types.has(fromId) || !types.has(toId)) return 'flow edge points nowhere';
     if (fromId === toId) return 'flow edge loops to itself';
+    if (edge.bend !== undefined && !coordinate(edge.bend)) return 'bad flow bend';
     const label = edge.label === undefined ? '' : edge.label;
     if (typeof label !== 'string' || !FLOW_LABELS.has(label)) return 'bad flow label';
     const pair = `${fromId}>${toId}>${label}`;
@@ -84,6 +86,29 @@ function flowProblems(projects: unknown, depth: number): string | null {
       for (const sample of project.samples) {
         if (!plain(sample) || sample.flow === undefined) continue;
         const bad = flowProblem(sample.flow);
+        if (bad) return bad;
+      }
+    }
+    if (Array.isArray(project.processes)) {
+      for (const process of project.processes) {
+        if (plain(process) && Array.isArray(process.steps)) {
+          for (const step of process.steps) {
+            if (plain(step) && step.color !== undefined && step.color !== '' && !(typeof step.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(step.color))) return 'bad step color';
+          }
+        }
+        if (plain(process)) {
+          if (process.note !== undefined && (typeof process.note !== 'string' || process.note.length > 4000)) return 'bad process note';
+          if (process.srcName !== undefined && (typeof process.srcName !== 'string' || process.srcName.length > 200)) return 'bad process source';
+        }
+        if (!plain(process) || process.flow === undefined) continue;
+        const bad = flowProblem(process.flow);
+        if (bad) return bad;
+      }
+    }
+    if (Array.isArray(project.flows)) {
+      for (const free of project.flows) {
+        if (!plain(free) || free.flow === undefined) continue;
+        const bad = flowProblem(free.flow);
         if (bad) return bad;
       }
     }
