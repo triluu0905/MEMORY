@@ -8,19 +8,19 @@ export const auth = {
     catch (error) { if (error instanceof ApiError && error.status === 401) current = null; else throw error; }
     return current;
   },
-  async register(input: { name: string; email: string; pass: string }): Promise<Account> {
-    const result = await request<{ user: Account }>('/register', json('POST', { name: input.name, email: input.email, password: input.pass }));
+  async register(input: { name: string; email: string; username?: string; pass: string }): Promise<Account> {
+    const result = await request<{ user: Account }>('/register', json('POST', { name: input.name, email: input.email, username: input.username || undefined, password: input.pass }));
     current = result.user;
     return current;
   },
-  async login(email: string, password: string, remember: boolean): Promise<Account> {
-    const result = await request<{ user: Account }>('/login', json('POST', { email, password, remember }));
+  async login(identifier: string, password: string, remember: boolean): Promise<Account> {
+    const result = await request<{ user: Account }>('/login', json('POST', { identifier, password, remember }));
     current = result.user;
     return current;
   },
   async requestPasswordReset(email: string): Promise<void> { await request('/forgot-password', json('POST', { email })); },
   async resetPassword(token: string, password: string): Promise<void> { await request('/reset-password', json('POST', { token, password })); },
-  async update(changes: { name: string; lab: string; language?: 'vi' | 'en' }): Promise<Account> {
+  async update(changes: { name: string; lab: string; language?: 'vi' | 'en'; username?: string }): Promise<Account> {
     const result = await request<{ user: Account }>('/me', json('PATCH', changes));
     current = result.user;
     return current;

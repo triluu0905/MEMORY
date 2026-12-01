@@ -1,46 +1,80 @@
 import { ApiError, json, request } from './api';
 import { auth } from './auth';
-import { setLanguage, translateText } from './i18n';
+import { confirmAction, notice } from './dialog';
+import { fail } from './fail';
+import { locale, setLanguage, translateText } from './i18n';
+import { personalAppPath, personalMembersPath, workspaceIdFromLocation } from './urls';
 
 type Workspace = { id: string; role: 'owner' | 'editor' | 'viewer'; name: string; email: string };
 type Member = { user_id: string; role: string; joined_at: string; name: string; email: string };
-const main = document.querySelector<HTMLElement>('main')!;
-let workspaceId = new URLSearchParams(location.search).get('workspace');
+let main: HTMLElement;
+let embedded = false;
+let workspaceId: string | null = null;
+let userId = '';
 let workspaces: Workspace[] = [];
 
 function esc(value: unknown) { return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!)); }
-function appUrl(id: string) { return `app.html?workspace=${encodeURIComponent(id)}`; }
+const appUrl = (id: string) => personalAppPath(id, userId);
+const initials = (name: string) => (name.trim().split(/\s+/).slice(-2).map(part => part[0]).join('') || '?').slice(0, 2);
 function t(value: string) { return translateText(value); }
 function roleLabel(role: string) { return t(({ owner: 'Chủ sở hữu', editor: 'Có thể sửa', viewer: 'Chỉ xem' } as Record<string, string>)[role] || role); }
-async function load(): Promise<void> {
+/** Standalone page (members.html). Embedded in the workspace shell, use mountMembers instead. */
+export async function startMembersPage(): Promise<void> {
+  main = document.querySelector<HTMLElement>('main')!;
+  embedded = false;
   const user = await auth.restore();
-  if (!user) { location.replace('login.html'); return; }
+  if (!user) { location.replace(`/login.html?next=${encodeURIComponent(location.pathname + location.search)}`); return; }
+  userId = user.id;
   setLanguage(user.language);
+  workspaceId = (await workspaceIdFromLocation()).id;
+  await load();
+}
+
+/** Render the members view inside the workspace shell. The shell already knows the user and workspace. */
+export async function mountMembers(host: HTMLElement, id: string, user: string): Promise<void> {
+  main = host; embedded = true; workspaceId = id; userId = user;
+  await load();
+}
+
+async function load(): Promise<void> {
   workspaces = (await request<{ workspaces: Workspace[] }>('/workspaces')).workspaces;
   workspaceId = workspaceId || workspaces[0]?.id || null;
-  if (!workspaceId) throw new Error('Không tìm thấy workspace');
+  if (!workspaceId) throw new Error(t('Không tìm thấy workspace'));
   const [membersResult, activitiesResult, invitationsResult] = await Promise.all([
     request<{ members: Member[]; role: string }>(`/workspaces/${workspaceId}/members`),
     request<{ activities: Array<{ type: string; created_at: string; name: string | null; email: string | null }> }>(`/workspaces/${workspaceId}/activities`),
-    request<{ invitations: Array<{ id: string; email: string; role: string; expires_at: string }> }>(`/workspaces/${workspaceId}/invitations`).catch(error => error instanceof ApiError && error.status === 403 ? { invitations: [] } : Promise.reject(error))
+    request<{ invitations: Array<{ id: string; email: string; role: string; expires_at: string; last_mail_at: string | null; resend_count: number }> }>(`/workspaces/${workspaceId}/invitations`).catch(error => error instanceof ApiError && error.status === 403 ? { invitations: [] } : Promise.reject(error))
   ]);
   const current = workspaces.find(item => item.id === workspaceId)!;
   const canManage = membersResult.role === 'owner';
-  main.innerHTML = `<header><a href="${appUrl(workspaceId)}">${t('← Quay lại')}</a><h1>${t('Thành viên')}</h1><p>${esc(current.name)} · ${t('Quyền của bạn')}: <b>${roleLabel(current.role)}</b></p></header>
-    <section><label>${t('Không gian làm việc')} <select id="workspace">${workspaces.map(item => `<option value="${item.id}" ${item.id === workspaceId ? 'selected' : ''}>${esc(item.name)} (${roleLabel(item.role)})</option>`).join('')}</select></label></section>
-    ${canManage ? `<section><h2>${t('Mời thành viên')}</h2><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" required><select name="role"><option value="editor">${t('Có thể sửa')}</option><option value="viewer">${t('Chỉ xem')}</option></select><button>${t('Tạo liên kết mời')}</button></form><p id="invite-result"></p></section>` : ''}
-    <section><h2>${t('Đã tham gia')}</h2><ul>${membersResult.members.map(member => `<li><span><b>${esc(member.name)}</b> · ${esc(member.email)} <small>${roleLabel(member.role)} · ${new Date(member.joined_at).toLocaleString('vi-VN')}</small></span>${canManage && member.role !== 'owner' ? `<button data-remove="${member.user_id}">${t('Xóa')}</button>` : ''}</li>`).join('')}</ul></section>
-    ${canManage && invitationsResult.invitations.length ? `<section><h2>${t('Đang chờ')}</h2><ul>${invitationsResult.invitations.map(invite => `<li>${esc(invite.email)} · ${roleLabel(invite.role)} <small>${t('Hết hạn')} ${new Date(invite.expires_at).toLocaleString('vi-VN')}</small></li>`).join('')}</ul></section>` : ''}
-    <section><h2>${t('Hoạt động gần đây')}</h2><ul>${activitiesResult.activities.length ? activitiesResult.activities.map(event => `<li>${esc(event.name || event.email || t('Một thành viên'))} ${event.type === 'member_joined' ? t('đã tham gia') : event.type === 'member_removed' ? t('đã bị xóa') : t('đã rời đi')} <small>${new Date(event.created_at).toLocaleString('vi-VN')}</small></li>`).join('') : `<li>${t('Chưa có hoạt động.')}</li>`}</ul></section>`;
-  document.querySelector<HTMLSelectElement>('#workspace')!.onchange = event => { location.href = `members.html?workspace=${encodeURIComponent((event.target as HTMLSelectElement).value)}`; };
-  document.querySelector<HTMLFormElement>('#invite')?.addEventListener('submit', async event => {
-    event.preventDefault(); const form = new FormData(event.currentTarget as HTMLFormElement);
-    const result = await request<{ token: string; expiresInDays: number }>(`/workspaces/${workspaceId}/invitations`, json('POST', { email: form.get('email'), role: form.get('role') }));
+  main.innerHTML = `${embedded ? '<div class="mbr">' : ''}<header>${embedded ? '' : `<a href="${appUrl(workspaceId)}">${t('← Quay lại')}</a>`}<h1>${t('Thành viên')}</h1><p>${esc(current.name)} · ${t('Quyền của bạn')}: <b>${roleLabel(current.role)}</b></p></header>
+    <section><h2>${t('Không gian làm việc')}</h2><select id="workspace" aria-label="${t('Không gian làm việc')}">${workspaces.map(item => `<option value="${item.id}" ${item.id === workspaceId ? 'selected' : ''}>${esc(item.name)} (${roleLabel(item.role)})</option>`).join('')}</select></section>
+    ${canManage ? `<section><h2>${t('Mời thành viên')}</h2><p class="hint">${t('Nhập email người bạn muốn thêm. Họ sẽ nhận thư mời và phải đồng ý trước khi vào workspace.')}</p><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" required aria-label="Email"><select name="role" aria-label="${t('Quyền')}"><option value="editor">${t('Có thể sửa')}</option><option value="viewer">${t('Chỉ xem')}</option></select><label class="chk"><input name="notify" type="checkbox" checked><span>${t('Gửi thư thông báo')}</span></label><textarea name="message" maxlength="500" rows="2" placeholder="${t('Lời nhắn (tùy chọn)')}" aria-label="${t('Lời nhắn')}"></textarea><button>${t('Gửi lời mời')}</button></form><p id="invite-result" role="status"></p></section>` : ''}
+    <section><h2>${t('Đã tham gia')}</h2><ul>${membersResult.members.map(member => `<li><span class="who"><i class="av">${esc(initials(member.name || member.email))}</i><span><b>${esc(member.name)}</b> · ${esc(member.email)}<small>${t('Tham gia')} ${new Date(member.joined_at).toLocaleString(locale())}</small></span></span><span class="row-actions"><span class="tag">${roleLabel(member.role)}</span>${canManage && member.role !== 'owner' ? `<button class="icon-btn" data-remove="${member.user_id}" title="${t('Xóa thành viên')}" aria-label="${t('Xóa thành viên')}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>` : ''}</span></li>`).join('')}</ul></section>
+    ${canManage && invitationsResult.invitations.length ? `<section><h2>${t('Đang chờ')}</h2><ul>${invitationsResult.invitations.map(invite => `<li><span class="who"><i class="av">${esc(initials(invite.email))}</i><span>${esc(invite.email)}<small>${invite.last_mail_at ? `${t('Đã gửi thư')} ${new Date(invite.last_mail_at).toLocaleString(locale())} · ` : ''}${t('Hết hạn')} ${new Date(invite.expires_at).toLocaleString(locale())}</small></span></span><span class="row-actions"><span class="tag">${roleLabel(invite.role)}</span><button data-resend="${esc(invite.id)}">${t('Gửi lại')}</button><button data-revoke="${esc(invite.id)}">${t('Thu hồi')}</button></span></li>`).join('')}</ul></section>` : ''}
+    <section><h2>${t('Hoạt động gần đây')}</h2><ul>${activitiesResult.activities.length ? activitiesResult.activities.map(event => `<li>${esc(event.name || event.email || t('Một thành viên'))} ${event.type === 'member_joined' ? t('đã tham gia') : event.type === 'member_removed' ? t('đã bị xóa') : t('đã rời đi')} <small>${new Date(event.created_at).toLocaleString(locale())}</small></li>`).join('') : `<li>${t('Chưa có hoạt động.')}</li>`}</ul></section>${embedded ? '</div>' : ''}`;
+  main.querySelector<HTMLSelectElement>('#workspace')!.onchange = event => { const next = (event.target as HTMLSelectElement).value; location.href = embedded ? personalAppPath(next, userId) + '#/members' : personalMembersPath(next, userId); };
+  const showResult = (result: { token: string; expiresInDays: number; mailed: boolean }, email: string) => {
     const link = `${location.origin}/app.html?invite=${encodeURIComponent(result.token)}`;
-    const output = document.querySelector<HTMLElement>('#invite-result')!;
-    output.innerHTML = `${t('Gửi liên kết này. Hết hạn sau')} ${result.expiresInDays} ${t('ngày')}: <a href="${link}">${esc(link)}</a> <button id="copy">${t('Sao chép')}</button>`;
-    document.querySelector<HTMLButtonElement>('#copy')!.onclick = async () => { await navigator.clipboard.writeText(link); document.querySelector<HTMLButtonElement>('#copy')!.textContent = t('Đã sao chép'); };
+    const output = main.querySelector<HTMLElement>('#invite-result')!;
+    output.innerHTML = `${result.mailed ? `${t('Đã gửi thư mời tới')} ${esc(email)}.` : `${t('Chưa gửi thư.')}`} ${t('Liên kết mời, hết hạn sau')} ${result.expiresInDays} ${t('ngày')}: <button id="copy">${t('Sao chép')}</button>`;
+    main.querySelector<HTMLButtonElement>('#copy')!.onclick = async () => { await navigator.clipboard.writeText(link); main.querySelector<HTMLButtonElement>('#copy')!.textContent = t('Đã sao chép'); };
+  };
+  main.querySelector<HTMLFormElement>('#invite')?.addEventListener('submit', async event => {
+    event.preventDefault(); const formEl = event.currentTarget as HTMLFormElement, form = new FormData(formEl);
+    try {
+      const result = await request<{ token: string; expiresInDays: number; mailed: boolean }>(`/workspaces/${workspaceId}/invitations`, json('POST', { email: form.get('email'), role: form.get('role'), notify: form.get('notify') === 'on', message: form.get('message') }));
+      showResult(result, String(form.get('email')));
+      await load();
+      showResult(result, String(form.get('email')));
+    } catch (error) { notice(main, error instanceof ApiError ? error.message : String(error), true); }
   });
-  document.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach(button => button.onclick = async () => { if (!confirm('Xóa thành viên này khỏi workspace?')) return; await request(`/workspaces/${workspaceId}/members/${button.dataset.remove}`, { method: 'DELETE' }); await load(); });
+  main.querySelectorAll<HTMLButtonElement>('[data-resend]').forEach(button => button.onclick = async () => {
+    try { await request(`/workspaces/${workspaceId}/invitations/${button.dataset.resend}/resend`, { method: 'POST' }); await load(); notice(main, t('Đã gửi lại thư mời.')); } catch (error) { notice(main, error instanceof ApiError ? error.message : String(error), true); }
+  });
+  main.querySelectorAll<HTMLButtonElement>('[data-revoke]').forEach(button => button.onclick = async () => {
+    if (!await confirmAction({ title: t('Thu hồi lời mời'), message: t('Liên kết mời này sẽ không dùng được nữa.'), submit: t('Thu hồi'), cancel: t('Hủy'), danger: true })) return;
+    try { await request(`/workspaces/${workspaceId}/invitations/${button.dataset.revoke}`, { method: 'DELETE' }); await load(); } catch (error) { notice(main, error instanceof ApiError ? error.message : String(error), true); }
+  });
+  main.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach(button => button.onclick = async () => { if (!await confirmAction({ title: translateText('Xóa thành viên'), message: translateText('Xóa thành viên này khỏi workspace?'), submit: translateText('Xóa'), cancel: translateText('Hủy'), danger: true })) return; try { await request(`/workspaces/${workspaceId}/members/${button.dataset.remove}`, { method: 'DELETE' }); await load(); } catch (error) { notice(main, error instanceof ApiError ? error.message : String(error), true); } });
 }
-void load().catch(error => { main.textContent = `Không tải được thành viên: ${error instanceof Error ? error.message : String(error)}`; });

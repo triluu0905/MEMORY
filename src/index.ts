@@ -1,3 +1,4 @@
+import './auth-language';
 import { auth } from './auth';
 void auth.restore().then(user => {
   if (!user) return;

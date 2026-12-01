@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src/workspace-ui.ts"]
+  "include": ["src/workspace-ui.ts", "src/workspace/**/*.ts"]
 }

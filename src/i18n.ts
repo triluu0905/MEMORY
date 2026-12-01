@@ -7,12 +7,159 @@ export type Language = 'vi' | 'en';
 const enToVi = Object.fromEntries(Object.entries(translations).map(([vi, en]) => [en, vi]));
 let currentLanguage: Language = 'vi';
 
+// Sentences that embed numbers or user data. Each pair is [Vietnamese, English].
+// `{0}` captures text as-is (names, numbers); `{t0}` captures text and translates it as well.
+const patternPairs: Array<[string, string]> = [
+  ['Chào buổi sáng, {0}.', 'Good morning, {0}.'],
+  ['Chào buổi trưa, {0}.', 'Good afternoon, {0}.'],
+  ['Chào buổi chiều, {0}.', 'Good afternoon, {0}.'],
+  ['Chào buổi tối, {0}.', 'Good evening, {0}.'],
+  ['Trong {#1} dự án', 'In {#1} projects'],
+  ['Tiến độ {#1} %', 'Progress {#1} %'],
+  ['Cao nhất: {0}', 'Highest: {0}'],
+  ['Cần nhập: {t0}', 'Required: {t0}'],
+  ['Upload thất bại: {0}', 'Upload failed: {0}'],
+  // More specific patterns first: the first match wins, so '{0} bước' must not shadow this one.
+  ['{t0} · {#1} bước', '{t0} · {#1} steps'],
+  ['Nhập vào “{0}”', 'Import into “{0}”'],
+  ['Kiểm tra {#1} bước. Sửa tên, cách thực hiện, gộp hoặc xóa trước khi áp dụng.', 'Review {#1} steps. Edit names and instructions, merge or delete them before applying.'],
+  ['Áp dụng {#1} bước', 'Apply {#1} steps'],
+  ['Đã nhập {#1} bước', 'Imported {#1} steps'],
+  ['Nhập {#1} bước vào quy trình {0}', 'Imported {#1} steps into process {0}'],
+  ['Dự án mới {#1}', 'New project {#1}'],
+  ['Đổi màu bước {#1}', 'Change color of step {#1}'],
+  ['Màu của bước {#1}', 'Color of step {#1}'],
+  ['{0} gốc · {1} con', '{0} root · {1} sub'],
+  ['{0} dự án · {1} mẫu', '{0} projects · {1} samples'],
+  ['{0} dự án · A4', '{0} projects · A4'],
+  ['{0} công cụ hóa học', '{0} chemistry tools'],
+  ['{0} biểu đồ', '{0} charts'],
+  ['{0} phút trước', '{0} min ago'],
+  ['{0} giờ trước', '{0} h ago'],
+  ['{0} mẫu chưa có kết quả', '{0} samples without results'],
+  ['{0} tệp', '{0} files'],
+  ['Cập nhật {0}', 'Updated {0}'],
+  ['Có {0} dự án con. Bạn vẫn có thể thêm mẫu tại đây.', 'Has {0} sub-projects. You can still add samples here.'],
+  ['Toàn bộ mẫu và {0} dự án con trong dự án này sẽ bị xóa. Không thể hoàn tác.', 'All samples and {0} sub-projects in this project will be deleted. This cannot be undone.'],
+  ['Toàn bộ mẫu trong dự án này sẽ bị xóa. Không thể hoàn tác.', 'All samples in this project will be deleted. This cannot be undone.'],
+  ['Tạo dự án con {0}', 'Created sub-project {0}'],
+  ['Tạo dự án {0}', 'Created project {0}'],
+  ['Thêm mẫu {0} vào {1}', 'Added sample {0} to {1}'],
+  ['Tải 1 tệp cho mẫu {0}', 'Uploaded 1 file for sample {0}'],
+  ['Tải {0} tệp cho mẫu {1}', 'Uploaded {0} files for sample {1}'],
+  ['Đánh dấu hoàn thành {0}', 'Marked {0} as completed'],
+  ['Mở lại {0}', 'Reopened {0}'],
+  ['Xóa biểu đồ “{0}”', 'Delete chart “{0}”'],
+  ['Xóa “{0}”', 'Delete “{0}”'],
+  ['Đã xóa biểu đồ “{0}”', 'Chart “{0}” deleted'],
+  ['Đã xóa dự án “{0}”', 'Project “{0}” deleted'],
+  ['Đã xuất PDF · {0} trang', 'PDF exported · {0} pages'],
+  ['Đã hoàn tác: {0}', 'Undone: {0}'],
+  ['Không thể hoàn tác: {0}', 'Cannot undo: {0}'],
+  ['Upload thất bại: {0}', 'Upload failed: {0}'],
+  ['Xuất {0}', 'Export {0}'],
+  ['Xuất từ MEMORY · {0} · Dữ liệu thuộc {1}', 'Exported from MEMORY · {0} · Data belongs to {1}'],
+  ['Nhà nghiên cứu · {0}', 'Researcher · {0}'],
+  ['Mẫu {0}', 'Sample {0}'],
+  ['Xem lịch sử mẫu {0}', 'View history for sample {0}'],
+  ['Lịch sử chỉnh sửa mẫu {0}', 'Edit history of sample {0}'],
+  ['Ngày thực hiện mẫu {0}', 'Run date of sample {0}'],
+  ['Điều kiện · {0} / bước {1}', 'Conditions · {0} / step {1}'],
+  ['Kết quả · {0} / bước {1}', 'Results · {0} / step {1}'],
+  ['Hóa chất {0}', 'Chemical {0}'],
+  ['+ Hóa chất {0}', '+ Chemical {0}'],
+  ['Chuỗi {0}', 'Series {0}'],
+  ['Nồng độ ({0})', 'Concentration ({0})'],
+  ['Nồng độ {0} ({1})', 'Concentration of {0} ({1})'],
+  ['Thời gian ({0})', 'Time ({0})'],
+  ['Độ hấp thụ A ({0})', 'Absorbance A ({0})'],
+  ['C đo ({0})', 'C measured ({0})'],
+  ['Đường chuẩn {0}', 'Calibration curve {0}'],
+  ['Chuẩn {0}', 'Standard {0}'],
+  ['Bậc {0}', 'Order {0}'],
+  ['Động học bậc {0}', 'Order {0} kinetics'],
+  ['Tuần T-{0}', 'Week T-{0}'],
+  ['{0} bước', '{0} steps'],
+  ['Số {0} phân ly', 'Number of {0} dissociated'],
+  ['nhập {t0}', 'enter {t0}'],
+  ['Cần nhập: {0}', 'Required: {0}'],
+  ['Dữ liệu phù hợp với bậc {0} hơn (R² cao hơn). Thử mẫu', 'Data fits order {0} better (higher R²). Try the'],
+  ['Không nhận ra nguyên tố “{0}”.', 'Unrecognized element “{0}”.'],
+  ['Không nhận ra nguyên tố "{0}".', 'Unrecognized element "{0}".'],
+  ['Lấy {0} mL dung dịch gốc, thêm dung môi đến {1} mL (thêm ≈ {2} mL).', 'Take {0} mL of stock solution and add solvent to {1} mL (add ≈ {2} mL).'],
+  ['{0} thành viên, {1} admin · {2}', '{0} members, {1} admins · {2}'],
+  ['MEMORY – {t0}', 'MEMORY – {t0}'],
+  ['MEMORY · {t0}', 'MEMORY · {t0}'],
+  ['{t0} | MEMORY', '{t0} | MEMORY'],
+  ['Hết hạn {0}', 'Expires {0}'],
+  ['Gói: {0}', 'Plan: {0}'],
+  ['Quyền của bạn: {0}', 'Your permission: {0}'],
+  ['Yêu cầu đang xử lý: {0}', 'Pending request: {0}'],
+  ['Gửi liên kết này. Hết hạn sau {0} ngày:', 'Share this link. Expires in {0} days:'],
+  // `{#0}` captures digits only, so user text ending in "mẫu" is never rewritten.
+  ['{#0} mẫu', '{#0} samples'],
+  ['{#0}/{#1} xong', '{#0}/{#1} done'],
+  ['{#0}/{#1} lần thử xong', '{#0}/{#1} trials done'],
+  ['{#0} có số liệu', '{#0} with data'],
+  ['Tên bước {#0}', 'Step name {#0}'],
+  ['Bước {#0}', 'Step {#0}'],
+  ['Bước {#0} · {t1}', 'Step {#0} · {t1}'],
+  ['Cách thực hiện bước {#0}', 'Procedure for step {#0}'],
+  ['Xóa bước nhập {#0}', 'Delete imported step {#0}'],
+  ['{t0} (bản sao)', '{t0} (copy)'],
+  ['Kéo để đổi thứ tự bước {#0}', 'Drag to reorder step {#0}'],
+];
+
+function escapeRegExp(value: string): string { return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+type Pattern = { regex: RegExp; order: string[]; out: string };
+
+function compilePattern(from: string, to: string): Pattern {
+  const order: string[] = [];
+  const source = from.split(/(\{[t#]?\d+\})/).map(part => {
+    const token = /^\{([t#]?\d+)\}$/.exec(part);
+    if (!token) return escapeRegExp(part);
+    order.push(token[1]);
+    return token[1].startsWith('#') ? '(\\d+)' : '(.+?)';
+  }).join('');
+  return { regex: new RegExp('^' + source + '$'), order, out: to };
+}
+
+const toEnPatterns = patternPairs.map(([vi, en]) => compilePattern(vi, en));
+const toViPatterns = patternPairs.map(([vi, en]) => compilePattern(en, vi));
+
+function applyPatterns(value: string, patterns: Pattern[], dict: Record<string, string>): string | undefined {
+  for (const pattern of patterns) {
+    const match = pattern.regex.exec(value);
+    if (!match) continue;
+    const captured: Record<string, string> = {};
+    pattern.order.forEach((name, index) => {
+      const raw = match[index + 1];
+      captured[name.replace(/^[t#]/, '')] = name.startsWith('t') ? lookup(raw, dict) ?? raw : raw;
+    });
+    return pattern.out.replace(/\{[t#]?(\d+)\}/g, (_all, n: string) => captured[n] ?? '');
+  }
+  return undefined;
+}
+
+// Exact lookup, also trying a capitalised form so lower-cased labels still translate.
+function lookup(value: string, dict: Record<string, string>): string | undefined {
+  if (dict[value] !== undefined) return dict[value];
+  const capital = value.charAt(0).toUpperCase() + value.slice(1);
+  const hit = capital !== value ? dict[capital] : undefined;
+  return hit === undefined ? undefined : hit.charAt(0).toLowerCase() + hit.slice(1);
+}
+
 function translated(value: string): string {
   const trimmed = value.trim();
-  const dict = currentLanguage === 'en' ? translations : enToVi;
-  const replacement = dict[trimmed];
+  if (!trimmed) return value;
+  const english = currentLanguage === 'en';
+  const dict = english ? translations : enToVi;
+  const replacement = lookup(trimmed, dict) ?? applyPatterns(trimmed, english ? toEnPatterns : toViPatterns, dict);
   return replacement === undefined ? value : value.replace(trimmed, replacement);
 }
+
+export function locale(): string { return currentLanguage === 'en' ? 'en-GB' : 'vi-VN'; }
 
 export function translateText(value: string): string { return translated(value); }
 
@@ -41,9 +188,17 @@ function translateTree(root: Node): void {
   }
 }
 
+const STORAGE_KEY = 'memory.lang';
+
+export function storedLanguage(): Language {
+  try { return localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'vi'; } catch { return 'vi'; }
+}
+
 export function setLanguage(language: Language): void {
   currentLanguage = language === 'en' ? 'en' : 'vi';
+  try { localStorage.setItem(STORAGE_KEY, currentLanguage); } catch { /* storage may be blocked */ }
   document.documentElement.lang = currentLanguage;
+  document.title = translated(document.title);
   translateTree(document.body);
 }
 

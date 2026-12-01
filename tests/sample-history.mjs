@@ -17,3 +17,12 @@ test('sample history records meaningful edits and ignores display timestamps', (
   assert.equal(diffSamples(workspace([]), workspace([sample]))[0].type, 'created');
   assert.equal(diffSamples(workspace([sample]), workspace([]))[0].type, 'deleted');
 });
+
+test('sample history records per-trial completion and ignores the done timestamp value', () => {
+  const sample = { id: 's1', code: 'B1', steps: [{ id: 'st1', procText: 'Mix', chems: [], cond: {}, res: {}, images: [], note: '' }] };
+  const workspace = samples => ({ projects: [{ id: 'p1', children: [], samples }], charts: [] });
+  const done = { ...sample, steps: [{ ...sample.steps[0], done: 1000 }] };
+  const changes = diffSamples(workspace([sample]), workspace([done]));
+  assert.deepEqual(changes[0].changes, [{ field: 'Bước 1 · Hoàn thành', before: '', after: 'Có' }]);
+  assert.equal(diffSamples(workspace([done]), workspace([{ ...sample, steps: [{ ...sample.steps[0], done: 2000 }] }])).length, 0);
+});

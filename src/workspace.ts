@@ -11,6 +11,7 @@ class WorkspaceStore {
   workspaceId: string | null = null;
   role: 'owner' | 'editor' | 'viewer' = 'owner';
   private revision = '0';
+  private hashes: Record<string, string> = {};
   private pending: Workspace | null = null;
   private active: Promise<void> | null = null;
   private stopped = false;
@@ -20,7 +21,8 @@ class WorkspaceStore {
 
   async load(workspaceId?: string | null): Promise<Workspace | null> {
     this.workspaceId = workspaceId || null;
-    const result = await request<{ data: Workspace | null; revision: string; workspaceId: string; role: 'owner' | 'editor' | 'viewer' }>(this.path('/workspace'));
+    const result = await request<{ data: Workspace | null; revision: string; workspaceId: string; role: 'owner' | 'editor' | 'viewer'; hashes?: Record<string, string> }>(this.path('/workspace'));
+    this.hashes = result.hashes ?? {};
     this.initial = result.data;
     this.revision = result.revision;
     this.workspaceId = result.workspaceId;
@@ -42,6 +44,10 @@ class WorkspaceStore {
     return result.history;
   }
 
+  async people(): Promise<{ people: { id: string; name: string }[]; canAssign: boolean; me: string }> {
+    return request(this.path('/workspace-people'));
+  }
+
   async flush(): Promise<boolean> {
     if (this.active) { await this.active; return !this.pending && !this.stopped; }
     if (!this.pending || this.stopped) return !this.pending && !this.stopped;
@@ -56,9 +62,14 @@ class WorkspaceStore {
       const value = this.pending;
       this.pending = null;
       try {
-        const result = await request<{ revision: string }>(this.path('/workspace'), json('PUT', { data: value, revision: this.revision }));
+        const result = await request<{ revision: string; hashes?: Record<string, string>; stale?: string[] }>(this.path('/workspace'), json('PUT', { data: value, revision: this.revision, baseHashes: this.hashes }));
         this.revision = result.revision;
-        if (!this.pending) this.onStatus('Đã lưu');
+        const stale = new Set(result.stale ?? []);
+        const next: Record<string, string> = {};
+        for (const [id, hash] of Object.entries(result.hashes ?? {})) next[id] = stale.has(id) && this.hashes[id] ? this.hashes[id] : hash;
+        this.hashes = next;
+        if (stale.size) this.onStatus('Đã lưu. Người khác vừa sửa một số dự án, tải lại để xem.');
+        else if (!this.pending) this.onStatus('Đã lưu');
       } catch (error) {
         this.pending = value;
         if (error instanceof ApiError && error.status === 409) {

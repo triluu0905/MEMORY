@@ -9,5 +9,5 @@
     "rootDir": ".",
     "outDir": "dist-server"
   },
-  "include": ["server/**/*.ts"]
+  "include": ["server/**/*.ts", "src/flowchart/layout.ts", "src/flowchart/model.ts", "src/project-access-pure.ts"]
 }

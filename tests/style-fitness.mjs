@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+const root = new URL('../', import.meta.url);
+const read = path => readFile(new URL(path, root), 'utf8');
+const lines = text => text.split('\n').length;
+
+// Known debt, listed so the check fails on any new offender and on any exception that is no longer needed.
+const INLINE_STYLE_DEBT = ['forgot-password.html', 'index.html', 'login.html', 'reset-password.html', 'signup.html'];
+const LARGE_FILE_DEBT = { 'src/flowchart/view.ts': 950 };
+
+test('tokens are defined once, in tokens.css', async () => {
+  for (const file of await readdir(new URL('src/styles/', root))) {
+    const css = await read(`src/styles/${file}`);
+    assert.equal(/:root\s*\{/.test(css), file === 'tokens.css', `${file}: :root belongs only in tokens.css`);
+  }
+});
+
+test('pages inside the shell do not paint their own chrome', async () => {
+  const page = await read('src/styles/page.css');
+  assert.equal(/body::before|body\s*\{/.test(page), false, 'page.css must not restyle body or fake a topbar');
+  for (const rule of page.match(/^[^@\s{}/][^{]*\{/gm) ?? []) {
+    assert.match(rule, /\.pg|\.mbr|@keyframes/, `unscoped page rule: ${rule}`);
+  }
+});
+
+test('html pages keep styles in src/styles', async () => {
+  const pages = (await readdir(root)).filter(f => f.endsWith('.html'));
+  const inline = [];
+  for (const page of pages) if (/<style[\s>]/.test(await read(page))) inline.push(page);
+  assert.deepEqual(inline.sort(), INLINE_STYLE_DEBT, 'inline <style> in a page not on the debt list (or debt paid, so shrink the list)');
+});
+
+test('every shell page mounts the shared shell', async () => {
+  for (const page of ['business', 'admin', 'members-page', 'create-business']) {
+    assert.match(await read(`src/${page}.ts`), /^import '\.\/shell\/page-entry';/m, `${page}.ts must import the shell first`);
+  }
+  assert.match(await read('src/app.ts'), /mountAppShell/);
+});
+
+test('files stay small enough to hold in mind', async () => {
+  const check = async (dir, ext) => {
+    for (const file of await readdir(new URL(dir, root), { withFileTypes: true })) {
+      if (file.isDirectory()) { await check(`${dir}${file.name}/`, ext); continue; }
+      if (!file.name.endsWith(ext)) continue;
+      const path = `${dir}${file.name}`;
+      const limit = LARGE_FILE_DEBT[path] ?? (ext === '.css' ? 400 : 600);
+      assert.ok(lines(await read(path)) <= limit, `${path} is over ${limit} lines: split it by responsibility`);
+    }
+  };
+  await check('src/', '.ts');
+  await check('src/styles/', '.css');
+  assert.ok(lines(await read('app.html')) <= 150, 'app.html is markup only');
+});

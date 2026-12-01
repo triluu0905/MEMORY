@@ -1,0 +1,30 @@
+/* D-27 step 6: Workspace page, read-only banner, grant dialog, notifications */
+.pa-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;margin-bottom:14px}
+.pa-bar .pa-q{flex:1 1 220px;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
+.pa-bar .sel{font-size:16px;min-width:0;max-width:100%}
+.pa-chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;min-height:38px}
+.pa-list{padding:4px 0}
+.pa-row{display:flex;align-items:center;gap:12px;padding:10px 14px 10px calc(14px + var(--d,0)*16px);border-top:1px solid var(--line)}
+.pa-row:first-child{border-top:0}
+.pa-main{min-width:0;flex:1}
+.pa-name{display:block;overflow-wrap:anywhere;word-break:break-word}
+.pa-sub{display:block;color:var(--muted);overflow-wrap:anywhere}
+.pa-rel{flex:none;font-size:12px;padding:3px 8px;border-radius:999px;background:var(--g100);color:var(--g800)}
+.pa-rel.pa-view{background:#F1F1F1;color:var(--muted)}
+.pa-acts{display:flex;flex-wrap:wrap;gap:6px}
+.pa-banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:12px;border:1px solid var(--g200);border-radius:10px;background:var(--g50);font-size:13px;overflow-wrap:anywhere}
+.pa-ro{margin-left:auto;font-size:12px;opacity:.6}
+.pa-hint{color:var(--muted);font-size:13px;margin:0 0 10px}
+.pa-mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.pa-mrow .pa-name{flex:1;min-width:0}
+.pa-mrow select{font-size:16px;max-width:50%}
+.pa-add{display:flex;gap:8px;margin-top:12px}
+.pa-add select{flex:1;min-width:0;font-size:16px}
+.pa-err{color:var(--rose);font-size:13px;min-height:18px;margin-top:8px}
+.pa-note{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.pa-note[data-goP]{cursor:pointer}
+.pa-unread{font-weight:600}
+@media (max-width:600px){.pa-row{flex-wrap:wrap}.pa-main{flex-basis:100%}.pa-acts{width:100%}}
+@media (pointer:coarse){.pa-row .btn.sm,.pa-banner .btn.sm,.pa-note .btn.sm,.pa-add .btn.sm{min-height:44px}.pa-chk{min-height:44px}}
+@media(pointer:coarse){.dh .x{flex:none;width:44px;height:44px}}
+.dh h2,.dh .t,.dh *{overflow-wrap:anywhere;min-width:0}

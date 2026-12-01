@@ -1,0 +1,89 @@
+import { jsonBody, send } from '../http.js';
+import { ownerChangeProblem } from '../step-owners.js';
+import { checkProjectWrite } from '../project-access.js';
+import { mergeWorkspace, workspaceHashes, type Hashes } from '../project-merge.js';
+import { validateWorkspace } from '../workspace-validate.js';
+import { route, type AccountCtx, type Route } from './route.js';
+
+async function list({ res, deps, account }: AccountCtx): Promise<void> {
+  const [workspaces, businessWorkspaces] = await Promise.all([deps.repos.workspaces.listPersonal(account.id), deps.repos.workspaces.listBusiness(account.id)]);
+  return send(res, 200, { workspaces, businessWorkspaces });
+}
+
+async function get({ res, url, deps, account }: AccountCtx): Promise<void> {
+  const access = await deps.access.forRequest(account, url);
+  if (!access) return send(res, 403, { error: 'Workspace access denied' });
+  const saved = await deps.repos.workspaces.load(access.ownerId);
+  return send(res, 200, { data: saved?.data ?? null, revision: saved?.revision ?? '0', workspaceId: access.ownerId, role: access.role, hashes: workspaceHashes(saved?.data ?? null) });
+}
+
+async function sampleHistory({ res, url, deps, account }: AccountCtx): Promise<void> {
+  const access = await deps.access.forRequest(account, url);
+  if (!access) return send(res, 403, { error: 'Workspace access denied' });
+  const sampleId = url.searchParams.get('sample') || '';
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(sampleId)) return send(res, 400, { error: 'Invalid sample' });
+  return send(res, 200, { history: await deps.repos.workspaces.sampleHistory(access.ownerId, sampleId) });
+}
+
+type AssignRow = { kind: string; workspace_role: string | null; org_role: string | null };
+/** Only the workspace owner (personal) or a business admin may assign step owners. */
+function mayAssign(row: AssignRow): boolean {
+  return row.kind === 'personal' ? row.workspace_role === 'owner' : row.org_role === 'admin';
+}
+
+/** Step owners are picked from these people. Only the workspace owner (personal) or a business admin may assign. */
+async function people({ res, url, deps, account }: AccountCtx): Promise<void> {
+  const access = await deps.access.forRequest(account, url);
+  if (!access) return send(res, 403, { error: 'Workspace access denied' });
+  const row = await deps.repos.workspaces.accessRow(access.ownerId, account.id);
+  if (!row) return send(res, 403, { error: 'Workspace access denied' });
+  const canAssign = mayAssign(row);
+  const list = await deps.repos.workspaces.people(access.ownerId, row.organization_id);
+  return send(res, 200, { people: list, canAssign, me: account.id });
+}
+
+async function put({ req, res, url, deps, account }: AccountCtx): Promise<void> {
+  const access = await deps.access.forRequest(account, url, true);
+  if (!access) return send(res, 403, { error: 'You do not have permission to edit this workspace' });
+  const input = await jsonBody(req);
+  const data = input.data as { projects?: unknown; charts?: unknown } | null;
+  if (!data || !Array.isArray(data.projects) || !Array.isArray(data.charts)) return send(res, 400, { error: 'Invalid workspace' });
+  if (!validateWorkspace(data).ok) return send(res, 400, { error: 'Invalid workspace' });
+  const revision = Number(input.revision);
+  if (!Number.isSafeInteger(revision) || revision < 0) return send(res, 400, { error: 'Invalid revision' });
+  const row = await deps.repos.workspaces.accessRow(access.ownerId, account.id);
+  if (!row) return send(res, 403, { error: 'Workspace access denied' });
+  const baseHashes = input.baseHashes && typeof input.baseHashes === 'object' && !Array.isArray(input.baseHashes) ? input.baseHashes as Hashes : null;
+  const privileged = mayAssign(row);
+  const roles = await deps.repos.workspaces.projectRoles(access.ownerId, account.id);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const current = await deps.repos.workspaces.load(access.ownerId);
+    const currentRevision = Number(current?.revision ?? 0);
+    let next: unknown = input.data, stale: string[] = [];
+    if (currentRevision !== revision) {
+      // P34: a client without base hashes cannot be merged, so the old revision rule applies.
+      if (!baseHashes) return send(res, 409, { error: 'Workspace changed elsewhere' });
+      const merged = mergeWorkspace(current?.data ?? { projects: [], charts: [] }, input.data, baseHashes);
+      if (!merged.ok) return send(res, 409, { error: 'Workspace changed elsewhere', conflicts: merged.conflicts });
+      if (!validateWorkspace(merged.data).ok) return send(res, 409, { error: 'Workspace changed elsewhere' });
+      next = merged.data; stale = merged.stale;
+    }
+    if (!privileged && ownerChangeProblem(current?.data ?? null, next)) return send(res, 403, { error: 'Only the workspace owner or a business admin can assign step owners' });
+    // D-27: only the project owner, granted editors and the workspace owner or business admin may change a project.
+    const verdict = checkProjectWrite(current?.data ?? null, next, { privileged, roles });
+    if (!verdict.ok) return send(res, verdict.status, { error: verdict.status === 403 ? 'You do not have permission to edit this project' : verdict.reason });
+    const saved = await deps.repos.workspaces.save(access.ownerId, currentRevision, next, account, verdict.sync);
+    if (saved.conflict) continue;
+    await deps.repos.projects.recordChanges(access.ownerId, account.id, current?.data ?? null, next, verdict.sync.upsert.map(item => item.id));
+    return send(res, 200, { revision: saved.revision, hashes: workspaceHashes(next), stale });
+  }
+  return send(res, 409, { error: 'Workspace changed elsewhere' });
+}
+
+export const workspaceRoutes: Route<AccountCtx>[] = [
+  route('GET', '/api/workspaces', list),
+  route('GET', '/api/workspace', get),
+  route('GET', '/api/sample-history', sampleHistory),
+  route('GET', '/api/workspace-people', people),
+  route('PUT', '/api/workspace', put)
+];

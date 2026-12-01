@@ -1,0 +1,23 @@
+import { S } from './state';
+import { paMine } from '../project-access-ui';
+import { num, toAtm, toC, toMin, today } from './util';
+function findSample(id){var r=null;walk(S.projects,function(p){p.samples.forEach(function(sm){if(sm.id===id)r={p:p,s:sm}})});return r}
+
+/* ---------- tree helpers ---------- */
+function walk(list:any[],fn:(p:any,depth:number,parent?:any)=>void,depth=0,parent?:any){(list||[]).forEach(function(p){fn(p,depth,parent);walk(p.children,fn,depth+1,p)})}
+function all(){var a=[];walk(S.projects,function(p){a.push(p)});return a}
+function active(){var a:any[]=[];(function w(l){(l||[]).forEach(function(p){if(p.archived)return;if(paMine(p.id))a.push(p);w(p.children)})})(S.projects);return a}
+function archived(){var a:any[]=[];(function w(l){(l||[]).forEach(function(p){if(p.archived){a.push(p);return}w(p.children)})})(S.projects);return a.sort(function(x,y){return y.archived-x.archived})}
+function inArchive(p){return !!p&&pathOf(p.id).some(function(x){return x.archived})}
+function findP(id){var r=null;walk(S.projects,function(p){if(p.id===id)r=p});return r}
+function parentOf(id){var r=null;walk(S.projects,function(p,d,par){if(p.id===id)r=par});return r}
+function pathOf(id){var r=[];(function f(list,acc){(list||[]).forEach(function(p){var a=acc.concat(p);if(p.id===id)r=a;f(p.children,a)})})(S.projects,[]);return r}
+function codeOf(p){var path=pathOf(p.id),s='P';path.forEach(function(x,i){var sib=i===0?S.projects:path[i-1].children;var k=sib.indexOf(x);s+=i===0?(k+1):String.fromCharCode(97+k)});return s}
+function findStep(id){var r=null;walk(S.projects,function(p){p.samples.forEach(function(s){s.steps.forEach(function(st){if(st.id===id)r={p:p,s:s,st:st}})})});return r}
+function finalYield(s){for(var i=s.steps.length-1;i>=0;i--){var y=num(s.steps[i].res&&s.steps[i].res.yield);if(y!=null)return y}return null}
+function condVal(s,k){for(var i=0;i<s.steps.length;i++){var c=s.steps[i].cond||{};if(k==='pH'){var v=num(c.pH);if(v!=null)return v}else if(c[k]&&num(c[k].v)!=null){var n=num(c[k].v);return k==='temp'?toC(n,c[k].u):k==='time'?toMin(n,c[k].u):k==='pres'?toAtm(n,c[k].u):n}}return null}
+function countSteps(){var n=0;walk(S.projects,function(p){p.samples.forEach(function(s){n+=s.steps.length})});return n}
+function touch(p){p.updated=today(0)}
+
+
+export { findSample, walk, all, active, archived, inArchive, findP, parentOf, pathOf, codeOf, findStep, finalYield, condVal, countSteps, touch };

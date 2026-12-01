@@ -1,36 +1,88 @@
 import { auth } from './auth';
+import { fail } from './fail';
+import { setLanguage, translateText as t } from './i18n';
 import { workspace } from './workspace';
+import { mountMembers } from './members';
+import { personalAppPath, workspaceIdFromLocation } from './urls';
+import { mountAppShell } from './shell/app-shell';
+import { renderBusinessNav } from './shell/business-nav';
 
 declare global {
   interface Window { MemoryAuth: typeof auth; MemoryWorkspace: typeof workspace }
 }
 
+type InviteInfo = { ownerName?: string; inviterName?: string; role?: string; invitedEmailMasked?: string; emailMatches?: boolean; signedInEmail?: string };
+/** Ask the invited person to join or decline. Never joins on page load. Resolves 'stay' when the card shows a dead end. */
+function showInviteCard(info: InviteInfo | null): Promise<'join' | 'declined' | 'stay'> {
+  return new Promise(resolve => {
+    const card = document.createElement('div');
+    card.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.45);z-index:9999';
+    const box = document.createElement('div');
+    box.setAttribute('role', 'dialog');
+    box.style.cssText = 'background:#fff;color:#111;max-width:420px;width:100%;padding:20px;border-radius:12px;overflow-wrap:anywhere;font:16px system-ui,sans-serif';
+    const p = (text: string, heading = false) => { const e = document.createElement(heading ? 'h2' : 'p'); e.textContent = text; e.style.margin = '0 0 12px'; box.append(e); };
+    const button = (label: string, onClick: () => void) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'min-height:44px;padding:0 16px;margin:4px 8px 0 0;font-size:16px'; b.onclick = onClick; box.append(b); };
+    if (!info) {
+      p(t('Lời mời không dùng được'), true); p(t('Lời mời đã hết hạn, bị thu hồi hoặc đã được dùng. Hãy nhờ chủ workspace gửi lại.'));
+      button(t('Về workspace của tôi'), () => location.replace('/app.html'));
+      resolve('stay');
+    } else if (!info.emailMatches) {
+      p(t('Sai tài khoản'), true); p(`${t('Lời mời này gửi cho')} ${info.invitedEmailMasked ?? ''}. ${t('Bạn đang đăng nhập bằng')} ${info.signedInEmail ?? ''}.`);
+      button(t('Đăng xuất và đổi tài khoản'), () => { void auth.logout().then(() => location.replace(`/login.html?next=${encodeURIComponent(location.pathname + location.search)}`)); });
+      button(t('Về workspace của tôi'), () => location.replace('/app.html'));
+      resolve('stay');
+    } else {
+      p(t('Lời mời tham gia workspace'), true);
+      p(`${info.inviterName || info.ownerName} ${t('mời bạn vào workspace của')} ${info.ownerName} ${t('với quyền')} ${t(info.role === 'editor' ? 'Có thể sửa' : 'Chỉ xem')}.`);
+      button(t('Tham gia'), () => { card.remove(); resolve('join'); });
+      button(t('Từ chối'), () => { card.remove(); resolve('declined'); });
+    }
+    card.append(box); document.body.append(card);
+  });
+}
+
 async function boot(): Promise<void> {
   try {
+    mountAppShell(document.getElementById('shell')!);
     const user = await auth.restore();
-    if (!user) { location.replace('login.html'); return; }
+    if (!user) { location.replace(`/login.html?next=${encodeURIComponent(location.pathname + location.search)}`); return; }
+    setLanguage(user.language);
     const params = new URLSearchParams(location.search);
     const invite = params.get('invite');
-    let workspaceId = params.get('workspace');
+    const located = await workspaceIdFromLocation();
+    if (located.redirected) return;
+    let workspaceId = located.id;
     if (invite) {
-      const response = await fetch('/api/invitations/accept', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: invite }) });
+      const post = (path: string) => fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: invite }) });
+      const previewResponse = await post('/api/invitations/preview');
+      const info = await previewResponse.json() as { ownerName?: string; inviterName?: string; role?: string; invitedEmailMasked?: string; emailMatches?: boolean; signedInEmail?: string; error?: string };
+      const decided = await showInviteCard(previewResponse.ok ? info : null);
+      if (decided === 'declined') { await post('/api/invitations/decline'); location.replace('/app.html'); return; }
+      if (decided !== 'join') return;
+      const response = await post('/api/invitations/accept');
       const accepted = await response.json() as { workspaceId?: string; error?: string };
-      if (!response.ok || !accepted.workspaceId) throw new Error(accepted.error || 'Không thể nhận lời mời');
+      if (!response.ok || !accepted.workspaceId) throw new Error(accepted.error || t('Không thể nhận lời mời'));
       workspaceId = accepted.workspaceId;
-      history.replaceState(null, '', `app.html?workspace=${encodeURIComponent(workspaceId)}`);
+      history.replaceState(null, '', personalAppPath(workspaceId, user.id));
     }
     await workspace.load(workspaceId);
+    // Leaving the page closes this person's open change sessions so owners are told promptly (D-27, P28).
+    addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/project-changes/close'); } catch { /* best effort */ } });
     window.MemoryAuth = auth;
     window.MemoryWorkspace = workspace;
     const membersLink = document.querySelector<HTMLAnchorElement>('#membersLink');
-    if (membersLink && workspace.workspaceId) membersLink.href = `members.html?workspace=${encodeURIComponent(workspace.workspaceId)}`;
+    // Personal workspaces show members inside the shell. Business workspaces link to the business page (set below).
+    if (membersLink && workspace.workspaceId) { membersLink.href = '#/members'; membersLink.dataset.go = 'members'; }
+    (window as unknown as { MemoryMountMembers: (host: HTMLElement) => Promise<void> }).MemoryMountMembers = host => mountMembers(host, workspace.workspaceId!, user.id);
+    if (location.search.includes('workspace=') && workspace.workspaceId && !invite) history.replaceState(null, '', personalAppPath(workspace.workspaceId, user.id));
+    void renderBusinessNav(membersLink, workspace.workspaceId);
     document.getElementById('saved')?.addEventListener('click', () => { void workspace.flush(); });
     window.addEventListener('online', () => { void workspace.flush(); });
     const loadUi = import.meta.glob('./workspace-ui.ts')['./workspace-ui.ts'];
     if (!loadUi) throw new Error('Workspace renderer missing');
     await loadUi();
   } catch (error) {
-    document.body.textContent = `Không tải được workspace: ${String(error)}. Hãy tải lại trang.`;
+    fail(error);
   }
 }
 void boot();
