@@ -14,14 +14,14 @@ function hookFocusRecheck(): void {
   focusHooked = true;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !document.getElementById('verifyBanner')) return;
-    auth.restore().then(user => { if (!user || user.emailVerified !== false) document.getElementById('verifyBanner')?.remove(); }).catch(() => undefined);
+    auth.restore().then(user => { if (!user || user.emailVerified !== false || user.emailVerificationRequired === false) document.getElementById('verifyBanner')?.remove(); }).catch(() => undefined);
   });
 }
 
 /** Show a banner under the top bar while the signed-in email is not verified. The button asks for a new link. */
 export function mountVerifyBanner(user: Account | null): void {
   document.getElementById('verifyBanner')?.remove();
-  if (!user || user.emailVerified !== false) return;
+  if (!user || user.emailVerified !== false || user.emailVerificationRequired === false) return;
   const top = document.querySelector('.main > .top');
   if (!top) return;
   hookFocusRecheck();

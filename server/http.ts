@@ -1,9 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { emailVerificationRequired } from './config.js';
 
 export type Account = { id: string; email: string; name: string; lab: string; language: 'vi' | 'en'; username?: string | null; emailVerified?: boolean };
-/** Sensitive actions (invite people, create a business) need a verified email. */
+/** Sensitive actions (invite people, create a business) need a verified email, unless the dev switch in config.ts turned it off. */
 export const unverifiedEmail = (account: { emailVerified?: boolean }): { error: string; code: 'email_unverified' } | null =>
-  account.emailVerified ? null : { error: 'Hãy xác minh email trước khi thực hiện thao tác này.', code: 'email_unverified' };
+  account.emailVerified || !emailVerificationRequired ? null : { error: 'Hãy xác minh email trước khi thực hiện thao tác này.', code: 'email_unverified' };
 export type Role = 'owner' | 'editor' | 'viewer';
 export type HttpError = Error & { status?: number };
 

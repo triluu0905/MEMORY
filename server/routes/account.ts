@@ -1,9 +1,10 @@
 import { USERNAME_RE } from '../patterns.js';
 import { cookies, jsonBody, send } from '../http.js';
 import { hash } from '../security.js';
+import { emailVerificationRequired } from '../config.js';
 import { route, type AccountCtx, type Route } from './route.js';
 
-const me = async ({ res, account }: AccountCtx): Promise<void> => send(res, 200, { user: account });
+const me = async ({ res, account }: AccountCtx): Promise<void> => send(res, 200, { user: emailVerificationRequired ? account : { ...account, emailVerificationRequired: false } });
 
 async function logout({ req, res, deps, account }: AccountCtx): Promise<void> {
   await deps.repos.projects.closeBatchesFor(account.id);
