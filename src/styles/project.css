@@ -306,3 +306,8 @@ body:has(.pdrag){cursor:grabbing;user-select:none}
 .wsp.mini{align-self:start}.wsp.mini button.btn.sm.icon{width:100%;height:auto;min-height:27.2px;padding:8px 0;overflow:visible}
 /* toolbar controls share one text size and height: .seg buttons inherited 11.2px, .btn.sm used 9.6px */
 .wtool .seg button,.wtool .gctl .btn.sm{height:27.2px;padding:0 11.2px;font-size:10.4px;font-weight:600;line-height:1}
+
+/* paste button: only while a sample is copied, only on the hovered or focused row */
+.lab td.st .pastb{display:none}
+body.has-clip .lab tr:hover td.st .pastb,body.has-clip .lab tr:focus-within td.st .pastb{display:block}
+.lab td.st .pastb:hover{color:var(--g700)}

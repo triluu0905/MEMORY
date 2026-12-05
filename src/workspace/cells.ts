@@ -17,7 +17,7 @@ function concSum(st,aligned?:boolean){var c=st.cond||{},conc=[];
  return '<div class="pcard"><div class="plist">'+conc.map(function(r){return '<div><span title="'+esc(r[0])+'">'+esc(r[0])+'</span><b>'+esc(r[1])+' <em>'+esc(r[2])+'</em></b></div>'}).join('')+'</div>'+btn+'</div>'}
 var DEFU={temp:'°C',time:'min',pres:'atm'};
 function condSum(st){var c=st.cond||{},env=[];
- COND.forEach(function(k){var v=k[0]==='pH'?c.pH:c[k[0]]&&c[k[0]].v;if(v!==undefined&&v!==''&&v!=null)env.push([k[1],k[3],v,k[0]==='pH'?'':(k[2]==='%'?'%':c[k[0]].u||DEFU[k[0]])])});
+ COND.forEach(function(k){var v=k[0]==='pH'?c.pH:c[k[0]]&&c[k[0]].v;if(v!==undefined&&v!==''&&v!=null)env.push([k[1],k[3],v,k[0]==='pH'?'':(k[2]==='%'||k[2]==='rpm'?k[2]:c[k[0]].u||DEFU[k[0]])])});
  var btn='<button class="pbtn" data-act="cond" data-step="'+esc(st.id)+'" title="'+(env.length?'Sửa điều kiện':'Thêm điều kiện')+'" aria-label="'+(env.length?'Sửa điều kiện':'Thêm điều kiện')+'">'+(env.length?'<svg class="i"><use href="#i-edit"/></svg>':'<svg class="i"><use href="#i-plus"/></svg>')+'</button>';
  if(!env.length)return '<div class="pcard empty">'+btn+'</div>';
  return '<div class="pcard">'+(env.length?'<div class="pgrid">'+env.map(function(r){return '<div class="pp"><span><i>'+esc(r[1])+'</i>'+esc(r[0])+'</span><b>'+esc(r[2])+(r[3]?' <em>'+esc(r[3])+'</em>':'')+'</b></div>'}).join('')+'</div>':'')+

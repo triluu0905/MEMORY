@@ -4,7 +4,8 @@ import { go, ptab, route, setTab } from './route';
 import { closeSide, pickHit } from './topbar';
 import { condVal, finalYield, findP, findSample, findStep, parentOf, touch, walk } from './tree';
 import { renderTree, showTreeMenu, siblingsOf, startRename } from './sidebar';
-import { copyText, sampleMenuItems, showRowMenu } from './sample-menu';
+import { sampleMenuItems, showRowMenu } from './sample-menu';
+import { copySample } from './sample-clip';
 import { openHistory } from './history';
 import { commitFileRemove, delFiles, pushUndo, removeFileLater, restoreFile, toast } from './feedback';
 import { S, STORE, chem, logA, normalizeProject, save, saveT, step } from './state';
@@ -39,7 +40,7 @@ document.addEventListener('click',function(e){
  case 'treeMenu':var trow=b.closest<HTMLElement>('.tn');if(trow){var rc=b.getBoundingClientRect();showTreeMenu(trow,rc.left,rc.bottom+4,b as HTMLElement)}break;
  case 'sampleMenu':var smr=b.getBoundingClientRect();showRowMenu(b.dataset.sample,sampleMenuItems(b.dataset.sample),smr.left,smr.bottom+4,b as HTMLElement);break;
  case 'sampleHistory':var hbtn=document.querySelector<HTMLElement>('button[data-act="sampleMenu"][data-sample="'+b.dataset.sample+'"]');if(hbtn)void openHistory(b.dataset.sample,hbtn);break;
- case 'copyCode':var cs=findSample(b.dataset.sample);if(cs)copyText(cs.s.code).then(function(ok){toast(ok?'Đã sao chép mã mẫu':'Không sao chép được')});break;
+ case 'copyCode':copySample(b.dataset.sample);break;
  case 'archive':{if(!p||p.archived)break;var arPrev=p.status,arId=p.id;p.archived=Date.now();p.status='done';touch(p);logA('Lưu trữ <b>'+esc(p.name)+'</b>',p.id);save();renderTree();go('archive');pushUndo('Đã chuyển “'+p.name+'” vào Lưu trữ',function(){var q=findP(arId);if(!q)return false;delete q.archived;q.status=arPrev;touch(q);save();render();return true});break}
  case 'unarchive':unarchiveProject(b.dataset.pid||route.id);break;
  case 'archOpen':go('project',b.dataset.pid,'overview');break;

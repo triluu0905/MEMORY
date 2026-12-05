@@ -2,12 +2,14 @@ import { openContextMenu } from '../context-menu';
 import type { MenuItem } from '../context-menu';
 import { findSample } from './tree';
 import { route } from './route';
+import { hasClip } from './sample-clip';
 /* ---------- sample and step context menus (right-click or ⋯ button) ---------- */
 function sampleMenuItems(sid):MenuItem[]{var f=findSample(sid);if(!f)return [];
  return [
   {label:'Lịch sử',icon:'i-history',act:'sampleHistory',data:{sample:sid}},
   {label:'Kết quả phân tích',icon:'i-atom',act:'sampleAnalysis',data:{sample:sid}},
-  {label:'Sao chép',icon:'i-copy',act:'copyCode',data:{sample:sid}},
+  {label:'Sao chép mẫu',icon:'i-copy',act:'copyCode',data:{sample:sid}},
+  ...(hasClip()?[{label:'Dán bên dưới',icon:'i-paste',act:'pasteSample',data:{sample:sid}}]:[]),
   {separator:true},
   {label:'Xóa',icon:'i-trash',act:'delSample',data:{sample:sid},danger:true}]}
 /* Clipboard write with a fallback for pages without clipboard permission. */

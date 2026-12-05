@@ -16,6 +16,7 @@ function condDlg(id){var f=findStep(id);if(!f)return;var st=f.st,c=st.cond=st.co
  '<div class="fr"><label><i>pH</i>pH</label><div class="qr"><input data-step="'+esc(id)+'" data-path="cond.pH" value="'+esc(c.pH||'')+'" placeholder="7.0" inputmode="decimal"><select disabled><option>—</option></select></div></div>'+
  '<div class="fr"><label><i>T</i>Nhiệt độ</label>'+qf(id,'cond.temp',c.temp&&c.temp.v,c.temp&&c.temp.u||'°C',U.temp,'25')+'</div>'+
  '<div class="fr"><label><i>t</i>Thời gian</label>'+qf(id,'cond.time',c.time&&c.time.v,c.time&&c.time.u||'min',U.time,'30')+'</div>'+
+ '<div class="fr"><label><i>ω</i>Tốc độ khuấy</label>'+qf(id,'cond.stir',c.stir&&c.stir.v,'rpm',['rpm'],'300')+'</div>'+
  '<div class="fr"><label><i>RH</i>Độ ẩm</label>'+qf(id,'cond.hum',c.hum&&c.hum.v,'%',['%'],'50')+'</div>'+
  '<div class="fr"><label><i>P</i>Áp suất</label>'+qf(id,'cond.pres',c.pres&&c.pres.v,c.pres&&c.pres.u||'atm',U.pres,'1')+'</div></div>'+
  '<div class="hint">Thông tin sẽ hiện trong cột <b>Điều kiện</b>.</div></div>'+
