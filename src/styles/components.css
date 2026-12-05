@@ -20,3 +20,5 @@
 .sel{height:30.4px;padding:0 24px 0 9.6px;border:1px solid var(--line);border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2355706A' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center;-webkit-appearance:none;appearance:none;font-size:10.4px}
 .ipt{height:30.4px;padding:0 9.6px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:10.8px;min-width:0}
 .ipt:focus,.sel:focus{outline:1.6px solid var(--cyan);outline-offset:0;border-color:transparent}
+/* Empty state, widget level: one plain line. Page-level empty states use .empty. */
+.mt{margin:0;padding:6px 0;color:var(--soft);font-size:10px;line-height:1.5}

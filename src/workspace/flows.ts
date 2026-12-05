@@ -13,7 +13,7 @@ function flowText(){var en=language()==='en';return {title:'Flowchart',sample:en
 var procView:any={},wsFlowOpen=false,flowSelMem:Record<string,string>={};
 function flowSel(p){return p.flows.filter(function(x){return x.id===flowSelMem[p.id]})[0]||p.flows[0]||null}
 function vFlows(p){var f=flowSel(p),h='<div class="card pcard"><div class="pchips" role="tablist" aria-label="Sơ đồ của dự án">'+p.flows.map(function(x){var on=f&&x.id===f.id;return '<button type="button" role="tab" aria-selected="'+on+'" class="pchip'+(on?' on':'')+'" data-act="flowPick" data-fid="'+esc(x.id)+'">'+esc(x.name)+'</button>'}).join('')+'<button type="button" class="btn" data-act="flowNew"><svg class="i"><use href="#i-plus"/></svg>Thêm sơ đồ</button></div>';
- if(!f)return h+'<p class="phint">Chưa có sơ đồ nào. Sơ đồ ở đây là sơ đồ tự do của dự án, không gắn với quy trình nào.</p></div>';
+ if(!f)return h+'<p class="mt">Chưa có sơ đồ nào. Sơ đồ ở đây là sơ đồ tự do của dự án, không gắn với quy trình nào.</p></div>';
  return h+'<div class="prow"><input class="pin pname" value="'+esc(f.name)+'" data-fname="'+esc(f.id)+'" aria-label="Tên sơ đồ"><button type="button" class="btn dg" data-act="flowDel" data-fid="'+esc(f.id)+'">Xóa sơ đồ</button></div><p class="phint">Sơ đồ tự do. Không gắn với quy trình và không đổi các bước.</p></div><div id="flowMountFree" class="flowmount"></div>'}
 function mountFree(p){var f=flowSel(p),m=document.getElementById('flowMountFree');if(!f||!m)return;
  openFlowView({code:f.name,flow:f.flow,narrow:window.matchMedia('(max-width:860px)').matches,text:flowText(),toast:toast,mount:m,

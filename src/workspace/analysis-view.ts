@@ -1,7 +1,7 @@
 /** Analysis results screens: the global list (#/analysis) and one result (#/analysis/<id>). */
 import { route } from './route';
 import { crumb } from './topbar';
-import { esc, fdate } from './util';
+import { emptyBlock, esc, fdate } from './util';
 import { all as allProjects } from './tree';
 import { firstSample, sampleOptionsHtml, stepOptionsHtml, ANALYSIS_TYPES, canEditAnalysis, entries, findAnalysis, fileUrl, isImage, linkText, projectPath, sizeText, typeLabel, type Entry } from './analysis';
 import { SPECTRUM_FILE } from './analysis-spectrum';
@@ -30,7 +30,7 @@ function card(e: Entry): string {
 export function gridHtml(): string {
   const list = entries().filter(matches);
   if (list.length) return list.map(card).join('');
-  return '<div class="empty an-empty">' + (entries().length ? '<h3>Không có kết quả phù hợp</h3><p>Thử bỏ bớt bộ lọc hoặc đổi từ khóa tìm kiếm.</p>' : '<h3>Chưa có kết quả phân tích</h3><p>Tải tệp do máy đo hoặc bên thứ ba trả về để lưu cùng thí nghiệm.</p>') + '</div>';
+  return entries().length ? emptyBlock('search', 'Không có kết quả phù hợp', 'Thử bỏ bớt bộ lọc hoặc đổi từ khóa tìm kiếm.') : emptyBlock('chart', 'Chưa có kết quả phân tích', 'Tải tệp do máy đo hoặc bên thứ ba trả về để lưu cùng thí nghiệm.');
 }
 function chips(): string {
   const all = entries(), count = (t: string) => all.filter(e => e.a.type === t).length;
@@ -87,5 +87,5 @@ function detail(e: Entry): string {
 export function vAnalysis(): string {
   if (!route.id) return list();
   const e = findAnalysis(route.id);
-  return e ? detail(e) : '<div class="view"><div class="empty"><h3>Không tìm thấy kết quả</h3><p>Kết quả có thể đã bị xóa hoặc bạn không có quyền xem.</p><button type="button" class="btn pri" data-an="back" data-an-keep>Về danh sách</button></div></div>';
+  return e ? detail(e) : '<div class="view">' + emptyBlock('search', 'Không tìm thấy kết quả', 'Kết quả có thể đã bị xóa hoặc bạn không có quyền xem.', '<button type="button" class="btn pri" data-an="back" data-an-keep>Về danh sách</button>') + '</div>';
 }

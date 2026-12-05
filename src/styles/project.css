@@ -248,10 +248,13 @@ body:has(.pdrag){cursor:grabbing;user-select:none}
 .imgs .th button{position:absolute;top:1.6px;right:1.6px;display:none;width:14.4px;height:14.4px;border:0;border-radius:50%;background:rgba(19,41,42,.7);color:#fff;font-size:9.6px;line-height:14.4px;padding:0}
 .imgs .th:hover button{display:block}
 .addrow td{background:#FAFCFB;text-align:left;padding:9.6px}
-.empty{padding:44.8px 16px;text-align:center;color:var(--muted)}
-.empty .ill{width:96px;height:72px;margin:0 auto 9.6px;opacity:.8}
-.empty h3{margin:0 0 4.8px;color:var(--ink);font-size:12.8px}
-.empty p{margin:0 0 14.4px;font-size:10.4px}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.empty.sm{padding:16px 12px}
+.empty .ei{width:36px;height:36px;margin:0 auto 10px;display:grid;place-items:center;border-radius:50%;background:var(--g100);color:var(--g600)}
+.empty .ei svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.empty h3{margin:0 0 3px;color:var(--ink);font-size:12.8px}
+.empty p{margin:0 auto;max-width:34em;font-size:10.4px;line-height:1.5}
+.empty .btn{margin-top:12px}
 .legendrow{display:flex;gap:12.8px;flex-wrap:wrap;font-size:9.6px;color:var(--soft);align-items:center}
 .legendrow kbd{font-family:var(--mono);font-size:8.4px;padding:1px 4.8px;border:1px solid var(--line);border-radius:4px;background:#fff}
 

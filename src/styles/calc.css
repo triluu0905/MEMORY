@@ -97,7 +97,6 @@
 .steps .m{font-family:var(--mono);font-size:10px;color:var(--ink);line-height:1.6;word-break:break-word}
 .steps .m b{color:var(--g700)}
 .steps .m.hl{display:inline-block;padding:3.2px 6.4px;border-radius:5.6px;background:var(--cyan2);color:#0F5F65;font-weight:600}
-.mt{margin:0;padding:4.8px 0;color:var(--soft);font-size:10px}
 .consts{display:grid;grid-template-columns:35.2px 1fr;gap:8px 8px;margin:0;padding:9.6px 14.4px 14.4px}
 .consts dt{font-family:var(--mono);font-weight:600;color:var(--g700)}
 .consts dd{margin:0;font-family:var(--mono);font-size:9.2px;color:var(--muted);line-height:1.5}

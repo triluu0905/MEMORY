@@ -42,7 +42,7 @@ async function openHistory(id,trigger){
   var entries=await STORE.sampleHistory(id);
   if(request!==historyRequest||!$('historyShade').classList.contains('on'))return;
   var body=panel.querySelector('.history-body');
-  if(!entries.length){body.innerHTML='<p>'+esc(translateText('Chưa có lịch sử kể từ khi tính năng này được bật.'))+'</p>';return}
+  if(!entries.length){body.innerHTML='<p class="mt">'+esc(translateText('Chưa có lịch sử kể từ khi tính năng này được bật.'))+'</p>';return}
   var hgs=historyGroups(entries),lastAt=Math.max.apply(null,hgs.map(function(g){return g.newest}));
   body.innerHTML='<p class="history-last">'+esc(translateText('Cập nhật lần cuối'))+': <b>'+historyTime(lastAt)+'</b></p>'+hgs.map(function(group){
    var changes=historyChanges(group.entries),created=group.entries.some(function(x){return x.type==='created'});

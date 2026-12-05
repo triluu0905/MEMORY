@@ -18,4 +18,7 @@ function toAtm(v,u){if(v==null)return null;return u==='bar'?v/1.01325:u==='kPa'?
 var MASSF={kg:1000,g:1,mg:1e-3,'µg':1e-6,L:1000,mL:1,'µL':1e-3};
 var isVol=function(u){return /L$/.test(u)};
 
-export { $, uid, esc, num, fmt, today, fdate, setPath, opts, ext, toC, toMin, toAtm, MASSF, isVol };
+/* Page or section level empty state: icon, title, one line, optional action. Widget level uses a plain <p class="mt">. */
+var EMPTY_ICON={flask:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>',archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/>',search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/>',folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'};
+function emptyBlock(icon: string,title: string,desc: string,action?: string,small?: boolean){return '<div class="empty'+(small?' sm':'')+'"><div class="ei"><svg viewBox="0 0 24 24" aria-hidden="true">'+(EMPTY_ICON[icon]||EMPTY_ICON.folder)+'</svg></div><h3>'+title+'</h3><p>'+desc+'</p>'+(action||'')+'</div>'}
+export { emptyBlock, $, uid, esc, num, fmt, today, fdate, setPath, opts, ext, toC, toMin, toAtm, MASSF, isVol };

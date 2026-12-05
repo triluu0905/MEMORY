@@ -3,7 +3,7 @@ import { go, ptab, route } from './route';
 import { S, saveBadge } from './state';
 import { crumb } from './topbar';
 import { paBanner, paManageButton } from '../project-access-ui';
-import { esc, fdate, opts } from './util';
+import { emptyBlock, esc, fdate, opts } from './util';
 import { loadPeople, ownerName, procSamples, procSel, stStyle } from './process';
 import { locale, translateText as tr } from '../i18n';
 import { ptabsBar, vOverview } from './overview';
@@ -13,7 +13,7 @@ import { isPin, sumRow, vOutput, wsToolbar } from './output';
 import { concSum, condSum, imgCell, procCell, resSum } from './cells';
 import { U } from './constants';
 function vProject(){
- var p=findP(route.id);if(!p){var f=S.projects[0];if(f){go('project',f.id)}return '<div class="view"><div class="card" style="padding:22.4px"><h2>Chưa có dự án</h2><p>Hãy tạo dự án đầu tiên để ghi lại thí nghiệm.</p><button class="btn pri" data-act="addRoot">Tạo dự án</button></div></div>'}
+ var p=findP(route.id);if(!p){var f=S.projects[0];if(f){go('project',f.id)}return '<div class="view"><div class="card">'+emptyBlock('folder','Chưa có dự án','Hãy tạo dự án đầu tiên để ghi lại thí nghiệm.','<button class="btn pri" data-act="addRoot">Tạo dự án</button>')+'</div></div>'}
  var path=pathOf(p.id);crumb(['Dự án'].concat(path.map(function(x){return x.name})));
  var ns=p.samples.length,nst=p.samples.reduce(function(a,s){return a+s.steps.length},0),yl=p.samples.map(finalYield).filter(function(v){return v!=null});
  var h='<div class="view">'+paBanner(p.id)+'<div class="phead pjbar"><div style="min-width:0;flex:1"><div class="tagm"><span class="code">'+codeOf(p)+'</span></div>'+
@@ -23,7 +23,7 @@ function vProject(){
  if(p.children.length)h+='<div class="subs">'+p.children.map(function(c){return '<button data-goP="'+esc(c.id)+'"><i class="'+(c.status==='done'?'done':'')+'"></i><span class="mono" style="color:var(--g700);font-weight:600">'+codeOf(c)+'</span>'+esc(c.name)+'</button>'}).join('')+'</div>';
  loadPeople();var tab=ptab(p);if(p.archived)h+='<div class="parch"><svg class="i"><use href="#i-ok"/></svg><span>Dự án này <b>đã được lưu trữ</b> '+tr('ngày')+' '+new Date(p.archived).toLocaleDateString(locale())+'. '+tr('Dữ liệu vẫn xem và xuất được. Khi sửa, bạn sẽ được hỏi có khôi phục không.')+'</span><button class="btn sm" data-act="unarchive" data-pid="'+esc(p.id)+'">Khôi phục</button></div>';h+=ptabsBar(p,tab);if(tab==='overview')return h+vOverview(p)+'</div>';if(tab==='process')return h+vProcess(p)+'</div>';if(tab==='flows')return h+vFlows(p)+'</div>';if(tab==='output')return h+vOutput(p)+'</div>';
  h+='<div class="wsg'+(S.open.wsp===false?' closed':'')+'" style="--wspw:'+(S.open.wspW||216)+'px">'+procPanel(p)+'<div class="wsmain"><div class="card" style="overflow:hidden">';
- if(!ns){h+='<div class="empty"><svg class="ill" viewBox="0 0 120 90" fill="none" stroke="#5E9C8F" stroke-width="1.5"><path d="M46 10h28M50 10v24L30 72a6 6 0 0 0 5 9h50a6 6 0 0 0 5-9L70 34V10"/><path d="M38 60h44" stroke-dasharray="3 3"/><circle cx="56" cy="68" r="3"/><circle cx="66" cy="63" r="2"/><circle cx="60" cy="50" r="1.5"/></svg><h3>Chưa có mẫu thí nghiệm</h3><p>'+(p.children.length?'Có '+p.children.length+' dự án con. Bạn vẫn có thể thêm mẫu tại đây.':'Thêm mẫu để ghi quy trình, hóa chất và kết quả.')+'</p><button class="btn pri" data-act="addSample"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button></div></div>';}
+ if(!ns){h+=''+emptyBlock('flask','Chưa có mẫu thí nghiệm',(p.children.length?'Có '+p.children.length+' dự án con. Bạn vẫn có thể thêm mẫu tại đây.':'Thêm mẫu để ghi quy trình, hóa chất và kết quả.'),'<button class="btn pri" data-act="addSample"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button>')+'</div>';}
  else{
  h+=wsToolbar(p);
  h+='<div class="tblwrap"><table class="lab"><thead><tr>'+[['Mã mẫu','',1],['Xong','',1],['Cách làm',''],['Hóa chất & định lượng',''],['Nồng độ',''],['Điều kiện',''],['Kết quả',''],['Hình ảnh',''],['Ghi chú','']].map(function(c){return '<th'+(c[2]?' class="nar"':'')+'><span>'+c[0]+(c[1]?' <em>'+c[1]+'</em>':'')+'</span></th>'}).join('')+'</tr></thead><tbody>';
