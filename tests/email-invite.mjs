@@ -53,6 +53,7 @@ test('email invitation flow', async () => {
       const r = await call('/api/register', 'POST', { name, email: mail(label), password: 'strong-password-123' });
       assert.equal(r.status, 200);
       userIds.push(r.data.user.id);
+      await pool.query('UPDATE users SET email_verified_at=now() WHERE id=$1', [r.data.user.id]); // D-33
       return { id: r.data.user.id, cookie: r.cookie, email: mail(label) };
     };
     const owner = await person('owner', 'Owner <b>x</b>'), other = await person('other'), bob = await person('bob'), eve = await person('eve'), owner2 = await person('owner2');

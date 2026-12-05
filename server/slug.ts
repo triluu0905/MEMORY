@@ -7,7 +7,7 @@ export const SLUG_MAX_LENGTH = 40;
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'admin', 'api', 'app', 'assets', 'billing', 'business', 'create-business', 'dashboard', 'error',
   'forgot-password', 'health', 'help', 'index', 'login', 'logout', 'me', 'members', 'memory',
-  'pay', 'payments', 'reset-password', 'settings', 'signup', 'static', 'support', 'www'
+  'pay', 'payments', 'reset-password', 'settings', 'signup', 'static', 'support', 'verify-email', 'www'
 ]);
 
 export type SlugProblem = 'empty' | 'length' | 'format' | 'reserved';

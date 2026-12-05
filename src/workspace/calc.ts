@@ -12,7 +12,7 @@ function cst(){S.calc=S.calc||{};S.calc.t=S.calc.t||{};S.calc.v=S.calc.v||{};S.c
 function cval(c,k){var st=cst();st.v[c.id]=st.v[c.id]||{};var r=st.v[c.id][k];if(!r){var d=c.v.find(function(x){return x[0]===k});r=st.v[c.id][k]={v:d[5],u:d[4]}}return r}
 function ctarget(c){return cst().t[c.id]||c.t}
 function vCalc(){crumb(['Không gian làm việc','Tính toán']);var cur=C_(route.id),grp=[];CALCS.forEach(function(c){if(grp.indexOf(c.g)<0)grp.push(c.g)});
- return '<div class="view"><div class="phead"><div><h1 style="margin:6px 0 0;font-family:var(--head);font-size:26px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Tính toán</h1></div><div class="legendrow"><span>Chọn đại lượng cần tính, rồi nhập các giá trị còn lại.</span></div></div>'+
+ return '<div class="view"><div class="phead"><div><h1 style="margin:4.8px 0 0;font-family:var(--head);font-size:20.8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Tính toán</h1></div><div class="legendrow"><span>Chọn đại lượng cần tính, rồi nhập các giá trị còn lại.</span></div></div>'+
  '<div class="cwrap"><nav class="card clist" aria-label="Danh sách công thức">'+grp.map(function(g){return '<div class="cg"><small>'+g+'</small>'+CALCS.filter(function(c){return c.g===g}).map(function(c){return '<a href="#/calc/'+esc(c.id)+'" class="ci'+(c.id===cur.id?' on':'')+'"><span class="cs">'+c.sym+'</span>'+c.name+'</a>'}).join('')+'</div>'}).join('')+'</nav>'+
  '<section class="card cpanel" id="cpanel">'+calcPanel(cur)+'</section>'+
  '<aside class="cside"><div class="card"><div class="ch"><div><h3>Lời giải</h3><p>Các bước thay số</p></div><span class="tagm">step</span></div><div class="steps" id="steps"></div></div>'+

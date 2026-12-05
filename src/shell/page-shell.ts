@@ -3,6 +3,7 @@ import { ICON_SPRITE } from './icons';
 import { auth } from '../auth';
 import { renderBusinessNav } from './business-nav';
 import { bindSidebarToggle } from './sidebar-toggle';
+import { mountVerifyBanner } from './verify-banner';
 
 const icon = (id: string) => `<svg class="i"><use href="#i-${id}"/></svg>`;
 
@@ -12,7 +13,6 @@ const PAGE_SHELL = `<div class="app">
   <button class="sidetog" id="sidetog" type="button" title="Thu nhỏ menu" aria-label="Thu nhỏ menu">${icon('right')}</button>
   <a class="brand" href="/me"><img src="${logo}" alt=""><span><b>MEMORY</b><small>LAB NOTEBOOK</small></span></a>
   <nav class="nav" aria-label="Main">
-   <div class="cap">Không gian làm việc</div>
    <a class="nv" href="/me">${icon('home')}Tổng quan</a>
    <a class="nv" id="membersLink" href="/me/members">${icon('user')}Thành viên</a>
    <div id="orgNav"></div>
@@ -44,7 +44,7 @@ export function mountPageShell(): HTMLElement {
   document.getElementById('pageLogout')!.addEventListener('click', () => {
     void auth.logout().catch(() => undefined).finally(() => { location.href = '/login.html?out=1'; });
   });
-  void auth.restore().then(user => { if (user) document.getElementById('topName')!.textContent = user.name; }).catch(() => undefined);
+  void auth.restore().then(user => { if (user) document.getElementById('topName')!.textContent = user.name; mountVerifyBanner(user); }).catch(() => undefined);
   void renderBusinessNav(document.querySelector<HTMLAnchorElement>('#membersLink'), new URLSearchParams(location.search).get('workspace'));
   return document.getElementById('view')!;
 }

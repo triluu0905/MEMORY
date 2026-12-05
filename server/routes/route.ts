@@ -7,7 +7,7 @@ import type { RateLimiter } from '../rate-limit.js';
 import type { Repositories } from '../repositories/index.js';
 
 /** Everything a handler may use. Handlers never build their own dependencies. */
-export type Deps = { repos: Repositories; access: AccessPolicy; mailer: Mailer; files: FileStore; limiter: RateLimiter; appOrigin: string; isProduction: boolean };
+export type Deps = { repos: Repositories; access: AccessPolicy; mailer: Mailer; files: FileStore; limiter: RateLimiter; appOrigin: string; isProduction: boolean; kickMail: () => void };
 export type PublicCtx = { req: IncomingMessage; res: ServerResponse; url: URL; deps: Deps };
 export type AccountCtx = PublicCtx & { account: Account };
 export type Route<C> = { method: string; pattern: RegExp; handler: (c: C, m: RegExpMatchArray) => Promise<void> };

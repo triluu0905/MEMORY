@@ -39,6 +39,16 @@ export async function handleAdmin(ctx: BusinessContext): Promise<boolean> {
     }
   }
 
+  if (path === '/api/admin/mail-failed' && method === 'GET') return send(res, 200, { mail: await store.failedMail() }), true;
+
+  const mailAction = path.match(new RegExp(`^/api/admin/mail/(${uuid})/(resend|dismiss)$`, 'i'));
+  if (mailAction && method === 'POST') {
+    const [, mailId, verb] = mailAction;
+    const done = verb === 'resend' ? await store.resendMail(mailId, account.id) : await store.dismissMail(mailId, account.id);
+    if (!done) return send(res, 409, { error: verb === 'resend' ? 'Mail này không gửi lại được' : 'Mail này không còn ở trạng thái lỗi', code: 'mail_not_failed' }), true;
+    return send(res, 200, { ok: true }), true;
+  }
+
   if (path === '/api/admin/orgs' && method === 'GET') {
     const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 80);
     return send(res, 200, { organizations: await store.searchOrgs(q) }), true;

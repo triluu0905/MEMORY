@@ -33,6 +33,7 @@ import './workspace/render';
 import './workspace/sample-menu';
 import './workspace/events-input';
 import './workspace/events-click';
+import './workspace/events-analysis';
 import { installArchiveGuard } from './workspace/archive-guard';
 import './workspace/events-misc';
 import './workspace/export-io';

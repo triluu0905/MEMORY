@@ -76,8 +76,8 @@ test('F13 flow inside nested projects is checked, other places are ignored', () 
   assert.equal(validateWorkspace({ projects: [{ id: 'p1', samples: [{ id: 's1', flow: { v: 1, nodes: [{ id: 'bad id', type: 'step', x: 0, y: 0 }], edges: [] } }] }], charts: [] }).ok, false);
 });
 
-test('F40 start and separation nodes are accepted, with text only on steps', () => {
-  assert.equal(flowProblem(flow([node('a', 'start', { title: 'Hạt' }), node('b', 'separation', { title: 'Lọc' }), node('c', 'product')], [edge('e1', 'a', 'b'), edge('e2', 'b', 'c')])), null);
+test('F40 start nodes are accepted, with text only on steps', () => {
+  assert.equal(flowProblem(flow([node('a', 'start', { title: 'Hạt' }), node('c', 'product')], [edge('e1', 'a', 'c')])), null);
   assert.notEqual(flowProblem(flow([node('a', 'start', { params: 'x' })])), null);
-  assert.notEqual(flowProblem(flow([node('a', 'separation', { equip: 'x' })])), null);
+  assert.notEqual(flowProblem(flow([node('a', 'separation')])), null);
 });

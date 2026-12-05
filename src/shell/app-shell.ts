@@ -9,12 +9,12 @@ const APP_SHELL = `<div class="app">
   <button class="sidetog" id="sidetog" type="button" title="Thu nhỏ menu" aria-label="Thu nhỏ menu"><svg class="i"><use href="#i-right"/></svg></button>
   <a class="brand" href="#/menu"><img src="${LOGO}" alt=""><span><b>MEMORY</b><small>LAB NOTEBOOK</small></span></a>
   <nav class="nav" aria-label="Main">
-   <div class="cap">Không gian làm việc</div>
    <button class="nv" data-go="menu"><svg class="i"><use href="#i-home"/></svg>Tổng quan<span class="k">G M</span></button>
-   <button class="nv" data-go="workspace"><svg class="i"><use href="#i-user"/></svg>Workspace</button>
+   <button class="nv" data-go="workspace" id="nvWs"><svg class="i"><use href="#i-user"/></svg>Workspace</button>
    <button class="nv" data-act="toggleTree" id="nvProject"><svg class="i"><use href="#i-flask"/></svg>Dự án<svg class="i chev"><use href="#i-right"/></svg></button>
    <div class="tree" id="tree"></div>
    <button class="nv" data-go="calc"><svg class="i"><use href="#i-calc"/></svg>Tính toán<span class="k">G C</span></button>
+   <button class="nv" data-go="analysis"><svg class="i"><use href="#i-atom"/></svg>Kết quả phân tích</button>
    <button class="nv" data-go="chart"><svg class="i"><use href="#i-chart"/></svg>Biểu đồ<span class="k">G H</span></button>
    <button class="nv" data-go="export"><svg class="i"><use href="#i-export"/></svg>Xuất dữ liệu<span class="k">G E</span></button>
    <button class="nv" data-go="archive" id="nvArch"><svg class="i"><use href="#i-ok"/></svg>Lưu trữ<span class="k" id="archN">0</span></button>
@@ -22,11 +22,11 @@ const APP_SHELL = `<div class="app">
    <div id="orgNav"></div>
   </nav>
   <div class="sfoot">
-   <button class="avbtn" id="avBtn" aria-label="Tài khoản" aria-haspopup="true"><svg class="i" style="width:18px;height:18px;fill:#3B2A5C;stroke:none"><use href="#i-user"/></svg></button>
-   <button class="setbtn" data-act="settings"><svg class="i" style="width:16px;height:16px"><use href="#i-gear"/></svg>Cài đặt</button>
+   <button class="avbtn" id="avBtn" aria-label="Tài khoản" aria-haspopup="true"><svg class="i" style="width:14.4px;height:14.4px;fill:#3B2A5C;stroke:none"><use href="#i-user"/></svg></button>
+   <button class="setbtn" data-act="settings"><svg class="i" style="width:12.8px;height:12.8px"><use href="#i-gear"/></svg>Cài đặt</button>
   </div>
   <div class="upop" id="upop" role="menu">
-   <div class="uh"><span class="avbtn" style="width:40px;height:40px;cursor:default" id="upAv">?</span><div><b id="upName">Người dùng</b><small id="upLab">researcher</small></div></div>
+   <div class="uh"><span class="avbtn" style="width:32px;height:32px;cursor:default" id="upAv">?</span><div><b id="upName">Người dùng</b><small id="upLab">researcher</small></div></div>
    <button data-act="profile"><svg class="i"><use href="#i-user"/></svg>Hồ sơ</button>
    <button data-act="help"><svg class="i"><use href="#i-help"/></svg>Trợ giúp</button>
    <button class="out" data-act="logout"><svg class="i"><use href="#i-out"/></svg>Đăng xuất</button>
@@ -39,7 +39,7 @@ const APP_SHELL = `<div class="app">
    <button class="burger" id="burger" aria-label="Ẩn/hiện menu" aria-expanded="true"><svg class="i"><use href="#i-menu"/></svg></button>
    <div class="crumb" id="crumb"></div>
    <span class="sp"></span>
-   <span class="saved" id="saved"><i></i>Đã lưu</span>
+   <span class="saved" id="saved" role="status"><i></i><span class="savedText">Đã lưu thay đổi</span></span>
    <div class="srch">
     <svg class="i"><use href="#i-search"/></svg>
     <input id="q" type="search" placeholder="Tìm dự án, mẫu, hóa chất…" autocomplete="off" aria-label="Thanh tìm kiếm">

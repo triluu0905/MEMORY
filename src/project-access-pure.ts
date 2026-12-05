@@ -127,7 +127,7 @@ export function workspacePageHtml(model: Model, nodes: Node[], filter: Filter): 
     + `<select class="sel" id="paOwner" aria-label="Lọc theo chủ"><option value="">Mọi chủ dự án</option>${owners.map(o => `<option value="${esc(o.id)}"${o.id === filter.owner ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>`
     + `<select class="sel" id="paStatus" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="running"${filter.status === 'running' ? ' selected' : ''}>Đang thực hiện</option><option value="done"${filter.status === 'done' ? ' selected' : ''}>Hoàn thành</option></select>`
     + `<label class="pa-chk"><input type="checkbox" id="paMine"${filter.mine ? ' checked' : ''}> Chỉ dự án của tôi</label></div>`
-    + `<div class="card pa-list">${rows.length ? rows.map(row).join('') : '<div class="empty"><h3>Không có dự án nào khớp</h3><p>Thử bỏ bớt bộ lọc.</p></div>'}</div></div>`;
+    + `<div class="card pa-list">${rows.length ? rows.map(row).join('') : '<div class="empty"><div class="ei"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg></div><h3>Không có dự án nào khớp</h3><p>Thử bỏ bớt bộ lọc.</p></div>'}</div></div>`;
 }
 
 /** Banner for a project the viewer cannot edit. */

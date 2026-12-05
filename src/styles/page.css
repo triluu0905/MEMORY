@@ -1,76 +1,76 @@
 /* Content of pages inside the shell (create-business, business, admin, members, error) and the members view embedded in the workspace.
    Scoped to .pg and .mbr so nothing here reaches the shell or the workspace screens. Tokens come from tokens.css. */
-.pg{max-width:880px;width:100%;margin:0 auto;padding:28px 20px 40px;animation:pgfade .35s ease}
-@keyframes pgfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-:is(.pg,.mbr) section{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:18px;box-shadow:var(--sh)}
+.pg{max-width:1100px;width:100%;margin:0 auto;padding:22.4px 16px 32px;animation:pgfade .35s ease}
+@keyframes pgfade{from{opacity:0;transform:translateY(4.8px)}to{opacity:1;transform:none}}
+:is(.pg,.mbr) section{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14.4px;box-shadow:var(--sh)}
 /* Page header: same gradient hero as .hello in app.html. */
-:is(.pg,.mbr) header{position:relative;overflow:hidden;margin-bottom:18px;padding:26px 28px;border-radius:18px;color:#fff;background:linear-gradient(115deg,var(--g900) 0%,var(--g700) 55%,#347C78 100%);box-shadow:0 18px 40px rgba(16,48,45,.18)}
-:is(.pg,.mbr) header h1{margin:8px 0 6px;font-size:28px;letter-spacing:-.01em;color:#fff}
-:is(.pg,.mbr) header p,:is(.pg,.mbr) header small{margin:0;color:#CFE5DF;font-size:13.5px}
-:is(.pg,.mbr) header p+p{margin-top:4px}
-:is(.pg,.mbr) header a{color:#BFE8E3;font-size:12.5px;font-weight:600;text-decoration:none}
+:is(.pg,.mbr) header{position:relative;overflow:hidden;margin-bottom:14.4px;padding:20.8px 22.4px;border-radius:14.4px;color:#fff;background:linear-gradient(115deg,var(--g900) 0%,var(--g700) 55%,#347C78 100%);box-shadow:0 14.4px 32px rgba(16,48,45,.18)}
+:is(.pg,.mbr) header h1{margin:6.4px 0 4.8px;font-size:22.4px;letter-spacing:-.01em;color:#fff}
+:is(.pg,.mbr) header p,:is(.pg,.mbr) header small{margin:0;color:#CFE5DF;font-size:10.8px}
+:is(.pg,.mbr) header p+p{margin-top:3.2px}
+:is(.pg,.mbr) header a{color:#BFE8E3;font-size:10px;font-weight:600;text-decoration:none}
 :is(.pg,.mbr) header a:hover{color:#fff;text-decoration:underline}
 :is(.pg,.mbr) header b{color:#fff}
 :is(.pg,.mbr) header .err{color:#FFC2B6}
-:is(.pg,.mbr) h1,:is(.pg,.mbr) h2,:is(.pg,.mbr) h3{margin:0 0 10px;font-weight:700}
-:is(.pg,.mbr) h1{font-size:22px}
+:is(.pg,.mbr) h1,:is(.pg,.mbr) h2,:is(.pg,.mbr) h3{margin:0 0 8px;font-weight:700}
+:is(.pg,.mbr) h1{font-size:17.6px}
 /* Section title: accent bar like .ch h3 in app.html. */
-:is(.pg,.mbr) h2{position:relative;margin-bottom:14px;padding-left:12px;font-size:17px;letter-spacing:-.01em;color:var(--g800)}
-:is(.pg,.mbr) h2::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:4px;border-radius:2px;background:linear-gradient(var(--cyan),var(--g700))}
-:is(.pg,.mbr) h3{font-size:14px;color:var(--g800);margin-top:16px}
+:is(.pg,.mbr) h2{position:relative;margin-bottom:11.2px;padding-left:9.6px;font-size:13.6px;letter-spacing:-.01em;color:var(--g800)}
+:is(.pg,.mbr) h2::before{content:"";position:absolute;left:0;top:2.4px;bottom:2.4px;width:3.2px;border-radius:1.6px;background:linear-gradient(var(--cyan),var(--g700))}
+:is(.pg,.mbr) h3{font-size:11.2px;color:var(--g800);margin-top:12.8px}
 :is(.pg,.mbr) p,:is(.pg,.mbr) small{color:var(--soft)}
 :is(.pg,.mbr) ul{list-style:none;padding:0;margin:0}
-:is(.pg,.mbr) li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line2)}
+:is(.pg,.mbr) li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6.4px 9.6px;padding:9.6px 0;border-bottom:1px solid var(--line2)}
 :is(.pg,.mbr) li>*{min-width:0;overflow-wrap:anywhere}
 :is(.pg,.mbr) li:last-child{border:0}
-:is(.pg,.mbr) small{display:block;margin-top:3px}
-:is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) button,:is(.pg,.mbr) textarea{font:inherit;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);max-width:100%;color:var(--ink)}
-:is(.pg,.mbr) textarea{height:auto;padding:9px 12px}
+:is(.pg,.mbr) small{display:block;margin-top:2.4px}
+:is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) button,:is(.pg,.mbr) textarea{font:inherit;height:30.4px;padding:0 9.6px;border-radius:8px;border:1px solid var(--line);max-width:100%;color:var(--ink)}
+:is(.pg,.mbr) textarea{height:auto;padding:7.2px 9.6px}
 :is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea{background:#fff}
-:is(.pg,.mbr) input,:is(.pg,.mbr) textarea{min-width:min(240px,100%)}
-:is(.pg,.mbr) :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+:is(.pg,.mbr) input,:is(.pg,.mbr) textarea{min-width:min(192px,100%)}
+:is(.pg,.mbr) :focus-visible{outline:1.6px solid var(--cyan);outline-offset:1.6px}
 :is(.pg,.mbr) input:focus,:is(.pg,.mbr) select:focus,:is(.pg,.mbr) textarea:focus{border-color:transparent}
-:is(.pg,.mbr) button,:is(.pg,.mbr) a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:var(--g700);border:1px solid var(--line);font-weight:600;font-size:13px;cursor:pointer;text-decoration:none}
+:is(.pg,.mbr) button,:is(.pg,.mbr) a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6.4px;background:#fff;color:var(--g700);border:1px solid var(--line);font-weight:600;font-size:10.4px;cursor:pointer;text-decoration:none}
 :is(.pg,.mbr) button:hover,:is(.pg,.mbr) a.btn:hover{background:var(--g100)}
-:is(.pg,.mbr) form button,:is(.pg,.mbr) a.btn.go{background:var(--g700);border-color:var(--g700);color:#fff;box-shadow:0 8px 18px rgba(46,92,87,.25)}
+:is(.pg,.mbr) form button,:is(.pg,.mbr) a.btn.go{background:var(--g700);border-color:var(--g700);color:#fff;box-shadow:0 6.4px 14.4px rgba(46,92,87,.25)}
 :is(.pg,.mbr) form button:hover,:is(.pg,.mbr) a.btn.go:hover{background:var(--g800)}
-:is(.pg,.mbr) .who{display:flex;align-items:center;gap:12px;min-width:0}
+:is(.pg,.mbr) .who{display:flex;align-items:center;gap:9.6px;min-width:0}
 :is(.pg,.mbr) .who>span{min-width:0}
-:is(.pg,.mbr) .av{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--g100);color:var(--g700);font-style:normal;font-weight:700;font-size:13px;text-transform:uppercase}
-:is(.pg,.mbr) .row-actions{display:flex;align-items:center;gap:8px}
-:is(.pg,.mbr) .hint{margin:0 0 12px;font-size:13px}
+:is(.pg,.mbr) .av{display:grid;place-items:center;flex:none;width:28.8px;height:28.8px;border-radius:50%;background:var(--g100);color:var(--g700);font-style:normal;font-weight:700;font-size:10.4px;text-transform:uppercase}
+:is(.pg,.mbr) .row-actions{display:flex;align-items:center;gap:6.4px}
+:is(.pg,.mbr) .hint{margin:0 0 9.6px;font-size:10.4px}
 :is(.pg,.mbr) button[data-remove],:is(.pg,.mbr) button[data-delete],:is(.pg,.mbr) button[data-reject],:is(.pg,.mbr) button[data-revoke],:is(.pg,.mbr) button[data-cancel],:is(.pg,.mbr) button[data-suspend]{color:var(--rose);border-color:#EED3CB}
 :is(.pg,.mbr) button[data-remove]:hover,:is(.pg,.mbr) button[data-delete]:hover,:is(.pg,.mbr) button[data-reject]:hover,:is(.pg,.mbr) button[data-revoke]:hover,:is(.pg,.mbr) button[data-cancel]:hover,:is(.pg,.mbr) button[data-suspend]:hover{background:var(--rose2)}
 :is(.pg,.mbr) a{color:var(--g600);font-weight:500}
-:is(.pg,.mbr) form{display:flex;gap:8px;flex-wrap:wrap}
+:is(.pg,.mbr) form{display:flex;gap:6.4px;flex-wrap:wrap}
 :is(.pg,.mbr) #invite-result{overflow-wrap:anywhere}
 :is(.pg,.mbr) .err{color:#b3261e}
 :is(.pg,.mbr) .ok{color:var(--g600)}
-:is(.pg,.mbr) .tag{background:var(--g100);color:var(--g700);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+:is(.pg,.mbr) .tag{background:var(--g100);color:var(--g700);border-radius:4.8px;padding:1.6px 6.4px;font-size:9.6px;font-weight:600}
 @media (max-width:860px){
   :is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea{font-size:16px}
 }
 @media (max-width:480px){
-  .pg{padding:20px 12px}
-  :is(.pg,.mbr) header,:is(.pg,.mbr) section{padding:16px}
-  :is(.pg,.mbr) header h1{font-size:24px}
+  .pg{padding:16px 9.6px}
+  :is(.pg,.mbr) header,:is(.pg,.mbr) section{padding:12.8px}
+  :is(.pg,.mbr) header h1{font-size:19.2px}
 }
 @media (pointer:coarse){
   :is(.pg,.mbr) button,:is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea,:is(.pg,.mbr) a.btn{min-height:44px}
   :is(.pg,.mbr) li a,:is(.pg,.mbr) summary{display:inline-flex;align-items:center;min-height:44px}
 }
 /* Error page: no shell, because it must work when the API does not. */
-.pg-bare{display:block;max-width:520px;padding:12vh 20px}
-.pg-bare section{padding:28px}
-.pg-bare h1{font-size:22px}
-.pg-bare p{margin:0 0 14px}
-.pg-bare .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.pg-bare{display:block;max-width:416px;padding:12vh 16px}
+.pg-bare section{padding:22.4px}
+.pg-bare h1{font-size:17.6px}
+.pg-bare p{margin:0 0 11.2px}
+.pg-bare .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 
 /* Invite form: email and role on one row, notice tick, message and button each on their own row. */
-:is(.pg,.mbr) #invite{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
-:is(.pg,.mbr) #invite .chk{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px}
-:is(.pg,.mbr) #invite .chk input{width:20px;min-width:0;height:20px;min-height:0;flex:none;margin:0}
+:is(.pg,.mbr) #invite{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+:is(.pg,.mbr) #invite .chk{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:44px}
+:is(.pg,.mbr) #invite .chk input{width:16px;min-width:0;height:16px;min-height:0;flex:none;margin:0}
 :is(.pg,.mbr) #invite textarea{grid-column:1/-1;width:100%;box-sizing:border-box;resize:vertical}
 :is(.pg,.mbr) #invite button{grid-column:1/-1;justify-self:start}
 @media(max-width:520px){:is(.pg,.mbr) #invite{grid-template-columns:minmax(0,1fr)}}
-:is(.pg,.mbr) button.icon-btn{width:38px;padding:0}:is(.pg,.mbr) button.icon-btn svg{width:16px;height:16px}
+:is(.pg,.mbr) button.icon-btn{width:30.4px;padding:0}:is(.pg,.mbr) button.icon-btn svg{width:12.8px;height:12.8px}

@@ -363,3 +363,41 @@ CREATE TABLE IF NOT EXISTS notifications (
   read_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS notifications_user_idx ON notifications(user_id, created_at DESC);
+
+-- S4: password hash algorithm per account. Old rows are scrypt-v1 (default cost) and are upgraded to scrypt-v2 on the next correct login.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_algo text NOT NULL DEFAULT 'scrypt-v1';
+
+-- S5: email verification. Existing accounts stay unverified (no backfill). A token is bound to the email it was sent to.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at timestamptz;
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+  token_hash text PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email text NOT NULL,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS email_verification_tokens_user_idx ON email_verification_tokens(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS email_verification_tokens_expires_idx ON email_verification_tokens(expires_at);
+
+-- Chemical master data (specs/chemical-master/TECH.md, tier A). organization_id NULL = shared list, set = one lab's own list.
+-- Additive and safe to re-run. Trials keep their own chemical name, so no table points here.
+CREATE TABLE IF NOT EXISTS chemicals (
+  id uuid PRIMARY KEY,
+  organization_id uuid REFERENCES organizations(id) ON DELETE CASCADE,
+  formula text NOT NULL CHECK (length(formula) BETWEEN 1 AND 80),
+  name_en text NOT NULL CHECK (length(name_en) BETWEEN 1 AND 160),
+  cas text CHECK (cas IS NULL OR cas ~ '^[0-9]{2,7}-[0-9]{2}-[0-9]$'),
+  synonyms text[] NOT NULL DEFAULT '{}',
+  source text,
+  seed_key text,
+  hidden boolean NOT NULL DEFAULT false,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (seed_key IS NULL OR organization_id IS NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS chemicals_shared_seed_idx ON chemicals(seed_key) WHERE seed_key IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS chemicals_unique_idx
+  ON chemicals(COALESCE(organization_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(formula), lower(name_en))
+  WHERE hidden = false;
+CREATE INDEX IF NOT EXISTS chemicals_org_idx ON chemicals(organization_id) WHERE organization_id IS NOT NULL;

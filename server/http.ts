@@ -1,6 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-export type Account = { id: string; email: string; name: string; lab: string; language: 'vi' | 'en'; username?: string | null };
+export type Account = { id: string; email: string; name: string; lab: string; language: 'vi' | 'en'; username?: string | null; emailVerified?: boolean };
+/** Sensitive actions (invite people, create a business) need a verified email. */
+export const unverifiedEmail = (account: { emailVerified?: boolean }): { error: string; code: 'email_unverified' } | null =>
+  account.emailVerified ? null : { error: 'Hãy xác minh email trước khi thực hiện thao tác này.', code: 'email_unverified' };
 export type Role = 'owner' | 'editor' | 'viewer';
 export type HttpError = Error & { status?: number };
 

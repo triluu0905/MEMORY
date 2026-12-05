@@ -1,9 +1,11 @@
+import { paAdopt } from '../project-access-ui';
 import { setProcAsk, setStCtx } from './process';
 import { go, ptab, route, setTab } from './route';
 import { closeSide, pickHit } from './topbar';
 import { condVal, finalYield, findP, findSample, findStep, parentOf, touch, walk } from './tree';
 import { renderTree, showTreeMenu, siblingsOf, startRename } from './sidebar';
-import { copyText, sampleMenuItems, showRowMenu } from './sample-menu';
+import { sampleMenuItems, showRowMenu } from './sample-menu';
+import { copySample } from './sample-clip';
 import { openHistory } from './history';
 import { commitFileRemove, delFiles, pushUndo, removeFileLater, restoreFile, toast } from './feedback';
 import { S, STORE, chem, logA, normalizeProject, save, saveT, step } from './state';
@@ -15,7 +17,7 @@ import { PEOPLE, STPAL, breakdown, newProc, procAsk, procById, procRestore, proc
 import { flowSelMem, hasFlow, procView } from './flows';
 import { flowFromSteps, stepsFromFlow } from '../flowchart/model';
 import { IMP, impApply, impDlg, impOpen } from './import-doc';
-import { grpExpandAll, isPin, outCfg, outCsv, pinDlg } from './output';
+import { grpExpandAll, grpCollapseAll, isPin, outCfg, outCsv, pinDlg } from './output';
 import { csv, dl } from './export-io';
 import { grpCollapsed, grpSet } from './project';
 import { choose, newSample } from './events-input';
@@ -38,16 +40,16 @@ document.addEventListener('click',function(e){
  case 'treeMenu':var trow=b.closest<HTMLElement>('.tn');if(trow){var rc=b.getBoundingClientRect();showTreeMenu(trow,rc.left,rc.bottom+4,b as HTMLElement)}break;
  case 'sampleMenu':var smr=b.getBoundingClientRect();showRowMenu(b.dataset.sample,sampleMenuItems(b.dataset.sample),smr.left,smr.bottom+4,b as HTMLElement);break;
  case 'sampleHistory':var hbtn=document.querySelector<HTMLElement>('button[data-act="sampleMenu"][data-sample="'+b.dataset.sample+'"]');if(hbtn)void openHistory(b.dataset.sample,hbtn);break;
- case 'copyCode':var cs=findSample(b.dataset.sample);if(cs)copyText(cs.s.code).then(function(ok){toast(ok?'Đã sao chép mã mẫu':'Không sao chép được')});break;
- case 'archive':{if(!p||p.archived)break;var arPrev=p.status,arId=p.id;p.archived=Date.now();p.status='done';touch(p);logA('Hoàn thành và lưu trữ <b>'+esc(p.name)+'</b>',p.id);save();renderTree();go('archive');pushUndo('Đã chuyển “'+p.name+'” vào Lưu trữ',function(){var q=findP(arId);if(!q)return false;delete q.archived;q.status=arPrev;touch(q);save();render();return true});break}
+ case 'copyCode':copySample(b.dataset.sample);break;
+ case 'archive':{if(!p||p.archived)break;var arPrev=p.status,arId=p.id;p.archived=Date.now();p.status='done';touch(p);logA('Lưu trữ <b>'+esc(p.name)+'</b>',p.id);save();renderTree();go('archive');pushUndo('Đã chuyển “'+p.name+'” vào Lưu trữ',function(){var q=findP(arId);if(!q)return false;delete q.archived;q.status=arPrev;touch(q);save();render();return true});break}
  case 'unarchive':unarchiveProject(b.dataset.pid||route.id);break;
  case 'archOpen':go('project',b.dataset.pid,'overview');break;
  case 'toggleDone':if(!p)break;p.status=p.status==='done'?'running':'done';touch(p);logA((p.status==='done'?'Đánh dấu hoàn thành ':'Mở lại ')+'<b>'+esc(p.name)+'</b>',p.id);save();renderTree();if(route.v==='project')render();break;
  case 'moveUp':case 'moveDown':if(!p)break;var ml=siblingsOf(p.id),mi=ml.indexOf(p),mj=a==='moveUp'?mi-1:mi+1;if(mj<0||mj>=ml.length)break;ml.splice(mi,1);ml.splice(mj,0,p);save();renderTree();if(route.v==='project')render();break;
  case 'toggleTree':S.open.tree=!(S.open.tree!==false);save();renderTree();if(route.v!=='project'&&S.open.tree&&S.projects[0]){}break;
  case 'openFirst':if(S.projects.length)go('project',(S.lastP&&findP(S.lastP))?S.lastP:S.projects[0].id);else{var create=document.querySelector<any>('[data-act="addRoot"]');if(create)create.click()}break;
- case 'addRoot':var np={id:uid(),name:'Dự án mới '+(S.projects.length+1),status:'running',updated:today(0),children:[],samples:[]};normalizeProject(np);S.projects.push(np);S.open.tree=true;logA('Tạo dự án <b>'+esc(np.name)+'</b>',np.id);save();go('project',np.id);setTimeout(function(){var el=document.querySelector<any>('.tn[data-pid="'+esc(np.id)+'"]');if(el)startRename(np.id,el)},60);break;
- case 'addChild':var par=findP(b.dataset.pid);var c={id:uid(),name:par.name+' – '+String.fromCharCode(97+par.children.length),status:'running',updated:today(0),children:[],samples:[]};normalizeProject(c);par.children.push(c);S.open.tree=true;logA('Tạo dự án con <b>'+esc(c.name)+'</b>',c.id);save();go('project',c.id);setTimeout(function(){var el=document.querySelector<any>('.tn[data-pid="'+esc(c.id)+'"]');if(el)startRename(c.id,el)},60);break;
+ case 'addRoot':var np={id:uid(),name:'Dự án mới '+(S.projects.length+1),status:'running',updated:today(0),children:[],samples:[]};normalizeProject(np);paAdopt(np.id);S.projects.push(np);S.open.tree=true;logA('Tạo dự án <b>'+esc(np.name)+'</b>',np.id);save();go('project',np.id);setTimeout(function(){var el=document.querySelector<any>('.tn[data-pid="'+esc(np.id)+'"]');if(el)startRename(np.id,el)},60);break;
+ case 'addChild':var par=findP(b.dataset.pid);var c={id:uid(),name:par.name+' – '+String.fromCharCode(97+par.children.length),status:'running',updated:today(0),children:[],samples:[]};normalizeProject(c);paAdopt(c.id);par.children.push(c);S.open.tree=true;logA('Tạo dự án con <b>'+esc(c.name)+'</b>',c.id);save();go('project',c.id);setTimeout(function(){var el=document.querySelector<any>('.tn[data-pid="'+esc(c.id)+'"]');if(el)startRename(c.id,el)},60);break;
  case 'renameTree':startRename(b.dataset.pid,b.closest('.tn'));break;
  case 'delProject':if(!p)break;openDlg(dhead('Xác nhận','Xóa “'+esc(p.name)+'”?')+'<div class="db"><div class="hint">Toàn bộ mẫu'+(p.children.length?' và '+p.children.length+' dự án con':'')+' trong dự án này sẽ bị xóa. Không thể hoàn tác.</div></div><div class="df"><button class="btn" data-act="close">Hủy</button><button class="btn dg" data-act="confirmDel" data-pid="'+esc(p.id)+'">Xóa dự án</button></div>');break;
  case 'confirmDel':var par2=parentOf(p.id),list=par2?par2.children:S.projects,pix=list.indexOf(p),pdel=p,ppid=par2?par2.id:null;list.splice(pix,1);save();closeDlg();pushUndo('Đã xóa dự án “'+pdel.name+'”',function(){var pa=ppid?findP(ppid):null;var l2=pa?pa.children:S.projects;l2.splice(Math.min(pix,l2.length),0,pdel);go('project',pdel.id);return true});if(route.v==='project'&&route.id&&!findP(route.id))go(par2?'project':'menu',par2?par2.id:null);else{renderTree();render()}break;
@@ -84,6 +86,7 @@ document.addEventListener('click',function(e){
  case 'outCsv':if(p)dl((p.name||'project').replace(/[^\w\-]+/g,'_')+'_output.csv','\ufeff'+outCsv(p),'text/csv');break;
  case 'wsMode':S.open.wsView=b.dataset.k==='sum'?'sum':'full';save();render();break;
  case 'grpDone':{var gpr=p&&procById(p,b.dataset.proc),gk2=+b.dataset.k;if(!gpr||!(gk2>=0))break;var gst=procSamples(p,gpr).map(function(s){return s.steps[gk2]}).filter(Boolean);if(!gst.length)break;var gall=gst.every(function(x){return x.done}),gnow=Date.now();gst.forEach(function(x){x.done=gall?0:(x.done||gnow)});touch(p);logA((gall?'Bỏ hoàn thành':'Hoàn thành')+' cả bước '+(gk2+1)+' của <b>'+esc(gpr.name)+'</b>',p.id);save();render();toast(gall?'Đã bỏ hoàn thành bước '+(gk2+1):'Đã hoàn thành bước '+(gk2+1));break}
+ case 'grpCollapseAll':if(p){grpCollapseAll(p);render()}break;
  case 'grpExpandAll':if(p){grpExpandAll(p.id);S.open.wsView='full';save();render()}break;
  case 'grpToggle':var gx=+b.dataset.gi,gl=grpCollapsed(p.id),gk=gl.indexOf(gx);if(gk>-1)gl.splice(gk,1);else gl.push(gx);grpSet(p.id,gl);render();break;
  case 'procRmSrc':{var rq=p&&procById(p,b.dataset.proc);if(rq){delete rq.srcName;touch(p);save();render()}break}
@@ -97,7 +100,7 @@ document.addEventListener('click',function(e){
  case 'rmProcFile':(async function(){var old=f.st.procFile,psid=f.st.id;f.st.procFile=null;removeFileLater(old);if(old&&old.id)pushUndo('Đã gỡ tệp quy trình '+(old.name||''),function(){var fs3=findStep(psid);if(!fs3||!restoreFile(old))return false;fs3.st.procFile=old;touch(fs3.p);return true});clearTimeout(saveT);STORE.save(S);render();if(old&&old.id){if(await STORE.flush())commitFileRemove(old.id);else delete delFiles[old.id]}})();break;
  case 'addImg':choose('image/*,.pdf,.csv,.xlsx,.txt',true,async function(fs){var results=await Promise.allSettled(fs.map(function(file){return STORE.upload(file)}));var records=results.filter(function(r){return r.status==='fulfilled'}).map(function(r){return r.value});if(results.some(function(r){return r.status==='rejected'})){await Promise.all(records.map(function(r){return STORE.remove(r.id).catch(function(){})}));toast('Một hoặc nhiều tệp tải lên thất bại');return}f.st.images.push.apply(f.st.images,records);touch(f.p);logA('Tải '+records.length+' tệp cho mẫu <b>'+esc(f.s.code)+'</b>',f.p.id);save();render()});break;
  case 'rmImg':e.stopPropagation();(async function(){var ik=+b.dataset.k,old=f.st.images.splice(ik,1)[0],isid=f.st.id;removeFileLater(old);if(old&&old.id)pushUndo('Đã gỡ tệp '+(old.name||''),function(){var fs4=findStep(isid);if(!fs4||!restoreFile(old))return false;fs4.st.images.splice(Math.min(ik,fs4.st.images.length),0,old);touch(fs4.p);return true});clearTimeout(saveT);STORE.save(S);render();if(old&&old.id){if(await STORE.flush())commitFileRemove(old.id);else delete delFiles[old.id]}})();break;
- case 'view':var im=f.st.images[+b.dataset.k];openDlg(dhead(esc(f.s.code)+' · Hình ảnh',esc(im.name))+'<div class="db">'+(im.src?'<img src="'+esc(im.src)+'" alt="" style="max-width:100%;border-radius:10px;display:block;margin:0 auto">':'<a class="btn" href="'+STORE.url(im.id)+'">Tải tệp</a>')+'</div>');$('dlg').parentNode.classList.add('lightbox');break;
+ case 'view':var im=f.st.images[+b.dataset.k];openDlg(dhead(esc(f.s.code)+' · Hình ảnh',esc(im.name))+'<div class="db">'+(im.src?'<img src="'+esc(im.src)+'" alt="" style="max-width:100%;border-radius:8px;display:block;margin:0 auto">':'<a class="btn" href="'+STORE.url(im.id)+'">Tải tệp</a>')+'</div>');$('dlg').parentNode.classList.add('lightbox');break;
  case 'cond':condDlg(sid);break;
  case 'res':resDlg(sid);break;
  case 'clearCond':f.st.cond={};closeDlg();break;

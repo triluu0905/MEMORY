@@ -68,3 +68,36 @@ test('FR-PC-07 step owner changes are detected on the server', () => {
   assert.equal(ownerChangeProblem(before, ws([{ id: 's2', ownerId: null }, { id: 'new', ownerId: null }])), null, 'delete and add unassigned');
   assert.equal(ownerChangeProblem(null, ws([{ id: 'a', ownerId: null }])), null, 'first save');
 });
+
+import { randomBytes, scryptSync } from 'node:crypto';
+import { CURRENT_ALGO, hashPassword, verifyPassword } from '../dist-server/server/security.js';
+
+test('N35 new passwords use scrypt-v2 and verify without a rehash', async () => {
+  const stored = await hashPassword('correct horse battery');
+  assert.equal(stored.algo, 'scrypt-v2');
+  assert.equal(CURRENT_ALGO, 'scrypt-v2');
+  const row = { password_salt: stored.salt, password_hash: stored.hash, password_algo: stored.algo };
+  assert.deepEqual(await verifyPassword('correct horse battery', row), { ok: true, rehash: false });
+  assert.deepEqual(await verifyPassword('wrong horse battery', row), { ok: false, rehash: false });
+  const many = await Promise.all(Array.from({ length: 5 }, () => hashPassword('parallel-password-12')));
+  assert.equal(new Set(many.map(item => item.salt)).size, 5, 'each hash has its own salt');
+});
+
+test('N36 legacy v1 hashes still verify and ask for an upgrade', async () => {
+  const salt = randomBytes(16).toString('hex');
+  const legacy = { password_salt: salt, password_hash: scryptSync('legacy-password-12', salt, 64).toString('hex'), password_algo: 'scrypt-v1' };
+  assert.deepEqual(await verifyPassword('legacy-password-12', legacy), { ok: true, rehash: true });
+  assert.deepEqual(await verifyPassword('legacy-password-99', legacy), { ok: false, rehash: false });
+  const noAlgo = { password_salt: salt, password_hash: legacy.password_hash };
+  assert.equal((await verifyPassword('legacy-password-12', noAlgo)).ok, false, 'a missing algorithm fails closed');
+});
+
+test('N37 an unknown account does the same hash work and fails', async () => {
+  const time = async fn => { const start = process.hrtime.bigint(); const result = await fn(); return { result, ms: Number(process.hrtime.bigint() - start) / 1e6 }; };
+  const stored = await hashPassword('known-password-123');
+  const row = { password_salt: stored.salt, password_hash: stored.hash, password_algo: stored.algo };
+  const unknown = await time(() => verifyPassword('anything-at-all-1', null));
+  const wrong = await time(() => verifyPassword('anything-at-all-1', row));
+  assert.deepEqual(unknown.result, { ok: false, rehash: false });
+  assert.ok(unknown.ms > wrong.ms / 3, `unknown ${unknown.ms}ms vs wrong ${wrong.ms}ms: unknown must not skip the hash`);
+});

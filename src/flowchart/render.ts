@@ -17,7 +17,7 @@ function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string,
 }
 
 function text(lines: TextLine[], anchor: string, fill: string): SVGTextElement {
-  const t = el('text', { fill, 'text-anchor': anchor, 'dominant-baseline': 'central', 'font-size': 14 });
+  const t = el('text', { fill, 'text-anchor': anchor, 'dominant-baseline': 'central', 'font-size': 11.2 });
   for (const line of lines) {
     const span = el('tspan', { x: line.x, y: line.y });
     span.textContent = line.text;
@@ -32,13 +32,9 @@ function shape(n: SceneNode, selected: boolean, color: string | null): SVGElemen
   if (n.type === 'step') {
     return [el('rect', { x: l, y: t, width: n.w, height: n.h, rx: 6, fill: color ? tint(color) : FILL, stroke, 'stroke-width': sw })];
   }
-  // Input material: oval.
+  // Input material: pill (fully rounded ends). A true ellipse looks flat on a wide, short box.
   if (n.type === 'start') {
-    return [el('ellipse', { cx: n.cx, cy: n.cy, rx: n.w / 2, ry: n.h / 2, fill: FILL, stroke, 'stroke-width': sw })];
-  }
-  // Settling / filtering: triangle, apex up.
-  if (n.type === 'separation') {
-    return [el('polygon', { points: `${n.cx},${t} ${l + n.w},${t + n.h} ${l},${t + n.h}`, fill: FILL, stroke, 'stroke-width': sw })];
+    return [el('rect', { x: l, y: t, width: n.w, height: n.h, rx: n.h / 2, fill: FILL, stroke, 'stroke-width': sw })];
   }
   // Result (and the legacy decision): one plain diamond, single outline.
   const points = `${n.cx},${t} ${l + n.w},${n.cy} ${n.cx},${t + n.h} ${l},${n.cy}`;
@@ -94,7 +90,7 @@ export function renderScene(scene: Scene, options: RenderOptions = {}): SVGSVGEl
     }
     if (e.label) {
       const t = el('text', {
-        x: e.lx, y: e.ly, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 13,
+        x: e.lx, y: e.ly, fill: INK, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 10.4,
         'font-weight': 600, stroke: '#ffffff', 'stroke-width': 4, 'paint-order': 'stroke', 'data-lbl': e.id
       });
       t.textContent = e.label;

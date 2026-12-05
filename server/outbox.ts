@@ -30,6 +30,14 @@ const templates: Record<string, Record<'vi' | 'en', (p: Record<string, string>) 
     vi: p => ({ subject: `${p.by} mời bạn vào workspace của ${p.owner}`, body: `${p.by} mời bạn vào workspace của "${p.owner}" trên MEMORY với quyền ${p.role}.${p.message ? `\n\nLời nhắn: ${p.message}` : ''}\n\nMở liên kết (hết hạn sau 7 ngày): ${p.link}` }),
     en: p => ({ subject: `${p.by} invited you to the workspace of ${p.owner}`, body: `${p.by} invited you to the workspace of "${p.owner}" on MEMORY as ${p.role}.${p.message ? `\n\nMessage: ${p.message}` : ''}\n\nOpen this link (expires in 7 days): ${p.link}` })
   },
+  email_verification: {
+    vi: p => ({ subject: 'Xác minh email MEMORY', body: `Xác minh email để dùng đầy đủ MEMORY. Mở liên kết trong vòng 24 giờ: ${p.link}\n\nNếu bạn không đăng ký, hãy bỏ qua email này.` }),
+    en: p => ({ subject: 'Verify your MEMORY email', body: `Verify your email to use MEMORY fully. Open this link within 24 hours: ${p.link}\n\nIf you did not sign up, ignore this email.` })
+  },
+  password_reset: {
+    vi: p => ({ subject: 'Đặt lại mật khẩu MEMORY', body: `Bạn đã yêu cầu đặt lại mật khẩu MEMORY. Mở liên kết này trong vòng 1 giờ: ${p.link}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.` }),
+    en: p => ({ subject: 'Reset your MEMORY password', body: `You asked to reset your MEMORY password. Open this link within 1 hour: ${p.link}\n\nIf you did not ask for this, ignore this email.` })
+  },
   org_invitation: {
     vi: p => ({ subject: `Lời mời tham gia ${p.org}`, body: `${p.by} mời bạn tham gia "${p.org}" trên MEMORY. Mở liên kết (hết hạn sau 7 ngày): ${p.link}` }),
     en: p => ({ subject: `Invitation to join ${p.org}`, body: `${p.by} invited you to join "${p.org}" on MEMORY. Open this link (expires in 7 days): ${p.link}` })
@@ -46,6 +54,16 @@ export async function enqueueMail(db: Queryable, dedupeKey: string, to: Recipien
 
 const maxAttempts = 5;
 
+/** Mail whose body holds a one-time login or verification link. The body is blanked once the mail is sent or given up, so no live token stays in the table. */
+export const VERIFY_KEY_PREFIX = 'verify:';
+export const RESET_KEY_PREFIX = 'reset:';
+const SCRUB = `CASE WHEN dedupe_key LIKE '${VERIFY_KEY_PREFIX}%' OR dedupe_key LIKE '${RESET_KEY_PREFIX}%' THEN '' ELSE body END`;
+
+/** Send due mail now instead of waiting for the next sweep. Safe next to the sweeper: rows are locked with SKIP LOCKED. */
+export function kickMail(pool: pg.Pool, mailer: Mailer): void {
+  sendDueMail(pool, mailer).catch(error => console.error('Immediate mail send failed:', error));
+}
+
 export async function sendDueMail(pool: pg.Pool, mailer: Mailer): Promise<void> {
   for (;;) {
     const client = await pool.connect();
@@ -58,11 +76,12 @@ export async function sendDueMail(pool: pg.Pool, mailer: Mailer): Promise<void> 
         more = true;
         try {
           await mailer.send({ to: mail.recipient, subject: mail.subject, text: mail.body });
-          await client.query("UPDATE email_outbox SET status='sent',sent_at=now(),attempts=attempts+1,last_error=NULL WHERE id=$1", [mail.id]);
+          await client.query(`UPDATE email_outbox SET status='sent',sent_at=now(),attempts=attempts+1,last_error=NULL,body=${SCRUB} WHERE id=$1`, [mail.id]);
         } catch (error) {
           const attempts = mail.attempts + 1;
-          await client.query("UPDATE email_outbox SET status=$2,attempts=$3,last_error=$4,next_attempt_at=now()+($5 * interval '1 second') WHERE id=$1",
-            [mail.id, attempts >= maxAttempts ? 'failed' : 'pending', attempts, String(error).slice(0, 500), Math.min(3600, 30 * 2 ** attempts)]);
+          const failed = attempts >= maxAttempts;
+          await client.query(`UPDATE email_outbox SET status=$2,attempts=$3,last_error=$4,next_attempt_at=now()+($5 * interval '1 second'),body=CASE WHEN $6 THEN ${SCRUB} ELSE body END WHERE id=$1`,
+            [mail.id, failed ? 'failed' : 'pending', attempts, String(error).slice(0, 500), Math.min(3600, 30 * 2 ** attempts), failed]);
         }
       }
       await client.query('COMMIT');
@@ -97,12 +116,19 @@ export async function applyDueSlugChanges(pool: pg.Pool): Promise<void> {
   }
 }
 
+/** Remove sent mail older than the retention period. Failed mail stays until an admin clears it. The reset limit only needs the last hour. */
+export async function deleteOldSentMail(pool: pg.Pool, days = Number(process.env.OUTBOX_RETENTION_DAYS || 30)): Promise<number> {
+  const done = await pool.query("DELETE FROM email_outbox WHERE status='sent' AND sent_at < now() - ($1 * interval '1 day')", [days]);
+  return done.rowCount ?? 0;
+}
+
 export async function runJobsOnce(pool: pg.Pool, mailer: Mailer): Promise<void> {
   const steps: Array<[string, () => Promise<unknown>]> = [
     ['slug changes', () => applyDueSlugChanges(pool)],
     ['expired redirects', () => pool.query("DELETE FROM organization_slugs WHERE expires_at IS NOT NULL AND expires_at<=now() AND kind='redirect'")],
     ['project change batches', () => closeBatches(pool)],
-    ['mail', () => sendDueMail(pool, mailer)]
+    ['mail', () => sendDueMail(pool, mailer)],
+    ['old sent mail', () => deleteOldSentMail(pool)]
   ];
   // One failing step must not stop the others.
   for (const [name, step] of steps) await step().catch(error => console.error(`Background job "${name}" failed:`, error));

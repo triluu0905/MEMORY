@@ -50,7 +50,17 @@ Phải chạy tuần tự (`--test-concurrency=1`) vì các file test cùng áp 
 | N31 | Nguồn ảnh chỉ nhận `data:image/(png|jpeg|gif|webp)` hoặc `/api/files/<id>`; `javascript:`, `data:text/html`, `https://`, svg bị từ chối | `tests/security-units.mjs`, `tests/integration.mjs` | Đạt (tự động) |
 | N32 | Mọi phản hồi có CSP `script-src 'self'` và `frame-ancestors 'none'`, `nosniff`; `login.html` không còn script inline; tệp tải lên có `sandbox` | `tests/integration.mjs` | Đạt (tự động); kiểm tay 2026-11-27 trong trình duyệt trên DB tạm: signup, login, forgot-password, create-business, members, app (tạo dự án, mẫu, hộp nhập nồng độ, các trang biểu đồ, tính toán, xuất) không có vi phạm CSP; ảnh `data:` tải được; `eval` bị chặn; PUT id độc hại nhận 400. Chưa kiểm: trang business, admin, tải ảnh lên, Safari |
 | N33 | Tài liệu quá sâu (>24 cấp) hoặc quá lớn bị từ chối | `tests/security-units.mjs` | Đạt (tự động) |
-| N34 | Khi `NODE_ENV` khác `development`, máy chủ không khởi động nếu thiếu `APP_ORIGIN` (https), `SMTP_HOST`, `MAIL_FROM`; cookie có `Secure`; giới hạn tần suất dùng `X-Forwarded-For` chỉ khi `TRUST_PROXY=true`, bảng đếm được dọn định kỳ | `tests/security-units.mjs`; phần proxy chưa có test | Một phần: khởi động đạt; proxy và dọn bảng chưa test |
+| N34 | Khi `NODE_ENV` khác `development`, máy chủ không khởi động nếu thiếu `APP_ORIGIN` (https), `SMTP_HOST`, `MAIL_FROM`; cookie có `Secure`; giới hạn tần suất dùng `X-Forwarded-For` chỉ khi `TRUST_PROXY=true`, bảng đếm được dọn định kỳ | `tests/security-units.mjs`, `tests/rate-limit-units.mjs` (proxy, hạn mức theo đối tượng, hết cửa sổ) | Một phần: khởi động đạt; dọn bảng định kỳ chưa test |
+| N35 | Mật khẩu mới được băm bằng `scrypt-v2` (N=2^17, r=8, p=1, khóa 64 byte), băm bất đồng bộ không chặn event loop, tối đa 2 phép băm chạy cùng lúc; cột `users.password_algo` ghi thuật toán | `tests/security-units.mjs` | Đạt (2026-12-01, `tests/security-units.mjs`) |
+| N36 | Tài khoản cũ (`scrypt-v1`) vẫn đăng nhập được; sau lần đăng nhập đúng đầu tiên được nâng lên `scrypt-v2`, mật khẩu không đổi; đăng nhập sai không đổi gì; nâng cấp không ghi đè mật khẩu vừa được đặt lại | `tests/security-units.mjs`, `tests/email-verify.mjs` | Đạt (2026-12-01, `tests/security-units.mjs`) |
+| N37 | Đăng nhập với danh tính không tồn tại chạy cùng một phép băm `scrypt-v2` như đăng nhập sai mật khẩu và trả 401 cùng nội dung | `tests/security-units.mjs` | Đạt (2026-12-01, `tests/security-units.mjs`) |
+| N38 | Đăng ký gửi email xác minh (hết hạn sau 24 giờ, chỉ lưu SHA-256 của token, dùng một lần, song ngữ vi/en); tài khoản mới có `emailVerified=false` | `tests/email-verify.mjs` | Đạt (2026-12-01, `tests/email-verify.mjs`, DB tạm) |
+| N39 | `POST /api/verify-email` với token đúng: 200, `emailVerified=true`, token bị xóa; token sai, hết hạn hoặc dùng lại: 400 | `tests/email-verify.mjs` | Đạt (2026-12-01, `tests/email-verify.mjs`, DB tạm) |
+| N40 | `POST /api/resend-verification`: tối đa một lần mỗi 60 giây cho mỗi tài khoản (429), token cũ bị thay; tài khoản đã xác minh nhận 200 với `alreadyVerified=true` | `tests/email-verify.mjs` | Đạt (2026-12-01, `tests/email-verify.mjs`, DB tạm) |
+| N41 | Tài khoản chưa xác minh bị 403 `email_unverified` khi tạo business, mời thành viên workspace (gửi và gửi lại), mời thành viên business; vẫn dùng workspace cá nhân bình thường; sau khi xác minh các thao tác này được phép | `tests/email-verify.mjs` | Đạt (2026-12-01, `tests/email-verify.mjs`, DB tạm) |
+| N42 | Đặt lại mật khẩu thành công thì tài khoản được coi là đã xác minh (liên kết đã đến đúng hộp thư) | `tests/email-verify.mjs` | Đạt (2026-12-01, `tests/email-verify.mjs`, DB tạm) |
+| N43 | Trang `verify-email.html` và banner "chưa xác minh" (có nút gửi lại) có đủ tiếng Việt và tiếng Anh; không thêm khối `<style>` inline | `tests/i18n-coverage.mjs`, `tests/style-fitness.mjs`, kiểm tay ở 375px và desktop | Đạt một phần (2026-12-01): style-fitness và i18n-coverage đạt; chưa kiểm tra bằng trình duyệt |
+| N44 | Chạy `schema.sql` hai lần và trên DB có tài khoản cũ: không lỗi, tài khoản cũ vẫn đăng nhập được, chưa được xác minh sẵn (`email_verified_at` rỗng) | `tests/email-verify.mjs` | Đạt (2026-12-01, `tests/email-verify.mjs`, DB tạm) |
 
 ## Testcase quan trọng, theo mức ưu tiên
 
@@ -108,7 +118,7 @@ Phải chạy tuần tự (`--test-concurrency=1`) vì các file test cùng áp 
 
 ### Lưu trữ dự án
 
-- "Hoàn thành và lưu trữ" đưa dự án ra khỏi cây, vào mục Lưu trữ (có số đếm); hoàn tác được. Tải lại trang vẫn còn lưu trữ. "Khôi phục" đưa dự án về cây.
+- "Lưu trữ" đưa dự án ra khỏi cây, vào mục Lưu trữ (có số đếm); hoàn tác được. Tải lại trang vẫn còn lưu trữ. "Khôi phục" đưa dự án về cây.
 
 ### Quyền và vai trò
 6. Thành viên business không có vai trò workspace: 403. Có vai trò `viewer`: đọc được, ghi 403.

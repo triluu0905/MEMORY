@@ -48,6 +48,7 @@ test('business flow', async () => {
       const response = await call('/api/register', 'POST', { name: label, email, password: 'strong-password-123' });
       assert.equal(response.status, 200);
       userIds.push(response.data.user.id);
+      await pool.query('UPDATE users SET email_verified_at=now() WHERE id=$1', [response.data.user.id]); // D-33: sensitive actions need a verified email
       return { id: response.data.user.id, email, cookie: response.cookie };
     }
     const alice = await person('alice'), bob = await person('bob'), carol = await person('carol');

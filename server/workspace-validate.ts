@@ -1,4 +1,5 @@
 /** Checks a workspace document before it is stored. Identifier fields must be plain tokens so they can never carry markup. */
+import { projectAnalysisProblem } from './analysis-validate.js';
 const TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 const ID_KEYS = new Set(['id', 'project', 'tpl', 'status', 'sid', 'pid']);
 const MAX_DEPTH = 24;
@@ -9,7 +10,7 @@ export type ValidationResult = { ok: true } | { ok: false; reason: string };
 
 /** Limits for a sample's flowchart (specs/flowchart/PRODUCT.md items 20 and 24). */
 export const FLOW_LIMITS = { nodes: 60, edges: 120, text: 500, coordinate: 100_000 } as const;
-const FLOW_NODE_TYPES = new Set(['step', 'decision', 'product', 'start', 'separation']);
+const FLOW_NODE_TYPES = new Set(['step', 'decision', 'product', 'start']);
 const FLOW_LABELS = new Set(['', 'yes', 'no']);
 const NODE_KEYS = new Set(['id', 'type', 'x', 'y', 'title', 'params', 'equip', 'w', 'stepId']);
 const EDGE_KEYS = new Set(['id', 'fromId', 'toId', 'label', 'bend']);
@@ -112,6 +113,8 @@ function flowProblems(projects: unknown, depth: number): string | null {
         if (bad) return bad;
       }
     }
+    const analysisBad = projectAnalysisProblem(project);
+    if (analysisBad) return analysisBad;
     const nested = flowProblems(project.children, depth + 1);
     if (nested) return nested;
   }

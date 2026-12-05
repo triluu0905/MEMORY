@@ -13,17 +13,20 @@ import { findP } from './tree';
 import { STORE } from './state';
 import { mountFlow } from './flows';
 import { vWorkspaceCrumb } from './process-view';
+import { vAnalysis } from './analysis-view';
+import { mountAnalysis } from './analysis-mount';
 /* ---------- render ---------- */
 function render(){
  closeFlowView();var v=$('view');var y=scrollY;
  var keepScroll=(route.v==='project'||route.v==='calc'||route.v==='chart'||route.v==='export')&&v.dataset.v===route.v&&v.dataset.id===route.id&&v.dataset.tab===(route.tab||'');
  var tw=document.querySelector<any>('.tblwrap'),tl=tw?tw.scrollLeft:0,tt=tw?tw.scrollTop:0;
- v.innerHTML=route.v==='menu'?vMenu():route.v==='project'?vProject():route.v==='calc'?vCalc():route.v==='export'?vExport():route.v==='archive'?vArchive():route.v==='members'?'<div class="view" id="mbrHost"></div>':route.v==='workspace'?paWorkspaceHtml():vChart();
+ v.innerHTML=route.v==='menu'?vMenu():route.v==='project'?vProject():route.v==='calc'?vCalc():route.v==='export'?vExport():route.v==='archive'?vArchive():route.v==='members'?'<div class="view" id="mbrHost"></div>':route.v==='workspace'?paWorkspaceHtml():route.v==='analysis'?vAnalysis():vChart();
  v.dataset.v=route.v;v.dataset.id=route.id||'';v.dataset.tab=route.tab||'';
  if(keepScroll){v.firstChild.style.animation='none';scrollTo(0,y);var t2=document.querySelector<any>('.tblwrap');if(t2){t2.scrollLeft=tl;t2.scrollTop=tt}}else scrollTo(0,0);
  renderTree();renderUser();renderBell();
  var curP=route.v==='project'?findP(route.id):null;if(STORE.role==='viewer'||(curP&&!paCanEdit(curP.id))){(v as HTMLElement).querySelectorAll('input,textarea,select,button[data-act],button[data-step]').forEach(function(el){if(!el.matches('[data-go],[data-goP]'))(el as HTMLInputElement).disabled=true});}
  mountFlow();
+ if(route.v==='analysis')mountAnalysis();
  if(route.v==='workspace')vWorkspaceCrumb();
  if(route.v==='members'){var mh=$('mbrHost'),mm=(window as any).MemoryMountMembers;if(mm)mm(mh).catch(function(){mh.innerHTML='<div class="empty"><h3>Không tải được thành viên</h3></div>'})}
  if(route.v==='menu')drawAct();if(route.v==='calc')runCalc();if(route.v==='chart')drawChart();if(route.v==='export')$('xinfo').textContent=xList().length+' dự án · A4';

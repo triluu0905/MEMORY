@@ -38,6 +38,7 @@ test('per-project write rules', async () => {
       const response = await call('/api/register', 'POST', { name: label, email: `zz-${label}-${suffix}@example.test`, password: 'strong-password-123' });
       assert.equal(response.status, 200);
       userIds.push(response.data.user.id);
+      await pool.query('UPDATE users SET email_verified_at=now() WHERE id=$1', [response.data.user.id]); // D-33: sensitive actions need a verified email
       return { id: response.data.user.id, cookie: response.cookie, label };
     };
     const people = {};

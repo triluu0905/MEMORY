@@ -1,4 +1,4 @@
-export type Field = { name: string; label: string; type?: 'text' | 'number' | 'email'; required?: boolean; placeholder?: string; min?: number };
+export type Field = { name: string; label: string; type?: 'text' | 'number' | 'email'; required?: boolean; placeholder?: string; min?: number; value?: string; maxLength?: number };
 type Options = {
   title: string;
   message?: string;
@@ -50,6 +50,8 @@ export function ask(options: Options): Promise<Record<string, string> | null> {
       input.required = field.required ?? true;
       if (field.placeholder) input.placeholder = field.placeholder;
       if (field.min !== undefined) input.min = String(field.min);
+      if (field.value !== undefined) input.value = field.value;
+      if (field.maxLength !== undefined) input.maxLength = field.maxLength;
       label.append(input);
       form.append(label);
     }

@@ -10,7 +10,7 @@ Hành vi nằm trong [PRODUCT.md](PRODUCT.md). Tài liệu này tham chiếu m�
 - Quyền chỉ gồm `owner | editor | viewer`. Các endpoint quản lý thành viên yêu cầu `owner`.
 - Hạn mức file tính theo `attachments.user_id = ownerId`, tức theo workspace.
 - Gửi mail chỉ có `sendPasswordReset`, dùng `nodemailer` và không có hàng đợi. Chưa có tác vụ nền nào.
-- `limited()` giới hạn 20 lần mỗi 15 phút theo `req.socket.remoteAddress`, lưu trong bộ nhớ.
+- `limited(req, scope, subject?)` đếm trong cửa sổ 15 phút, lưu trong bộ nhớ. Mỗi loại yêu cầu có hạn mức riêng (`AUTH_LIMITS` trong `server/rate-limit.ts`): đăng ký 10/IP, đăng nhập 40/IP và 8/(IP, tên đăng nhập), quên mật khẩu 10/IP và 5/(IP, email), đặt lại 20/IP, xác minh 30/IP, gửi lại xác minh 30/IP và 6/(IP, tài khoản). IP là mục cuối của `X-Forwarded-For` khi `TRUST_PROXY=true`, nếu không là `req.socket.remoteAddress`. Nhờ đếm theo (IP, đối tượng), một tài khoản bị đoán mật khẩu không khóa những người khác cùng IP.
 
 Chưa kiểm tra: tên ràng buộc FK trong DB thật, các đường dẫn tương đối trong `app.html` và `members.html`, và `workspace-ui.ts` (918 dòng). Cần kiểm tra ba mục này trước khi bắt đầu lát 0 và lát 1.
 
@@ -132,7 +132,9 @@ Hai điểm cần xác nhận về cách đọc spec: "trong vòng 1 giờ" đư
 ## Mail và việc nền
 
 - `server/mail.ts` (mới): `enqueueMail({to, key, template, vars, language})`. Mẫu vi và en theo cột `users.language` (P41). Chuyển `sendPasswordReset` sang cùng nơi nhưng giữ nguyên hành vi (gửi trực tiếp, không qua outbox) để không đổi luồng quên mật khẩu.
-- Không có SMTP và không phải production: ghi link vào log như hiện tại. Ở production không có SMTP: dòng outbox ở lại `pending` và hiện trong trang admin hệ thống, không báo thành công.
+- Mail xác minh email đi qua outbox (2026-12-05): token và dòng outbox cùng một giao dịch, khóa `verify:<userId>:<tokenHash>`, gửi ngay sau khi lưu (`kickMail`) rồi sweeper thử lại nếu lỗi. Gửi lại link thì xóa dòng `pending` của link cũ. Nội dung (có link) bị xóa sau khi `sent` hoặc `failed`. Mail quên mật khẩu cũng đi qua outbox theo cách này (khóa `reset:<userId>:<tokenHash>`). Trang admin có mục "Mail gửi lỗi": `GET /api/admin/mail-failed`, `POST /api/admin/mail/:id/resend` (chỉ khi còn nội dung) và `/dismiss`, cả hai ghi nhật ký. Mail có link dùng một lần không gửi lại được, người dùng phải yêu cầu lại.
+- Quên mật khẩu tối đa 3 mail mỗi giờ cho mỗi tài khoản (`RESET_LIMITS` trong `server/invitation-limits.ts`, đếm từ outbox). Quá hạn mức thì không đổi token, không gửi mail, và vẫn trả 202 như cũ để không lộ địa chỉ nào tồn tại. Sweeper xóa dòng outbox `sent` cũ hơn 30 ngày (`OUTBOX_RETENTION_DAYS`); dòng `failed` giữ đến khi admin xóa. Kiểm thử: `tests/mail-retention.mjs`.
+- Không có SMTP và không phải production: ghi link vào log như hiện tại. Ở production thiếu `SMTP_HOST` hoặc `MAIL_FROM` thì máy chủ không khởi động (`assertConfig`). Khi khởi động, `checkMailer` gọi `transport.verify()`; lỗi chỉ ghi log mức error, không dừng máy chủ. Mail gửi lỗi sau 5 lần thử chuyển `failed` và hiện trong mục "Mail gửi lỗi" của trang admin.
 - Sweeper `server/jobs.ts` (mới) chạy mỗi 60 giây: áp dụng đổi slug, nhả slug hết hạn, hết hạn đơn thanh toán, gửi outbox. Mail lỗi thử lại với khoảng chờ tăng dần, tối đa 5 lần rồi `failed`. Nếu sau này chạy nhiều tiến trình, `SKIP LOCKED` giữ an toàn.
 
 ## Giao diện
@@ -143,7 +145,7 @@ Hai điểm cần xác nhận về cách đọc spec: "trong vòng 1 giờ" đư
 
 ## Rủi ro và việc có sẵn cần xử lý
 
-1. **Giới hạn tốc độ dùng chung toàn site.** `limited()` khóa theo `req.socket.remoteAddress`. Sau reverse proxy mọi người dùng cùng một địa chỉ `127.0.0.1`, nên chỉ 20 lần đăng nhập hoặc đăng ký mỗi 15 phút cho cả hệ thống. Đã có sẵn, và sẽ chặn đăng ký business khi có nhiều người. Cần cấu hình tin cậy `X-Forwarded-For` từ proxy đã biết, hoặc khóa theo email và IP. Làm trước khi mở đăng ký rộng.
+1. **Giới hạn tốc độ dùng chung toàn site.** `limited()` khóa theo `req.socket.remoteAddress`. Sau reverse proxy mọi người dùng cùng một địa chỉ `127.0.0.1`, nên chỉ 20 lần đăng nhập hoặc đăng ký mỗi 15 phút cho cả hệ thống. Đã có sẵn, và sẽ chặn đăng ký business khi có nhiều người. Đã xử lý (2026-12-05): hạn mức riêng từng loại và đếm theo (IP, đối tượng). Còn lại: bật `TRUST_PROXY=true` khi chạy sau proxy; bảng đếm nằm trong bộ nhớ nên mất khi khởi động lại và không chia sẻ giữa nhiều tiến trình.
 2. **Hạn mức file đang tính theo workspace.** Với business, mỗi workspace có hạn mức riêng cho đến khi bạn chốt hạn mức. Tách thành hàm `quotaBytes(workspaceId)` để sau này đổi sang theo tổ chức mà không sửa nhiều chỗ.
 3. **Sweeper một tiến trình.** An toàn khi chạy lại nhưng khi tắt máy thì việc đến hạn trễ. Chấp nhận được cho một VM.
 4. **Đường dẫn tương đối.** Nếu sót một liên kết tương đối, trang ở `/<slug>` sẽ lỗi. Test trình duyệt phải đi qua đường dẫn này.

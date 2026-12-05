@@ -1,37 +1,33 @@
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { EMAIL_RE, USERNAME_RE } from '../patterns.js';
 import { jsonBody, send, type Account } from '../http.js';
-import { hash, password, validPassword } from '../security.js';
-import { route, type PublicCtx, type Route, type Deps } from './route.js';
+import { hash, hashPassword, validPassword, verifyPassword } from '../security.js';
+import { route, type AccountCtx, type PublicCtx, type Route, type Deps } from './route.js';
 
 const resetTtlSeconds = 60 * 60;
+const verifyTtlSeconds = 24 * 60 * 60;
+const resendIntervalSeconds = 60;
 
 export async function startSession(res: ServerResponse, deps: Deps, account: Account, remember: boolean): Promise<void> {
   const token = randomBytes(32).toString('base64url');
   const age = remember ? 30 * 86400 : 86400;
   await deps.repos.users.createSession(hash(token), account.id, age);
   const secure = deps.isProduction ? '; Secure' : '';
-  send(res, 200, { user: { id: account.id, email: account.email, username: account.username ?? null, name: account.name, lab: account.lab, language: account.language || 'vi' } }, { 'set-cookie': `memory_session=${token}; HttpOnly; SameSite=Lax; Path=/api${remember ? `; Max-Age=${age}` : ''}${secure}` });
+  send(res, 200, { user: { id: account.id, email: account.email, username: account.username ?? null, name: account.name, lab: account.lab, language: account.language || 'vi', emailVerified: !!account.emailVerified } }, { 'set-cookie': `memory_session=${token}; HttpOnly; SameSite=Lax; Path=/api${remember ? `; Max-Age=${age}` : ''}${secure}` });
 }
 
-async function sendPasswordReset(deps: Deps, email: string, token: string): Promise<void> {
-  const url = `${deps.appOrigin}/reset-password.html?token=${encodeURIComponent(token)}`;
-  if (!deps.mailer.configured) {
-    if (!deps.isProduction) console.info(`Password reset link for ${email}: ${url}`);
-    else console.error('Password reset email was not sent: SMTP_HOST and MAIL_FROM are required.');
-    return;
-  }
-  await deps.mailer.send({
-    to: email,
-    subject: 'Đặt lại mật khẩu MEMORY',
-    text: `Bạn đã yêu cầu đặt lại mật khẩu MEMORY. Mở liên kết này trong vòng 1 giờ: ${url}`,
-    html: `<p>Bạn đã yêu cầu đặt lại mật khẩu MEMORY.</p><p><a href="${url}">Đặt lại mật khẩu</a></p><p>Liên kết hết hạn sau 1 giờ. Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>`
-  });
+/** Issue a fresh token and queue the mail with it. The sweeper retries failures, so sign-up and resend do not depend on SMTP being up. */
+async function issueAndSendVerification(deps: Deps, userId: string, minIntervalSeconds: number): Promise<'created' | 'too_soon' | 'already_verified'> {
+  const token = randomBytes(32).toString('base64url');
+  const link = `${deps.appOrigin}/verify-email.html?token=${encodeURIComponent(token)}`;
+  const issued = await deps.repos.users.issueVerification(userId, hash(token), verifyTtlSeconds, minIntervalSeconds, link);
+  if (issued === 'created') deps.kickMail();
+  return issued;
 }
 
 async function register({ req, res, deps }: PublicCtx): Promise<void> {
-  if (deps.limiter.limited(req)) return send(res, 429, { error: 'Too many attempts' });
+  if (deps.limiter.limited(req, 'register')) return send(res, 429, { error: 'Too many attempts' });
   const input = await jsonBody(req);
   const email = String(input.email || '').trim().toLowerCase();
   const pass = String(input.password || '');
@@ -40,46 +36,72 @@ async function register({ req, res, deps }: PublicCtx): Promise<void> {
   // The display name is the username. Without a username (older clients) the sent name is kept.
   const name = username ?? String(input.name || '').trim();
   if (!EMAIL_RE.test(email) || !name || pass.length < 12 || pass.length > 256) return send(res, 400, { error: 'Name, email and password of at least 12 characters required' });
-  const id = randomUUID(), salt = randomBytes(16).toString('hex');
-  const created = await deps.repos.users.create({ id, email, username, name, salt, hash: password(pass, salt).toString('hex') });
+  const id = randomUUID(), stored = await hashPassword(pass);
+  const created = await deps.repos.users.create({ id, email, username, name, salt: stored.salt, hash: stored.hash, algo: stored.algo });
   if (created === 'duplicate') return send(res, 409, { error: 'Email already registered' });
   if (created === 'duplicate_username') return send(res, 409, { error: 'Tên đăng nhập đã được sử dụng.' });
-  return startSession(res, deps, { id, email, name, lab: '', language: 'vi' }, true);
+  await issueAndSendVerification(deps, id, 0);
+  return startSession(res, deps, { id, email, name, lab: '', language: 'vi', emailVerified: false }, true);
 }
 
 async function login({ req, res, deps }: PublicCtx): Promise<void> {
-  if (deps.limiter.limited(req)) return send(res, 429, { error: 'Too many attempts' });
   const input = await jsonBody(req);
   const identifier = String(input.identifier ?? input.email ?? '').trim().toLowerCase();
+  if (deps.limiter.limited(req, 'login', identifier)) return send(res, 429, { error: 'Too many attempts' });
   if (identifier.length > 254 || String(input.password || '').length > 256) return send(res, 400, { error: 'Invalid credentials' });
   const found = identifier.includes('@') ? await deps.repos.users.findByEmail(identifier) : await deps.repos.users.findByUsername(identifier);
-  const candidate = password(String(input.password || ''), found?.password_salt || '00000000000000000000000000000000');
-  const stored = found ? Buffer.from(found.password_hash, 'hex') : Buffer.alloc(64);
-  if (!found || !timingSafeEqual(candidate, stored)) return send(res, 401, { error: 'Invalid credentials' });
+  const plain = String(input.password || '');
+  const checked = await verifyPassword(plain, found);
+  if (!found || !checked.ok) return send(res, 401, { error: 'Invalid credentials' });
+  if (checked.rehash) await upgradeStoredPassword(deps, found.id, found.password_hash, plain);
   return startSession(res, deps, found, !!input.remember);
 }
 
+/** Best effort: a failed upgrade must not block a correct login. */
+async function upgradeStoredPassword(deps: Deps, id: string, oldHash: string, plain: string): Promise<void> {
+  try {
+    const next = await hashPassword(plain);
+    await deps.repos.users.upgradePassword(id, oldHash, next.salt, next.hash, next.algo);
+  } catch (error) { console.error('Password hash upgrade failed:', error); }
+}
+
+async function verifyEmail({ req, res, deps }: PublicCtx): Promise<void> {
+  if (deps.limiter.limited(req, 'verify')) return send(res, 429, { error: 'Too many attempts' });
+  const token = String((await jsonBody(req)).token || '');
+  if (!token || token.length > 200 || !(await deps.repos.users.verifyEmail(hash(token)))) return send(res, 400, { error: 'Liên kết xác minh không hợp lệ hoặc đã hết hạn.' });
+  return send(res, 200, { ok: true });
+}
+
+async function resendVerification({ req, res, deps, account }: AccountCtx): Promise<void> {
+  if (deps.limiter.limited(req, 'resend', account.id)) return send(res, 429, { error: 'Too many attempts' });
+  const issued = await issueAndSendVerification(deps, account.id, resendIntervalSeconds);
+  if (issued === 'too_soon') return send(res, 429, { error: 'Hãy đợi một phút trước khi gửi lại.', retryAfterSeconds: resendIntervalSeconds });
+  return send(res, 200, { ok: true, alreadyVerified: issued === 'already_verified' });
+}
+
 async function forgotPassword({ req, res, deps }: PublicCtx): Promise<void> {
-  if (deps.limiter.limited(req)) return send(res, 429, { error: 'Too many attempts' });
   const email = String((await jsonBody(req)).email || '').trim().toLowerCase();
+  if (deps.limiter.limited(req, 'forgot', email)) return send(res, 429, { error: 'Too many attempts' });
   if (EMAIL_RE.test(email)) {
     const account = await deps.repos.users.findByEmail(email);
     if (account) {
       const token = randomBytes(32).toString('base64url');
-      await deps.repos.users.replaceResetToken(account.id, hash(token), resetTtlSeconds);
-      await sendPasswordReset(deps, account.email, token).catch(error => console.error('Password reset email failed:', error));
+      const link = `${deps.appOrigin}/reset-password.html?token=${encodeURIComponent(token)}`;
+      // Over the per-account limit the answer stays the same, so the limit does not reveal which addresses exist.
+      if (await deps.repos.users.replaceResetToken(account.id, hash(token), resetTtlSeconds, link) === 'queued') deps.kickMail();
     }
   }
   return send(res, 202, { message: 'Nếu email tồn tại, chúng tôi đã gửi liên kết đặt lại mật khẩu.' });
 }
 
 async function resetPassword({ req, res, deps }: PublicCtx): Promise<void> {
+  if (deps.limiter.limited(req, 'reset')) return send(res, 429, { error: 'Too many attempts' });
   const input = await jsonBody(req);
   const token = String(input.token || '');
   const next = String(input.password || '');
   if (!token || !validPassword(next)) return send(res, 400, { error: 'Mật khẩu phải có từ 12 đến 256 ký tự.' });
-  const salt = randomBytes(16).toString('hex');
-  const done = await deps.repos.users.resetPassword(hash(token), salt, password(next, salt).toString('hex'));
+  const stored = await hashPassword(next);
+  const done = await deps.repos.users.resetPassword(hash(token), stored.salt, stored.hash, stored.algo);
   if (!done) return send(res, 400, { error: 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.' });
   return send(res, 200, { ok: true });
 }
@@ -88,5 +110,8 @@ export const publicRoutes: Route<PublicCtx>[] = [
   route('POST', '/api/register', register),
   route('POST', '/api/login', login),
   route('POST', '/api/forgot-password', forgotPassword),
-  route('POST', '/api/reset-password', resetPassword)
+  route('POST', '/api/reset-password', resetPassword),
+  route('POST', '/api/verify-email', verifyEmail)
 ];
+
+export const verificationRoutes: Route<AccountCtx>[] = [route('POST', '/api/resend-verification', resendVerification)];
