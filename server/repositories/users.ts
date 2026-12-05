@@ -1,34 +1,50 @@
 import type pg from 'pg';
 import { withTransaction, isUnique } from '../db.js';
 import type { Account } from '../http.js';
+import { RESET_LIMITS } from '../invitation-limits.js';
+import { enqueueMail, RESET_KEY_PREFIX, VERIFY_KEY_PREFIX } from '../outbox.js';
 
-export type UserRow = Account & { password_salt: string; password_hash: string };
+const VERIFIED = '(email_verified_at IS NOT NULL)';
+function withVerified(row: UserRow | undefined): UserRow | null { return row ? { ...row, emailVerified: !!row.emailVerified } : null; }
+
+export type UserRow = Account & { password_salt: string; password_hash: string; password_algo: string };
+
+type NewUser = { id: string; email: string; username: string | null; name: string; salt: string; hash: string; algo: string };
+export type VerificationIssue = 'created' | 'too_soon' | 'already_verified';
 
 /** Accounts, sessions and password-reset tokens. */
 export interface UserRepository {
   findByEmail(email: string): Promise<UserRow | null>;
   findByUsername(username: string): Promise<UserRow | null>;
-  create(user: { id: string; email: string; username: string | null; name: string; salt: string; hash: string }): Promise<'created' | 'duplicate' | 'duplicate_username'>;
+  create(user: NewUser): Promise<'created' | 'duplicate' | 'duplicate_username'>;
   updateProfile(id: string, name: string, lab: string, language: 'vi' | 'en', username?: string | null): Promise<Account | 'duplicate_username'>;
   bySession(tokenHash: string): Promise<Account | null>;
   createSession(tokenHash: string, userId: string, ageSeconds: number): Promise<void>;
   deleteSession(tokenHash: string): Promise<void>;
-  replaceResetToken(userId: string, tokenHash: string, ttlSeconds: number): Promise<void>;
+  /** Replaces the user's reset token and queues the mail in one transaction. `link` is the full reset URL. `limited` when the account already got its share of reset mail this hour: nothing changes. */
+  replaceResetToken(userId: string, tokenHash: string, ttlSeconds: number, link: string): Promise<'queued' | 'limited'>;
   /** Consumes the token and sets the password. False when the token is invalid or expired. */
-  resetPassword(tokenHash: string, salt: string, hash: string): Promise<boolean>;
+  resetPassword(tokenHash: string, salt: string, hash: string, algo: string): Promise<boolean>;
+  /** Replace an older hash after a correct login. Does nothing when the stored hash changed meanwhile (for example a reset). */
+  upgradePassword(id: string, oldHash: string, salt: string, hash: string, algo: string): Promise<void>;
+  /** Store a verification token for the account's current email. `too_soon` when one was issued less than `minIntervalSeconds` ago. */
+  /** Stores the token and queues the mail in one transaction. `link` is the full verification URL. */
+  issueVerification(userId: string, tokenHash: string, ttlSeconds: number, minIntervalSeconds: number, link: string): Promise<VerificationIssue>;
+  /** Consume the token and mark the email verified. False when the token is invalid, expired or the email changed. */
+  verifyEmail(tokenHash: string): Promise<boolean>;
 }
 
 export class PgUserRepository implements UserRepository {
   constructor(private readonly pool: pg.Pool) {}
   async findByEmail(email: string): Promise<UserRow | null> {
-    return (await this.pool.query<UserRow>('SELECT * FROM users WHERE email=$1', [email])).rows[0] ?? null;
+    return withVerified((await this.pool.query<UserRow>(`SELECT *, ${VERIFIED} AS "emailVerified" FROM users WHERE email=$1`, [email])).rows[0]);
   }
   async findByUsername(username: string): Promise<UserRow | null> {
-    return (await this.pool.query<UserRow>('SELECT * FROM users WHERE lower(username)=$1', [username])).rows[0] ?? null;
+    return withVerified((await this.pool.query<UserRow>(`SELECT *, ${VERIFIED} AS "emailVerified" FROM users WHERE lower(username)=$1`, [username])).rows[0]);
   }
-  async create(user: { id: string; email: string; username: string | null; name: string; salt: string; hash: string }): Promise<'created' | 'duplicate' | 'duplicate_username'> {
+  async create(user: NewUser): Promise<'created' | 'duplicate' | 'duplicate_username'> {
     try {
-      await this.pool.query('INSERT INTO users(id,email,username,name,password_salt,password_hash) VALUES($1,$2,$3,$4,$5,$6)', [user.id, user.email, user.username, user.name, user.salt, user.hash]);
+      await this.pool.query('INSERT INTO users(id,email,username,name,password_salt,password_hash,password_algo) VALUES($1,$2,$3,$4,$5,$6,$7)', [user.id, user.email, user.username, user.name, user.salt, user.hash, user.algo]);
       return 'created';
     } catch (error) {
       if (isUnique(error)) return (error as { constraint?: string }).constraint === 'users_username_lower_idx' ? 'duplicate_username' : 'duplicate';
@@ -38,12 +54,12 @@ export class PgUserRepository implements UserRepository {
   /** `username` undefined leaves it unchanged; null clears it. */
   async updateProfile(id: string, name: string, lab: string, language: 'vi' | 'en', username?: string | null): Promise<Account | 'duplicate_username'> {
     try {
-      const { rows } = await this.pool.query<Account>('UPDATE users SET name=$1,lab=$2,language=$3,username=CASE WHEN $5::boolean THEN $6 ELSE username END WHERE id=$4 RETURNING id,email,username,name,lab,language', [name, lab, language, id, username !== undefined, username ?? null]);
+      const { rows } = await this.pool.query<Account>('UPDATE users SET name=$1,lab=$2,language=$3,username=CASE WHEN $5::boolean THEN $6 ELSE username END WHERE id=$4 RETURNING id,email,username,name,lab,language,'+VERIFIED+' AS "emailVerified"', [name, lab, language, id, username !== undefined, username ?? null]);
       return rows[0]!;
     } catch (error) { if (isUnique(error)) return 'duplicate_username'; throw error; }
   }
   async bySession(tokenHash: string): Promise<Account | null> {
-    const { rows } = await this.pool.query<Account>('SELECT u.id, u.email, u.username, u.name, u.lab, u.language FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()', [tokenHash]);
+    const { rows } = await this.pool.query<Account>('SELECT u.id, u.email, u.username, u.name, u.lab, u.language, (u.email_verified_at IS NOT NULL) AS "emailVerified" FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()', [tokenHash]);
     return rows[0] ?? null;
   }
   async createSession(tokenHash: string, userId: string, ageSeconds: number): Promise<void> {
@@ -51,18 +67,56 @@ export class PgUserRepository implements UserRepository {
     await this.pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+($3 * interval '1 second'))", [tokenHash, userId, ageSeconds]);
   }
   async deleteSession(tokenHash: string): Promise<void> { await this.pool.query('DELETE FROM sessions WHERE token_hash=$1', [tokenHash]); }
-  async replaceResetToken(userId: string, tokenHash: string, ttlSeconds: number): Promise<void> {
-    await this.pool.query('DELETE FROM password_reset_tokens WHERE user_id=$1 OR expires_at<=now()', [userId]);
-    await this.pool.query("INSERT INTO password_reset_tokens(token_hash,user_id,expires_at) VALUES($1,$2,now()+($3 * interval '1 second'))", [tokenHash, userId, ttlSeconds]);
+  async replaceResetToken(userId: string, tokenHash: string, ttlSeconds: number, link: string): Promise<'queued' | 'limited'> {
+    return withTransaction(this.pool, async (client): Promise<'queued' | 'limited'> => {
+      const user = (await client.query<{ email: string; language: string | null }>('SELECT email, language FROM users WHERE id=$1 FOR UPDATE', [userId])).rows[0];
+      if (!user) return 'limited';
+      const recent = await client.query("SELECT count(*)::integer AS n FROM email_outbox WHERE dedupe_key LIKE $1 AND created_at>now()-interval '1 hour'", [`${RESET_KEY_PREFIX}${userId}:%`]);
+      if (recent.rows[0].n >= RESET_LIMITS.perHour) return 'limited';
+      await client.query('DELETE FROM password_reset_tokens WHERE user_id=$1 OR expires_at<=now()', [userId]);
+      await client.query("INSERT INTO password_reset_tokens(token_hash,user_id,expires_at) VALUES($1,$2,now()+($3 * interval '1 second'))", [tokenHash, userId, ttlSeconds]);
+      // An older link is dead now, so drop its mail if it has not gone out yet.
+      await client.query("DELETE FROM email_outbox WHERE status='pending' AND dedupe_key LIKE $1", [`${RESET_KEY_PREFIX}${userId}:%`]);
+      await enqueueMail(client, `${RESET_KEY_PREFIX}${userId}:${tokenHash}`, { email: user.email, language: user.language }, 'password_reset', { link });
+      return 'queued';
+    });
   }
-  async resetPassword(tokenHash: string, salt: string, hash: string): Promise<boolean> {
+  async resetPassword(tokenHash: string, salt: string, hash: string, algo: string): Promise<boolean> {
     return withTransaction(this.pool, async client => {
       const { rows } = await client.query<{ user_id: string }>('SELECT user_id FROM password_reset_tokens WHERE token_hash=$1 AND expires_at>now() FOR UPDATE', [tokenHash]);
       if (!rows[0]) return false;
-      await client.query('UPDATE users SET password_salt=$1,password_hash=$2 WHERE id=$3', [salt, hash, rows[0].user_id]);
+      // The reset link reached the mailbox, so the email is proven too.
+      await client.query('UPDATE users SET password_salt=$1,password_hash=$2,password_algo=$4,email_verified_at=coalesce(email_verified_at,now()) WHERE id=$3', [salt, hash, rows[0].user_id, algo]);
       await client.query('DELETE FROM sessions WHERE user_id=$1', [rows[0].user_id]);
       await client.query('DELETE FROM password_reset_tokens WHERE user_id=$1', [rows[0].user_id]);
       return true;
+    });
+  }
+  async upgradePassword(id: string, oldHash: string, salt: string, hash: string, algo: string): Promise<void> {
+    await this.pool.query('UPDATE users SET password_salt=$3,password_hash=$4,password_algo=$5 WHERE id=$1 AND password_hash=$2', [id, oldHash, salt, hash, algo]);
+  }
+  async issueVerification(userId: string, tokenHash: string, ttlSeconds: number, minIntervalSeconds: number, link: string): Promise<VerificationIssue> {
+    return withTransaction(this.pool, async client => {
+      const user = (await client.query<{ email: string; language: string | null; verified: boolean }>('SELECT email, language, (email_verified_at IS NOT NULL) AS verified FROM users WHERE id=$1 FOR UPDATE', [userId])).rows[0];
+      if (!user || user.verified) return 'already_verified';
+      await client.query('DELETE FROM email_verification_tokens WHERE expires_at<=now()');
+      const recent = await client.query("SELECT 1 FROM email_verification_tokens WHERE user_id=$1 AND created_at>now()-($2 * interval '1 second')", [userId, minIntervalSeconds]);
+      if (recent.rowCount) return 'too_soon';
+      await client.query('DELETE FROM email_verification_tokens WHERE user_id=$1', [userId]);
+      await client.query("INSERT INTO email_verification_tokens(token_hash,user_id,email,expires_at) VALUES($1,$2,$3,now()+($4 * interval '1 second'))", [tokenHash, userId, user.email, ttlSeconds]);
+      // An older link is dead now, so drop its mail if it has not gone out yet.
+      await client.query("DELETE FROM email_outbox WHERE status='pending' AND dedupe_key LIKE $1", [`${VERIFY_KEY_PREFIX}${userId}:%`]);
+      await enqueueMail(client, `${VERIFY_KEY_PREFIX}${userId}:${tokenHash}`, { email: user.email, language: user.language }, 'email_verification', { link });
+      return 'created';
+    });
+  }
+  async verifyEmail(tokenHash: string): Promise<boolean> {
+    return withTransaction(this.pool, async client => {
+      const { rows } = await client.query<{ user_id: string; email: string }>('SELECT user_id, email FROM email_verification_tokens WHERE token_hash=$1 AND expires_at>now() FOR UPDATE', [tokenHash]);
+      if (!rows[0]) return false;
+      const done = await client.query('UPDATE users SET email_verified_at=coalesce(email_verified_at,now()) WHERE id=$1 AND email=$2', [rows[0].user_id, rows[0].email]);
+      await client.query('DELETE FROM email_verification_tokens WHERE user_id=$1', [rows[0].user_id]);
+      return (done.rowCount ?? 0) > 0;
     });
   }
 }

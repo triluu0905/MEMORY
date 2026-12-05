@@ -21,6 +21,7 @@ let host: Host | null = null;
 let model: Model | null = null;
 let notes: Note[] = [];
 let unread = 0;
+let solo = false;
 let decidable = new Set<string>();
 const filter: Filter = { q: '', owner: '', status: '', mine: false };
 let grantFor: string | null = null;
@@ -33,11 +34,13 @@ const say = (error: unknown) => host?.toast(error instanceof ApiError ? error.me
 export async function loadAccess(): Promise<void> {
   if (!host?.workspaceId()) return;
   try {
-    const [access, follows, requests] = await Promise.all([
+    const [access, follows, requests, people] = await Promise.all([
       call<{ members: Member[]; canManage: boolean }>('/projects/access'),
       call<{ projectIds: string[] }>('/project-follows'),
-      call<{ requests: { id: string; projectId: string; requesterId: string; canDecide: boolean }[] }>('/project-access-requests')
+      call<{ requests: { id: string; projectId: string; requesterId: string; canDecide: boolean }[] }>('/project-access-requests'),
+      host.people().then(result => result.people.length < 2).catch(() => false)
     ]);
+    solo = people;
     const me = host.me();
     model = {
       me, wsRole: host.wsRole(), privileged: access.canManage, members: access.members, follows: follows.projectIds,
@@ -60,14 +63,19 @@ async function loadNotes(): Promise<void> {
 
 // ---- reads used by workspace-ui.ts
 export const ready = () => model !== null;
-export const paCanEdit = (id: string) => !model || canEdit(model, nodes(), id);
+// Projects created in this session have no owner row until the server has saved them; they are the creator's own.
+const fresh = new Set<string>();
+export const paAdopt = (id: string) => { fresh.add(id); };
+export const paCanEdit = (id: string) => !model || fresh.has(id) || canEdit(model, nodes(), id);
 export const paManages = (id: string) => Boolean(model) && manages(model!, nodes(), id);
-export const paMine = (id: string) => !model || isMine(model, nodes(), id);
-export const paVisible = (id: string) => !model || visibleIds(model, nodes()).has(id);
+export const paMine = (id: string) => !model || fresh.has(id) || isMine(model, nodes(), id);
+export const paVisible = (id: string) => !model || fresh.has(id) || visibleIds(model, nodes()).has(id);
 export const paWorkspaceHtml = () => model ? workspacePageHtml(model, nodes(), filter) : '<div class="view"><div class="empty"><h3>Đang tải workspace…</h3></div></div>';
 export const paBanner = (id: string) => model ? readOnlyBannerHtml(model, nodes(), id) : '';
 export const paManageButton = (id: string) => paManages(id) ? `<button class="btn sm" data-pa="grant" data-id="${id.replace(/[^\w-]/g, '')}">Quyền sửa</button>` : '';
 export const paUnread = () => unread;
+/** True when the workspace has only the current user, so the shared project directory has nothing to show. */
+export const paSolo = () => solo;
 export function paNotesHtml(): string {
   const fmt = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(host?.locale()); };
   return notes.map(n => noteHtml(n, fmt, n.kind === 'access_request' && decidable.has(String(n.payload.requestId)))).join('');

@@ -5,6 +5,7 @@ import { ask, confirmAction, notice } from './dialog';
 import { fail } from './fail';
 import { locale, setLanguage, translateText } from './i18n';
 import { businessWorkspacePath } from './urls';
+import { chemicalsSection } from './business-chemicals';
 
 type Workspace = { id: string; name: string; role: string; slug?: string | null };
 type Overview = { id: string; name: string; slug: string; status: string; role: 'admin' | 'member'; workspaces: Workspace[]; plan: { code: string | null; expiresAt: string | null; active: boolean; warning: string } };
@@ -46,14 +47,17 @@ async function load(): Promise<void> {
   ]) : [null, null, null];
   const openRequest = slugRequests?.requests.find(item => item.status === 'pending' || item.status === 'approved');
   const planText = org.plan.code ? `${esc(org.plan.code)} · ${org.plan.active ? t('còn hạn đến') : t('đã hết hạn')} ${org.plan.expiresAt ? date(org.plan.expiresAt) : ''}` : t('Chưa có gói');
+  const chem = await chemicalsSection(slug, admin, org.status === 'suspended');
   main.innerHTML = `<header><a href="app.html">${t('← Workspace cá nhân')}</a><h1>${esc(org.name)}</h1><p>/${esc(org.slug)} · ${admin ? t('Bạn là admin') : t('Bạn là thành viên')}${org.status === 'suspended' ? ` · <b class="err">${t('Đang bị tạm khóa, chỉ đọc')}</b>` : ''}</p>${admin ? `<p>${t('Gói')}: ${planText}</p>` : ''}</header>
     <section><h2>Workspace</h2><ul>${org.workspaces.map(w => `<li><span><a href="${businessWorkspacePath({ ...w, org_slug: slug })}">${esc(w.name)}</a> <span class="tag">${roleName(w.role)}</span></span>${admin ? `<span><button data-rename="${w.id}">${t('Đổi tên')}</button> <button class="icon-btn" data-delete="${w.id}" data-name="${esc(w.name)}" title="${t('Xóa workspace')}" aria-label="${t('Xóa workspace')}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></span>` : ''}</li>`).join('') || `<li>${t('Chưa có workspace nào bạn được truy cập.')}</li>`}</ul>
       ${admin ? `<form id="ws"><input name="name" placeholder="${t('Tên workspace mới')}" required><button>${t('Thêm workspace')}</button></form>` : ''}</section>
+    ${chem.html}
     ${admin ? `<section><h2>${t('Thành viên')}</h2><ul>${members!.members.map(m => `<li><span><b>${esc(m.name)}</b> · ${esc(m.email)} <span class="tag">${roleName(m.role)}</span></span><span><button data-toggle="${m.user_id}" data-role="${m.role}">${m.role === 'admin' ? t('Hạ xuống thành viên') : t('Nâng lên admin')}</button> <button class="icon-btn" data-remove="${m.user_id}" title="${t('Xóa thành viên')}" aria-label="${t('Xóa thành viên')}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></span></li>`).join('')}</ul>
       <h3>${t('Mời')}</h3><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" required><select name="role"><option value="member">${t('Thành viên')}</option><option value="admin">${t("Admin")}</option></select><button>${t('Tạo lời mời')}</button></form><p id="invite-result"></p>
       <ul>${invitations!.invitations.map(i => `<li><span>${esc(i.email)} <span class="tag">${roleName(i.role)}</span> <small>${t('Hết hạn')} ${date(i.expires_at)}</small></span><button data-revoke="${i.id}">${t('Thu hồi')}</button></li>`).join('')}</ul></section>
       <section><details ${openRequest ? 'open' : ''}><summary><b>${t('Đổi địa chỉ (slug)')}</b></summary>${openRequest ? `<p>${t('Yêu cầu đang xử lý')}: /${esc(openRequest.new_slug)} (${esc(openRequest.status)})</p>${openRequest.status === 'pending' ? `<button data-cancel="${openRequest.id}">${t('Hủy yêu cầu')}</button>` : ''}` : `<form id="slug"><input name="slug" placeholder="slug-moi" required><button>${t('Gửi yêu cầu')}</button></form><p id="slug-msg"></p>`}
       <small>${t('Quản trị hệ thống duyệt, sau đó địa chỉ mới áp dụng trong khoảng 1 giờ. Địa chỉ cũ chuyển hướng 30 ngày.')}</small></details></section>` : ''}`;
+  chem.bind(main, load, text => notice(main, text, true));
   if (flash) { notice(main, flash.text, flash.failed); flash = null; }
   const act = (selector: string, handler: (el: HTMLButtonElement) => Promise<unknown>) => document.querySelectorAll<HTMLButtonElement>(selector).forEach(el => el.onclick = async () => {
     try { if ((await handler(el)) === false) return; await load(); } catch (error) { notice(main, messageOf(error), true); }

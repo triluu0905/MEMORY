@@ -10,6 +10,9 @@ export const INVITE_LIMITS = {
   messageMax: 500
 } as const;
 
+/** Password reset mail per account. Counted from the outbox, so it holds across restarts and across servers. */
+export const RESET_LIMITS = { perHour: 3 } as const;
+
 const HOUR = 3600, DAY = 86400;
 export type MailUsage = { workspace: number[]; inviter: number[]; recipient: number[] };
 export type LimitResult = { reason: 'workspace_hour' | 'workspace_day' | 'inviter_hour' | 'recipient_day'; retryAfterSeconds: number } | null;

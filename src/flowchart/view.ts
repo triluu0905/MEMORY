@@ -7,7 +7,7 @@ import { addNode, autoLayout, cloneFlow, connect, copyNodes, deleteEdge, deleteN
 // Edit: add, move, connect, edit text, undo and redo (tier C). Editing is off on phones and for viewers.
 
 export interface EditText {
-  addStart: string; addStep: string; addSeparation: string; addProduct: string; undo: string; redo: string;
+  addStart: string; addStep: string; addProduct: string; undo: string; redo: string;
   emptyHint: string; selectHint: string; nodeTitle: string; params: string; equip: string;
   connectTo: string; connectNone: string; size: string; smaller: string; larger: string; shortcuts: string; outgoing: string; noExits: string;
   autoLayout: string; groupSelected: string; deleteNode: string; deleteEdge: string; swap: string; resetRoute: string; routeHint: string; side: string;
@@ -41,7 +41,7 @@ function measure(text: string): number {
   if (hit !== undefined) return hit;
   measureCtx ??= document.createElement('canvas').getContext('2d');
   let width = text.length * 7.5;
-  if (measureCtx) { measureCtx.font = `14px ${FONT}`; width = measureCtx.measureText(text).width; }
+  if (measureCtx) { measureCtx.font = `11.2px ${FONT}`; width = measureCtx.measureText(text).width; }
   if (measureCache.size > 5000) measureCache.clear();
   measureCache.set(text, width);
   return width;
@@ -67,11 +67,10 @@ export function closeFlowView(): void {
   c.onClose?.();
 }
 
-type IconName = 'start' | 'step' | 'separation' | 'product' | 'undo' | 'redo' | 'fit' | 'layout';
+type IconName = 'start' | 'step' | 'product' | 'undo' | 'redo' | 'fit' | 'layout';
 const ICONS: Record<IconName, string[]> = {
   step: ['M4 7h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z'],
   start: ['M12 6c5 0 9 2.7 9 6s-4 6-9 6-9-2.7-9-6 4-6 9-6z'],
-  separation: ['M12 4l9 16H3z'],
   product: ['M12 3l9 9-9 9-9-9z'],
   undo: ['M9 14L4 9l5-5', 'M4 9h10a6 6 0 0 1 0 12h-3'],
   redo: ['M15 14l5-5-5-5', 'M20 9H10a6 6 0 0 0 0 12h3'],
@@ -99,6 +98,12 @@ type Selection = { kind: 'node' | 'edge'; id: string } | null;
 /** Copied boxes. Lives outside the view so a copy can be pasted into another sample's flowchart. */
 let clipboard: { snippet: Snippet; pastes: number } | null = null;
 
+function dropRemovedTypes(flow: unknown): unknown {
+  const f = flow as { nodes?: unknown } | null;
+  if (!f || !Array.isArray(f.nodes)) return flow;
+  return { ...f, nodes: f.nodes.map(n => (n && (n as { type?: unknown }).type === 'separation' ? { ...n, type: 'step' } : n)) };
+}
+
 export function openFlowView(input: ViewInput): void {
   closeFlowView();
   const { text } = input;
@@ -120,9 +125,11 @@ export function openFlowView(input: ViewInput): void {
   close.setAttribute('aria-label', text.close);
   head.append(titles, close);
 
-  const readable = input.flow == null || flowReadable(input.flow);
+  // Triangles (removed type) saved earlier open as plain step boxes, so no box is lost.
+  const stored = dropRemovedTypes(input.flow);
+  const readable = stored == null || flowReadable(stored);
   const editing = !!input.editable && readable && !input.narrow;
-  let flow: Flow = flowReadable(input.flow) ? cloneFlow(input.flow) : emptyFlow();
+  let flow: Flow = flowReadable(stored) ? cloneFlow(stored) : emptyFlow();
   const history = new History();
   let selection: Selection = null;
   /** Two or more boxes picked together (Shift+click, Shift+drag, Cmd/Ctrl+A). Empty when one box or none is picked. */
@@ -143,13 +150,13 @@ export function openFlowView(input: ViewInput): void {
   const sep = () => { const s = h('span', 'flow-sep'); s.setAttribute('aria-hidden', 'true'); return s; };
   const fit = iconBtn('fit', text.fit), zin = textBtn('+', text.zoomIn), zout = textBtn('\u2212', text.zoomOut);
   const png = textBtn('PNG', text.png), pdf = textBtn('PDF', text.pdf);
-  const addButtons: Record<'start' | 'step' | 'separation' | 'product', HTMLButtonElement> = {
-    start: iconBtn('start', tx.addStart), step: iconBtn('step', tx.addStep), separation: iconBtn('separation', tx.addSeparation), product: iconBtn('product', tx.addProduct),
+  const addButtons: Record<'start' | 'step' | 'product', HTMLButtonElement> = {
+    start: iconBtn('start', tx.addStart), step: iconBtn('step', tx.addStep), product: iconBtn('product', tx.addProduct),
   };
   const undoBtn = iconBtn('undo', tx.undo), redoBtn = iconBtn('redo', tx.redo), layoutBtn = iconBtn('layout', tx.autoLayout);
   const status = h('span', 'flow-status');
   status.setAttribute('role', 'status');
-  if (editing) tools.append(addButtons.start, addButtons.step, addButtons.separation, addButtons.product, sep(), undoBtn, redoBtn, layoutBtn, sep());
+  if (editing) tools.append(addButtons.start, addButtons.step, addButtons.product, sep(), undoBtn, redoBtn, layoutBtn, sep());
   tools.append(fit, zout, zin, sep(), png, pdf);
   if (editing) tools.append(status);
 
@@ -265,7 +272,7 @@ export function openFlowView(input: ViewInput): void {
       (svg?.querySelector(sel) as SVGElement | null)?.focus({ preventScroll: true });
     }
   }
-  const typeName = (n: FlowNode) => ({ step: text.labels.step, decision: text.labels.decision, product: text.labels.product, start: text.labels.start, separation: text.labels.separation })[n.type];
+  const typeName = (n: FlowNode) => ({ step: text.labels.step, decision: text.labels.decision, product: text.labels.product, start: text.labels.start })[n.type];
   const nameOf = (n: FlowNode) => `${typeName(n)} ${flow.nodes.indexOf(n) + 1}`;
   const describe = (n: FlowNode) => nameOf(n) + (n.title ? `: ${n.title.replace(/\s+/g, ' ').slice(0, 40)}` : '');
   const labelOf = (e: FlowEdge) => (e.label === 'yes' ? text.labels.yes : e.label === 'no' ? text.labels.no : '');
@@ -285,9 +292,9 @@ export function openFlowView(input: ViewInput): void {
     a.style.height = `${hgt}px`;
     a.style.left = `${(n.cx - view.x) * k - w / 2}px`;
     a.style.top = `${(n.cy - n.h / 2 - view.y) * k}px`;
-    a.style.fontSize = `${14 * k}px`;
-    a.style.lineHeight = `${18 * k}px`;
-    a.style.paddingTop = `${Math.max(0, (n.h - Math.max(1, n.lines.length) * 18) / 2) * k}px`;
+    a.style.fontSize = `${11.2 * k}px`;
+    a.style.lineHeight = `${14.4 * k}px`;
+    a.style.paddingTop = `${Math.max(0, (n.h - Math.max(1, n.lines.length) * 14.4) / 2) * k}px`;
   }
   function closeInline(keep: boolean): void {
     const cur = inline;
@@ -531,7 +538,6 @@ export function openFlowView(input: ViewInput): void {
   if (editing) {
     addButtons.step.onclick = () => addAtCenter('step');
     addButtons.start.onclick = () => addAtCenter('start');
-    addButtons.separation.onclick = () => addAtCenter('separation');
     addButtons.product.onclick = () => addAtCenter('product');
     layoutBtn.onclick = () => { arrange(); stage.focus(); };
     undoBtn.onclick = undo;

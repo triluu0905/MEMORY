@@ -1,3 +1,4 @@
+import { mountVerifyBanner } from './shell/verify-banner';
 import { auth } from './auth';
 import { fail } from './fail';
 import { setLanguage, translateText as t } from './i18n';
@@ -47,6 +48,7 @@ async function boot(): Promise<void> {
     const user = await auth.restore();
     if (!user) { location.replace(`/login.html?next=${encodeURIComponent(location.pathname + location.search)}`); return; }
     setLanguage(user.language);
+    mountVerifyBanner(user);
     const params = new URLSearchParams(location.search);
     const invite = params.get('invite');
     const located = await workspaceIdFromLocation();
@@ -76,7 +78,6 @@ async function boot(): Promise<void> {
     (window as unknown as { MemoryMountMembers: (host: HTMLElement) => Promise<void> }).MemoryMountMembers = host => mountMembers(host, workspace.workspaceId!, user.id);
     if (location.search.includes('workspace=') && workspace.workspaceId && !invite) history.replaceState(null, '', personalAppPath(workspace.workspaceId, user.id));
     void renderBusinessNav(membersLink, workspace.workspaceId);
-    document.getElementById('saved')?.addEventListener('click', () => { void workspace.flush(); });
     window.addEventListener('online', () => { void workspace.flush(); });
     const loadUi = import.meta.glob('./workspace-ui.ts')['./workspace-ui.ts'];
     if (!loadUi) throw new Error('Workspace renderer missing');

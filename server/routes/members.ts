@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { jsonBody, send } from '../http.js';
+import { jsonBody, send, unverifiedEmail } from '../http.js';
 import { EMAIL_RE } from '../patterns.js';
 import { hash } from '../security.js';
 import type { InviteResult } from '../repositories/members.js';
@@ -43,6 +43,7 @@ function outcome(res: AccountCtx['res'], result: InviteResult, extra: Record<str
 }
 
 async function invite({ req, res, deps, account }: AccountCtx, m: RegExpMatchArray): Promise<void> {
+  const blocked = unverifiedEmail(account); if (blocked) return send(res, 403, blocked);
   if (await deps.access.personalRole(account, m[1]!) !== 'owner') return send(res, 403, { error: 'Only the owner can invite members' });
   const input = await jsonBody(req), email = String(input.email || '').trim().toLowerCase(), role = String(input.role || 'editor');
   const message = typeof input.message === 'string' ? input.message.trim() : '', notify = input.notify !== false;
@@ -54,6 +55,7 @@ async function invite({ req, res, deps, account }: AccountCtx, m: RegExpMatchArr
 }
 
 async function resend({ res, deps, account }: AccountCtx, m: RegExpMatchArray): Promise<void> {
+  const blocked = unverifiedEmail(account); if (blocked) return send(res, 403, blocked);
   if (await deps.access.personalRole(account, m[1]!) !== 'owner') return send(res, 403, { error: 'Only the owner can resend invitations' });
   const token = randomBytes(32).toString('base64url');
   return outcome(res, await deps.repos.members.resend(m[1]!, m[2]!, hash(token), account.id, `${deps.appOrigin}/app.html?invite=${encodeURIComponent(token)}`), { token });

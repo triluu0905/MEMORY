@@ -12,12 +12,14 @@ import { appOrigin, assertConfig, isProduction, trustProxy } from './config.js';
 import { DiskFileStore } from './file-store.js';
 import { baseHeaders } from './http-headers.js';
 import { cookies, jsonBody, send, type HttpError } from './http.js';
-import { createMailer } from './mailer.js';
-import { startJobs } from './outbox.js';
-import { RateLimiter } from './rate-limit.js';
+import { checkMailer, createMailer } from './mailer.js';
+import { kickMail, startJobs } from './outbox.js';
+import { AUTH_LIMITS, RateLimiter } from './rate-limit.js';
 import { createRepositories } from './repositories/index.js';
 import { accountRoutes } from './routes/account.js';
+import { verificationRoutes } from './routes/auth.js';
 import { publicRoutes } from './routes/auth.js';
+import { chemicalRoutes } from './routes/chemicals.js';
 import { fileRoutes } from './routes/files.js';
 import { memberRoutes } from './routes/members.js';
 import { match, type AccountCtx, type Deps, type Route } from './routes/route.js';
@@ -25,7 +27,9 @@ import { projectAccessRoutes } from './routes/project-access.js';
 import { workspaceRoutes } from './routes/workspace.js';
 import { hash } from './security.js';
 import { pageForPath } from './slug.js';
+import { isIndexable, robotsTxt, sitemapXml, withOrigin } from './seo.js';
 import { backfillWorkspaceSlugs } from './workspace-slug.js';
+import { seedSharedChemicals } from './chemical-seed.js';
 
 const root = resolve(import.meta.dirname, '../..');
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
@@ -34,8 +38,8 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const mailer = createMailer();
 const files = new DiskFileStore(resolve(root, process.env.UPLOAD_DIR || 'uploads'));
 const repos = createRepositories(pool);
-const deps: Deps = { repos, access: new AccessPolicy(repos.workspaces), mailer, files, limiter: new RateLimiter(20, 15 * 60_000, trustProxy), appOrigin, isProduction };
-const accountTable: Route<AccountCtx>[] = [...accountRoutes, ...workspaceRoutes, ...projectAccessRoutes, ...memberRoutes, ...fileRoutes];
+const deps: Deps = { repos, access: new AccessPolicy(repos.workspaces), mailer, files, limiter: new RateLimiter(AUTH_LIMITS, 15 * 60_000, trustProxy), appOrigin, isProduction, kickMail: () => kickMail(pool, mailer) };
+const accountTable: Route<AccountCtx>[] = [...accountRoutes, ...verificationRoutes, ...workspaceRoutes, ...projectAccessRoutes, ...memberRoutes, ...chemicalRoutes, ...fileRoutes];
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 /** Browser pages get the error page; the status travels in a meta tag so the page can show the right message. */
@@ -65,7 +69,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
   const account = token ? await repos.users.bySession(hash(token)) : null;
   if (!account) return send(res, 401, { error: 'Sign in required' });
   await repos.workspaces.ensurePersonal(account.id);
-  const handlerContext = { orgs: repos.orgs, admin: repos.admin, account, req, res, url, method, send, jsonBody, appOrigin, files };
+  const handlerContext = { orgs: repos.orgs, admin: repos.admin, chemicals: repos.chemicals, account, req, res, url, method, send, jsonBody, appOrigin, files };
   if (await handleBusiness(handlerContext)) return;
   if (await handleAdmin(handlerContext)) return;
   const hit = match(accountTable, method, url.pathname);
@@ -73,7 +77,14 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
   send(res, 404, { error: 'Not found' });
 }
 
+function textFile(res: ServerResponse, type: string, body: string): void {
+  res.writeHead(200, { 'content-type': `${type}; charset=utf-8`, 'content-length': Buffer.byteLength(body), 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=3600' });
+  res.end(body);
+}
+
 async function staticFile(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
+  if (url.pathname === '/robots.txt') return textFile(res, 'text/plain', robotsTxt(appOrigin));
+  if (url.pathname === '/sitemap.xml') return textFile(res, 'application/xml', sitemapXml(appOrigin));
   let name = url.pathname === '/' ? '/index.html' : url.pathname;
   // /<biz> opens the business page, /<biz>/<workspace> and /me the app, /me/members the members page. The API decides if it exists.
   name = pageForPath(name) ?? name;
@@ -82,7 +93,15 @@ async function staticFile(req: IncomingMessage, res: ServerResponse, url: URL): 
   try {
     const info = await stat(path);
     if (!info.isFile()) throw new Error('Not a file');
-    res.writeHead(200, { 'content-type': mime[extname(path)] || 'application/octet-stream', 'content-length': info.size, 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'cache-control': name.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-store' });
+    // Only the landing page and sign-up are for search results; every other page is private or a tool screen.
+    const robots: Record<string, string> = extname(path) === '.html' && !isIndexable(url.pathname) ? { 'x-robots-tag': 'noindex, nofollow' } : {};
+    if (name === '/index.html') {
+      const html = withOrigin(await readFile(path, 'utf8'), appOrigin);
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': Buffer.byteLength(html), 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'cache-control': 'no-store', ...robots });
+      res.end(html);
+      return;
+    }
+    res.writeHead(200, { ...robots, 'content-type': mime[extname(path)] || 'application/octet-stream', 'content-length': info.size, 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'cache-control': name.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-store' });
     createReadStream(path).pipe(res);
   } catch { await errorPage(res, 404); }
 }
@@ -92,6 +111,7 @@ async function staticFile(req: IncomingMessage, res: ServerResponse, url: URL): 
 async function prepareDatabase(): Promise<void> {
   if (process.env.SKIP_SCHEMA !== '1') await pool.query(await readFile(resolve(root, 'server/schema.sql'), 'utf8'));
   if (process.env.SKIP_SCHEMA !== '1') await backfillWorkspaceSlugs(pool);
+  if (process.env.SKIP_SCHEMA !== '1') await seedSharedChemicals(pool, resolve(root, 'server/data/chemicals-shared.json'));
   const need: Record<string, string[]> = { users: ['id', 'email', 'username'], workspace_registry: ['slug'] };
   for (const [table, columns] of Object.entries(need)) {
     const { rows } = await pool.query('SELECT column_name FROM information_schema.columns WHERE table_name = $1', [table]);
@@ -117,3 +137,4 @@ const server = http.createServer(async (req, res) => {
 });
 server.listen(Number(process.env.PORT || 3000), process.env.HOST || '127.0.0.1');
 startJobs(pool, mailer);
+void checkMailer(mailer);

@@ -1,14 +1,14 @@
 // Pure flowchart layout. No DOM here, so the server test build can import it.
 // Node x,y are the CENTER of the node.
 
-/** start = oval (input material), step = rectangle, product = diamond (result), separation = triangle (settling/filtering). 'decision' is a legacy diamond with Yes/No exits; it can no longer be added. */
-export type NodeType = 'step' | 'decision' | 'product' | 'start' | 'separation';
+/** start = oval (input material), step = rectangle, product = diamond (result). 'decision' is a legacy diamond with Yes/No exits; it can no longer be added. */
+export type NodeType = 'step' | 'decision' | 'product' | 'start';
 export interface FlowNode { id: string; type: NodeType; x: number; y: number; title: string; params: string; equip: string; w?: number; /** Id of the process step this box stands for. Only on step boxes. */ stepId?: string }
 /** `bend` is the dragged position of the arrow's movable run: a y for a horizontal run, an x for a vertical one. */
 export interface FlowEdge { id: string; fromId: string; toId: string; label: '' | 'yes' | 'no'; bend?: number }
 export interface Flow { v: 1; nodes: FlowNode[]; edges: FlowEdge[] }
 
-export interface Labels { yes: string; no: string; step: string; decision: string; product: string; start: string; separation: string; to: string; empty: string }
+export interface Labels { yes: string; no: string; step: string; decision: string; product: string; start: string; to: string; empty: string }
 export type Measure = (text: string) => number;
 
 export interface TextLine { text: string; x: number; y: number }
@@ -16,8 +16,6 @@ export interface SideText { lines: TextLine[]; anchor: 'start' | 'end' }
 export interface SceneNode {
   id: string; type: NodeType; cx: number; cy: number; w: number; h: number;
   lines: TextLine[]; params: SideText | null; equip: SideText | null; aria: string;
-  /** Triangle: arrows leave its sides at half height, where the slanted edge is. */
-  tri?: boolean;
   /** Process step this box belongs to, when it is a step box. */
   stepId?: string;
 }
@@ -31,11 +29,10 @@ export interface SceneEdge {
 export interface Bounds { x: number; y: number; w: number; h: number }
 export interface Scene { nodes: SceneNode[]; edges: SceneEdge[]; bounds: Bounds }
 
-export const LINE = 18;
+export const LINE = 14.4;
 const PAD = 12;
 export const STEP_W = 220;
 export const DIAMOND_W = 260;
-export const SEPARATION_W = 240;
 /** A stored width is trusted only inside this range; anything else falls back to the default. */
 function widthOf(n: FlowNode, fallback: number): number {
   return finite(n.w) && n.w >= 100 && n.w <= 600 ? n.w : fallback;
@@ -44,7 +41,7 @@ const SIDE_W = 190;
 const SIDE_GAP = 12;
 const MARGIN = 24;
 
-const TYPES: NodeType[] = ['step', 'decision', 'product', 'start', 'separation'];
+const TYPES: NodeType[] = ['step', 'decision', 'product', 'start'];
 
 function finite(n: unknown): n is number { return typeof n === 'number' && Number.isFinite(n) }
 
@@ -118,9 +115,9 @@ function tidy(pts: Pt[]): Pt[] {
   return out;
 }
 
-export type Box = { cx: number; cy: number; w: number; h: number; tri?: boolean };
-/** Half the width where side arrows attach. A triangle is half as wide at mid height. */
-const halfW = (b: Box) => (b.tri ? b.w / 4 : b.w / 2);
+export type Box = { cx: number; cy: number; w: number; h: number };
+/** Half the width where side arrows attach. */
+const halfW = (b: Box) => b.w / 2;
 export interface Route { pts: Pt[]; axis: 'x' | 'y' | null; at: Pt | null }
 
 const CLEAR = 12;
@@ -294,7 +291,7 @@ export function buildScene(input: unknown, labels: Labels, measure: Measure): Sc
   const empty: Scene = { nodes: [], edges: [], bounds: { x: 0, y: 0, w: 0, h: 0 } };
   if (!flowReadable(input)) return empty;
   const flow = input;
-  const names: Record<NodeType, string> = { step: labels.step, decision: labels.decision, product: labels.product, start: labels.start, separation: labels.separation };
+  const names: Record<NodeType, string> = { step: labels.step, decision: labels.decision, product: labels.product, start: labels.start };
 
   const nodes: SceneNode[] = flow.nodes.map(n => {
     const title = typeof n.title === 'string' ? n.title : '';
@@ -308,18 +305,17 @@ export function buildScene(input: unknown, labels: Labels, measure: Measure): Sc
       lines = wrapText(title, w * 0.7 - 2 * PAD, measure);
       h = Math.max(56, lines.length * LINE + 2 * PAD + 12);
     } else {
-      w = widthOf(n, n.type === 'separation' ? SEPARATION_W : DIAMOND_W);
+      w = widthOf(n, DIAMOND_W);
       lines = wrapText(title, w / 2 - 8, measure);
       h = Math.max(100, lines.length * LINE * 2 + 16);
     }
     const isStep = n.type === 'step';
     return {
       id: n.id, type: n.type, cx: n.x, cy: n.y, w, h,
-      lines: block(lines, n.x, n.type === 'separation' ? n.y + h / 6 : n.y),
+      lines: block(lines, n.x, n.y),
       params: isStep ? sideText(n.params as string, n.x - w / 2 - SIDE_GAP, n.y, 'end', measure) : null,
       equip: isStep ? sideText(n.equip as string, n.x + w / 2 + SIDE_GAP, n.y, 'start', measure) : null,
       aria: '',
-      ...(n.type === 'separation' ? { tri: true } : {}),
       ...(isStep && n.stepId ? { stepId: n.stepId } : {})
     };
   });

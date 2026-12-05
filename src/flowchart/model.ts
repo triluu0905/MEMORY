@@ -1,6 +1,6 @@
 // Pure flowchart editing rules (tier C). No DOM, so the server test build can check them
 // against the server's own validator. Every operation returns a new flow and never changes its input.
-import { STEP_W, DIAMOND_W, SEPARATION_W } from './layout.js';
+import { STEP_W, DIAMOND_W } from './layout.js';
 import type { Flow, FlowEdge, FlowNode, NodeType } from './layout.js';
 
 export const EDIT_LIMITS = { nodes: 60, edges: 120, text: 500, undo: 30, coordinate: 100000 } as const;
@@ -53,7 +53,6 @@ export function moveNode(flow: Flow, id: string, x: number, y: number): Result {
 /** Box width limits by type. The height follows the text, so only the width is stored (as `w`). */
 export function widthRange(type: NodeType): { def: number; min: number; max: number } {
   if (type === 'step' || type === 'start') return { def: STEP_W, min: 140, max: 440 };
-  if (type === 'separation') return { def: SEPARATION_W, min: 180, max: 520 };
   return { def: DIAMOND_W, min: 180, max: 520 };
 }
 export function widthOfNode(n: FlowNode): number {
@@ -204,7 +203,7 @@ const LAYOUT_GAP_Y = 70;
 const LAYOUT_COMPONENT_GAP = 80;
 /** Side text (parameters left, equipment right) is drawn outside the box, so it needs room too. */
 const SIDE_ROOM = 202;
-const defaultHeight = (type: NodeType): number => (type === 'decision' ? 110 : type === 'separation' ? 100 : 60);
+const defaultHeight = (type: NodeType): number => (type === 'decision' ? 110 : 60);
 
 /**
  * Auto-layout: arrange boxes top to bottom by flow. With `ids`, only those boxes move; the others stay.

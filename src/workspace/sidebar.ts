@@ -1,4 +1,4 @@
-import { paCanEdit, paVisible } from '../project-access-ui';
+import { paCanEdit, paSolo, paVisible } from '../project-access-ui';
 import { go, route } from './route';
 import { $, esc } from './util';
 import { S, save } from './state';
@@ -11,10 +11,10 @@ import type { MenuItem } from '../context-menu';
 function renderTree(){
  function node(p){if(p.archived||!paVisible(p.id))return '';var ed=paCanEdit(p.id);var on=route.v==='project'&&route.id===p.id;
   return '<div class="tn'+(on?' on':'')+'" data-pid="'+esc(p.id)+'" title="Nhấp đúp để đổi tên"><i class="dot'+(p.status==='done'?' done':'')+'"></i><span class="nm">'+esc(p.name)+'</span>'+(ed?'<span class="ac"><button data-act="treeMenu" data-pid="'+esc(p.id)+'" aria-label="Tùy chọn dự án" aria-haspopup="menu"><svg class="i"><use href="#i-dots"/></svg></button></span>':'<span class="pa-ro" title="Chỉ xem">👁</span>')+'</div>'+(p.children&&p.children.length?'<div class="tree">'+p.children.map(node).join('')+'</div>':'')}
- $('tree').innerHTML=S.projects.map(node).join('')+'<button class="addp" data-act="addRoot"><svg class="i" style="width:14px;height:14px"><use href="#i-plus"/></svg>Dự án mới</button>';
+ $('tree').innerHTML=S.projects.map(node).join('')+'<button class="addp" data-act="addRoot"><svg class="i" style="width:11.2px;height:11.2px"><use href="#i-plus"/></svg>Dự án mới</button>';
  var open=S.open.tree!==false;$('tree').classList.toggle('open',open);$('nvProject').classList.toggle('open',open);
  document.querySelectorAll<HTMLElement>('.nv[data-go]').forEach(function(b){b.classList.toggle('on',b.dataset.go===route.v)});
- var cpA=route.v==='project'?findP(route.id):null,inA=inArchive(cpA);$('nvProject').classList.toggle('on',route.v==='project'&&!inA);$('nvArch').classList.toggle('on',route.v==='archive'||inA);$('archN').textContent=String(archived().length);
+ var cpA=route.v==='project'?findP(route.id):null,inA=inArchive(cpA);$('nvProject').classList.toggle('on',route.v==='project'&&!inA);$('nvArch').classList.toggle('on',route.v==='archive'||inA);$('archN').textContent=String(archived().length);$('nvWs').style.display=paSolo()&&route.v!=='workspace'?'none':'';
 }
 function startRename(pid,el){var p=findP(pid);if(!p)return;var nm=el.querySelector('.nm');if(!nm)return;var inp=document.createElement('input');inp.value=p.name;nm.replaceWith(inp);inp.focus();inp.select();
  var done=function(ok){if(ok&&inp.value.trim()){p.name=inp.value.trim();touch(p);save()}renderTree();if(route.v==='project')render()};
@@ -30,9 +30,9 @@ function treeMenuItems(pid):MenuItem[]{var p=findP(pid);if(!p)return [];var list
   {label:'Đổi tên',icon:'i-edit',act:'renameTree',data:{pid:pid}},
   {separator:true},
   {label:done?'Mở lại':'Đánh dấu hoàn thành',icon:'i-flask',act:'toggleDone',data:{pid:pid}},
-  {label:'Hoàn thành và lưu trữ',icon:'i-ok',act:'archive',data:{pid:pid}},
-  {label:'Di chuyển lên',icon:'i-right',act:'moveUp',data:{pid:pid},disabled:i<=0},
-  {label:'Di chuyển xuống',icon:'i-down',act:'moveDown',data:{pid:pid},disabled:i<0||i>=list.length-1},
+  {label:'Lưu trữ',icon:'i-ok',act:'archive',data:{pid:pid}},
+  {label:'Lên',icon:'i-right',act:'moveUp',data:{pid:pid},disabled:i<=0},
+  {label:'Xuống',icon:'i-down',act:'moveDown',data:{pid:pid},disabled:i<0||i>=list.length-1},
   {separator:true},
   {label:'Xóa dự án',icon:'i-trash',act:'delProject',data:{pid:pid},danger:true}]}
 function showTreeMenu(row:HTMLElement,x:number,y:number,opener:HTMLElement|null){var pid=row.dataset.pid;if(!pid)return;

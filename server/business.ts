@@ -6,15 +6,19 @@ import { randomBytes, createHash } from 'node:crypto';
 import { validateSlug } from './slug.js';
 import { featureMap, planWarning, isPlanActive, PAID_FEATURES } from './entitlements.js';
 import { isUnique } from './db.js';
+import { unverifiedEmail } from './http.js';
 import type { FileStore } from './file-store.js';
 import { EMAIL_RE, UUID_SOURCE } from './patterns.js';
 import type { AdminRepository } from './repositories/admin.js';
 import type { OrganizationRepository } from './repositories/organizations.js';
+import type { ChemicalRepository } from './repositories/chemicals.js';
+import { handleLabChemicals } from './routes/chemicals.js';
 
-export type BusinessAccount = { id: string; email: string; name: string; language?: string };
+export type BusinessAccount = { id: string; email: string; name: string; language?: string; emailVerified?: boolean };
 export interface BusinessContext {
   orgs: OrganizationRepository;
   admin: AdminRepository;
+  chemicals: ChemicalRepository;
   account: BusinessAccount;
   req: IncomingMessage;
   res: ServerResponse;
@@ -60,6 +64,8 @@ export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
   }
 
   if (path === '/api/orgs' && method === 'POST') {
+    const blocked = unverifiedEmail(account);
+    if (blocked) return send(res, 403, blocked), true;
     const input = await ctx.jsonBody(ctx.req);
     const name = String(input.name || '').trim();
     const check = validateSlug(input.slug);
@@ -137,6 +143,8 @@ export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
   }
   if (rest === '/invitations' && method === 'POST') {
     if (!isAdmin) return forbidden(), true;
+    const blocked = unverifiedEmail(account);
+    if (blocked) return send(res, 403, blocked), true;
     const input = await ctx.jsonBody(ctx.req);
     const email = String(input.email || '').trim().toLowerCase(), inviteRole = String(input.role || 'member');
     if (!EMAIL_RE.test(email) || !['admin', 'member'].includes(inviteRole)) return send(res, 400, { error: 'Cần email và vai trò hợp lệ' }), true;
@@ -224,6 +232,8 @@ export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
     const cancelled = await orgs.cancelSlugRequest(org.id, slugCancel[1]);
     return cancelled ? send(res, 200, { ok: true }) : send(res, 409, { error: 'Chỉ hủy được yêu cầu đang chờ duyệt', code: 'not_pending' }), true;
   }
+
+  if (rest === '/chemicals' || rest.startsWith('/chemicals/')) return await handleLabChemicals({ chemicals: ctx.chemicals, org, account, isAdmin, rest, method, req: ctx.req, res, jsonBody: ctx.jsonBody, send }), true;
 
   return notFound(), true;
 }

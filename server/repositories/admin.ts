@@ -22,6 +22,12 @@ export interface AdminRepository {
   reassignAdmin(orgId: string, userId: string, actorId: string): Promise<ReassignOutcome>;
   orders(): Promise<unknown[]>;
   audit(): Promise<unknown[]>;
+  /** Mail that gave up after every retry. `resendable` is false when the body was blanked because it held a one-time link. */
+  failedMail(): Promise<unknown[]>;
+  /** Queue a failed mail again. False when it is not failed or has no body left to send. */
+  resendMail(mailId: string, actorId: string): Promise<boolean>;
+  /** Remove a failed mail from the list. False when it is not failed. */
+  dismissMail(mailId: string, actorId: string): Promise<boolean>;
 }
 
 async function audit(db: Db, actorId: string, action: string, organizationId: string | null, detail: Record<string, unknown> = {}): Promise<void> {
@@ -131,6 +137,30 @@ export class PgAdminRepository implements AdminRepository {
     const { rows } = await this.pool.query(`SELECT p.id,p.provider,p.provider_ref,p.plan_code,p.plan_days,p.amount,p.currency,p.status,p.created_at,p.settled_at,o.name AS organization_name
       FROM payment_orders p JOIN organizations o ON o.id=p.organization_id ORDER BY p.created_at DESC LIMIT 100`);
     return rows;
+  }
+
+  async failedMail(): Promise<unknown[]> {
+    const { rows } = await this.pool.query(`SELECT id,recipient,subject,attempts,last_error,created_at,(body<>'') AS resendable
+      FROM email_outbox WHERE status='failed' ORDER BY created_at DESC LIMIT 100`);
+    return rows;
+  }
+
+  resendMail(mailId: string, actorId: string): Promise<boolean> {
+    return withTransaction(this.pool, async client => {
+      const done = await client.query("UPDATE email_outbox SET status='pending',attempts=0,next_attempt_at=now(),last_error=NULL WHERE id=$1 AND status='failed' AND body<>'' RETURNING recipient,subject", [mailId]);
+      if (!done.rowCount) return false;
+      await audit(client, actorId, 'mail_resent', null, { mailId, recipient: done.rows[0].recipient, subject: done.rows[0].subject });
+      return true;
+    });
+  }
+
+  dismissMail(mailId: string, actorId: string): Promise<boolean> {
+    return withTransaction(this.pool, async client => {
+      const done = await client.query("DELETE FROM email_outbox WHERE id=$1 AND status='failed' RETURNING recipient,subject", [mailId]);
+      if (!done.rowCount) return false;
+      await audit(client, actorId, 'mail_dismissed', null, { mailId, recipient: done.rows[0].recipient, subject: done.rows[0].subject });
+      return true;
+    });
   }
 
   async audit(): Promise<unknown[]> {

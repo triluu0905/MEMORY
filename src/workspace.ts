@@ -68,7 +68,7 @@ class WorkspaceStore {
         const next: Record<string, string> = {};
         for (const [id, hash] of Object.entries(result.hashes ?? {})) next[id] = stale.has(id) && this.hashes[id] ? this.hashes[id] : hash;
         this.hashes = next;
-        if (stale.size) this.onStatus('Đã lưu. Người khác vừa sửa một số dự án, tải lại để xem.');
+        if (stale.size) this.onStatus('Có thay đổi mới từ người khác');
         else if (!this.pending) this.onStatus('Đã lưu');
       } catch (error) {
         this.pending = value;

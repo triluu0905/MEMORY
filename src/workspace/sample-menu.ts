@@ -5,10 +5,11 @@ import { route } from './route';
 /* ---------- sample and step context menus (right-click or ⋯ button) ---------- */
 function sampleMenuItems(sid):MenuItem[]{var f=findSample(sid);if(!f)return [];
  return [
-  {label:'Xem lịch sử',icon:'i-edit',act:'sampleHistory',data:{sample:sid}},
-  {label:'Sao chép mã mẫu',icon:'i-export',act:'copyCode',data:{sample:sid}},
+  {label:'Lịch sử',icon:'i-history',act:'sampleHistory',data:{sample:sid}},
+  {label:'Kết quả phân tích',icon:'i-atom',act:'sampleAnalysis',data:{sample:sid}},
+  {label:'Sao chép',icon:'i-copy',act:'copyCode',data:{sample:sid}},
   {separator:true},
-  {label:'Xóa mẫu',icon:'i-trash',act:'delSample',data:{sample:sid},danger:true}]}
+  {label:'Xóa',icon:'i-trash',act:'delSample',data:{sample:sid},danger:true}]}
 /* Clipboard write with a fallback for pages without clipboard permission. */
 function copyText(text:string):Promise<boolean>{
  function legacy(){var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:-100px;opacity:0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok}

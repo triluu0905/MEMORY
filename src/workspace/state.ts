@@ -1,7 +1,9 @@
 import { $, today, uid } from './util';
 import { walk } from './tree';
+import { pruneAnalysisLinks } from './analysis-prune';
 var SESS=window.MemoryAuth.session()!;
 var STORE=window.MemoryWorkspace;
+(function(){var saveNow=STORE.save.bind(STORE);STORE.save=function(data){var d=data as {projects?:any[]}|null;if(d&&Array.isArray(d.projects))pruneAnalysisLinks(d.projects);saveNow(data)}})();
 
 /* ---------- workspace state ---------- */
 function step(o: any = {}){return Object.assign({id:uid(),procText:'',procFile:null,chems:[],cond:{},res:{},images:[],note:''},o)}
@@ -22,10 +24,17 @@ S.projects=S.projects.filter(function(p){return p&&typeof p==='object'});S.proje
 S.user.name=SESS.name||S.user.name;S.user.email=SESS.email;S.user.username=(SESS as {username?: string | null}).username||'';S.user.language=SESS.language||'vi';
 walk(S.projects,function(p){p.samples.forEach(function(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s.date||'')){var ds=s.steps.map(function(x){return x.date}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d||'')}).sort();s.date=ds[0]||p.updated||today()}s.steps.forEach(function(st,i){if(!st.upd&&p.updated)st.upd=new Date(p.updated+'T00:00').getTime()+(9+i*3)*36e5})})});
 var saveT;
-STORE.onStatus=function(message,failed){$('saved').textContent=message;$('saved').style.color=failed?'#C1654E':'';$('saved').style.cursor=failed?'pointer':''};
+var saveState={msg:'Đã lưu',failed:false};
+function saveLabel(){return saveState.msg}
+function saveCls(){return (saveState.failed?' err':'')+(!saveState.failed&&/^Đang lưu/.test(saveState.msg)?' busy':'')}
+function saveReload(){return /Có thay đổi mới|đã thay đổi ở nơi khác/.test(saveState.msg)?'<button type="button" class="svr" data-act="reloadPage">Tải lại</button>':''}
+function saveInner(){var l=saveLabel();return '<i></i><span class="savedText">'+l+'</span>'+saveReload()}
+function saveBadge(){return '<span class="saved sv-p'+saveCls()+'" role="status" title="'+saveLabel()+'">'+saveInner()+'</span>'}
+STORE.onStatus=function(message,failed){saveState.msg=message;saveState.failed=!!failed;document.querySelectorAll<HTMLElement>('.saved').forEach(function(el){el.title=saveLabel();el.className='saved'+(el.classList.contains('sv-p')?' sv-p':'')+saveCls();el.innerHTML=saveInner()})};
+document.addEventListener('click',function(e){var t=e.target as Element;if(t.closest('.svr')){location.reload();return}if(t.closest('.saved.err'))void STORE.flush()});
 function save(){clearTimeout(saveT);saveT=setTimeout(function(){saveT=null;STORE.save(S)},350)}
 function flushPendingSave(){if(saveT){clearTimeout(saveT);saveT=null;STORE.save(S)}}
 function logA(m,p){S.log.unshift({t:Date.now(),m:m,p:p});S.log=S.log.slice(0,30)}
 
 
-export { SESS, STORE, step, chem, S, normalizeProject, saveT, save, flushPendingSave, logA };
+export { saveBadge, SESS, STORE, step, chem, S, normalizeProject, saveT, save, flushPendingSave, logA };

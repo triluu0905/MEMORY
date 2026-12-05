@@ -20,6 +20,12 @@ export const auth = {
   },
   async requestPasswordReset(email: string): Promise<void> { await request('/forgot-password', json('POST', { email })); },
   async resetPassword(token: string, password: string): Promise<void> { await request('/reset-password', json('POST', { token, password })); },
+  async verifyEmail(token: string): Promise<void> { await request('/verify-email', json('POST', { token })); },
+  async resendVerification(): Promise<{ alreadyVerified: boolean }> {
+    const result = await request<{ alreadyVerified?: boolean }>('/resend-verification', json('POST', {}));
+    if (result.alreadyVerified && current) current = { ...current, emailVerified: true };
+    return { alreadyVerified: !!result.alreadyVerified };
+  },
   async update(changes: { name: string; lab: string; language?: 'vi' | 'en'; username?: string }): Promise<Account> {
     const result = await request<{ user: Account }>('/me', json('PATCH', changes));
     current = result.user;

@@ -115,7 +115,7 @@ test('small-screen rules exist in shared CSS, dialog and app.html (N25 to N29)',
   const read = name => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
   const shared = await read('src/styles/page.css');
   assert.equal(/input[^{]*\{[^}]*min-width:\s*\d+px/.test(shared), false, 'no fixed min-width on inputs');
-  assert.match(shared, /min-width:min\(240px,100%\)/);
+  assert.match(shared, /min-width:min\(192px,100%\)/);
   assert.match(shared, /li\{[^}]*flex-wrap:wrap/);
   assert.match(shared, /@media \(max-width:860px\)\{\s*:is\(\.pg,\.mbr\) input,:is\(\.pg,\.mbr\) select,:is\(\.pg,\.mbr\) textarea\{font-size:16px\}\s*\}/);
   assert.match(shared, /@media \(pointer:coarse\)[\s\S]*min-height:44px/);
@@ -131,7 +131,7 @@ test('small-screen rules exist in shared CSS, dialog and app.html (N25 to N29)',
   const { readdir } = await import('node:fs/promises');
   const sheets = (await readdir(new URL('../src/styles/', import.meta.url))).filter(f => f.endsWith('.css') && f !== 'app.css' && f !== 'pages.css');
   const app = (await Promise.all(sheets.map(f => read(`src/styles/${f}`)))).join('\n');
-  assert.match(app, /@media \(max-width:860px\)\{input,select,textarea,[^}]*font-size:16px!important/);
+  assert.match(app, /@media \(max-width:860px\) and \(pointer:coarse\)\{input,select,textarea,[^}]*font-size:16px!important/);
   assert.match(app, /@media \(pointer:coarse\)\{\.btn/);
   for (const line of app.split('\n').filter(l => l.includes('100vh'))) {
     const fallbacks = (line.match(/100vh/g) ?? []).length;

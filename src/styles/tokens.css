@@ -1,7 +1,7 @@
 :root{
  --g950:#0B2422;--g900:#10302D;--g800:#1B3F3B;--g700:#2E5C57;--g600:#3F7A72;--g500:#5E9C8F;--g200:#CFE3DC;--g100:#EAF4F0;--g50:#F4FAF7;
- --paper:#F5F8F7;--card:#FFFFFF;--line:#DDE8E4;--line2:#EBF1EF;--ink:#0E2123;--muted:#3B5550;--soft:#5A706B;
+ --paper:#F5F8F7;--card:#FFFFFF;--line:#CBCDCF;--line2:#D5D6D8;--ink:#0E2123;--muted:#3B5550;--soft:#5A706B;
  --cyan:#1FB5BD;--cyan2:#E3F6F7;--amber:#C9962E;--amber2:#FBF2DF;--rose:#C1654E;--rose2:#FBEAE5;--indigo:#5F78BE;--indigo2:#E9EDF8;
  --mono:'Be Vietnam Pro',system-ui,sans-serif;--sans:'Be Vietnam Pro',system-ui,sans-serif;--head:'Be Vietnam Pro',system-ui,sans-serif;
- --r:14px;--sh:0 1px 2px rgba(19,41,42,.04),0 8px 28px rgba(46,92,87,.07);--sh2:0 24px 60px rgba(11,36,34,.22)
+ --r:11.2px;--sh:0 1px 1.6px rgba(19,41,42,.05);--sh2:0 19.2px 48px rgba(11,36,34,.22)
 }

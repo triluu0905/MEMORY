@@ -65,17 +65,20 @@ test('HTTP API persists and isolates user data', async () => {
     const a = await call('/api/register', 'POST', { name: 'Test A', email: emailA, password: 'strong-password-123' });
     assert.equal(a.status, 200);
     users.push(a.data.user.id);
+    await pool.query('UPDATE users SET email_verified_at=now() WHERE id=$1', [a.data.user.id]); // D-33
     assert.ok(a.cookie?.startsWith('memory_session='));
     assert.equal((await call('/api/register', 'POST', { name: 'Test A', email: emailA, password: 'strong-password-123' })).status, 409);
     const b = await call('/api/register', 'POST', { name: 'Test B', email: emailB, password: 'strong-password-456' });
     assert.equal(b.status, 200);
     users.push(b.data.user.id);
+    await pool.query('UPDATE users SET email_verified_at=now() WHERE id=$1', [b.data.user.id]); // D-33
     // Username login: optional at signup, unique ignoring case, usable instead of email.
     const uname = `user.${Date.now().toString(36)}`;
     const c = await call('/api/register', 'POST', { name: 'Test C', email: `c-${uname}@example.test`, username: uname, password: 'strong-password-789' });
     assert.equal(c.status, 200);
     assert.equal(c.data.user.name, uname, 'display name follows the username');
     users.push(c.data.user.id);
+    await pool.query('UPDATE users SET email_verified_at=now() WHERE id=$1', [c.data.user.id]); // D-33
     assert.equal((await call('/api/register', 'POST', { name: 'Test D', email: `d-${uname}@example.test`, username: uname.toUpperCase(), password: 'strong-password-789' })).status, 409);
     assert.equal((await call('/api/register', 'POST', { name: 'Test D', email: `d-${uname}@example.test`, username: 'a b', password: 'strong-password-789' })).status, 400);
     assert.equal((await call('/api/login', 'POST', { identifier: uname.toUpperCase(), password: 'strong-password-789' })).status, 200);
