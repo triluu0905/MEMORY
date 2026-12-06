@@ -14,6 +14,7 @@ const PAGE_SHELL = `<div class="app">
   <a class="brand" href="/me"><img src="${logo}" alt=""><span><b>MEMORY</b><small>LAB NOTEBOOK</small></span></a>
   <nav class="nav" aria-label="Main">
    <a class="nv" href="/me">${icon('home')}Tổng quan</a>
+   <div class="nvsep" role="separator"></div>
    <a class="nv" id="membersLink" href="/me/members">${icon('user')}Thành viên</a>
    <div id="orgNav"></div>
   </nav>

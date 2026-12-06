@@ -1,6 +1,8 @@
 import { findP, findSample, touch } from './tree';
 import { route } from './route';
-import { chem, logA, save, step } from './state';
+import { STORE, chem, logA, save, step } from './state';
+import { paCanEdit } from '../project-access-ui';
+import { archivedRoot, askRestore } from './archive-guard';
 import { esc, uid } from './util';
 import { render } from './render';
 import { pushUndo, toast } from './feedback';
@@ -38,11 +40,19 @@ function copySample(sid: string): void {
   toast('Đã sao chép mẫu. Dán bằng nút dán hoặc Ctrl/⌘+V.');
 }
 /** Paste below `afterSid`, or at the end of the open project when there is no target row. */
-function pasteSample(afterSid: string | null): void {
+async function pasteSample(afterSid: string | null): Promise<void> {
   if (!clip) return;
   const at = afterSid ? findSample(afterSid) : null;
-  const p = at ? at.p : route.id ? findP(route.id) : null;
-  if (!p || p.archived) return;
+  let p = at ? at.p : route.id ? findP(route.id) : null;
+  if (!p) return;
+  const root = archivedRoot(p.id);
+  if (root) {
+    /* An archived project is edited only after the user restores it, same as every other edit. */
+    if (STORE.role === 'viewer' || !paCanEdit(p.id)) return;
+    if (!(await askRestore(root.id))) return;
+    p = findP(p.id);
+    if (!p || archivedRoot(p.id)) return;
+  }
   const ns = newSample(p);
   const pr = (at && p.processes.find((x: any) => x.id === at.s.processId)) || procSel(p);
   ns.processId = pr.id;
@@ -95,12 +105,12 @@ document.addEventListener('paste', e => {
   const text = ((e.clipboardData && e.clipboardData.getData('text')) || '').trim();
   if (text !== clip.code) return; /* the user copied something else since: paste it as text */
   e.preventDefault();
-  pasteSample(targetSid());
+  void pasteSample(targetSid());
 });
 document.addEventListener('click', e => {
   const b = (e.target as HTMLElement).closest ? (e.target as HTMLElement).closest<HTMLElement>('[data-act="pasteSample"]') : null;
   if (!b) return;
   e.stopPropagation();
-  pasteSample(b.dataset.sample || null);
+  void pasteSample(b.dataset.sample || null);
 }, true);
 export { copySample, pasteSample, hasClip, setClip };

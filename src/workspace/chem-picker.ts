@@ -64,6 +64,10 @@ function open(input: HTMLInputElement): void {
     box = document.createElement('div');
     box.id = LIST_ID; box.className = 'ctxmenu'; box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'Gợi ý hóa chất');
     box.addEventListener('mousedown', e => e.preventDefault()); // keep focus in the field
+    box.addEventListener('mousemove', e => { // pointer and arrow keys share one highlight: move the active row, never a second :hover
+      const i = Array.from(box!.children).indexOf((e.target as HTMLElement).closest('.ctx-item') as Element);
+      if (i >= 0 && i !== active) { active = i; mark(); }
+    });
     box.addEventListener('click', e => {
       const i = Array.from(box!.children).indexOf((e.target as HTMLElement).closest('.ctx-item') as Element);
       if (i >= 0) choose(shown[i]);

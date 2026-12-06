@@ -5,42 +5,51 @@ import { toast } from './feedback';
 import { render } from './render';
 import { go, route } from './route';
 import { S, STORE, logA, save } from './state';
-import { touch, findP } from './tree';
+import { touch, findP, pathOf } from './tree';
 import { esc } from './util';
 
 /** Actions that change a project. Reading, exporting and navigation stay free in an archived project. */
 const EDIT_ACTS = /^(toggleDone|moveUp|moveDown|procClone|procDel|flowNew|flowDel|flowFromSteps|flowToSteps|imp[A-Z]\w*|pstep\w*|grpDone|procRmSrc|wsToggle|addSample|delSample|stepDone|addChem|delChem|procFile|rmProcFile|addImg|rmImg|cond|res|clearCond|clearRes|applyY|stColor|stColorSet|saveHist|clrHist|balEx|ucDim|pin\w*|addRow|delRow|clrSheet|addSer|delSer)$/;
 
 /** Bring a project back from the archive. Shared by the Restore button and the edit prompt. */
-export function unarchiveProject(id: string): void {
+export function unarchiveProject(id: string, stay = false): void {
   const project = findP(id);
   if (!project || !project.archived) return;
   delete project.archived; project.status = 'running'; touch(project);
   logA('Khôi phục <b>' + esc(project.name) + '</b> từ lưu trữ', project.id);
-  save(); S.open.tree = true; go('project', project.id, 'overview'); render();
+  save(); S.open.tree = true;
+  if (stay) render(); else go('project', project.id, 'overview'); /* from the edit prompt, stay on the tab being edited */
   toast(`${t('Đã khôi phục')} “${project.name}”`);
 }
 
 let asking = false;
-async function askRestore(id: string): Promise<void> {
-  if (asking) return;
+/** The archived project that holds `id`: the project itself or one of its parents (a sub-project is archived with its parent). */
+export function archivedRoot(id: string): any {
+  return pathOf(id).find((x: any) => x.archived) || null;
+}
+
+/** Ask to restore an archived project. Resolves true when the project was restored and can be edited. */
+export async function askRestore(id: string): Promise<boolean> {
+  if (asking) return false;
   asking = true;
   try {
     const ok = await confirmAction({ title: t('Dự án đã lưu trữ'), message: t('Dự án này đang ở Lưu trữ. Khôi phục để chỉnh sửa?'), submit: t('Khôi phục và sửa'), cancel: t('Giữ nguyên') });
-    if (ok) unarchiveProject(id);
+    if (ok) unarchiveProject(id, true);
+    return !!ok;
   } finally { asking = false; }
 }
 
 function archivedTarget(event: Event): { id: string; el: HTMLElement } | null {
   if (route.v !== 'project' || !route.id || STORE.role === 'viewer') return null;
   const project = findP(route.id);
-  if (!project || !project.archived || !paCanEdit(project.id)) return null;
+  const root = project && archivedRoot(project.id);
+  if (!project || !root || !paCanEdit(project.id)) return null;
   const el = event.target instanceof HTMLElement ? event.target : null;
   if (!el || !el.closest('#view')) return null;
   const field = el.closest<HTMLElement>('input:not([type=search]),textarea,select');
-  if (field && !field.closest('[data-go]')) return { id: project.id, el: field };
+  if (field && !field.closest('[data-go]')) return { id: root.id, el: field };
   const button = el.closest<HTMLElement>('[data-act]');
-  if (button && EDIT_ACTS.test(button.dataset.act || '')) return { id: project.id, el: button };
+  if (button && EDIT_ACTS.test(button.dataset.act || '')) return { id: root.id, el: button };
   return null;
 }
 

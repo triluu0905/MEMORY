@@ -13,6 +13,7 @@ const APP_SHELL = `<div class="app">
    <button class="nv" data-go="workspace" id="nvWs"><svg class="i"><use href="#i-user"/></svg>Workspace</button>
    <button class="nv" data-act="toggleTree" id="nvProject"><svg class="i"><use href="#i-flask"/></svg>Dự án<svg class="i chev"><use href="#i-right"/></svg></button>
    <div class="tree" id="tree"></div>
+   <div class="nvsep" role="separator"></div>
    <button class="nv" data-go="calc"><svg class="i"><use href="#i-calc"/></svg>Tính toán<span class="k">G C</span></button>
    <button class="nv" data-go="analysis"><svg class="i"><use href="#i-atom"/></svg>Kết quả phân tích</button>
    <button class="nv" data-go="chart"><svg class="i"><use href="#i-chart"/></svg>Biểu đồ<span class="k">G H</span></button>

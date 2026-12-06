@@ -6,18 +6,20 @@ import { condVal, finalYield, findP, findSample, findStep, parentOf, touch, walk
 import { renderTree, showTreeMenu, siblingsOf, startRename } from './sidebar';
 import { sampleMenuItems, showRowMenu } from './sample-menu';
 import { copySample } from './sample-clip';
+import { openContextMenu } from '../context-menu';
 import { openHistory } from './history';
 import { commitFileRemove, delFiles, pushUndo, removeFileLater, restoreFile, toast } from './feedback';
 import { S, STORE, chem, logA, normalizeProject, save, saveT, step } from './state';
 import { $, esc, fmt, today, uid } from './util';
 import { render } from './render';
+import { ovToggle, ovReset, ovApply, ovMenuItems } from './overview';
 import { unarchiveProject } from './archive-guard';
 import { closeDlg, condDlg, dhead, helpDlg, openDlg, profileDlg, resDlg, settingsDlg } from './dialogs';
 import { PEOPLE, STPAL, breakdown, newProc, procAsk, procById, procRestore, procSamples, procSel, procSelMem, procSnap, stColClose, stColorOf, stCtx } from './process';
 import { flowSelMem, hasFlow, procView } from './flows';
 import { flowFromSteps, stepsFromFlow } from '../flowchart/model';
 import { IMP, impApply, impDlg, impOpen } from './import-doc';
-import { grpExpandAll, grpCollapseAll, isPin, outCfg, outCsv, pinDlg } from './output';
+import { grpAllKeys, grpExpandAll, grpCollapseAll, isPin, outCfg, outCsv, pinDlg } from './output';
 import { csv, dl } from './export-io';
 import { grpCollapsed, grpSet } from './project';
 import { choose, newSample } from './events-input';
@@ -27,6 +29,7 @@ import { redraw, sheetHTML, svgPng } from './chart';
 import { TPL } from './chart-engine';
 import { XO } from './report';
 import { doExport } from './export-run';
+import { exportXlsx } from './zip-xlsx';
 import { C_, cst, ctarget, cval } from './calc';
 import { CALCS } from './calc-catalog';
 import { DIM } from './calc-math';
@@ -53,8 +56,13 @@ document.addEventListener('click',function(e){
  case 'renameTree':startRename(b.dataset.pid,b.closest('.tn'));break;
  case 'delProject':if(!p)break;openDlg(dhead('Xác nhận','Xóa “'+esc(p.name)+'”?')+'<div class="db"><div class="hint">Toàn bộ mẫu'+(p.children.length?' và '+p.children.length+' dự án con':'')+' trong dự án này sẽ bị xóa. Không thể hoàn tác.</div></div><div class="df"><button class="btn" data-act="close">Hủy</button><button class="btn dg" data-act="confirmDel" data-pid="'+esc(p.id)+'">Xóa dự án</button></div>');break;
  case 'confirmDel':var par2=parentOf(p.id),list=par2?par2.children:S.projects,pix=list.indexOf(p),pdel=p,ppid=par2?par2.id:null;list.splice(pix,1);save();closeDlg();pushUndo('Đã xóa dự án “'+pdel.name+'”',function(){var pa=ppid?findP(ppid):null;var l2=pa?pa.children:S.projects;l2.splice(Math.min(pix,l2.length),0,pdel);go('project',pdel.id);return true});if(route.v==='project'&&route.id&&!findP(route.id))go(par2?'project':'menu',par2?par2.id:null);else{renderTree();render()}break;
- case 'stColor':{if(!p)break;var scp=procById(p,b.dataset.proc),sck=+b.dataset.k;if(!scp||!scp.steps[sck])break;var scw=!!document.getElementById('stpop')&&stCtx&&stCtx.proc===scp.id&&stCtx.k===sck;stColClose();if(scw)break;setStCtx({pid:p.id,proc:scp.id,k:sck});var scr=b.getBoundingClientRect(),scd=document.createElement('div'),sccur=stColorOf(scp,sck);scd.id='stpop';scd.className='stpop';scd.setAttribute('role','dialog');scd.setAttribute('aria-label','Màu của bước '+(sck+1));scd.style.left=Math.max(8,Math.min(scr.left,innerWidth-252))+'px';scd.style.top=(scr.bottom+6)+'px';scd.innerHTML='<div class="sph">Màu của bước '+(sck+1)+'</div><div class="spg">'+STPAL.map(function(c){return '<button type="button" class="spc'+(c.toLowerCase()===sccur.toLowerCase()?' on':'')+'" data-act="stColorSet" data-c="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>'}).join('')+'</div><label class="spl">Màu tự chọn <input type="color" id="stcustom" value="'+sccur+'"></label><button type="button" class="btn sm" data-act="stColorSet" data-c="">Màu mặc định</button>';document.body.appendChild(scd);break}
+ case 'stColor':{if(!p)break;var scp=procById(p,b.dataset.proc),sck=+b.dataset.k;if(!scp||!scp.steps[sck])break;var scw=!!document.getElementById('stpop')&&stCtx&&stCtx.proc===scp.id&&stCtx.k===sck;stColClose();if(scw)break;setStCtx({pid:p.id,proc:scp.id,k:sck});var scr=b.getBoundingClientRect(),scd=document.createElement('div'),sccur=stColorOf(scp,sck);scd.id='stpop';scd.className='stpop';scd.setAttribute('role','dialog');scd.setAttribute('aria-label','Màu của bước '+(sck+1));scd.style.left=Math.max(8,Math.min(scr.left,innerWidth-252))+'px';scd.style.top=(scr.bottom+6)+'px';scd.innerHTML='<div class="spg">'+STPAL.map(function(c){return '<button type="button" class="spc'+(c.toLowerCase()===sccur.toLowerCase()?' on':'')+'" data-act="stColorSet" data-c="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>'}).join('')+'<label class="spc spcu" title="Tự chọn" aria-label="Tự chọn"><input type="color" id="stcustom" value="'+sccur+'"></label></div><button type="button" class="btn sm" data-act="stColorSet" data-c="">Mặc định</button>';document.body.appendChild(scd);break}
  case 'stColorSet':{if(!stCtx)break;var sq=findP(stCtx.pid),sr=sq&&procById(sq,stCtx.proc),ss=sr&&sr.steps[stCtx.k];if(!ss)break;var sv=b.dataset.c||'';ss.color=/^#[0-9a-f]{6}$/i.test(sv)?sv:'';touch(sq);save();stColClose();render();break}
+ case 'ovMenu':{var omr=b.getBoundingClientRect();openContextMenu(ovMenuItems(),omr.left,omr.bottom+4,{label:'Khối hiện ở Tổng quan',opener:b as HTMLElement})}break;
+case 'ovToggle':ovToggle(b.dataset.block||'');render();break;
+case 'ovApply':ovApply();render();break;
+case 'ovReset':ovReset();render();break;
+case 'procMenu':if(p){var pmr=b.getBoundingClientRect(),pcur=procSel(p).id;openContextMenu(p.processes.map(function(x){return {label:x.name+' · '+procSamples(p,x).length+' mẫu',icon:x.id===pcur?'i-ok':undefined,act:'procPick',data:{proc:x.id}}}),pmr.left,pmr.bottom+4,{label:'Chọn quy trình',opener:b as HTMLElement});var pmenu=document.querySelector<HTMLElement>('.ctxmenu');if(pmenu)pmenu.style.minWidth=pmr.width+'px'}break;
  case 'procPick':if(p){procSelMem[p.id]=b.dataset.proc;setProcAsk(null);render()}break;
  case 'procClone':{if(!p)break;var cs0=procSel(p),cn=newProc(cs0.name+' (bản sao)',cs0.steps.map(function(x){return {id:uid(),title:x.title,detail:x.detail||'',ownerId:PEOPLE.canAssign?x.ownerId:null,color:x.color||''}}));cn.baseId=cs0.id;cn.note=cs0.note||'';p.processes.push(cn);procSelMem[p.id]=cn.id;touch(p);logA('Nhân bản quy trình <b>'+esc(cs0.name)+'</b>',p.id);var cpx=p.id,cid=cn.id;pushUndo('Đã nhân bản quy trình',function(){var q=findP(cpx);if(!q)return false;var k=q.processes.findIndex(function(x){return x.id===cid});if(k<0)return false;q.processes.splice(k,1);delete procSelMem[q.id];return true});save();render();break}
  case 'procDel':{if(!p)break;var dp=procById(p,b.dataset.proc);if(!dp)break;var du=procSamples(p,dp).length;if(p.processes.length<2){toast('Dự án cần ít nhất một quy trình');break}if(du){toast('Quy trình còn '+du+' mẫu. Xóa hoặc chuyển các mẫu trước');break}var dk=p.processes.indexOf(dp),dpx=p.id;p.processes.splice(dk,1);delete procSelMem[p.id];touch(p);logA('Xóa quy trình <b>'+esc(dp.name)+'</b>',p.id);pushUndo('Đã xóa quy trình '+dp.name,function(){var q=findP(dpx);if(!q)return false;q.processes.splice(Math.min(dk,q.processes.length),0,dp);return true});save();render();break}
@@ -86,6 +94,7 @@ document.addEventListener('click',function(e){
  case 'outCsv':if(p)dl((p.name||'project').replace(/[^\w\-]+/g,'_')+'_output.csv','\ufeff'+outCsv(p),'text/csv');break;
  case 'wsMode':S.open.wsView=b.dataset.k==='sum'?'sum':'full';save();render();break;
  case 'grpDone':{var gpr=p&&procById(p,b.dataset.proc),gk2=+b.dataset.k;if(!gpr||!(gk2>=0))break;var gst=procSamples(p,gpr).map(function(s){return s.steps[gk2]}).filter(Boolean);if(!gst.length)break;var gall=gst.every(function(x){return x.done}),gnow=Date.now();gst.forEach(function(x){x.done=gall?0:(x.done||gnow)});touch(p);logA((gall?'Bỏ hoàn thành':'Hoàn thành')+' cả bước '+(gk2+1)+' của <b>'+esc(gpr.name)+'</b>',p.id);save();render();toast(gall?'Đã bỏ hoàn thành bước '+(gk2+1):'Đã hoàn thành bước '+(gk2+1));break}
+ case 'wsMore':if(p){var wmr=b.getBoundingClientRect(),wga=grpAllKeys(p),wgc=grpCollapsed(p.id).filter(function(k){return wga.indexOf(k)>-1}).length;openContextMenu([{label:'Mở rộng',act:'grpExpandAll',disabled:!wgc},{label:'Thu nhỏ',act:'grpCollapseAll',disabled:wgc>=wga.length},{separator:true},{label:'Xuất CSV',icon:'i-down',act:'csv'},{label:'Xuất Excel',icon:'i-down',act:'xlsx'}],wmr.right-160,wmr.bottom+4,{label:'Thêm',opener:b as HTMLElement})}break;
  case 'grpCollapseAll':if(p){grpCollapseAll(p);render()}break;
  case 'grpExpandAll':if(p){grpExpandAll(p.id);S.open.wsView='full';save();render()}break;
  case 'grpToggle':var gx=+b.dataset.gi,gl=grpCollapsed(p.id),gk=gl.indexOf(gx);if(gk>-1)gl.splice(gk,1);else gl.push(gx);grpSet(p.id,gl);render();break;
@@ -115,6 +124,7 @@ document.addEventListener('click',function(e){
 
  case 'exportJson':dl('memory-lab.json',JSON.stringify(S,null,2),'application/json');break;
  case 'exportLanguageMap':dl('memory-language-map.json',JSON.stringify(languageMapping(),null,2),'application/json');break;
+ case 'xlsx':(function(){var sp=XO.pid,ss=XO.sub;XO.pid=p.id;XO.sub=false;exportXlsx().catch(function(){toast('Không xuất được Excel')}).then(function(){XO.pid=sp;XO.sub=ss})})();break;
  case 'csv':dl((p.name||'project').replace(/[^\w\-]+/g,'_')+'.csv','﻿'+csv(p),'text/csv');break;
  case 'newChart':var nc=newChart(b.dataset.k,S.lastP&&findP(S.lastP)?S.lastP:null);charts().unshift(nc);save();go('chart',nc.id);break;
  case 'addRow':var cc1=findC(route.id);cc1.data[b.dataset.t].push([]);$('sheets').innerHTML=sheetHTML(cc1);redraw();break;

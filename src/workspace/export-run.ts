@@ -27,7 +27,7 @@ function pdfFromCanvas(c){var pw=595.28,ph=841.89,pxPage=Math.floor(c.width*ph/p
  var total=3+n*3,xo=off;add('xref\n0 '+total+'\n0000000000 65535 f \n');for(var i=1;i<total;i++)add(String(xref[i]).padStart(10,'0')+' 00000 n \n');add('trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xo+'\n%%EOF');
  return {blob:new Blob(chunks,{type:'application/pdf'}),pages:n}}
 function doExport(){var b=$('xbtn');if(!XO.pid)return;b.disabled=true;var old=b.innerHTML;b.innerHTML='Đang tạo tệp…';var done=function(m?:string){b.disabled=false;b.innerHTML=old;if(m)toast(m)};
- if(XO.fmt==='xlsx'){try{exportXlsx();done()}catch(e){done('Không xuất được Excel')}return}
+ if(XO.fmt==='xlsx'){exportXlsx().then(function(){done()},function(){done('Không xuất được Excel')});return}
  reportCanvas(function(c,err){if(!c){done('Trình duyệt chặn kết xuất ảnh. Hãy dùng Chrome hoặc Edge, hoặc in trang (Ctrl+P → Lưu PDF).');return}
   if(XO.fmt==='png'){c.toBlob(function(bl){dl(fname('png'),bl);done()},'image/png')}
   else{var r=pdfFromCanvas(c);dl(fname('pdf'),r.blob);done('Đã xuất PDF · '+r.pages+' trang')}})}

@@ -16,18 +16,18 @@ function concSum(st,aligned?:boolean){var c=st.cond||{},conc=[];
  if(!conc.length)return '<div class="pcard empty">'+btn+'</div>';
  return '<div class="pcard"><div class="plist">'+conc.map(function(r){return '<div><span title="'+esc(r[0])+'">'+esc(r[0])+'</span><b>'+esc(r[1])+' <em>'+esc(r[2])+'</em></b></div>'}).join('')+'</div>'+btn+'</div>'}
 var DEFU={temp:'°C',time:'min',pres:'atm'};
+/* Read view of a conditions or results cell: one row per value, framed like a field. The whole frame is the edit button; the pencil shows on hover or focus. */
+function pline(act:string,id:string,label:string,rows:string[][]){var txt=rows.map(function(r){return r[0]+': '+r[1]}).join(', ');return '<button type="button" class="pline" data-act="'+act+'" data-step="'+esc(id)+'" title="'+label+'" aria-label="'+label+': '+esc(txt)+'"><span class="plt">'+rows.map(function(r){return '<span class="plr"><span>'+esc(r[0])+'</span>'+esc(r[1])+'</span>'}).join('')+'</span><svg class="i"><use href="#i-edit"/></svg></button>'}
 function condSum(st){var c=st.cond||{},env=[];
  COND.forEach(function(k){var v=k[0]==='pH'?c.pH:c[k[0]]&&c[k[0]].v;if(v!==undefined&&v!==''&&v!=null)env.push([k[1],k[3],v,k[0]==='pH'?'':(k[2]==='%'||k[2]==='rpm'?k[2]:c[k[0]].u||DEFU[k[0]])])});
  var btn='<button class="pbtn" data-act="cond" data-step="'+esc(st.id)+'" title="'+(env.length?'Sửa điều kiện':'Thêm điều kiện')+'" aria-label="'+(env.length?'Sửa điều kiện':'Thêm điều kiện')+'">'+(env.length?'<svg class="i"><use href="#i-edit"/></svg>':'<svg class="i"><use href="#i-plus"/></svg>')+'</button>';
  if(!env.length)return '<div class="pcard empty">'+btn+'</div>';
- return '<div class="pcard">'+(env.length?'<div class="pgrid">'+env.map(function(r){return '<div class="pp"><span><i>'+esc(r[1])+'</i>'+esc(r[0])+'</span><b>'+esc(r[2])+(r[3]?' <em>'+esc(r[3])+'</em>':'')+'</b></div>'}).join('')+'</div>':'')+
-  btn+'</div>'}
+ return pline('cond',st.id,'Sửa điều kiện',env.map(function(r){return [r[0],r[2]+(r[3]?' '+r[3]:'')]}))}
 function resSum(st){var r=st.res||{},has=(r.m0&&r.m0.v)||(r.m1&&r.m1.v)||r.yield;
  var btn='<button class="pbtn" data-act="res" data-step="'+esc(st.id)+'" title="'+(has?'Sửa kết quả':'Thêm kết quả')+'" aria-label="'+(has?'Sửa kết quả':'Thêm kết quả')+'">'+(has?'<svg class="i"><use href="#i-edit"/></svg>':'<svg class="i"><use href="#i-plus"/></svg>')+'</button>';
  if(!has)return '<div class="pcard empty">'+btn+'</div>';
- return '<div class="pcard">'+(r.yield?'<div class="pp yl"><span><i>η</i>Hiệu suất</span><b>'+esc(r.yield)+' <em>%</em></b></div>':'')+'<div class="pgrid one">'+
-  (r.m0&&r.m0.v?'<div class="pp"><span><i>m₀</i>Ban đầu</span><b>'+esc(r.m0.v)+' <em>'+esc(r.m0.u||'g')+'</em></b></div>':'')+
-  (r.m1&&r.m1.v?'<div class="pp"><span><i>m₁</i>Sau phản ứng</span><b>'+esc(r.m1.v)+' <em>'+esc(r.m1.u||'g')+'</em></b></div>':'')+'</div>'+btn+'</div>'}
+ var rows:string[][]=[];if(r.yield)rows.push(['Hiệu suất',r.yield+' %']);if(r.m0&&r.m0.v)rows.push(['Ban đầu',r.m0.v+' '+(r.m0.u||'g')]);if(r.m1&&r.m1.v)rows.push(['Sau phản ứng',r.m1.v+' '+(r.m1.u||'g')]);
+ return pline('res',st.id,'Sửa kết quả',rows)}
 function imgCell(st){return (st.images.length?'<div class="imgs">'+st.images.map(function(im,k){return '<div class="th" data-act="view" data-step="'+esc(st.id)+'" data-k="'+k+'" title="'+esc(im.name)+'">'+(im.src?'<img src="'+esc(im.src)+'" alt="'+esc(im.name)+'">':'<span class="fx">'+esc(ext(im.name))+'</span>')+'<button data-act="rmImg" data-step="'+esc(st.id)+'" data-k="'+k+'" aria-label="Xóa">×</button></div>'}).join('')+'</div>':'')+'<button class="fbtn" data-act="addImg" data-step="'+esc(st.id)+'" title="Thêm ảnh hoặc tệp" aria-label="Thêm ảnh hoặc tệp"><svg class="i"><use href="#i-img"/></svg>Ảnh</button>'}
 
 
