@@ -1,5 +1,5 @@
 import { ApiError, json, request } from './api';
-import { canEdit, flatten, isMine, grantDialogHtml, manages, noteHtml, readOnlyBannerHtml, visibleIds, workspacePageHtml, type Filter, type Member, type Model, type Node, type Note } from './project-access-pure';
+import { canEdit, chainOf, flatten, isMine, grantDialogHtml, manages, noteHtml, readOnlyBannerHtml, visibleIds, workspacePageHtml, type Filter, type Member, type Model, type Node, type Note } from './project-access-pure';
 
 // D-27 step 6: the browser side of per-project edit rights. The server is the authority (403 on a blocked save); this
 // module only decides what to show. When nothing has loaded yet, every project shows as editable so a slow or failed
@@ -68,6 +68,24 @@ const fresh = new Set<string>();
 export const paAdopt = (id: string) => { fresh.add(id); };
 export const paCanEdit = (id: string) => !model || fresh.has(id) || canEdit(model, nodes(), id);
 export const paManages = (id: string) => Boolean(model) && manages(model!, nodes(), id);
+/** May this person edit purpose and tasks: project owner (or of an ancestor), admin, or creator of a project made this session. Server stays the authority. */
+export const paOwns = (id: string) => !model || fresh.has(id) || manages(model, nodes(), id);
+/** People who can edit the project (owner or editor on it or an ancestor): the pick list for task assignees. */
+export const paEditors = (id: string): { id: string; name: string }[] => {
+  if (!model) return [];
+  const chain = chainOf(nodes(), id), seen = new Map<string, string>();
+  for (const row of model.members) if (chain.includes(row.projectId) && (row.role === 'owner' || row.role === 'editor') && !seen.has(row.userId)) seen.set(row.userId, row.name);
+  return [...seen].map(([uid, name]) => ({ id: uid, name }));
+};
+/** Names of the project's owners at the nearest level that has any (an admin without a row is not listed, Q1). */
+export const paOwners = (id: string): string[] => {
+  if (!model) return [];
+  for (const at of chainOf(nodes(), id)) {
+    const names = model.members.filter(row => row.projectId === at && row.role === 'owner').map(row => row.name);
+    if (names.length) return names;
+  }
+  return [];
+};
 export const paMine = (id: string) => !model || fresh.has(id) || isMine(model, nodes(), id);
 export const paVisible = (id: string) => !model || fresh.has(id) || visibleIds(model, nodes()).has(id);
 export const paWorkspaceHtml = () => model ? workspacePageHtml(model, nodes(), filter) : '<div class="view"><div class="empty"><h3>Đang tải workspace…</h3></div></div>';
@@ -103,8 +121,10 @@ async function setRole(userId: string, role: string): Promise<void> {
     await loadAccess();
     await openGrant(id);
   } catch (error) {
+    const text = error instanceof ApiError ? (/needs an owner/.test(error.message) ? 'Dự án phải còn ít nhất một chủ. Nâng người khác lên chủ trước.' : error.message) : 'Không thực hiện được.';
+    await openGrant(id);
     const box = document.getElementById('paErr');
-    if (box) box.textContent = error instanceof ApiError ? error.message : 'Không thực hiện được.';
+    if (box) box.textContent = text;
   }
 }
 

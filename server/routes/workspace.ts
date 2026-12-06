@@ -1,5 +1,4 @@
 import { jsonBody, send } from '../http.js';
-import { ownerChangeProblem } from '../step-owners.js';
 import { checkProjectWrite } from '../project-access.js';
 import { mergeWorkspace, workspaceHashes, type Hashes } from '../project-merge.js';
 import { validateWorkspace } from '../workspace-validate.js';
@@ -68,7 +67,6 @@ async function put({ req, res, url, deps, account }: AccountCtx): Promise<void> 
       if (!validateWorkspace(merged.data).ok) return send(res, 409, { error: 'Workspace changed elsewhere' });
       next = merged.data; stale = merged.stale;
     }
-    if (!privileged && ownerChangeProblem(current?.data ?? null, next)) return send(res, 403, { error: 'Only the workspace owner or a business admin can assign step owners' });
     // D-27: only the project owner, granted editors and the workspace owner or business admin may change a project.
     const verdict = checkProjectWrite(current?.data ?? null, next, { privileged, roles });
     if (!verdict.ok) return send(res, verdict.status, { error: verdict.status === 403 ? 'You do not have permission to edit this project' : verdict.reason });

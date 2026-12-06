@@ -311,7 +311,8 @@ CREATE TABLE IF NOT EXISTS project_members (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (workspace_id, project_id, user_id)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS project_members_one_owner_idx ON project_members(workspace_id, project_id) WHERE role = 'owner';
+-- A project may have several owners (project-tasks step 6). Its last owner is protected by setRole, not by an index.
+DROP INDEX IF EXISTS project_members_one_owner_idx;
 CREATE INDEX IF NOT EXISTS project_members_user_idx ON project_members(user_id);
 
 -- Hash of a project's own fields (children excluded), used for per-project merge on save.

@@ -1,0 +1,146 @@
+import { register } from './index';
+import { paAdopt } from '../../project-access-ui';
+import { go, route } from '../route';
+import { findP, parentOf, touch } from '../tree';
+import { renderTree, showTreeMenu, siblingsOf, startRename } from '../sidebar';
+import { pushUndo } from '../feedback';
+import { S, logA, normalizeProject, save } from '../state';
+import { esc, today, uid } from '../util';
+import { render } from '../render';
+import { unarchiveProject } from '../archive-guard';
+import { closeDlg, dhead, openDlg } from '../dialogs';
+
+register('treeMenu', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  var trow=b.closest<HTMLElement>('.tn');if(trow){var rc=b.getBoundingClientRect();showTreeMenu(trow,rc.left,rc.bottom+4,b as HTMLElement)}
+});
+
+register('archive', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  {
+   if(!p||p.archived)return;
+   var arPrev=p.status,arId=p.id;
+   p.archived=Date.now();
+   p.status='done';
+   touch(p);
+   logA('Lưu trữ <b>'+esc(p.name)+'</b>',p.id);
+   save();
+   renderTree();
+   go('archive');
+   pushUndo('Đã chuyển “'+p.name+'” vào Lưu trữ',function(){
+   var q=findP(arId);
+   if(!q)return false;
+   delete q.archived;
+   q.status=arPrev;
+   touch(q);
+   save();
+   render();
+   return true});
+   return;}
+});
+
+register('unarchive', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  unarchiveProject(b.dataset.pid||route.id);
+});
+
+register('archOpen', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  go('project',b.dataset.pid,'overview');
+});
+
+register('toggleDone', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  if(!p)return;
+   p.status=p.status==='done'?'running':'done';
+   touch(p);
+   logA((p.status==='done'?'Đánh dấu hoàn thành ':'Mở lại ')+'<b>'+esc(p.name)+'</b>',p.id);
+   save();
+   renderTree();
+   if(route.v==='project')render();
+});
+
+register(['moveUp', 'moveDown'], (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  if(!p)return;
+   var ml=siblingsOf(p.id),mi=ml.indexOf(p),mj=a==='moveUp'?mi-1:mi+1;
+   if(mj<0||mj>=ml.length)return;
+   ml.splice(mi,1);
+   ml.splice(mj,0,p);
+   save();
+   renderTree();
+   if(route.v==='project')render();
+});
+
+register('toggleTree', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  S.open.tree=!(S.open.tree!==false);save();renderTree();if(route.v!=='project'&&S.open.tree&&S.projects[0]){}
+});
+
+register('openFirst', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  if(S.projects.length)go('project',(S.lastP&&findP(S.lastP))?S.lastP:S.projects[0].id);else{
+   var create=document.querySelector<any>('[data-act="addRoot"]');
+   if(create)create.click()}
+});
+
+register('addRoot', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  var np={id:uid(),name:'Dự án mới '+(S.projects.length+1),status:'running',updated:today(0),children:[],samples:[]};
+   normalizeProject(np);
+   paAdopt(np.id);
+   S.projects.push(np);
+   S.open.tree=true;
+   logA('Tạo dự án <b>'+esc(np.name)+'</b>',np.id);
+   save();
+   go('project',np.id);
+   setTimeout(function(){
+   var el=document.querySelector<any>('.tn[data-pid="'+esc(np.id)+'"]');
+   if(el)startRename(np.id,el)},60);
+});
+
+register('addChild', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  var par=findP(b.dataset.pid);
+   var c={id:uid(),name:par.name+' – '+String.fromCharCode(97+par.children.length),status:'running',updated:today(0),children:[],samples:[]};
+   normalizeProject(c);
+   paAdopt(c.id);
+   par.children.push(c);
+   S.open.tree=true;
+   logA('Tạo dự án con <b>'+esc(c.name)+'</b>',c.id);
+   save();
+   go('project',c.id);
+   setTimeout(function(){
+   var el=document.querySelector<any>('.tn[data-pid="'+esc(c.id)+'"]');
+   if(el)startRename(c.id,el)},60);
+});
+
+register('renameTree', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  startRename(b.dataset.pid,b.closest('.tn'));
+});
+
+register('delProject', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  if(!p)return;
+   openDlg(dhead('Xác nhận','Xóa “'+esc(p.name)+'”?')+'<div class="db"><div class="hint">Toàn bộ mẫu'+(p.children.length?' và '+p.children.length+
+     ' dự án con':'')+' trong dự án này sẽ bị xóa. Không thể hoàn tác.</div></div><div class="df"><button class="btn" data-act="close">Hủy</button><button class="btn dg" data-act="confirmDel" data-pid="'+
+     esc(p.id)+'">Xóa dự án</button></div>');
+});
+
+register('confirmDel', (ctx) => {
+  const { b, a, sid, f, p, e } = ctx;
+  var par2=parentOf(p.id),list=par2?par2.children:S.projects,pix=list.indexOf(p),pdel=p,ppid=par2?par2.id:null;
+   list.splice(pix,1);
+   save();
+   closeDlg();
+   pushUndo('Đã xóa dự án “'+pdel.name+'”',function(){
+   var pa=ppid?findP(ppid):null;
+   var l2=pa?pa.children:S.projects;
+   l2.splice(Math.min(pix,l2.length),0,pdel);
+   go('project',pdel.id);
+   return true});
+   if(route.v==='project'&&route.id&&!findP(route.id))go(par2?'project':'menu',par2?par2.id:null);else{
+   renderTree();
+   render()}
+});

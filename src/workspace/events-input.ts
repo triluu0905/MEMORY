@@ -12,10 +12,12 @@ import { renderTree } from './sidebar';
 import { crumb } from './topbar';
 import { calcEvents } from './calc';
 import { toast } from './feedback';
+import { taskCount } from './task-ui';
 import './chem-picker';
 /* ---------- events ---------- */
 /* Numeric fields (inputmode decimal) accept digits, one decimal separator and a leading minus only. Capture phase: runs before every other input handler, so stored values are already clean. */
 document.addEventListener('input',function(e){var t=e.target as HTMLInputElement;if(!t||!t.getAttribute||t.getAttribute('inputmode')!=='decimal')return;var raw=t.value,cl=raw.replace(/[^0-9.,-]/g,'').replace(/(?!^)-/g,'').replace(/([.,])(.*)$/,function(_m,d,r){return d+r.replace(/[.,]/g,'')});if(cl!==raw){var cp=(t.selectionStart||raw.length)-(raw.length-cl.length);t.value=cl;try{t.setSelectionRange(cp,cp)}catch(_e){}}},true);
+document.addEventListener('input',function(e){var tc=e.target as HTMLTextAreaElement;if(tc&&tc.dataset&&tc.dataset.tkcount){taskCount(tc);return}});
 document.addEventListener('input',function(e){var t=(e.target as HTMLInputElement);if(t.dataset&&t.dataset.archq!==undefined){S.open.archQ=t.value;var pos=t.selectionStart;render();var n=document.querySelector<HTMLInputElement>('[data-archq]');if(n){n.focus();n.setSelectionRange(pos,pos)}return}if(route.v==='chart'&&chartEvents(e))return;if(route.v==='export'&&xEvents(e))return;
  if(t.dataset.step&&t.dataset.path){var f=findStep(t.dataset.step);if(!f)return;setPath(f.st,t.dataset.path,t.value);var cm=/^cond\.conc\.(.+)\.v$/.exec(t.dataset.path);if(cm){var cx=f.st.cond.conc[cm[1]];if(cx.u==null)cx.u='M'}var dm=/^(cond\.(temp|time|pres|stir)|res\.m[01])\.v$/.exec(t.dataset.path);if(dm){var dp=dm[1].split('.'),dx=f.st[dp[0]][dp[1]];if(dx&&dx.u==null)dx.u={temp:'°C',time:'min',pres:'atm',stir:'rpm',m0:'g',m1:'g'}[dp[1]]}if(t.dataset.path!=='date')f.st.upd=Date.now();touch(f.p);save();if(/^res\.m/.test(t.dataset.path))sugY(t.dataset.step);return}
  if(t.dataset.sample){walk(S.projects,function(p){p.samples.forEach(function(s){if(s.id===t.dataset.sample){s.code=t.value;touch(p)}})});save();return}
@@ -33,7 +35,6 @@ document.addEventListener('change',function(e){var t=(e.target as HTMLInputEleme
 
  if(t.dataset.impmode&&IMP){IMP.mode=t.dataset.impmode;return}
  if(t.dataset.impfile!==undefined&&t.files&&t.files[0]){var imf=t.files[0],imp=t.dataset.proc;readProc(imf).then(function(tx){impOpen(imp,'review',tx,breakdown(tx).map(function(x){return {t:x.t,d:x.d||''}}));if(IMP)IMP.file=imf.name},function(){toast('Chỉ hỗ trợ .docx, .txt, .md, .csv')});return}
- if(t.dataset.powner){var op=findP(route.id),orr=op&&procById(op,t.dataset.proc),os=orr&&orr.steps.filter(function(x){return x.id===t.dataset.powner})[0];if(os){os.ownerId=t.value||null;touch(op);logA('Giao bước <b>'+esc(os.title||'')+'</b> cho '+esc(ownerName(os.ownerId)||'chưa ai'),op.id);save();render()}return}
  if(t.id==='pstatus'){var p=findP(route.id);p.status=t.value;touch(p);logA((t.value==='done'?'Đánh dấu hoàn thành ':'Mở lại ')+'<b>'+esc(p.name)+'</b>',p.id);save();renderTree();return}
  if(route.v==='calc')calcEvents(e)});
 

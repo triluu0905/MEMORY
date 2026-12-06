@@ -25,27 +25,38 @@ export class ProjectAccessRepository {
     if (!row || (!row.wm && !row.om)) return null;
     return row.om || row.wm !== 'viewer' ? 'ok' : 'viewer';
   }
-  /** Set a person's direct role on a project: owner, editor or none. Moving ownership demotes the old owner to editor. */
+  /** Set a person's direct role on a project: owner, editor or none. A project may have several owners; its last owner cannot be demoted or removed. */
   setRole(workspaceId: string, projectId: string, userId: string, role: 'owner' | 'editor' | 'none', actorId: string): Promise<GrantOutcome> {
     return withTransaction(this.pool, async (client): Promise<GrantOutcome> => {
-      const owner = await client.query<{ user_id: string }>("SELECT user_id FROM project_members WHERE workspace_id=$1 AND project_id=$2 AND role='owner' FOR UPDATE", [workspaceId, projectId]);
-      const currentOwner = owner.rows[0]?.user_id;
+      const owners = (await client.query<{ user_id: string }>("SELECT user_id FROM project_members WHERE workspace_id=$1 AND project_id=$2 AND role='owner' FOR UPDATE", [workspaceId, projectId])).rows.map(row => row.user_id);
+      const isOwner = owners.includes(userId);
+      if (role !== 'owner' && isOwner && owners.length === 1) return 'last_owner';
       if (role === 'none') {
-        if (currentOwner === userId) return 'last_owner';
         await client.query('DELETE FROM project_members WHERE workspace_id=$1 AND project_id=$2 AND user_id=$3', [workspaceId, projectId, userId]);
         return 'ok';
       }
-      if (role === 'owner' && currentOwner && currentOwner !== userId) await client.query("UPDATE project_members SET role='editor' WHERE workspace_id=$1 AND project_id=$2 AND user_id=$3", [workspaceId, projectId, currentOwner]);
-      if (role === 'editor' && currentOwner === userId) return 'last_owner';
-      await client.query(`INSERT INTO project_members(workspace_id,project_id,user_id,role,granted_by) VALUES($1,$2,$3,$4,$5)
+      const upsert = () => client.query(`INSERT INTO project_members(workspace_id,project_id,user_id,role,granted_by) VALUES($1,$2,$3,$4,$5)
         ON CONFLICT (workspace_id,project_id,user_id) DO UPDATE SET role=$4, granted_by=$5`, [workspaceId, projectId, userId, role, actorId]);
+      if (role === 'owner' && owners.length && !isOwner) {
+        // Before the one-owner index is dropped (D-27 step 6) a second owner row is refused: then ownership moves instead.
+        await client.query('SAVEPOINT own');
+        try { await upsert(); return 'ok'; } catch (error) {
+          if (!isUnique(error)) throw error;
+          await client.query('ROLLBACK TO SAVEPOINT own');
+          await client.query("UPDATE project_members SET role='editor' WHERE workspace_id=$1 AND project_id=$2 AND role='owner'", [workspaceId, projectId]);
+        }
+      }
+      await upsert();
       return 'ok';
     });
   }
 
-  async ownersOf(workspaceId: string, projectIds: string[]): Promise<Map<string, string>> {
-    const { rows } = await this.pool.query<{ project_id: string; user_id: string }>("SELECT project_id, user_id FROM project_members WHERE workspace_id=$1 AND role='owner' AND project_id = ANY($2)", [workspaceId, projectIds]);
-    return new Map(rows.map(row => [row.project_id, row.user_id]));
+  /** Owners per project, in name order. */
+  async ownersOf(workspaceId: string, projectIds: string[]): Promise<Map<string, string[]>> {
+    const { rows } = await this.pool.query<{ project_id: string; user_id: string }>("SELECT pm.project_id, pm.user_id FROM project_members pm JOIN users u ON u.id=pm.user_id WHERE pm.workspace_id=$1 AND pm.role='owner' AND pm.project_id = ANY($2) ORDER BY u.name, pm.user_id", [workspaceId, projectIds]);
+    const map = new Map<string, string[]>();
+    for (const row of rows) map.set(row.project_id, [...(map.get(row.project_id) ?? []), row.user_id]);
+    return map;
   }
   /** The person who stands in for a missing owner: the workspace owner (personal) or the earliest admin (business). */
   async fallbackOwner(workspaceId: string): Promise<string | null> {

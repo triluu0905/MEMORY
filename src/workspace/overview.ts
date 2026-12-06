@@ -2,10 +2,11 @@ import { codeOf, condVal, finalYield, walk } from './tree';
 import { emptyBlock, esc, fmt } from './util';
 import { ago, outRows } from './output';
 import { S } from './state';
+import { purposeBlock, ownersBlock, tasksBlock } from './task-ui';
 /* ---------- project tabs and overview ---------- */
 /* Overview blocks the user can hide. The choice is per browser and applies to every project. */
 var OVKEY='memory.overview.hidden';
-var OVBLOCKS:string[][]=[['kpiSamples','Thẻ Mẫu (lần thử)'],['kpiDone','Thẻ Lần thử đã hoàn thành'],['kpiYield','Thẻ Hiệu suất trung bình'],['kpiSub','Thẻ Dự án con'],['samples','Bảng Mẫu thí nghiệm'],['subs','Danh sách Dự án con'],['feed','Hoạt động gần đây']];
+var OVBLOCKS:string[][]=[['kpiSamples','Thẻ Mẫu (lần thử)'],['kpiDone','Thẻ Lần thử đã hoàn thành'],['kpiYield','Thẻ Hiệu suất trung bình'],['kpiSub','Thẻ Dự án con'],['samples','Bảng Mẫu thí nghiệm'],['subs','Danh sách Dự án con'],['feed','Hoạt động gần đây'],['purpose','Mục đích dự án'],['owners','Chủ dự án'],['tasks','Task']];
 function ovHidden():string[]{try{var v=JSON.parse(localStorage.getItem(OVKEY)||'[]');return Array.isArray(v)?v.filter(function(x){return typeof x==='string'}):[]}catch(e){return[]}}
 function ovSave(list:string[]){try{if(list.length)localStorage.setItem(OVKEY,JSON.stringify(list));else localStorage.removeItem(OVKEY)}catch(e){/* storage unavailable */}}
 function ovToggle(id:string){var h=ovHidden(),i=h.indexOf(id);if(i>-1)h.splice(i,1);else h.push(id);ovSave(h)}
@@ -27,7 +28,8 @@ function vOverview(p){
   (show('kpiYield')?k('i-chart',avg==null?'—':fmt(avg,1)+'<small>%</small>','Hiệu suất trung bình',best?'Cao nhất: '+esc(best.s.code)+' · '+fmt(best.y,1)+' %':'Chưa có hiệu suất',avg==null?0:Math.min(100,avg)):'')+
   (show('kpiSub')?k('i-sub',p.children.length,'Dự án con',p.children.length?'Bấm tên bên phải để mở':'Chưa có dự án con',p.children.length?100:0):'');
  var nk=['kpiSamples','kpiDone','kpiYield','kpiSub'].filter(show).length;
- var h='<div class="ovbar"><button type="button" class="btn sm" data-act="ovMenu" aria-haspopup="menu" title="Chọn khối hiện trên màn hình Tổng quan"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh'+(hid.length?' <small>('+hid.length+' ẩn)</small>':'')+'</button></div>'+(nk?'<div class="ovgrid" style="--ovn:'+nk+'">'+kp+'</div>':'');
+ var tkh=(show('purpose')?purposeBlock(p):'')+(show('owners')?ownersBlock(p):'')+(show('tasks')?tasksBlock(p):'');
+ var h='<div class="ovbar"><button type="button" class="btn sm" data-act="ovMenu" aria-haspopup="menu" title="Chọn khối hiện trên màn hình Tổng quan"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh'+(hid.length?' <small>('+hid.length+' ẩn)</small>':'')+'</button></div>'+tkh+(nk?'<div class="ovgrid" style="--ovn:'+nk+'">'+kp+'</div>':'');
  var mx=Math.max.apply(null,yl.concat([1]));
  var multi=tr.length>1;
  var rows=list.map(function(o){var s=o.s,y=finalYield(s),T=condVal(s,'temp'),t=condVal(s,'time'),dn=s.steps.filter(function(st){return st.done}).length;
@@ -39,7 +41,7 @@ function vOverview(p){
  var ids=tr.map(function(x){return x.id}),lg=S.log.filter(function(l){return ids.indexOf(l.p)>-1}).slice(0,6);
  if(show('feed'))right+='<section class="card ovc" aria-labelledby="ovh-feed"><div class="ch"><div><h2 id="ovh-feed">Hoạt động gần đây</h2><p>Trong dự án này</p></div></div>'+(lg.length?'<ul class="feed">'+lg.map(function(l){return '<li>'+esc(String(l.m||'').replace(/<\/?b>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>'))+'<span class="t">'+ago(l.t)+'</span></li>'}).join('')+'</ul>':'<p class="mt" style="margin:0 14.4px 14.4px">Chưa có hoạt động.</p>')+'</section>';
  var L=show('samples')?'<div class="ovL">'+left+'</div>':'',R=right?'<div class="ovR">'+right+'</div>':'';
- if(!nk&&!L&&!R)return h+emptyBlock('gear','Đã ẩn mọi khối','Bấm Tùy chỉnh để hiện lại các khối của màn hình Tổng quan.','<button class="btn pri" data-act="ovReset">Hiện tất cả</button>');
+ if(!nk&&!L&&!R&&!tkh)return h+emptyBlock('gear','Đã ẩn mọi khối','Bấm Tùy chỉnh để hiện lại các khối của màn hình Tổng quan.','<button class="btn pri" data-act="ovReset">Hiện tất cả</button>');
  return h+(L||R?'<div class="ovmain'+(L&&R?'':' one')+'">'+L+R+'</div>':'');
 }
 

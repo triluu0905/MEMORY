@@ -35,18 +35,17 @@ export function chainOf(nodes: Node[], id: string): string[] {
 
 const rowsFor = (model: Model, ids: string[]) => model.members.filter(row => ids.includes(row.projectId));
 
-/** Nearest owner's name up the chain, or '' when no owner row exists (data from before the migration). */
-export function ownerName(model: Model, nodes: Node[], id: string): string {
-  const ids = chainOf(nodes, id);
-  for (const at of ids) { const row = model.members.find(member => member.projectId === at && member.role === 'owner'); if (row) return row.name; }
-  return '';
+/** Owners at the nearest level up the chain that has any: no owner row means data from before the migration. */
+export function ownerRows(model: Model, nodes: Node[], id: string): { id: string; name: string }[] {
+  for (const at of chainOf(nodes, id)) {
+    const rows = model.members.filter(member => member.projectId === at && member.role === 'owner');
+    if (rows.length) return rows.map(row => ({ id: row.userId, name: row.name }));
+  }
+  return [];
 }
-
-export function ownerId(model: Model, nodes: Node[], id: string): string {
-  const ids = chainOf(nodes, id);
-  for (const at of ids) { const row = model.members.find(member => member.projectId === at && member.role === 'owner'); if (row) return row.userId; }
-  return '';
-}
+/** Names of the owners, comma separated, or '' when none. */
+export const ownerName = (model: Model, nodes: Node[], id: string): string => ownerRows(model, nodes, id).map(row => row.name).join(', ');
+export const ownerIds = (model: Model, nodes: Node[], id: string): string[] => ownerRows(model, nodes, id).map(row => row.id);
 
 /** What this person may do with the project. Mirrors the server rule; the server stays the authority. */
 export function canEdit(model: Model, nodes: Node[], id: string): boolean {
@@ -92,7 +91,7 @@ export function filterNodes(model: Model, nodes: Node[], filter: Filter): Node[]
   return nodes.filter(node => {
     if (node.archived) return false;
     if (filter.status && node.status !== filter.status) return false;
-    if (filter.owner && ownerId(model, nodes, node.id) !== filter.owner) return false;
+    if (filter.owner && !ownerIds(model, nodes, node.id).includes(filter.owner)) return false;
     if (filter.mine && !isMine(model, nodes, node.id)) return false;
     if (q && !node.name.toLowerCase().includes(q) && !ownerName(model, nodes, node.id).toLowerCase().includes(q)) return false;
     return true;
@@ -101,7 +100,7 @@ export function filterNodes(model: Model, nodes: Node[], filter: Filter): Node[]
 
 export function ownersOf(model: Model, nodes: Node[]): { id: string; name: string }[] {
   const seen = new Map<string, string>();
-  for (const node of nodes) { const id = ownerId(model, nodes, node.id); if (id && !seen.has(id)) seen.set(id, ownerName(model, nodes, node.id)); }
+  for (const node of nodes) for (const owner of ownerRows(model, nodes, node.id)) if (!seen.has(owner.id)) seen.set(owner.id, owner.name);
   return [...seen].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -147,7 +146,7 @@ export function grantDialogHtml(projectName: string, projectId: string, members:
   const candidates = people.filter(person => !have.has(person.id));
   const roleSelect = (userId: string, role: Role) => `<select class="sel" data-pa-role="${esc(userId)}" aria-label="Quyền"><option value="owner"${role === 'owner' ? ' selected' : ''}>${ROLE_LABEL.owner}</option><option value="editor"${role === 'editor' ? ' selected' : ''}>${ROLE_LABEL.editor}</option><option value="none">Thu hồi</option></select>`;
   return `<div class="dh"><div><span class="tagm">Quyền sửa</span><h3>${esc(projectName)}</h3></div><button class="x" data-act="close" aria-label="Đóng"><svg class="i"><use href="#i-x"/></svg></button></div><div class="db pa-grant" data-pid="${esc(projectId)}">`
-    + `<p class="pa-hint">Mọi người trong workspace luôn xem được. Chỉ người ở đây mới sửa được. Quyền áp xuống cả dự án con.</p>`
+    + `<p class="pa-hint">Mọi người trong workspace luôn xem được. Chỉ người ở đây mới sửa được. Quyền áp xuống cả dự án con. Dự án có thể có nhiều chủ; chủ cuối cùng không hạ hoặc thu quyền được. Thu quyền sửa thì người đó cũng bị gỡ khỏi task của dự án.</p>`
     + `<div class="pa-members">${direct.map(member => `<div class="pa-mrow"><span class="pa-name">${esc(member.name)}</span>${roleSelect(member.userId, member.role)}</div>`).join('') || '<div class="pa-hint">Chưa có ai.</div>'}`
     + inherited.map(member => `<div class="pa-mrow pa-inh"><span class="pa-name">${esc(member.name)}</span><small>${ROLE_LABEL[member.role]} (từ dự án cha)</small></div>`).join('') + '</div>'
     + (candidates.length ? `<div class="pa-add"><select class="sel" id="paWho" aria-label="Thêm người">${candidates.map(person => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('')}</select><button class="btn sm pri" data-pa="addeditor">Cho phép sửa</button></div>` : '')

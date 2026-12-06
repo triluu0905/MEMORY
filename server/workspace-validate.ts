@@ -78,11 +78,32 @@ export function flowProblem(flow: unknown): string | null {
   return null;
 }
 
+export const TASK_LIMITS = { purpose: 2000, note: 1000 } as const;
+const DUE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Checks a step's task fields. Returns a reason or null. */
+export function taskProblem(step: Record<string, unknown>): string | null {
+  if (step.assigneeIds !== undefined) {
+    if (!Array.isArray(step.assigneeIds)) return 'bad assigneeIds';
+    const seen = new Set<string>();
+    for (const id of step.assigneeIds) {
+      if (typeof id !== 'string' || !TOKEN.test(id) || seen.has(id)) return 'bad assigneeIds';
+      seen.add(id);
+    }
+  }
+  if (step.due !== undefined && step.due !== null && step.due !== '') {
+    if (typeof step.due !== 'string' || !DUE.test(step.due) || Number.isNaN(Date.parse(step.due))) return 'bad due';
+  }
+  if (step.taskNote !== undefined && (typeof step.taskNote !== 'string' || step.taskNote.length > TASK_LIMITS.note)) return 'bad taskNote';
+  return null;
+}
+
 function flowProblems(projects: unknown, depth: number): string | null {
   if (!Array.isArray(projects)) return null;
   if (depth > MAX_DEPTH) return 'too deep';
   for (const project of projects) {
     if (!plain(project)) continue;
+    if (project.purpose !== undefined && (typeof project.purpose !== 'string' || project.purpose.length > TASK_LIMITS.purpose)) return 'bad purpose';
     if (Array.isArray(project.samples)) {
       for (const sample of project.samples) {
         if (!plain(sample) || sample.flow === undefined) continue;
@@ -95,6 +116,7 @@ function flowProblems(projects: unknown, depth: number): string | null {
         if (plain(process) && Array.isArray(process.steps)) {
           for (const step of process.steps) {
             if (plain(step) && step.color !== undefined && step.color !== '' && !(typeof step.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(step.color))) return 'bad step color';
+            if (plain(step)) { const bad = taskProblem(step); if (bad) return bad; }
           }
         }
         if (plain(process)) {

@@ -9,7 +9,9 @@ import type pg from 'pg';
 export async function releaseProjects(db: pg.Pool | pg.PoolClient, workspaceIds: string[], userId: string): Promise<boolean> {
   for (const workspaceId of workspaceIds) {
     const owned = await db.query<{ project_id: string }>("SELECT project_id FROM project_members WHERE workspace_id=$1 AND user_id=$2 AND role='owner'", [workspaceId, userId]);
-    if (owned.rows.length) {
+    // R6: a project with other owners keeps them as they are; only a project left without an owner goes to the heir.
+    const sole = owned.rows.length ? await db.query<{ project_id: string }>("SELECT project_id FROM project_members WHERE workspace_id=$1 AND user_id=$2 AND role='owner' AND NOT EXISTS (SELECT 1 FROM project_members o WHERE o.workspace_id=project_members.workspace_id AND o.project_id=project_members.project_id AND o.role='owner' AND o.user_id<>$2)", [workspaceId, userId]) : { rows: [] };
+    if (sole.rows.length) {
       const heir = await db.query<{ id: string }>(`SELECT CASE WHEN r.kind='personal' THEN r.id ELSE
           (SELECT om.user_id FROM organization_members om WHERE om.organization_id=r.organization_id AND om.role='admin' AND om.user_id<>$2 ORDER BY om.joined_at, om.user_id LIMIT 1) END AS id
         FROM workspace_registry r WHERE r.id=$1`, [workspaceId, userId]);
@@ -20,9 +22,9 @@ export async function releaseProjects(db: pg.Pool | pg.PoolClient, workspaceIds:
         await db.query("DELETE FROM project_members WHERE workspace_id=$1 AND user_id=$2 AND role='editor'", [workspaceId, userId]);
         continue;
       }
-      const ids = owned.rows.map(row => row.project_id);
+      const ids = sole.rows.map(row => row.project_id);
       await db.query("DELETE FROM project_members WHERE workspace_id=$1 AND user_id=$2 AND project_id = ANY($3)", [workspaceId, heirId, ids]);
-      await db.query("UPDATE project_members SET user_id=$3, granted_by=NULL WHERE workspace_id=$1 AND user_id=$2 AND role='owner'", [workspaceId, userId, heirId]);
+      await db.query("UPDATE project_members SET user_id=$3, granted_by=NULL WHERE workspace_id=$1 AND user_id=$2 AND role='owner' AND project_id = ANY($4)", [workspaceId, userId, heirId, ids]);
     }
     await db.query("DELETE FROM project_members WHERE workspace_id=$1 AND user_id=$2", [workspaceId, userId]);
     await db.query('DELETE FROM project_follows WHERE workspace_id=$1 AND user_id=$2', [workspaceId, userId]);
