@@ -7,6 +7,7 @@ import { commitFileRemove, delFiles, pushUndo, removeFileLater, restoreFile, toa
 import { S, STORE, chem, logA, save, saveT, step } from '../state';
 import { $, esc, uid } from '../util';
 import { render } from '../render';
+import { wsDock } from '../process-view';
 import { assigneesOf } from '../../task-status';
 import { flowSelMem, hasFlow, procView } from '../flows';
 import { flowFromSteps, stepsFromFlow } from '../../flowchart/model';
@@ -371,4 +372,19 @@ register('rmProcFile', (ctx) => {
    render();
    if(old&&old.id){
    if(await STORE.flush())commitFileRemove(old.id);else delete delFiles[old.id]}})();
+});
+
+register('wsDock', (ctx) => {
+  const { b } = ctx;
+  const r = b.getBoundingClientRect(), cur = wsDock();
+  const item = (label: string, dock: string) => ({ label, icon: cur === dock ? 'i-ok' : undefined, act: 'wsDockSet', data: { dock } });
+  openContextMenu([item('Bên trái', 'left'), item('Phía trên', 'top'), item('Bên phải', 'right'), { separator: true }, item('Ẩn quy trình', 'hide')],
+    Math.max(8, r.right - 160), r.bottom + 4, { label: 'Vị trí quy trình', opener: b as HTMLElement });
+});
+
+register('wsDockSet', (ctx) => {
+  const d = ctx.b.dataset.dock;
+  S.open.wspDock = d === 'top' || d === 'right' || d === 'hide' ? d : 'left';
+  if (d !== 'hide') S.open.wsp = true;
+  save(); render();
 });

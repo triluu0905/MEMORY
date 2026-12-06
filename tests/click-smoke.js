@@ -229,6 +229,17 @@ window.__smoke = (async () => {
     await eff('output', 'grpToggle', { gi: '0' });
     await eff('output', 'wsToggle');
     await eff('output', 'wsToggle', {}, 'wsToggle back');
+    const dk = () => (document.querySelector('.wsg')?.className.match(/dock-(\w+)/) || [])[1];
+    await act('wsDock');
+    record('output', 'wsDock', $$('.ctxmenu').length === 1, 'menu missing');
+    await act('wsDockSet', { dock: 'top' });
+    check('output', 'wsDockSet top', dk(), 'top');
+    await act('wsDockSet', { dock: 'right' });
+    check('output', 'wsDockSet right', dk(), 'right');
+    await act('wsDockSet', { dock: 'hide' });
+    check('output', 'wsDockSet hide', `${dk()}/${$$('.wsp').length}`, 'hide/0');
+    await act('wsDockSet', { dock: 'left' });
+    check('output', 'wsDockSet left', `${dk()}/${$$('.wsp').length}`, 'left/1');
     const wm = document.querySelector('[data-act="wsMore"]');
     if (wm) { wm.click(); await wait(250); }
     record('output', 'wsMore', !!wm && $$('.ctxmenu').length === 1, wm ? '' : 'button missing');

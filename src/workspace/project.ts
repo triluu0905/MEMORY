@@ -9,7 +9,7 @@ import { loadPeople, ownerName, procSamples, procSel, stStyle } from './process'
 import { locale, translateText as tr } from '../i18n';
 import { groupTask } from './task-ui';
 import { ptabsBar, vOverview } from './overview';
-import { procPanel, vProcess } from './process-view';
+import { wsDock, procPanel, vProcess } from './process-view';
 import { vFlows } from './flows';
 import { isPin, sumRow, vOutput, wsToolbar } from './output';
 import { concSum, condSum, imgCell, procCell, resSum } from './cells';
@@ -24,7 +24,8 @@ function vProject(){
  (p.archived?'<button class="btn pri" data-act="unarchive" data-pid="'+esc(p.id)+'"><svg class="i"><use href="#i-out"/></svg>Khôi phục</button>':'<button class="btn pri" data-act="archive" title="Đánh dấu hoàn thành và cất vào mục Lưu trữ"><svg class="i"><use href="#i-ok"/></svg>Lưu trữ</button>')+'</div></div>';
  if(p.children.length)h+='<div class="subs">'+p.children.map(function(c){return '<button data-goP="'+esc(c.id)+'"><i class="'+(c.status==='done'?'done':'')+'"></i><span class="mono" style="color:var(--g700);font-weight:600">'+codeOf(c)+'</span>'+esc(c.name)+'</button>'}).join('')+'</div>';
  loadPeople();var tab=ptab(p);var arRoot=archivedRoot(p.id);if(arRoot&&arRoot!==p)h+='<div class="parch"><svg class="i"><use href="#i-ok"/></svg><span>'+tr('Dự án cha')+' <b>'+esc(arRoot.name)+'</b> '+tr('đã được lưu trữ')+'. '+tr('Khi sửa, bạn sẽ được hỏi có khôi phục không.')+'</span><button class="btn sm" data-act="unarchive" data-pid="'+esc(arRoot.id)+'">Khôi phục</button></div>';if(p.archived)h+='<div class="parch"><svg class="i"><use href="#i-ok"/></svg><span>Dự án này <b>đã được lưu trữ</b> '+tr('ngày')+' '+new Date(p.archived).toLocaleDateString(locale())+'. '+tr('Dữ liệu vẫn xem và xuất được. Khi sửa, bạn sẽ được hỏi có khôi phục không.')+'</span><button class="btn sm" data-act="unarchive" data-pid="'+esc(p.id)+'">Khôi phục</button></div>';h+=ptabsBar(p,tab);if(tab==='overview')return h+vOverview(p)+'</div>';if(tab==='process')return h+vProcess(p)+'</div>';if(tab==='flows')return h+vFlows(p)+'</div>';if(tab==='output')return h+vOutput(p)+'</div>';
- h+='<div class="wsg'+(S.open.wsp===false?' closed':'')+'" style="--wspw:'+(S.open.wspW||216)+'px">'+procPanel(p)+'<div class="wsmain"><div class="card" style="overflow:hidden">';
+ var dock=wsDock();if(dock==='hide'&&!ns)dock='left';
+ h+='<div class="wsg dock-'+dock+(S.open.wsp===false?' closed':'')+'" style="--wspw:'+(S.open.wspW||216)+'px">'+(dock==='hide'?'':procPanel(p))+'<div class="wsmain"><div class="card" style="overflow:hidden">';
  if(!ns){h+=''+emptyBlock('flask','Chưa có mẫu thí nghiệm',(p.children.length?'Có '+p.children.length+' dự án con. Bạn vẫn có thể thêm mẫu tại đây.':'Thêm mẫu để ghi quy trình, hóa chất và kết quả.'),'<button class="btn pri" data-act="addSample"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button>')+'</div>';}
  else{
  h+=wsToolbar(p);
