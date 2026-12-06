@@ -10,26 +10,29 @@ import { $, esc, fdate } from './util';
 var NOTE_MAX=1000,PURPOSE_MAX=2000;
 function nameOf(id:string){var q=PEOPLE.people.filter(function(x){return x.id===id})[0];return q?q.name:'(đã rời)'}
 function namesOfStep(st:any){return assigneesOf(st).map(nameOf)}
+/* Working alone (nobody else can be given a task) and nothing assigned: show no assignee text and no pick list. */
+function solo(p:any,st:any){return paEditors(p.id).length<2&&!assigneesOf(st).length}
+function who(p:any,st:any){return solo(p,st)?'':esc(namesLabel(namesOfStep(st)))}
 function statusOf(p:any,pr:any,i:number){return taskStatus(p.samples,pr.id,i,pr.steps[i].due,todayLocal())}
 function badge(s:any){return '<span class="tk-st tk-'+s.state+'">'+STATE_LABEL[s.state as 'chua']+' '+s.x+'/'+s.y+'</span>'+(s.overdue?'<span class="tk-st tk-late">Quá hạn</span>':'')}
 function dueText(due:string|null){return due?'hạn '+esc(fdate?fdate(due):due):'Chưa có hạn'}
 /* Quy trình tab: the task cell of one step row. */
 function taskCell(p:any,pr:any,i:number){var st=pr.steps[i],s=statusOf(p,pr,i),owns=paOwns(p.id);
- return '<td class="tkc"><div class="tk-who">'+esc(namesLabel(namesOfStep(st)))+'</div><div class="tk-meta">'+dueText(st.due)+'</div><div class="tk-row">'+badge(s)+'</div>'+(st.taskNote?'<div class="tk-note">'+esc(st.taskNote)+'</div>':'')+
+ return '<td class="tkc">'+(solo(p,st)?'':'<div class="tk-who">'+who(p,st)+'</div>')+'<div class="tk-meta">'+dueText(st.due)+'</div><div class="tk-row">'+badge(s)+'</div>'+(st.taskNote?'<div class="tk-note">'+esc(st.taskNote)+'</div>':'')+
   '<button type="button" class="btn sm" data-act="taskEdit" data-proc="'+esc(pr.id)+'" data-ps="'+esc(st.id)+'" aria-label="'+(owns?'Sửa':'Xem')+' task bước '+(i+1)+'">'+(owns?'Sửa':'Xem')+'</button></td>'}
 /* Thí nghiệm tab: assignees and status next to the step group title. */
 function groupTask(p:any,pr:any,i:number){var st=pr.steps[i];if(!st)return '';var s=statusOf(p,pr,i);
- return '<span class="gown">'+esc(namesLabel(namesOfStep(st)))+'</span><span class="tk-inl">'+badge(s)+'</span>'}
+ return (solo(p,st)?'':'<span class="gown">'+who(p,st)+'</span>')+'<span class="tk-inl">'+badge(s)+'</span>'}
 function findStepIn(p:any,procId:string,stepId:string){var pr=procById(p,procId);if(!pr)return null;var i=pr.steps.findIndex(function(x:any){return x.id===stepId});return i<0?null:{pr:pr,i:i,st:pr.steps[i]}}
 function counter(len:number,max:number){return '<span class="tk-cnt'+(len>max?' bad':'')+'" id="tkCnt" aria-live="polite">'+len+'/'+max+'</span>'}
 /* Task dialog. Read-only unless the person owns the project (server checks again). */
 function taskDlg(p:any,procId:string,stepId:string){var f=findStepIn(p,procId,stepId);if(!f)return;var owns=paOwns(p.id),st=f.st,cur=assigneesOf(st),ed=paEditors(p.id);
  var ids=ed.map(function(x){return x.id}),extra=cur.filter(function(id){return ids.indexOf(id)<0}).map(function(id){return {id:id,name:nameOf(id)}}),pool=ed.concat(extra);
  var dis=owns?'':' disabled';
- var who=pool.length?pool.map(function(q){return '<label class="tk-opt"><input type="checkbox" data-tkwho value="'+esc(q.id)+'"'+(cur.indexOf(q.id)>-1?' checked':'')+dis+'><span>'+esc(q.name)+'</span></label>'}).join(''):'<p class="mt">Chưa có ai sửa được dự án này. Cấp quyền sửa trước, rồi giao task.</p>';
+ var whoList=pool.length?pool.map(function(q){return '<label class="tk-opt"><input type="checkbox" data-tkwho value="'+esc(q.id)+'"'+(cur.indexOf(q.id)>-1?' checked':'')+dis+'><span>'+esc(q.name)+'</span></label>'}).join(''):'<p class="mt">Chưa có ai sửa được dự án này. Cấp quyền sửa trước, rồi giao task.</p>';
  openDlg(dhead('Task · bước '+(f.i+1),esc(st.title||'Bước '+(f.i+1)))+'<div class="db" data-tkproc="'+esc(procId)+'" data-tkstep="'+esc(stepId)+'">'+
   (owns?'':'<p class="tk-ro" role="status">Chỉ chủ dự án hoặc quản trị được sửa task. Bạn chỉ xem.</p>')+
-  '<fieldset class="tk-fs"><legend>Người nhận</legend>'+who+'</fieldset>'+
+  (solo(p,st)?'':'<fieldset class="tk-fs"><legend>Người nhận</legend>'+whoList+'</fieldset>')+
   '<div class="fr"><label for="tkDue">Hạn chót</label><input type="date" class="ipt" id="tkDue" value="'+esc(st.due||'')+'"'+dis+'></div>'+
   '<div class="fr"><label for="tkNote">Ghi chú</label><textarea class="ta" id="tkNote" rows="4" data-tkcount="'+NOTE_MAX+'"'+dis+'>'+esc(st.taskNote||'')+'</textarea>'+counter((st.taskNote||'').length,NOTE_MAX)+'</div>'+
   '<div class="df"><button type="button" class="btn" data-act="close">'+(owns?'Hủy':'Đóng')+'</button>'+(owns?'<button type="button" class="btn pri" data-act="taskSave" id="tkSave">Lưu</button>':'')+'</div></div>')}
