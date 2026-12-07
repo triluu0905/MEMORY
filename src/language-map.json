@@ -1177,5 +1177,13 @@
   "Thoải mái": "Comfortable",
   "Gọn": "Compact",
   "Tùy chỉnh bảng thí nghiệm": "Customize experiment table",
-  "Chọn cột hiện, mật độ hàng và vị trí quy trình": "Choose visible columns, row density and procedure panel position"
+  "Chọn cột hiện, mật độ hàng và vị trí quy trình": "Choose visible columns, row density and procedure panel position",
+  "Thu phóng bảng": "Table zoom",
+  "Thu nhỏ bảng": "Zoom out table",
+  "Phóng to bảng": "Zoom in table",
+  "Về 100%": "Reset to 100%",
+  "Mở hoặc tắt thanh tùy chỉnh bảng": "Show or hide the table customization bar",
+  "Trái": "Left",
+  "Trên": "Top",
+  "Phải": "Right"
 }

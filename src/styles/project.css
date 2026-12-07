@@ -348,3 +348,12 @@ body.has-clip .lab tr:hover td.st .pastb,body.has-clip .lab tr:focus-within td.s
 .lab[data-hide~="8"] thead th:nth-child(8),.lab[data-hide~="8"] tr[data-sid]>td:nth-child(8),
 .lab[data-hide~="9"] thead th:nth-child(9),.lab[data-hide~="9"] tr[data-sid]>td:nth-child(9){display:none}
 .lab.dense td{padding-top:3.2px;padding-bottom:3.2px}.lab.dense td.no{padding-top:3.2px;padding-bottom:3.2px}
+
+.zoomctl{display:inline-flex;gap:4px;align-items:center}.zoomctl .zv{min-width:44px;font-variant-numeric:tabular-nums}.zoomctl .btn[disabled]{opacity:.45;cursor:default}
+.wtool .zoomctl .btn.sm{height:27.2px;font-size:10.4px;font-weight:600;line-height:1}
+.wtray{display:flex;flex-wrap:wrap;gap:9.6px 24px;align-items:flex-start;padding:8px 11.2px;border-bottom:1px solid var(--line);background:var(--g50,#F4FAF7)}
+.wtray .tg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.wtray .chips{display:flex;flex-wrap:wrap;gap:4.8px}
+.wtray .chipt{height:24px;padding:0 9.6px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--soft);font:inherit;font-size:10.4px;font-weight:600;cursor:pointer;text-decoration:line-through}
+.wtray .chipt.on{background:var(--g100,#EAF4F0);border-color:var(--g500);color:var(--ink);text-decoration:none}
+.wtray .seg button{height:24px;padding:0 9.6px;font-size:10.4px;font-weight:600;line-height:1}
+.wtray .zoomctl .btn.sm{height:24px;font-size:10.4px}
