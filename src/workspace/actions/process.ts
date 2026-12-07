@@ -8,6 +8,7 @@ import { S, STORE, chem, logA, save, saveT, step } from '../state';
 import { $, esc, uid } from '../util';
 import { render } from '../render';
 import { wsDock } from '../process-view';
+import { wsColItems } from '../output';
 import { assigneesOf } from '../../task-status';
 import { flowSelMem, hasFlow, procView } from '../flows';
 import { flowFromSteps, stepsFromFlow } from '../../flowchart/model';
@@ -380,6 +381,28 @@ register('wsDock', (ctx) => {
   const item = (label: string, dock: string) => ({ label, icon: cur === dock ? 'i-ok' : undefined, act: 'wsDockSet', data: { dock } });
   openContextMenu([item('Bên trái', 'left'), item('Phía trên', 'top'), item('Bên phải', 'right'), { separator: true }, item('Ẩn quy trình', 'hide')],
     Math.max(8, r.right - 160), r.bottom + 4, { label: 'Vị trí quy trình', opener: b as HTMLElement });
+});
+
+register('wsCustom', (ctx) => {
+  const { b } = ctx;
+  const r = b.getBoundingClientRect(), cur = wsDock(), dense = !!S.open.wsDense;
+  const dockItem = (label: string, dock: string) => ({ label, icon: cur === dock ? 'i-ok' : undefined, act: 'wsDockSet', data: { dock } });
+  const denItem = (label: string, v: string, on: boolean) => ({ label, icon: on ? 'i-ok' : undefined, act: 'wsDense', data: { v } });
+  openContextMenu([{ heading: 'Cột hiển thị' } as any, ...wsColItems(), { label: 'Chọn tất cả', keepOpen: true, selectAll: true } as any, { label: 'Áp dụng', act: 'wsColApply', primary: true } as any,
+    { separator: true }, { heading: 'Mật độ hàng' } as any, denItem('Thoải mái', '0', !dense), denItem('Gọn', '1', dense),
+    { separator: true }, { heading: 'Vị trí quy trình' } as any, dockItem('Bên trái', 'left'), dockItem('Phía trên', 'top'), dockItem('Bên phải', 'right'), dockItem('Ẩn quy trình', 'hide')],
+    Math.max(8, r.right - 220), r.bottom + 4, { label: 'Tùy chỉnh bảng thí nghiệm', opener: b as HTMLElement });
+});
+
+register('wsColApply', () => {
+  const off: string[] = [];
+  document.querySelectorAll('.ctxmenu [data-col]').forEach((el) => { if (el.getAttribute('aria-checked') !== 'true') off.push((el as HTMLElement).dataset.col || ''); });
+  S.open.wsHide = off; save(); render();
+});
+
+register('wsDense', (ctx) => {
+  S.open.wsDense = ctx.b.dataset.v === '1';
+  save(); render();
 });
 
 register('wsDockSet', (ctx) => {

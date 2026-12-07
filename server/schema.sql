@@ -79,6 +79,19 @@ ALTER TABLE workspace_invitations ADD COLUMN IF NOT EXISTS notify boolean NOT NU
 ALTER TABLE workspace_invitations ADD COLUMN IF NOT EXISTS resend_count integer NOT NULL DEFAULT 0;
 ALTER TABLE workspace_invitations ADD COLUMN IF NOT EXISTS last_mail_at timestamptz;
 
+-- D-54: one open share link per workspace. Anyone signed in who opens it may join with its role. Only the hash is stored.
+CREATE TABLE IF NOT EXISTS workspace_share_links (
+  id uuid PRIMARY KEY,
+  workspace_owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('editor', 'viewer')),
+  token_hash text NOT NULL UNIQUE,
+  created_by uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS workspace_share_links_open_idx ON workspace_share_links(workspace_owner_id) WHERE revoked_at IS NULL;
+
 CREATE TABLE IF NOT EXISTS workspace_activities (
   id uuid PRIMARY KEY,
   workspace_owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -272,6 +285,7 @@ BEGIN
     ('attachments', 'user_id'),
     ('workspace_members', 'workspace_owner_id'),
     ('workspace_invitations', 'workspace_owner_id'),
+    ('workspace_share_links', 'workspace_owner_id'),
     ('workspace_activities', 'workspace_owner_id'),
     ('sample_history', 'workspace_owner_id')
   ) AS t(table_name, column_name)

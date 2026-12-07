@@ -15,8 +15,9 @@ function ovApply(){var off:string[]=[];document.querySelectorAll('.ctxmenu [data
 function ovMenuItems(){var h=ovHidden();return ([{heading:'Chọn khối hiện trên Tổng quan'} as any]).concat(OVBLOCKS.map(function(b){return {label:b[1],checked:h.indexOf(b[0])===-1,keepOpen:true,data:{block:b[0]}}})).concat([{separator:true} as any,{label:'Chọn tất cả',keepOpen:true,selectAll:true} as any,{label:'Áp dụng',act:'ovApply',primary:true} as any])}
 var PTABS=[['overview','Tổng quan','i-home','Tổng quan dự án'],['work','Thí nghiệm','i-flask','Ghi số liệu từng lần thử'],['output','Output','i-pin','Kết quả đã ghim để so sánh'],['process','Quy trình','i-sub','Bước và người phụ trách']];
 function projTree(p){var a:any[]=[];walk([p],function(x){a.push(x)});return a}
+function ovBtn(){var hid=ovHidden();return '<button type="button" class="btn sm ovbtn" data-act="ovMenu" aria-haspopup="menu" title="Chọn khối hiện trên màn hình Tổng quan"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh'+(hid.length?' <small>('+hid.length+' ẩn)</small>':'')+'</button>'}
 function ptabsBar(p,tab){var ns=projTree(p).reduce(function(a,x){return a+x.samples.length},0);
- return '<nav class="ptabs" role="tablist" aria-label="Các phần của dự án">'+PTABS.map(function(t){var on=t[0]===tab;return '<a role="tab" aria-selected="'+on+'" class="ptab'+(on?' on':'')+'" title="'+t[3]+'" href="#/project/'+esc(p.id)+'/'+t[0]+'"><svg class="i"><use href="#'+t[2]+'"/></svg><span class="pl"><b>'+t[1]+'</b><small>'+t[3]+'</small></span>'+(t[0]==='work'?'<span class="cnt">'+ns+'</span>':t[0]==='process'?'<span class="cnt">'+p.processes.length+'</span>':t[0]==='flows'?'<span class="cnt">'+p.flows.length+'</span>':t[0]==='output'?'<span class="cnt">'+outRows(p).length+'</span>':'')+'</a>'}).join('')+'</nav>'}
+ return '<div class="ptabrow"><nav class="ptabs" role="tablist" aria-label="Các phần của dự án">'+PTABS.map(function(t){var on=t[0]===tab;return '<a role="tab" aria-selected="'+on+'" class="ptab'+(on?' on':'')+'" title="'+t[3]+'" href="#/project/'+esc(p.id)+'/'+t[0]+'"><svg class="i"><use href="#'+t[2]+'"/></svg><span class="pl"><b>'+t[1]+'</b><small>'+t[3]+'</small></span>'+(t[0]==='work'?'<span class="cnt">'+ns+'</span>':t[0]==='process'?'<span class="cnt">'+p.processes.length+'</span>':t[0]==='flows'?'<span class="cnt">'+p.flows.length+'</span>':t[0]==='output'?'<span class="cnt">'+outRows(p).length+'</span>':'')+'</a>'}).join('')+'</nav>'+(tab==='overview'?ovBtn():'')+'</div>'}
 function vOverview(p){
  var hid=ovHidden(),show=function(id:string){return hid.indexOf(id)<0};
  var tr=projTree(p),list:any[]=[],steps=0,done=0,yl:number[]=[],best:any=null;
@@ -28,8 +29,9 @@ function vOverview(p){
   (show('kpiYield')?k('i-chart',avg==null?'—':fmt(avg,1)+'<small>%</small>','Hiệu suất trung bình',best?'Cao nhất: '+esc(best.s.code)+' · '+fmt(best.y,1)+' %':'Chưa có hiệu suất',avg==null?0:Math.min(100,avg)):'')+
   (show('kpiSub')?k('i-sub',p.children.length,'Dự án con',p.children.length?'Bấm tên bên phải để mở':'Chưa có dự án con',p.children.length?100:0):'');
  var nk=['kpiSamples','kpiDone','kpiYield','kpiSub'].filter(show).length;
- var tkh=(show('purpose')?purposeBlock(p):'')+(show('owners')?ownersBlock(p):'')+(show('tasks')?tasksBlock(p):'');
- var h='<div class="ovbar"><button type="button" class="btn sm" data-act="ovMenu" aria-haspopup="menu" title="Chọn khối hiện trên màn hình Tổng quan"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh'+(hid.length?' <small>('+hid.length+' ẩn)</small>':'')+'</button></div>'+tkh+(nk?'<div class="ovgrid" style="--ovn:'+nk+'">'+kp+'</div>':'');
+ var top=(show('purpose')?purposeBlock(p):'')+(show('owners')?ownersBlock(p):'');
+ var tkh=(show('purpose')&&show('owners')?'<div class="tk-pair">'+top+'</div>':top)+(show('tasks')?tasksBlock(p):'');
+ var h=''+tkh+(nk?'<div class="ovgrid" style="--ovn:'+nk+'">'+kp+'</div>':'');
  var mx=Math.max.apply(null,yl.concat([1]));
  var multi=tr.length>1;
  var rows=list.map(function(o){var s=o.s,y=finalYield(s),T=condVal(s,'temp'),t=condVal(s,'time'),dn=s.steps.filter(function(st){return st.done}).length;

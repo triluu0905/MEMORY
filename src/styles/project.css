@@ -150,7 +150,8 @@ body:has(.pdrag){cursor:grabbing;user-select:none}
 .lab tr.grp.pr td{background:#fff;border-top:1.6px solid var(--line)}.lab tr.grp.pr .gt{min-height:32px;display:flex;gap:9.6px;align-items:center;padding:6.4px 9.6px}
 .lab .gown{margin-left:8px;color:var(--g700);font-weight:500;font-size:9.6px}.sr{position:absolute;left:-7999.2px}
 @media (pointer:coarse){.pstbl .x,.pchip{min-height:44px;min-width:44px}}
-.ptabs{display:flex;gap:3.2px;padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;overflow-x:auto}
+.ptabrow{display:flex;align-items:center;gap:9.6px;border-bottom:1px solid var(--line)}.ptabrow .ptabs{flex:1;min-width:0}.ptabrow .ovbtn{flex:none}.ovbtn small{color:var(--muted)}
+.ptabs{display:flex;gap:3.2px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow-x:auto}
 .ptab{flex:none;display:flex;align-items:center;gap:6.4px;margin-bottom:-1px;padding:8px 11.2px;border-bottom:2.4px solid transparent;border-radius:6px 6px 0 0;color:var(--soft);text-decoration:none;transition:color .15s,border-color .15s,background .15s}
 .ptab:hover{color:var(--g700)}
 .ptab svg.i{width:12.8px;height:12.8px;color:var(--soft)}
@@ -337,3 +338,13 @@ body.has-clip .lab tr:hover td.st .pastb,body.has-clip .lab tr:focus-within td.s
 .ovbar{display:flex;justify-content:flex-end;margin-bottom:9.6px}.ovbar small{color:var(--muted)}
 .ovgrid[style*="--ovn"]{grid-template-columns:repeat(var(--ovn),1fr)}.ovgrid+.ovmain,.ovbar+.ovmain{margin-top:14.4px}.ovmain.one{grid-template-columns:minmax(0,1fr)}
 @media (max-width:860px){.ovgrid[style*="--ovn"]{grid-template-columns:repeat(2,1fr)}}
+
+/* Thí nghiệm: cột ẩn và mật độ gọn (menu Tùy chỉnh) */
+.lab[data-hide~="3"] thead th:nth-child(3),.lab[data-hide~="3"] tr[data-sid]>td:nth-child(3),
+.lab[data-hide~="4"] thead th:nth-child(4),.lab[data-hide~="4"] tr[data-sid]>td:nth-child(4),
+.lab[data-hide~="5"] thead th:nth-child(5),.lab[data-hide~="5"] tr[data-sid]>td:nth-child(5),
+.lab[data-hide~="6"] thead th:nth-child(6),.lab[data-hide~="6"] tr[data-sid]>td:nth-child(6),
+.lab[data-hide~="7"] thead th:nth-child(7),.lab[data-hide~="7"] tr[data-sid]>td:nth-child(7),
+.lab[data-hide~="8"] thead th:nth-child(8),.lab[data-hide~="8"] tr[data-sid]>td:nth-child(8),
+.lab[data-hide~="9"] thead th:nth-child(9),.lab[data-hide~="9"] tr[data-sid]>td:nth-child(9){display:none}
+.lab.dense td{padding-top:3.2px;padding-bottom:3.2px}.lab.dense td.no{padding-top:3.2px;padding-bottom:3.2px}

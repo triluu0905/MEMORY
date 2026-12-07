@@ -17,7 +17,7 @@ export async function renderBusinessNav(membersLink: HTMLAnchorElement | null, w
     if (current && membersLink) { membersLink.removeAttribute('data-go'); membersLink.href = `/${encodeURIComponent(current.org_slug)}`; }
     if (current && location.search.includes('workspace=')) history.replaceState(null, '', businessWorkspacePath(current));
     const here = location.pathname.replace(/\/$/, '');
-    const add = (href: string, text: string) => {
+    const make = (href: string, text: string) => {
       const a = document.createElement('a');
       a.className = href === here ? 'nv on' : 'nv';
       a.href = href;
@@ -26,9 +26,28 @@ export async function renderBusinessNav(membersLink: HTMLAnchorElement | null, w
       label.className = 'nm';
       label.textContent = text;
       a.append(label);
-      host.append(a);
+      return a;
     };
-    for (const org of orgs.organizations) add(`/${encodeURIComponent(org.slug)}`, org.name);
-    add('/create-business.html', translateText('Tạo business'));
+    // "Thành viên" already opens the business page of the current workspace, so that business gets no second row.
+    const others = orgs.organizations.filter(org => org.slug !== current?.org_slug);
+    const create = translateText('Tạo business');
+    others.forEach((org, index) => {
+      const link = make(`/${encodeURIComponent(org.slug)}`, org.name);
+      if (index < others.length - 1) { host.append(link); return; }
+      // Creating a business is rare: a "+" on the last row instead of a row of its own.
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center';
+      link.style.flex = '1';
+      const plus = document.createElement('a');
+      plus.className = 'nv';
+      plus.href = '/create-business.html';
+      plus.title = create;
+      plus.setAttribute('aria-label', create);
+      plus.style.cssText = 'flex:none;width:44px;justify-content:center;text-decoration:none';
+      plus.textContent = '+';
+      row.append(link, plus);
+      host.append(row);
+    });
+    if (!others.length) host.append(make('/create-business.html', create));
   } catch { /* the sidebar works without business links */ }
 }

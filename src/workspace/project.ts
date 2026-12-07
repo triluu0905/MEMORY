@@ -11,7 +11,7 @@ import { groupTask } from './task-ui';
 import { ptabsBar, vOverview } from './overview';
 import { wsDock, procPanel, vProcess } from './process-view';
 import { vFlows } from './flows';
-import { isPin, sumRow, vOutput, wsToolbar } from './output';
+import { isPin, sumRow, vOutput, wsHidden, wsToolbar } from './output';
 import { concSum, condSum, imgCell, procCell, resSum } from './cells';
 import { U } from './constants';
 function vProject(){
@@ -29,7 +29,7 @@ function vProject(){
  if(!ns){h+=''+emptyBlock('flask','Chưa có mẫu thí nghiệm',(p.children.length?'Có '+p.children.length+' dự án con. Bạn vẫn có thể thêm mẫu tại đây.':'Thêm mẫu để ghi quy trình, hóa chất và kết quả.'),'<button class="btn pri" data-act="addSample"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button>')+'</div>';}
  else{
  h+=wsToolbar(p);
- h+='<div class="tblwrap"><table class="lab"><thead><tr>'+[['Mã mẫu','',1],['Xong','',1],['Cách làm',''],['Hóa chất & định lượng',''],['Nồng độ',''],['Điều kiện',''],['Kết quả',''],['Hình ảnh',''],['Ghi chú','']].map(function(c){return '<th'+(c[2]?' class="nar"':'')+'><span>'+c[0]+(c[1]?' <em>'+c[1]+'</em>':'')+'</span></th>'}).join('')+'</tr></thead><tbody>';
+ h+='<div class="tblwrap"><table class="lab'+(S.open.wsDense?' dense':'')+'" data-hide="'+wsHidden().join(' ')+'"><thead><tr>'+[['Mã mẫu','',1],['Xong','',1],['Cách làm',''],['Hóa chất & định lượng',''],['Nồng độ',''],['Điều kiện',''],['Kết quả',''],['Hình ảnh',''],['Ghi chú','']].map(function(c){return '<th'+(c[2]?' class="nar"':'')+'><span>'+c[0]+(c[1]?' <em>'+c[1]+'</em>':'')+'</span></th>'}).join('')+'</tr></thead><tbody>';
  var wm=S.open.wsView==='sum'?'sum':'full',gcol=grpCollapsed(p.id),procs=p.processes.length>1?[procSel(p)]:p.processes;
  for(var pj=0;pj<procs.length;pj++){var pr=procs[pj],pi=p.processes.indexOf(pr),ps=procSamples(p,pr);if(!ps.length){h+='<tr><td colspan="9" class="nosamp">Quy trình này chưa có mẫu. Bấm "Thêm mẫu" để bắt đầu.</td></tr>';continue}
  var maxN=ps.reduce(function(a,s){return Math.max(a,s.steps.length)},0);

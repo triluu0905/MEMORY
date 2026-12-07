@@ -1,0 +1,6 @@
+[Unit]
+Description=MEMORY backup
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/memory/backup.env
+ExecStart=/opt/memory/ops/backup.sh
