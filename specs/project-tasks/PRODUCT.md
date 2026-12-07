@@ -97,6 +97,8 @@ Task       Chưa bắt đầu 1 | Đang làm 1 | Hoàn thành 1 | Quá hạn 1  
 Trống:     Mục đích chưa ghi → câu "Chưa ghi mục đích" (và nút "Ghi mục đích" cho chủ dự án)
 ```
 
+Dự án một người (D-55, chủ dự án duyệt 2026-12-07): khi dự án có dưới 2 người sửa được và chưa bước nào có người nhận, khối Task đổi tên "Hạn chót và tiến độ", bỏ bộ lọc "Của tôi" và cột tên, mỗi dòng chỉ hiện hạn hoặc "Chưa có hạn", và nút, hộp thoại dùng chữ "Hạn chót". Tab Quy trình theo cùng quy tắc: cột "Hạn chót" (nút "Đặt hạn" hoặc "Đổi hạn") khi dự án một người; cột "Phụ trách và hạn" khi nhiều người, dòng đầu là tên hoặc "Chưa giao" cùng nút "Giao việc", dòng sau là hạn và chip trạng thái. Dự án có từ 2 người sửa được, hoặc đã có bước được giao, giữ khối "Phụ trách bước" đầy đủ.
+
 Nhấn một task mở bước đó ở tab Quy trình. Ở tab Thí nghiệm, tiêu đề nhóm bước hiện người nhận (không hiện chip trạng thái, vì đã có số lần thử xong; chủ dự án bỏ chip ngày 2026-12-06). Khối Mục đích và khối Task nằm trong menu "Tùy chỉnh" của Tổng quan (FR-PR-11).
 
 ## Ví dụ chạy suốt

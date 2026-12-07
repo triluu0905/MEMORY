@@ -74,6 +74,8 @@ Trạng thái: đã chạy một phần 2026-12-06; ca "chưa chạy" vẫn mở
 | AC-52 | Khối Mục đích và Task nằm trong menu Tùy chỉnh, ẩn rồi hiện lại được, nhớ sau tải lại | H | chưa chạy |
 | AC-53 | Nhấn một task ở Tổng quan mở bước đó ở tab Quy trình | H | chưa chạy |
 | AC-54 | Tab Thí nghiệm: tiêu đề nhóm hiện người nhận cạnh số lần thử xong, không có chip trạng thái task | H | qua (tay 2026-12-06, 1280 và 375 px) |
+| AC-59 | Dự án có dưới 2 người sửa được và chưa bước nào có người nhận: khối Tổng quan tên "Hạn chót và tiến độ", không bộ lọc, không cột tên, hiện hạn; dự án 2 người giữ "Phụ trách bước"; mọi chữ mới có bản tiếng Anh (i18n-coverage) | H, U | qua (tay 2026-12-07, 1280 và 375 px, không tràn ngang; i18n-coverage qua) |
+| AC-60 | Tab Quy trình: dự án một người có cột "Hạn chót", nút "Đặt hạn" hoặc "Đổi hạn", gợi ý "Đặt hạn chót..."; dự án nhiều người có cột "Phụ trách và hạn", tên hoặc "Chưa giao", nút "Giao việc"; hộp thoại liệt kê người sửa được | H | qua (tay 2026-12-07, 800 px và 375 px, trang không tràn ngang) |
 | AC-55 | 375 px: dòng task và ô sửa không tràn ngang, nút bấm được bằng ngón tay | H | chưa chạy: mới xem tiêu đề nhóm ở 375 px, chưa xem ô sửa |
 | AC-56 | Bàn phím: Enter mở ô sửa; Tab đi hết ô; Space chọn người nhận; Esc bỏ thay đổi | H | qua một phần (tay 2026-12-06): Enter mở, Tab và Space chọn, Esc bỏ thay đổi; mũi tên không di chuyển (đã đổi spec) |
 | AC-57 | Người không phải chủ: ô sửa chỉ đọc, không nút Lưu, nhấn thử thấy lý do | H | qua (tay 2026-12-06, tài khoản An) |

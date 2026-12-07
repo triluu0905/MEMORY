@@ -1,5 +1,5 @@
 import { S } from './state';
-import { taskCell } from './task-ui';
+import { soloP, taskCell } from './task-ui';
 import { PEOPLE, procAsk, procSamples, procSel, stStyle, stepHasData } from './process';
 import { detailLines } from './cells';
 import { esc } from './util';
@@ -20,13 +20,13 @@ function vProcess(p){
   '<button type="button" class="btn" data-act="procClone"><svg class="i"><use href="#i-plus"/></svg>Thêm quy trình</button></div>'+
   '<div class="prow"><input class="pin pname" value="'+esc(pr.name)+'" data-pname="'+pid+'" aria-label="Tên quy trình">'+
   '<button type="button" class="btn dg" data-act="procDel" data-proc="'+pid+'" title="Xóa quy trình" aria-label="Xóa quy trình"'+(p.processes.length<2?' disabled':'')+'><svg class="i"><use href="#i-trash"/></svg></button></div>'+
-  '<p class="phint">Thêm, xóa và đổi thứ tự bước ở đây. Bảng Thí nghiệm tự cập nhật theo. '+'Chủ dự án và quản trị được giao người phụ trách.'+'</p>'+'<div class="pchips" role="tablist" aria-label="Kiểu xem"><button type="button" role="tab" aria-selected="'+(pv!=='flow')+'" class="pchip'+(pv!=='flow'?' on':'')+'" data-act="procView" data-v="table">Bảng</button><button type="button" role="tab" aria-selected="'+(pv==='flow')+'" class="pchip'+(pv==='flow'?' on':'')+'" data-act="procView" data-v="flow">Sơ đồ</button></div>';
+  '<p class="phint">Thêm, xóa và đổi thứ tự bước ở đây. Bảng Thí nghiệm tự cập nhật theo. '+(soloP(p)?'Đặt hạn chót cho từng bước.':'Chọn người phụ trách trong số những người sửa được dự án.')+'</p>'+'<div class="pchips" role="tablist" aria-label="Kiểu xem"><button type="button" role="tab" aria-selected="'+(pv!=='flow')+'" class="pchip'+(pv!=='flow'?' on':'')+'" data-act="procView" data-v="table">Bảng</button><button type="button" role="tab" aria-selected="'+(pv==='flow')+'" class="pchip'+(pv==='flow'?' on':'')+'" data-act="procView" data-v="flow">Sơ đồ</button></div>';
  if(pv==='flow')return h+flowBox(pr)+'</div>';
- h+='<div class="pwrap"><table class="pstbl"><thead><tr><th>#</th><th>Tên bước</th>'+'<th>Phụ trách</th>'+'<th>Lần thử</th><th><span class="sr">Thao tác</span></th></tr></thead><tbody>';
+ h+='<div class="pwrap"><table class="pstbl"><thead><tr><th>#</th><th>Tên bước</th>'+'<th>'+(soloP(p)?'Hạn chót':'Phụ trách và hạn')+'</th>'+'<th>Lần thử</th><th><span class="sr">Thao tác</span></th></tr></thead><tbody>';
  pr.steps.forEach(function(x,i){var done=0,data=0;sm.forEach(function(s){var st=s.steps[i];if(st){if(st.done)done++;if(stepHasData(st))data++}});
   var own=taskCell(p,pr,i);
   h+='<tr data-pi="'+i+'"><td class="pn"><span class="pnw"><button type="button" class="pgrip" data-proc="'+pid+'" data-k="'+i+'" aria-label="Kéo để đổi thứ tự bước '+(i+1)+'" title="Kéo để đổi thứ tự"'+(pr.steps.length<2?' disabled':'')+'>⋮⋮</button><button type="button" class="wsn" style="'+stStyle(pr,i)+'" data-act="stColor" data-proc="'+pid+'" data-k="'+i+'" title="Đổi màu bước '+(i+1)+'" aria-label="Đổi màu bước '+(i+1)+'">'+(i+1)+'</button></span></td><td><input class="pin" value="'+esc(x.title)+'" placeholder="Tên bước '+(i+1)+'" data-ptitle="'+esc(x.id)+'" data-proc="'+pid+'" aria-label="Tên bước '+(i+1)+'"><textarea class="pin pdet" rows="3" placeholder="Cách thực hiện, mỗi dòng một thao tác" data-pdetail="'+esc(x.id)+'" data-proc="'+pid+'" aria-label="Cách thực hiện bước '+(i+1)+'">'+esc(x.detail||'')+'</textarea></td>'+own+
-   '<td class="pc">'+done+'/'+sm.length+' xong<small>'+data+' có số liệu</small></td><td class="pa">'+
+   '<td class="pc"><div class="pc-n"><b>'+done+'</b>/'+sm.length+' xong</div><div class="pc-bar" aria-hidden="true"><i style="width:'+(sm.length?Math.round(done/sm.length*100):0)+'%"></i></div><small>'+data+' có số liệu</small></td><td class="pa">'+
    '<button type="button" class="x" data-act="pstepUp" data-proc="'+pid+'" data-ps="'+esc(x.id)+'" aria-label="Đưa bước '+(i+1)+' lên"'+(i<1?' disabled':'')+'><svg class="i" style="transform:rotate(-90deg)"><use href="#i-right"/></svg></button>'+
    '<button type="button" class="x" data-act="pstepDown" data-proc="'+pid+'" data-ps="'+esc(x.id)+'" aria-label="Đưa bước '+(i+1)+' xuống"'+(i>=pr.steps.length-1?' disabled':'')+'><svg class="i" style="transform:rotate(90deg)"><use href="#i-right"/></svg></button>'+
    '<button type="button" class="x dg" data-act="pstepDel" data-proc="'+pid+'" data-ps="'+esc(x.id)+'" aria-label="Xóa bước '+(i+1)+'"'+(pr.steps.length<2?' disabled':'')+'><svg class="i"><use href="#i-trash"/></svg></button></td></tr>';
