@@ -62,7 +62,7 @@ Không thêm route mới cho task và mục đích: đi qua `PUT /api/workspace`
 | `src/workspace/task-status.ts` (mới, thuần, không DOM) | `taskStatus(process, samples, stepIndex, today)` trả `{x, y, state, overdue}`; dùng chung cho Quy trình, Tổng quan, Thí nghiệm |
 | `src/workspace/process-view.ts` | cột "Người phụ trách" thành cột Task: tên (tối đa 3 rồi "+n"), hạn, trạng thái, `[Quá hạn]`, nút Sửa. Ô sửa: chọn nhiều người (chỉ người sửa được dự án, R3), ngày, ghi chú có bộ đếm; chỉ đọc khi không phải chủ |
 | `src/workspace/events-input.ts`, `events-click.ts` | thay `data-powner` bằng sự kiện ô sửa task; `procClone` giữ `assigneeIds` và `taskNote`, đặt `due:null` (R11); `pstepAdd` tạo `assigneeIds:[]` |
-| `src/workspace/project.ts` | tiêu đề nhóm bước ở tab Thí nghiệm thêm tên người nhận và trạng thái cạnh `gdone/…` |
+| `src/workspace/project.ts` | tiêu đề nhóm bước ở tab Thí nghiệm thêm tên người nhận cạnh `gdone/…` (chip trạng thái đã bỏ) |
 | `src/workspace/overview.ts` | thêm khối Mục đích, Chủ, Task vào `OVBLOCKS` và menu Tùy chỉnh (`memory.overview.hidden`); khối Task chỉ đếm dự án đang xem (R9); lọc "Của tôi" theo `PEOPLE.me` |
 | `src/workspace/import-doc.ts` | tạo bước với `assigneeIds:[]` |
 | `src/project-access-ui.ts`, `src/project-access-pure.ts` | danh sách chủ nhiều người, nút nâng hoặc hạ chủ, lý do khi từ chối chủ cuối; `ownersOf` trả mảng |

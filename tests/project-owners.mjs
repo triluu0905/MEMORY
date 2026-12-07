@@ -42,7 +42,7 @@ test('several owners and task clean-up', async () => {
       return { id: response.data.user.id, cookie: response.cookie, label };
     };
     const people = {};
-    for (const label of ['admin', 'alice', 'bob', 'carol', 'viewer']) people[label] = await person(label);
+    for (const label of ['admin', 'alice', 'bob', 'carol', 'viewer', 'outsider']) people[label] = await person(label);
     const P = people;
     const org = randomUUID(); orgIds.push(org);
     const biz = randomUUID();
@@ -98,6 +98,14 @@ test('several owners and task clean-up', async () => {
     assert.equal((await rows('pa')).some(r => r.user_id === P.admin.id), false);
     // AC-14 hint: a granted editor cannot change tasks
     assert.equal((await save(P.carol, d => { find(d.projects, 'pa').processes[0].steps[1].assigneeIds = [P.carol.id]; })).status, 403);
+    // AC-11 / R2: a person who cannot edit the project cannot be given a step, even by the owner; nothing is saved
+    const refusedAssign = await save(P.alice, d => { find(d.projects, 'pa').processes[0].steps[1].assigneeIds = [P.viewer.id]; });
+    assert.equal(refusedAssign.status, 400); assert.match(refusedAssign.data.error, /cannot edit/);
+    assert.deepEqual(await assignees('pa', 's2'), []);
+    // same rule for a person who is not in the workspace at all
+    const refusedOutsider = await save(P.alice, d => { find(d.projects, 'pa').processes[0].steps[1].assigneeIds = [P.outsider.id]; });
+    assert.equal(refusedOutsider.status, 400); assert.match(refusedOutsider.data.error, /cannot edit/);
+    assert.deepEqual(await assignees('pa', 's2'), []);
     assert.equal((await save(P.alice, d => { const p = find(d.projects, 'pc'); p.processes[0].steps[0].assigneeIds = [P.bob.id, P.carol.id]; })).status, 200);
     assert.equal((await save(P.alice, d => { find(d.projects, 'pa').processes[0].steps[1].assigneeIds = [P.carol.id, P.bob.id]; })).status, 200);
 

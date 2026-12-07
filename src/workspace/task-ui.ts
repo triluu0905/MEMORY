@@ -19,10 +19,10 @@ function dueText(due:string|null){return due?'hạn '+esc(fdate?fdate(due):due):
 /* Quy trình tab: the task cell of one step row. */
 function taskCell(p:any,pr:any,i:number){var st=pr.steps[i],s=statusOf(p,pr,i),owns=paOwns(p.id);
  return '<td class="tkc">'+(solo(p,st)?'':'<div class="tk-who">'+who(p,st)+'</div>')+'<div class="tk-meta">'+dueText(st.due)+'</div><div class="tk-row">'+badge(s)+'</div>'+(st.taskNote?'<div class="tk-note">'+esc(st.taskNote)+'</div>':'')+
-  '<button type="button" class="btn sm" data-act="taskEdit" data-proc="'+esc(pr.id)+'" data-ps="'+esc(st.id)+'" aria-label="'+(owns?'Sửa':'Xem')+' task bước '+(i+1)+'">'+(owns?'Sửa':'Xem')+'</button></td>'}
+  '<button type="button" class="btn sm" data-act="taskEdit" data-proc="'+esc(pr.id)+'" data-ps="'+esc(st.id)+'" aria-label="'+(owns?'Sửa':'Xem')+' người phụ trách bước '+(i+1)+'">'+(owns?'Sửa':'Xem')+'</button></td>'}
 /* Thí nghiệm tab: assignees and status next to the step group title. */
-function groupTask(p:any,pr:any,i:number){var st=pr.steps[i];if(!st)return '';var s=statusOf(p,pr,i);
- return (solo(p,st)?'':'<span class="gown">'+who(p,st)+'</span>')+'<span class="tk-inl">'+badge(s)+'</span>'}
+function groupTask(p:any,pr:any,i:number){var st=pr.steps[i];if(!st)return '';
+ return (solo(p,st)?'':'<span class="gown">'+who(p,st)+'</span>')}
 function findStepIn(p:any,procId:string,stepId:string){var pr=procById(p,procId);if(!pr)return null;var i=pr.steps.findIndex(function(x:any){return x.id===stepId});return i<0?null:{pr:pr,i:i,st:pr.steps[i]}}
 function counter(len:number,max:number){return '<span class="tk-cnt'+(len>max?' bad':'')+'" id="tkCnt" aria-live="polite">'+len+'/'+max+'</span>'}
 /* Task dialog. Read-only unless the person owns the project (server checks again). */
@@ -30,8 +30,8 @@ function taskDlg(p:any,procId:string,stepId:string){var f=findStepIn(p,procId,st
  var ids=ed.map(function(x){return x.id}),extra=cur.filter(function(id){return ids.indexOf(id)<0}).map(function(id){return {id:id,name:nameOf(id)}}),pool=ed.concat(extra);
  var dis=owns?'':' disabled';
  var whoList=pool.length?pool.map(function(q){return '<label class="tk-opt"><input type="checkbox" data-tkwho value="'+esc(q.id)+'"'+(cur.indexOf(q.id)>-1?' checked':'')+dis+'><span>'+esc(q.name)+'</span></label>'}).join(''):'<p class="mt">Chưa có ai sửa được dự án này. Cấp quyền sửa trước, rồi giao task.</p>';
- openDlg(dhead('Task · bước '+(f.i+1),esc(st.title||'Bước '+(f.i+1)))+'<div class="db" data-tkproc="'+esc(procId)+'" data-tkstep="'+esc(stepId)+'">'+
-  (owns?'':'<p class="tk-ro" role="status">Chỉ chủ dự án hoặc quản trị được sửa task. Bạn chỉ xem.</p>')+
+ openDlg(dhead('Phụ trách · bước '+(f.i+1),esc(st.title||'Bước '+(f.i+1)))+'<div class="db" data-tkproc="'+esc(procId)+'" data-tkstep="'+esc(stepId)+'">'+
+  (owns?'':'<p class="tk-ro" role="status">Chỉ chủ dự án hoặc quản trị được đổi người phụ trách. Bạn chỉ xem.</p>')+
   (solo(p,st)?'':'<fieldset class="tk-fs"><legend>Người nhận</legend>'+whoList+'</fieldset>')+
   '<div class="fr"><label for="tkDue">Hạn chót</label><input type="date" class="ipt" id="tkDue" value="'+esc(st.due||'')+'"'+dis+'></div>'+
   '<div class="fr"><label for="tkNote">Ghi chú</label><textarea class="ta" id="tkNote" rows="4" data-tkcount="'+NOTE_MAX+'"'+dis+'>'+esc(st.taskNote||'')+'</textarea>'+counter((st.taskNote||'').length,NOTE_MAX)+'</div>'+
@@ -54,9 +54,9 @@ function setTaskMine(v:boolean){taskFilterMine=v}
 function tasksOf(p:any){var out:any[]=[];p.processes.forEach(function(pr:any){pr.steps.forEach(function(st:any,i:number){out.push({pr:pr,st:st,i:i,s:statusOf(p,pr,i)})})});return out}
 function tasksBlock(p:any){var all=tasksOf(p),c={chua:0,dang:0,xong:0,late:0};all.forEach(function(t){c[t.s.state as 'chua']++;if(t.s.overdue)c.late++});
  var list=taskFilterMine?all.filter(function(t){return assigneesOf(t.st).indexOf(PEOPLE.me)>-1}):all,multi=p.processes.length>1;
- return '<section class="card ovc tk-blk" aria-labelledby="ovh-tasks"><div class="ch"><div><h2 id="ovh-tasks">Task</h2><p>Chưa bắt đầu '+c.chua+' · Đang làm '+c.dang+' · Hoàn thành '+c.xong+' · Quá hạn '+c.late+'</p></div>'+
-  '<div class="tk-flt" role="group" aria-label="Lọc task"><button type="button" class="btn sm" data-act="taskMine" data-v="0" aria-pressed="'+(!taskFilterMine)+'">Tất cả</button><button type="button" class="btn sm" data-act="taskMine" data-v="1" aria-pressed="'+taskFilterMine+'">Của tôi</button></div></div>'+
-  (list.length?'<ul class="tk-list">'+list.map(function(t){return '<li><button type="button" class="tk-it" data-act="taskGo" data-proc="'+esc(t.pr.id)+'"><b>'+(t.i+1)+'</b><span class="tk-t">'+esc(t.st.title||'Bước '+(t.i+1))+(multi?' <small>'+esc(t.pr.name)+'</small>':'')+'</span><span class="tk-w">'+esc(namesLabel(namesOfStep(t.st)))+'</span><span class="tk-bg">'+badge(t.s)+'</span></button></li>'}).join('')+'</ul>':'<p class="mt tk-purpose">'+(all.length?'Không có task của bạn.':'Chưa có bước nào.')+'</p>')+'</section>'}
+ return '<section class="card ovc tk-blk" aria-labelledby="ovh-tasks"><div class="ch"><div><h2 id="ovh-tasks">Phụ trách bước</h2><p>Chưa bắt đầu '+c.chua+' · Đang làm '+c.dang+' · Hoàn thành '+c.xong+' · Quá hạn '+c.late+'</p></div>'+
+  '<div class="tk-flt" role="group" aria-label="Lọc theo người phụ trách"><button type="button" class="btn sm" data-act="taskMine" data-v="0" aria-pressed="'+(!taskFilterMine)+'">Tất cả</button><button type="button" class="btn sm" data-act="taskMine" data-v="1" aria-pressed="'+taskFilterMine+'">Của tôi</button></div></div>'+
+  (list.length?'<ul class="tk-list">'+list.map(function(t){return '<li><button type="button" class="tk-it" data-act="taskGo" data-proc="'+esc(t.pr.id)+'"><b>'+(t.i+1)+'</b><span class="tk-t">'+esc(t.st.title||'Bước '+(t.i+1))+(multi?' <small>'+esc(t.pr.name)+'</small>':'')+'</span><span class="tk-w">'+esc(namesLabel(namesOfStep(t.st)))+'</span><span class="tk-bg">'+badge(t.s)+'</span></button></li>'}).join('')+'</ul>':'<p class="mt tk-purpose">'+(all.length?'Bạn chưa phụ trách bước nào.':'Chưa có bước nào.')+'</p>')+'</section>'}
 function purposeDlg(p:any){openDlg(dhead('Dự án','Mục đích dự án')+'<div class="db"><div class="fr"><label for="tkPurpose">Dự án này làm để làm gì?</label><textarea class="ta" id="tkPurpose" rows="6" data-tkcount="'+PURPOSE_MAX+'">'+esc(p.purpose||'')+'</textarea>'+counter((p.purpose||'').length,PURPOSE_MAX)+'</div><div class="df"><button type="button" class="btn" data-act="close">Hủy</button><button type="button" class="btn pri" data-act="purposeSave" id="tkSave">Lưu</button></div></div>')}
 function purposeSave(p:any){var v=($('tkPurpose') as HTMLTextAreaElement).value;if(v.length>PURPOSE_MAX)return;p.purpose=v.trim();touch(p);logA('Sửa mục đích dự án <b>'+esc(p.name)+'</b>',p.id);save();closeDlg();render()}
 export { taskCell, groupTask, taskDlg, taskSave, taskCount, purposeBlock, ownersBlock, tasksBlock, purposeDlg, purposeSave, setTaskMine, findP };

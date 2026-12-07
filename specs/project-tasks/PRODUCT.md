@@ -2,6 +2,10 @@
 
 Trạng thái: đã duyệt 2026-12-06 (chủ dự án duyệt toàn bộ đề xuất Q1 đến Q6). Đã có TECH.md và ACCEPTANCE.md (nháp), chưa có code. Yêu cầu từ chủ dự án, brainstorm 2026-12-06. Mở rộng người phụ trách bước (D-21, FR-PA-13) và quyền theo dự án (FR-PA-01 đến 14). Mô hình dữ liệu chung: [[Memory ERD]].
 
+## Cách gọi
+
+Chủ dự án xác nhận 2026-12-06: "task" chỉ là cách gọi tắt của người phụ trách một bước (không, một hoặc nhiều người), không phải một thực thể mới. Giao diện không dùng chữ "task", mà dùng "Phụ trách" và "Phụ trách bước". Tài liệu này giữ chữ "task" làm tên kỹ thuật. Mô hình (nhiều người, hạn, ghi chú, trạng thái, khối ở Tổng quan, mục đích, nhiều chủ) được chủ dự án xác nhận giữ nguyên.
+
 ## Summary
 
 Dự án ghi mục đích ở tab Tổng quan và có một hoặc nhiều chủ dự án. Mỗi bước của quy trình là một task: giao cho một hoặc nhiều người, có hạn chót và ghi chú. Trạng thái task tự tính từ các lần thử của bước, không có nút tick riêng.
@@ -93,7 +97,7 @@ Task       Chưa bắt đầu 1 | Đang làm 1 | Hoàn thành 1 | Quá hạn 1  
 Trống:     Mục đích chưa ghi → câu "Chưa ghi mục đích" (và nút "Ghi mục đích" cho chủ dự án)
 ```
 
-Nhấn một task mở bước đó ở tab Quy trình. Ở tab Thí nghiệm, tiêu đề nhóm bước hiện người nhận và trạng thái cạnh số lần thử xong. Khối Mục đích và khối Task nằm trong menu "Tùy chỉnh" của Tổng quan (FR-PR-11).
+Nhấn một task mở bước đó ở tab Quy trình. Ở tab Thí nghiệm, tiêu đề nhóm bước hiện người nhận (không hiện chip trạng thái, vì đã có số lần thử xong; chủ dự án bỏ chip ngày 2026-12-06). Khối Mục đích và khối Task nằm trong menu "Tùy chỉnh" của Tổng quan (FR-PR-11).
 
 ## Ví dụ chạy suốt
 
@@ -137,7 +141,7 @@ Dự án "Tách oleosome từ hạt điều", quy trình có 3 bước: Nghiền
 | Chủ dự án duy nhất | Bị hạ hoặc gỡ | Từ chối (R5) |
 | Một người nhận nhiều task | Giao thêm | Được, không giới hạn số task |
 | Điện thoại 375 px | Xem dòng task và ô sửa | Không tràn ngang, nút bấm được bằng ngón tay |
-| Bàn phím | Mở ô sửa | Esc bỏ thay đổi, mũi tên và Enter chọn người nhận |
+| Bàn phím | Mở ô sửa | Enter mở ô sửa, Tab đi hết ô, Space chọn người nhận, Esc bỏ thay đổi |
 
 ## Phụ lục: giới hạn
 

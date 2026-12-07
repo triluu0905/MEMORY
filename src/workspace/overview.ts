@@ -6,7 +6,7 @@ import { purposeBlock, ownersBlock, tasksBlock } from './task-ui';
 /* ---------- project tabs and overview ---------- */
 /* Overview blocks the user can hide. The choice is per browser and applies to every project. */
 var OVKEY='memory.overview.hidden';
-var OVBLOCKS:string[][]=[['kpiSamples','Thẻ Mẫu (lần thử)'],['kpiDone','Thẻ Lần thử đã hoàn thành'],['kpiYield','Thẻ Hiệu suất trung bình'],['kpiSub','Thẻ Dự án con'],['samples','Bảng Mẫu thí nghiệm'],['subs','Danh sách Dự án con'],['feed','Hoạt động gần đây'],['purpose','Mục đích dự án'],['owners','Chủ dự án'],['tasks','Task']];
+var OVBLOCKS:string[][]=[['kpiSamples','Thẻ Mẫu (lần thử)'],['kpiDone','Thẻ Lần thử đã hoàn thành'],['kpiYield','Thẻ Hiệu suất trung bình'],['kpiSub','Thẻ Dự án con'],['samples','Bảng Mẫu thí nghiệm'],['subs','Danh sách Dự án con'],['feed','Hoạt động gần đây'],['purpose','Mục đích dự án'],['owners','Chủ dự án'],['tasks','Phụ trách bước']];
 function ovHidden():string[]{try{var v=JSON.parse(localStorage.getItem(OVKEY)||'[]');return Array.isArray(v)?v.filter(function(x){return typeof x==='string'}):[]}catch(e){return[]}}
 function ovSave(list:string[]){try{if(list.length)localStorage.setItem(OVKEY,JSON.stringify(list));else localStorage.removeItem(OVKEY)}catch(e){/* storage unavailable */}}
 function ovToggle(id:string){var h=ovHidden(),i=h.indexOf(id);if(i>-1)h.splice(i,1);else h.push(id);ovSave(h)}
