@@ -38,4 +38,5 @@ import { installArchiveGuard } from './workspace/archive-guard';
 import './workspace/events-misc';
 import './workspace/export-io';
 import './workspace/boot';
+import './select-menu';
 installArchiveGuard();

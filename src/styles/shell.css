@@ -137,3 +137,12 @@ a.nv{text-decoration:none}
 .saved.sv-p{order:4;padding:3.2px 9.6px;border-radius:799.2px;background:var(--g50);border:1px solid var(--line);font-size:9.6px;max-width:100%}
 .saved.sv-p.err{background:var(--rose2);border-color:var(--rose)}
 .saved .svr{flex:none;margin-left:1.6px;padding:1.6px 8px;border:1px solid currentColor;border-radius:799.2px;background:#fff;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+/* Select menu: button that opens the app's own list instead of the browser's */
+.sm-btn{display:inline-flex;align-items:center;gap:6px;text-align:left;cursor:pointer;color:var(--ink)}
+.sm-btn:disabled{opacity:.5;cursor:default}
+.sm-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sm-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--g500)}
+.sm-dot-running{background:var(--amber)}
+.sm-dot-done{background:#3DBE8B}
+.ctxmenu.sm-menu .ctx-item.on{font-weight:600}
+.ctxmenu.sm-menu .ctx-item.on::after{content:"";margin-left:auto;width:12px;height:12px;flex:none;background:no-repeat center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23266b50' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
