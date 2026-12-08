@@ -1,5 +1,6 @@
 import { $, today, uid } from './util';
 import { walk } from './tree';
+import { fileIds, purgeExpired } from '../trash';
 import { assigneesOf as taskIds } from '../task-status';
 import { pruneAnalysisLinks } from './analysis-prune';
 var SESS=window.MemoryAuth.session()!;
@@ -39,3 +40,13 @@ function logA(m,p){S.log.unshift({t:Date.now(),m:m,p:p});S.log=S.log.slice(0,30)
 
 
 export { saveBadge, SESS, STORE, step, chem, S, normalizeProject, saveT, save, flushPendingSave, logA };
+
+/* Auto purge (specs/trash): entries older than 30 days by SERVER time go on load, at most 50 per load. Files are removed after the save. */
+(function purgeTrashOnLoad(){
+ var off=STORE.serverOffset;if(off===null||off===undefined)return;
+ var now=Date.now()+off,room=50,files: string[]=[];
+ walk(S.projects,function(p: any){if(room<=0||!Array.isArray(p.trash)||!p.trash.length)return;var gone=purgeExpired(p,now,room);room-=gone.length;gone.forEach(function(g){files.push.apply(files,fileIds(g))})});
+ if(room===50)return;
+ save();
+ setTimeout(function(){STORE.flush().then(function(ok){if(ok)files.forEach(function(id){STORE.remove(id).catch(function(){})})})},700);
+})();

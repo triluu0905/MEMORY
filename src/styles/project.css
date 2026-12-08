@@ -357,3 +357,9 @@ body.has-clip .lab tr:hover td.st .pastb,body.has-clip .lab tr:focus-within td.s
 .wtray .chipt.on{background:var(--g100,#EAF4F0);border-color:var(--g500);color:var(--ink);text-decoration:none}
 .wtray .seg button{height:24px;padding:0 9.6px;font-size:10.4px;font-weight:600;line-height:1}
 .wtray .zoomctl .btn.sm{height:24px;font-size:10.4px}
+
+/* Trash page (specs/trash) */
+.trash-tbl td{vertical-align:top}.trash-tbl td .chip{white-space:nowrap}.trash-tbl td:nth-child(4){white-space:nowrap}
+.trash-tbl .ract{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.trash-tbl .sub{color:var(--g500);font-size:11px;margin-top:2px}
+.view .ptools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.view>.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+@media(max-width:860px){.trash-tbl thead{display:none}.trash-tbl,.trash-tbl tbody,.trash-tbl tr,.trash-tbl td{display:block}.trash-tbl tr{padding:10px 12px;border-bottom:1px solid var(--g200)}.trash-tbl td{padding:2px 0;border:0}.trash-tbl td[data-label]::before{content:attr(data-label)": ";color:var(--g500);font-size:11px}.trash-tbl td:first-child::before,.trash-tbl td:nth-child(2)::before{content:none}.trash-tbl .ract{justify-content:flex-start;margin-top:6px}}

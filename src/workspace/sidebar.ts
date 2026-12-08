@@ -1,3 +1,4 @@
+import { allTrash } from '../trash';
 import { paCanEdit, paSolo, paVisible } from '../project-access-ui';
 import { go, route } from './route';
 import { $, esc } from './util';
@@ -14,7 +15,7 @@ function renderTree(){
  $('tree').innerHTML=S.projects.map(node).join('')+'<button class="addp" data-act="addRoot"><svg class="i" style="width:11.2px;height:11.2px"><use href="#i-plus"/></svg>Dự án mới</button>';
  var open=S.open.tree!==false;$('tree').classList.toggle('open',open);$('nvProject').classList.toggle('open',open);
  document.querySelectorAll<HTMLElement>('.nv[data-go]').forEach(function(b){b.classList.toggle('on',b.dataset.go===route.v)});
- var cpA=route.v==='project'?findP(route.id):null,inA=inArchive(cpA);$('nvProject').classList.toggle('on',route.v==='project'&&!inA);$('nvArch').classList.toggle('on',route.v==='archive'||inA);$('archN').textContent=String(archived().length);$('nvWs').style.display=paSolo()&&route.v!=='workspace'?'none':'';
+ var cpA=route.v==='project'?findP(route.id):null,inA=inArchive(cpA);$('nvProject').classList.toggle('on',route.v==='project'&&!inA);$('nvArch').classList.toggle('on',route.v==='archive'||inA);$('archN').textContent=String(archived().length);$('nvTrash').classList.toggle('on',route.v==='trash');$('trashN').textContent=String(allTrash(S.projects).length);$('nvWs').style.display=paSolo()&&route.v!=='workspace'?'none':'';
 }
 function startRename(pid,el){var p=findP(pid);if(!p)return;var nm=el.querySelector('.nm');if(!nm)return;var inp=document.createElement('input');inp.value=p.name;nm.replaceWith(inp);inp.focus();inp.select();
  var done=function(ok){if(ok&&inp.value.trim()){p.name=inp.value.trim();touch(p);save()}renderTree();if(route.v==='project')render()};

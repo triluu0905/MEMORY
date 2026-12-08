@@ -13,6 +13,7 @@ import { procSelMem } from '../process';
 import { grpExpandAll } from '../output';
 import { csv } from '../export-io';
 import { choose, newSample } from '../events-input';
+import { trashDelete } from '../trash-ops';
 
 register('sampleMenu', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
@@ -52,17 +53,8 @@ register('addSample', (ctx) => {
 register('delSample', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   walk(S.projects,function(x){
-   var i=x.samples.findIndex(function(s){
-   return s.id===b.dataset.sample});
-   if(i>-1){
-   var s=x.samples.splice(i,1)[0],px=x.id,ix=i;
-   touch(x);
-   pushUndo('Đã xóa mẫu '+s.code,function(){
-   var q=findP(px);
-   if(!q)return false;
-   q.samples.splice(Math.min(ix,q.samples.length),0,s);
-   touch(q);
-   return true})}});
+   var sm=x.samples.find(function(s){return s.id===b.dataset.sample});
+   if(sm)trashDelete(x,{kind:'sample',id:sm.id},'Đã xóa mẫu '+sm.code,'Xóa mẫu <b>'+esc(sm.code)+'</b> (vào thùng rác)')});
    save();
    render();
 });

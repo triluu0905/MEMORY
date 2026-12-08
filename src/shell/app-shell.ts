@@ -19,6 +19,7 @@ const APP_SHELL = `<div class="app">
    <button class="nv" data-go="chart"><svg class="i"><use href="#i-chart"/></svg>Biểu đồ<span class="k">G H</span></button>
    <button class="nv" data-go="export"><svg class="i"><use href="#i-export"/></svg>Xuất dữ liệu<span class="k">G E</span></button>
    <button class="nv" data-go="archive" id="nvArch"><svg class="i"><use href="#i-ok"/></svg>Lưu trữ<span class="k" id="archN">0</span></button>
+   <button class="nv" data-go="trash" id="nvTrash"><svg class="i"><use href="#i-trash"/></svg>Thùng rác<span class="k" id="trashN">0</span></button>
    <a class="nv" id="membersLink" href="/me/members" style="text-decoration:none"><svg class="i"><use href="#i-user"/></svg>Thành viên</a>
    <div id="orgNav"></div>
   </nav>

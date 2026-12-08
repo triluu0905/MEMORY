@@ -7,6 +7,7 @@ declare global {
       logout(): Promise<void>;
     };
     MemoryWorkspace: {
+      serverOffset: number | null;
       initial: unknown;
       workspaceId: string | null;
       role: 'owner' | 'editor' | 'viewer';

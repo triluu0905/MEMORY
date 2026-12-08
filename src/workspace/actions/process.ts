@@ -1,4 +1,5 @@
 import { register } from './index';
+import { trashDelete } from '../trash-ops';
 import { setProcAsk, setStCtx, STPAL, breakdown, newProc, procById, procRestore, procSamples, procSel, procSelMem, procSnap, stColClose, stColorOf,
   stCtx } from '../process';
 import { findP, findStep, touch } from '../tree';
@@ -111,16 +112,8 @@ register('procDel', (ctx) => {
    if(du){
    toast('Quy trình còn '+du+' mẫu. Xóa hoặc chuyển các mẫu trước');
    return;}
-   var dk=p.processes.indexOf(dp),dpx=p.id;
-   p.processes.splice(dk,1);
    delete procSelMem[p.id];
-   touch(p);
-   logA('Xóa quy trình <b>'+esc(dp.name)+'</b>',p.id);
-   pushUndo('Đã xóa quy trình '+dp.name,function(){
-   var q=findP(dpx);
-   if(!q)return false;
-   q.processes.splice(Math.min(dk,q.processes.length),0,dp);
-   return true});
+   trashDelete(p,{kind:'procedure',id:dp.id},'Đã xóa quy trình '+dp.name,'Xóa quy trình <b>'+esc(dp.name)+'</b> (vào thùng rác)');
    save();
    render();
    return;}
@@ -159,16 +152,8 @@ register('flowDel', (ctx) => {
    var df=p.flows.filter(function(x){
    return x.id===b.dataset.fid})[0];
    if(!df)return;
-   var dfi=p.flows.indexOf(df),dfp=p.id;
-   p.flows.splice(dfi,1);
    delete flowSelMem[p.id];
-   touch(p);
-   logA('Xóa sơ đồ <b>'+esc(df.name)+'</b>',p.id);
-   pushUndo('Đã xóa sơ đồ '+df.name,function(){
-   var q=findP(dfp);
-   if(!q)return false;
-   q.flows.splice(Math.min(dfi,q.flows.length),0,df);
-   return true});
+   trashDelete(p,{kind:'flow',id:df.id},'Đã xóa sơ đồ '+df.name,'Xóa sơ đồ <b>'+esc(df.name)+'</b> (vào thùng rác)');
    save();
    render();
    return;}
@@ -320,14 +305,7 @@ register('pstepDelOk', (ctx) => {
    var di=pd.steps.findIndex(function(x){
    return x.id===b.dataset.ps});
    if(di<0)return;
-   var dsn=procSnap(p,pd),dpx2=p.id,did=pd.id;
-   pd.steps.splice(di,1);
-   procSamples(p,pd).forEach(function(sm){
-   sm.steps.splice(di,1)});
-   touch(p);
-   logA('Xóa bước '+(di+1)+' khỏi quy trình <b>'+esc(pd.name)+'</b>',p.id);
-   pushUndo('Đã xóa bước '+(di+1),function(){
-   return procRestore(dpx2,did,dsn)});
+   trashDelete(p,{kind:'pstep',id:pd.steps[di].id,procId:pd.id},'Đã xóa bước '+(di+1),'Xóa bước '+(di+1)+' khỏi quy trình <b>'+esc(pd.name)+'</b> (vào thùng rác)');
    save();
    render();
    return;}

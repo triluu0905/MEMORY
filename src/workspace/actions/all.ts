@@ -9,3 +9,4 @@ import './output';
 import './chart';
 import './export';
 import './task';
+import './trash';

@@ -14,7 +14,7 @@ async function get({ res, url, deps, account }: AccountCtx): Promise<void> {
   const access = await deps.access.forRequest(account, url);
   if (!access) return send(res, 403, { error: 'Workspace access denied' });
   const saved = await deps.repos.workspaces.load(access.ownerId);
-  return send(res, 200, { data: saved?.data ?? null, revision: saved?.revision ?? '0', workspaceId: access.ownerId, role: access.role, hashes: workspaceHashes(saved?.data ?? null) });
+  return send(res, 200, { data: saved?.data ?? null, revision: saved?.revision ?? '0', workspaceId: access.ownerId, role: access.role, hashes: workspaceHashes(saved?.data ?? null), serverNow: Date.now() });
 }
 
 async function sampleHistory({ res, url, deps, account }: AccountCtx): Promise<void> {

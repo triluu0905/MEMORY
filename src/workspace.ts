@@ -10,7 +10,8 @@ class WorkspaceStore {
   initial: Workspace | null = null;
   workspaceId: string | null = null;
   role: 'owner' | 'editor' | 'viewer' = 'owner';
-  private revision = '0';
+  /** Server clock minus local clock at load, used for the 30-day trash expiry. Null when the server did not send it. */
+  serverOffset: number | null = null;  private revision = '0';
   private hashes: Record<string, string> = {};
   private pending: Workspace | null = null;
   private active: Promise<void> | null = null;
@@ -21,7 +22,8 @@ class WorkspaceStore {
 
   async load(workspaceId?: string | null): Promise<Workspace | null> {
     this.workspaceId = workspaceId || null;
-    const result = await request<{ data: Workspace | null; revision: string; workspaceId: string; role: 'owner' | 'editor' | 'viewer'; hashes?: Record<string, string> }>(this.path('/workspace'));
+    const result = await request<{ data: Workspace | null; revision: string; workspaceId: string; role: 'owner' | 'editor' | 'viewer'; hashes?: Record<string, string>; serverNow?: number }>(this.path('/workspace'));
+    this.serverOffset = typeof result.serverNow === 'number' ? result.serverNow - Date.now() : null;
     this.hashes = result.hashes ?? {};
     this.initial = result.data;
     this.revision = result.revision;
