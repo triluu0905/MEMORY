@@ -1,5 +1,6 @@
 import logo from './logo.png?inline';
 import { ICON_SPRITE } from './icons';
+import { bindThemeToggle } from './theme';
 
 const LOGO = logo;
 
@@ -48,6 +49,7 @@ const APP_SHELL = `<div class="app">
     <kbd>/</kbd>
     <div class="sres" id="sres"></div>
    </div>
+   <button class="bell" id="themeBtn" type="button" aria-label="Chuyển sang giao diện tối" title="Chuyển sang giao diện tối" aria-pressed="false"><svg class="i"><use href="#i-moon"/></svg></button>
    <div style="position:relative">
     <button class="bell" id="bell" aria-label="Thông báo"><svg class="i"><use href="#i-bell"/></svg><span class="n" id="bn" style="display:none">0</span></button>
     <div class="npop" id="npop"></div>
@@ -60,4 +62,5 @@ const APP_SHELL = `<div class="app">
 
 export function mountAppShell(slot: HTMLElement): void {
   slot.outerHTML = ICON_SPRITE + APP_SHELL;
+  bindThemeToggle();
 }

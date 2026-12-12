@@ -7,7 +7,7 @@
 .xo b{display:block;font-size:10.4px}
 .xo small{font-size:9.2px;color:var(--soft)}
 .xfmt{display:grid;grid-template-columns:1fr;gap:6.4px}
-.xfmt button{display:grid;grid-template-columns:35.2px 1fr;grid-template-rows:auto auto;column-gap:9.6px;align-items:center;padding:8px 9.6px;border:1.2px solid var(--line);border-radius:9.6px;background:#fff;text-align:left}
+.xfmt button{display:grid;grid-template-columns:35.2px 1fr;grid-template-rows:auto auto;column-gap:9.6px;align-items:center;padding:8px 9.6px;border:1.2px solid var(--line);border-radius:9.6px;background:var(--card);text-align:left}
 .xfmt button:hover{border-color:var(--g500)}
 .xfmt button.on{border-color:var(--cyan);background:var(--cyan2);box-shadow:0 0 0 2.4px rgba(31,181,189,.12)}
 .xfmt .fi{grid-row:span 2;display:grid;place-items:center;width:35.2px;height:35.2px;border-radius:8px;color:#fff;font-family:var(--mono);font-size:8.8px;font-weight:600}

@@ -12,9 +12,9 @@ function loadPeople(){if(PEOPLE.loaded)return;PEOPLE.loaded=true;STORE.people().
 function ownerName(id){if(!id)return '';var q=PEOPLE.people.filter(function(x){return x.id===id})[0];return q?q.name:''}
 function procById(p,id){return p.processes.filter(function(x){return x.id===id})[0]||null}
 var STPAL=['#FFFFFF','#2F7F74','#B7791F','#4C5FD5','#B5446E','#7A5BA8','#C1654E','#3DBE8B','#5F78BE'];
-function stTint(c){var n=parseInt(c.slice(1),16),m=function(v){return Math.round(v+(255-v)*.88)};return 'rgb('+m(n>>16)+','+m((n>>8)&255)+','+m(n&255)+')'}
+function stTint(c){return 'color-mix(in srgb,'+c+' 12%,var(--card))'}
 function stColorOf(pr,i){var x=pr&&pr.steps[i],c=x&&x.color;return c&&/^#[0-9a-f]{6}$/i.test(c)?c:STPAL[1+i%4]}
-function stStyle(pr,i){var c=stColorOf(pr,i);if(c.toLowerCase()==='#ffffff')return '--sc:#8A9694;--st:#fff';return '--sc:'+c+';--st:'+stTint(c)}
+function stStyle(pr,i){var c=stColorOf(pr,i);if(c.toLowerCase()==='#ffffff')return '--sc:#8A9694;--st:var(--card)';return '--sc:'+c+';--st:'+stTint(c)}
 function stChip(o){var pr=procById(o.p,o.s.processId);return '<i class="stc" style="'+stStyle(pr,o.i)+'">'+esc(stepLbl(o.s,o.i))+'</i>'}
 var stCtx:any=null;
 function setProcAsk(v:{proc:string;ps:string}|null){procAsk=v}
