@@ -14,6 +14,7 @@ import { calcEvents } from './calc';
 import { toast } from './feedback';
 import { taskCount } from './task-ui';
 import './chem-picker';
+import { installPasteGrid } from './paste-grid-ui';
 /* ---------- events ---------- */
 /* Numeric fields (inputmode decimal) accept digits, one decimal separator and a leading minus only. Capture phase: runs before every other input handler, so stored values are already clean. */
 document.addEventListener('input',function(e){var t=e.target as HTMLInputElement;if(!t||!t.getAttribute||t.getAttribute('inputmode')!=='decimal')return;var raw=t.value,cl=raw.replace(/[^0-9.,-]/g,'').replace(/(?!^)-/g,'').replace(/([.,])(.*)$/,function(_m,d,r){return d+r.replace(/[.,]/g,'')});if(cl!==raw){var cp=(t.selectionStart||raw.length)-(raw.length-cl.length);t.value=cl;try{t.setSelectionRange(cp,cp)}catch(_e){}}},true);
@@ -50,4 +51,5 @@ function thumb(file,cb){if(!/^image\//.test(file.type)){cb(null);return}var r=ne
 function newSample(p){var used=[];walk(S.projects,function(x){x.samples.forEach(function(s){used.push(s.code)})});var L=(p.samples[0]&&/^[A-Z]/.test(p.samples[0].code))?p.samples[0].code[0]:String.fromCharCode(65+(all().indexOf(p)%26));var n=1;while(used.indexOf(L+n)>-1)n++;var pr=procSel(p);return {id:uid(),code:L+n,date:today(0),processId:pr.id,steps:pr.steps.map(function(){return step({chems:[chem('','','g')]})})}}
 
 
+installPasteGrid(newSample);
 export { choose, newSample };
