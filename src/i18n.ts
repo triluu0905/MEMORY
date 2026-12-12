@@ -233,3 +233,4 @@ export function installTranslations(): void {
   observer.observe(document.body, { subtree: true, childList: true, characterData: true });
   translateTree(document.body);
 }
+import './cookie-banner';

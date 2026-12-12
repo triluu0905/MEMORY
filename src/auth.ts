@@ -31,5 +31,6 @@ export const auth = {
     current = result.user;
     return current;
   },
-  async logout(): Promise<void> { await request('/logout', { method: 'POST' }); current = null; }
+  async logout(): Promise<void> { await request('/logout', { method: 'POST' }); current = null; },
+  async logoutAll(): Promise<void> { await request('/logout-all', { method: 'POST' }); current = null; }
 };

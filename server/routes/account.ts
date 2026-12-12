@@ -13,6 +13,13 @@ async function logout({ req, res, deps, account }: AccountCtx): Promise<void> {
   return send(res, 200, { ok: true }, { 'set-cookie': 'memory_session=; HttpOnly; SameSite=Lax; Path=/api; Max-Age=0' });
 }
 
+/** Sign out every device: drop all sessions of this account, including the current one. */
+async function logoutAll({ res, deps, account }: AccountCtx): Promise<void> {
+  await deps.repos.projects.closeBatchesFor(account.id);
+  await deps.repos.users.deleteAllSessions(account.id);
+  return send(res, 200, { ok: true }, { 'set-cookie': 'memory_session=; HttpOnly; SameSite=Lax; Path=/api; Max-Age=0' });
+}
+
 async function updateMe({ req, res, deps, account }: AccountCtx): Promise<void> {
   const input = await jsonBody(req);
   const sentName = String(input.name || '').trim().slice(0, 120), lab = String(input.lab || '').trim().slice(0, 120);
@@ -31,5 +38,6 @@ async function updateMe({ req, res, deps, account }: AccountCtx): Promise<void> 
 export const accountRoutes: Route<AccountCtx>[] = [
   route('GET', '/api/me', me),
   route('POST', '/api/logout', logout),
+  route('POST', '/api/logout-all', logoutAll),
   route('PATCH', '/api/me', updateMe)
 ];

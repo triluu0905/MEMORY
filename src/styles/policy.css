@@ -1,0 +1,11 @@
+.card.policy{width:min(720px,calc(100% - 40px));margin:32px 0 96px}
+.policy h1{font-size:28px}
+.policy h2{margin:24px 0 8px;font-size:18px}
+.policy ul{margin:0;padding-left:20px;color:#536159}
+.policy li{margin:4px 0}
+.policy table{width:100%;border-collapse:collapse;font-size:15px}
+.policy th,.policy td{padding:8px 10px;border-top:1px solid #dce2dd;text-align:left;vertical-align:top}
+.policy th{width:28%;color:#17221e;font-weight:600}
+.policy td{color:#536159}
+.policy code{font:13px ui-monospace,monospace;background:#f4f5f2;padding:1px 5px;border-radius:4px}
+html[lang=en] .policy [data-lang=vi],html:not([lang=en]) .policy [data-lang=en]{display:none}
