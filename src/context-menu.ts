@@ -11,6 +11,11 @@ export interface MenuItem {
   danger?: boolean;
   disabled?: boolean;
   separator?: boolean;
+  heading?: string; // non-clickable caption line
+  checked?: boolean; // set (true or false) to show a checkbox row
+  keepOpen?: boolean; // clicking toggles the checkbox here and leaves the menu open
+  selectAll?: boolean; // keepOpen row that ticks every checkbox row
+  primary?: boolean; // filled call-to-action row
 }
 
 let menu: HTMLElement | null = null;
@@ -62,10 +67,25 @@ export function openContextMenu(
       el.appendChild(hr);
       continue;
     }
+    if (item.heading) {
+      const hd = document.createElement('div');
+      hd.className = 'ctx-head';
+      hd.textContent = item.heading;
+      el.appendChild(hd);
+      continue;
+    }
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'ctx-item' + (item.danger ? ' danger' : '');
-    b.setAttribute('role', 'menuitem');
+    b.className = 'ctx-item' + (item.danger ? ' danger' : '') + (item.primary ? ' primary' : '');
+    if (item.keepOpen) b.dataset.keep = item.selectAll ? 'all' : '1';
+    b.setAttribute('role', typeof item.checked === 'boolean' ? 'menuitemcheckbox' : 'menuitem');
+    if (typeof item.checked === 'boolean') {
+      b.setAttribute('aria-checked', String(item.checked));
+      const cb = document.createElement('span');
+      cb.className = 'ctx-cb' + (item.checked ? ' on' : '');
+      cb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+      b.appendChild(cb);
+    }
     b.tabIndex = -1;
     if (item.act) b.dataset.act = item.act;
     for (const [k, v] of Object.entries(item.data || {})) b.setAttribute('data-' + k, v);
@@ -86,7 +106,20 @@ export function openContextMenu(
   }
 
   // Close after the page's click delegate has handled the item.
-  el.addEventListener('click', () => setTimeout(() => closeContextMenu(), 0));
+  el.addEventListener('click', (e) => {
+    const keep = (e.target as HTMLElement).closest<HTMLElement>('.ctx-item[data-keep]');
+    if (keep) {
+      const boxes = Array.from(el.querySelectorAll<HTMLElement>('.ctx-item[aria-checked]'));
+      const flip = (box: HTMLElement, on: boolean) => {
+        box.setAttribute('aria-checked', String(on));
+        box.querySelector('.ctx-cb')?.classList.toggle('on', on);
+      };
+      if (keep.dataset.keep === 'all') boxes.forEach((box) => flip(box, true));
+      else flip(keep, keep.getAttribute('aria-checked') !== 'true');
+      return;
+    }
+    setTimeout(() => closeContextMenu(), 0);
+  });
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 
   document.body.appendChild(el);

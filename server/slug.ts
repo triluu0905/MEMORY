@@ -5,7 +5,7 @@ export const SLUG_MAX_LENGTH = 40;
 // Every top-level static page and route must be listed here, or `/<slug>` could shadow it.
 // tests/business-units.mjs checks that each root *.html file has an entry.
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
-  'admin', 'api', 'app', 'assets', 'billing', 'business', 'create-business', 'dashboard', 'error',
+  'admin', 'api', 'app', 'assets', 'billing', 'business', 'cookie-policy', 'create-business', 'dashboard', 'error',
   'forgot-password', 'health', 'help', 'index', 'login', 'logout', 'me', 'members', 'memory',
   'pay', 'payments', 'reset-password', 'settings', 'signup', 'static', 'support', 'verify-email', 'www'
 ]);

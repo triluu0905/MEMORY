@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { jsonBody, send, unverifiedEmail } from '../http.js';
 import { EMAIL_RE } from '../patterns.js';
 import { hash } from '../security.js';
-import type { InviteResult } from '../repositories/members.js';
+import { SHARE_LINK_DAYS, type InviteResult } from '../repositories/members.js';
 import { INVITE_LIMITS } from '../invitation-limits.js';
 import { route, UUID, type AccountCtx, type Route } from './route.js';
 
@@ -67,6 +67,27 @@ async function revoke({ res, deps, account }: AccountCtx, m: RegExpMatchArray): 
   return send(res, 200, { ok: true });
 }
 
+async function shareLinkGet({ res, deps, account }: AccountCtx, m: RegExpMatchArray): Promise<void> {
+  if (await deps.access.personalRole(account, m[1]!) !== 'owner') return send(res, 403, { error: 'Only the owner can manage the share link' });
+  return send(res, 200, { link: await deps.repos.members.shareLink(m[1]!) });
+}
+
+async function shareLinkCreate({ req, res, deps, account }: AccountCtx, m: RegExpMatchArray): Promise<void> {
+  const blocked = unverifiedEmail(account); if (blocked) return send(res, 403, blocked);
+  if (await deps.access.personalRole(account, m[1]!) !== 'owner') return send(res, 403, { error: 'Only the owner can manage the share link' });
+  const role = String((await jsonBody(req)).role || 'viewer');
+  if (!['editor', 'viewer'].includes(role)) return send(res, 400, { error: 'A valid role is required' });
+  const token = randomBytes(32).toString('base64url');
+  await deps.repos.members.createShareLink(m[1]!, role, hash(token), account.id, SHARE_LINK_DAYS);
+  return send(res, 201, { token, role, expiresInDays: SHARE_LINK_DAYS, link: `${deps.appOrigin}/app.html?invite=${encodeURIComponent(token)}` });
+}
+
+async function shareLinkRevoke({ res, deps, account }: AccountCtx, m: RegExpMatchArray): Promise<void> {
+  if (await deps.access.personalRole(account, m[1]!) !== 'owner') return send(res, 403, { error: 'Only the owner can manage the share link' });
+  await deps.repos.members.revokeShareLink(m[1]!);
+  return send(res, 200, { ok: true });
+}
+
 async function preview({ req, res, deps, account }: AccountCtx): Promise<void> {
   const token = String((await jsonBody(req)).token || '');
   if (!token || token.length > 200) return send(res, 400, { error: 'Invalid invitation' });
@@ -100,6 +121,9 @@ export const memberRoutes: Route<AccountCtx>[] = [
   route('POST', `/api/workspaces/(${UUID})/invitations`, invite),
   route('POST', `/api/workspaces/(${UUID})/invitations/(${UUID})/resend`, resend),
   route('DELETE', `/api/workspaces/(${UUID})/invitations/(${UUID})`, revoke),
+  route('GET', `/api/workspaces/(${UUID})/share-link`, shareLinkGet),
+  route('POST', `/api/workspaces/(${UUID})/share-link`, shareLinkCreate),
+  route('DELETE', `/api/workspaces/(${UUID})/share-link`, shareLinkRevoke),
   route('POST', '/api/invitations/preview', preview),
   route('POST', '/api/invitations/decline', decline),
   route('POST', '/api/invitations/accept', accept)

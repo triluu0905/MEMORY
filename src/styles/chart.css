@@ -16,7 +16,7 @@ table.dt{width:100%;border-collapse:collapse;font-size:10px}
 .toast-undo:hover,.toast-undo:focus-visible{background:rgba(255,255,255,.28)}
 .toast-x{border:0;background:none;color:#fff;opacity:.7;font:inherit;font-size:14.4px;line-height:1;padding:1.6px 4.8px;border-radius:4.8px;cursor:pointer}.toast-x:hover,.toast-x:focus-visible{opacity:1;background:rgba(255,255,255,.16)}
 /* ============ CHART v2 ============ */
-.clib{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:11.2px;padding:12.8px 16px 16px}
+.clib{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:11.2px;padding:12.8px 16px 16px}.clib>.empty{grid-column:1/-1}
 .cthumb{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:11.2px;overflow:hidden;text-decoration:none;color:inherit;background:#fff;transition:transform .2s,box-shadow .2s}
 .cthumb:hover{transform:translateY(-2.4px);box-shadow:0 11.2px 24px rgba(46,92,87,.12)}
 .cthumb .tsvg{border-bottom:1px solid var(--line2);background:var(--g50)}

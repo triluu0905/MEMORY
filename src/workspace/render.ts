@@ -2,6 +2,7 @@ import { closeFlowView } from '../flowchart/view';
 import { $ } from './util';
 import { route } from './route';
 import { drawAct, vArchive, vMenu } from './menu';
+import { vTrash } from './trash-view';
 import { vProject } from './project';
 import { runCalc, vCalc } from './calc';
 import { vExport, xList } from './report';
@@ -20,7 +21,7 @@ function render(){
  closeFlowView();var v=$('view');var y=scrollY;
  var keepScroll=(route.v==='project'||route.v==='calc'||route.v==='chart'||route.v==='export')&&v.dataset.v===route.v&&v.dataset.id===route.id&&v.dataset.tab===(route.tab||'');
  var tw=document.querySelector<any>('.tblwrap'),tl=tw?tw.scrollLeft:0,tt=tw?tw.scrollTop:0;
- v.innerHTML=route.v==='menu'?vMenu():route.v==='project'?vProject():route.v==='calc'?vCalc():route.v==='export'?vExport():route.v==='archive'?vArchive():route.v==='members'?'<div class="view" id="mbrHost"></div>':route.v==='workspace'?paWorkspaceHtml():route.v==='analysis'?vAnalysis():vChart();
+ v.innerHTML=route.v==='menu'?vMenu():route.v==='project'?vProject():route.v==='calc'?vCalc():route.v==='export'?vExport():route.v==='archive'?vArchive():route.v==='members'?'<div class="view" id="mbrHost"></div>':route.v==='workspace'?paWorkspaceHtml():route.v==='analysis'?vAnalysis():route.v==='trash'?vTrash():vChart();
  v.dataset.v=route.v;v.dataset.id=route.id||'';v.dataset.tab=route.tab||'';
  if(keepScroll){v.firstChild.style.animation='none';scrollTo(0,y);var t2=document.querySelector<any>('.tblwrap');if(t2){t2.scrollLeft=tl;t2.scrollTop=tt}}else scrollTo(0,0);
  renderTree();renderUser();renderBell();

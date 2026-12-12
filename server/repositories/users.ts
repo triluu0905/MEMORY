@@ -21,6 +21,7 @@ export interface UserRepository {
   bySession(tokenHash: string): Promise<Account | null>;
   createSession(tokenHash: string, userId: string, ageSeconds: number): Promise<void>;
   deleteSession(tokenHash: string): Promise<void>;
+  deleteAllSessions(userId: string): Promise<void>;
   /** Replaces the user's reset token and queues the mail in one transaction. `link` is the full reset URL. `limited` when the account already got its share of reset mail this hour: nothing changes. */
   replaceResetToken(userId: string, tokenHash: string, ttlSeconds: number, link: string): Promise<'queued' | 'limited'>;
   /** Consumes the token and sets the password. False when the token is invalid or expired. */
@@ -66,6 +67,7 @@ export class PgUserRepository implements UserRepository {
     await this.pool.query('DELETE FROM sessions WHERE expires_at < now()');
     await this.pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+($3 * interval '1 second'))", [tokenHash, userId, ageSeconds]);
   }
+  async deleteAllSessions(userId: string): Promise<void> { await this.pool.query('DELETE FROM sessions WHERE user_id=$1', [userId]); }
   async deleteSession(tokenHash: string): Promise<void> { await this.pool.query('DELETE FROM sessions WHERE token_hash=$1', [tokenHash]); }
   async replaceResetToken(userId: string, tokenHash: string, ttlSeconds: number, link: string): Promise<'queued' | 'limited'> {
     return withTransaction(this.pool, async (client): Promise<'queued' | 'limited'> => {

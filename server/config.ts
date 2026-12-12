@@ -1,6 +1,8 @@
 /** Settings read from the environment. Importing this file never throws; call `assertConfig()` once at startup. */
 /** Development conveniences (reset links in the log, cookies without Secure) need NODE_ENV=development. Anything else is treated as production. */
 export const isProduction = process.env.NODE_ENV !== 'development';
+/** Email verification is enforced everywhere except a development server started with REQUIRE_EMAIL_VERIFICATION=false. Production cannot switch it off. */
+export const emailVerificationRequired = !(process.env.NODE_ENV === 'development' && process.env.REQUIRE_EMAIL_VERIFICATION === 'false');
 export const trustProxy = process.env.TRUST_PROXY === 'true';
 export const appOrigin = (process.env.APP_ORIGIN || `http://127.0.0.1:${process.env.PORT || 3000}`).replace(/\/$/, '');
 export const redirectDays = () => Number(process.env.SLUG_REDIRECT_DAYS || 30);

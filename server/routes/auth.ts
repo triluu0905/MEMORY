@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 import { EMAIL_RE, USERNAME_RE } from '../patterns.js';
 import { jsonBody, send, type Account } from '../http.js';
+import { emailVerificationRequired } from '../config.js';
 import { hash, hashPassword, validPassword, verifyPassword } from '../security.js';
 import { route, type AccountCtx, type PublicCtx, type Route, type Deps } from './route.js';
 
@@ -14,7 +15,7 @@ export async function startSession(res: ServerResponse, deps: Deps, account: Acc
   const age = remember ? 30 * 86400 : 86400;
   await deps.repos.users.createSession(hash(token), account.id, age);
   const secure = deps.isProduction ? '; Secure' : '';
-  send(res, 200, { user: { id: account.id, email: account.email, username: account.username ?? null, name: account.name, lab: account.lab, language: account.language || 'vi', emailVerified: !!account.emailVerified } }, { 'set-cookie': `memory_session=${token}; HttpOnly; SameSite=Lax; Path=/api${remember ? `; Max-Age=${age}` : ''}${secure}` });
+  send(res, 200, { user: { id: account.id, email: account.email, username: account.username ?? null, name: account.name, lab: account.lab, language: account.language || 'vi', emailVerified: !!account.emailVerified, ...(emailVerificationRequired ? {} : { emailVerificationRequired: false }) } }, { 'set-cookie': `memory_session=${token}; HttpOnly; SameSite=Lax; Path=/api${remember ? `; Max-Age=${age}` : ''}${secure}` });
 }
 
 /** Issue a fresh token and queue the mail with it. The sweeper retries failures, so sign-up and resend do not depend on SMTP being up. */

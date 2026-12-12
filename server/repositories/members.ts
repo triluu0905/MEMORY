@@ -26,7 +26,14 @@ export interface MemberRepository {
   preview(tokenHash: string, account: Account): Promise<InvitePreview | null>;
   decline(tokenHash: string, account: Account): Promise<'ok' | 'invalid' | 'wrong_email'>;
   accept(tokenHash: string, account: Account): Promise<AcceptResult>;
+  /** The open share link of a workspace, without its token (the token is only shown when created). */
+  shareLink(ownerId: string): Promise<{ role: string; expires_at: string } | null>;
+  /** Replaces any open link with a new one. */
+  createShareLink(ownerId: string, role: string, tokenHash: string, createdBy: string, days: number): Promise<void>;
+  revokeShareLink(ownerId: string): Promise<boolean>;
 }
+
+export const SHARE_LINK_DAYS = 7;
 
 export class PgMemberRepository implements MemberRepository {
   constructor(private readonly pool: pg.Pool) {}
@@ -103,12 +110,17 @@ export class PgMemberRepository implements MemberRepository {
     const row = (await this.pool.query(`SELECT i.email,i.role,o.name AS owner_name,u.name AS inviter_name FROM workspace_invitations i
       JOIN users o ON o.id=i.workspace_owner_id LEFT JOIN users u ON u.id=i.invited_by
       WHERE i.token_hash=$1 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>now()`, [tokenHash])).rows[0];
-    if (!row) return null;
+    if (!row) {
+      const link = (await this.pool.query(`SELECT l.role,o.name AS owner_name,u.name AS inviter_name FROM workspace_share_links l
+        JOIN users o ON o.id=l.workspace_owner_id LEFT JOIN users u ON u.id=l.created_by
+        WHERE l.token_hash=$1 AND l.revoked_at IS NULL AND l.expires_at>now()`, [tokenHash])).rows[0];
+      return link ? { ownerName: link.owner_name, inviterName: link.inviter_name ?? '', role: link.role, invitedEmailMasked: '', emailMatches: true, signedInEmail: account.email } : null;
+    }
     return { ownerName: row.owner_name, inviterName: row.inviter_name ?? '', role: row.role, invitedEmailMasked: maskEmail(row.email), emailMatches: row.email === account.email, signedInEmail: account.email };
   }
   async decline(tokenHash: string, account: Account): Promise<'ok' | 'invalid' | 'wrong_email'> {
     const row = (await this.pool.query('SELECT id,email FROM workspace_invitations WHERE token_hash=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now()', [tokenHash])).rows[0];
-    if (!row) return 'invalid';
+    if (!row) return (await this.pool.query('SELECT 1 FROM workspace_share_links WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>now()', [tokenHash])).rows.length ? 'ok' : 'invalid';
     if (row.email !== account.email) return 'wrong_email';
     await this.pool.query('UPDATE workspace_invitations SET revoked_at=now() WHERE id=$1', [row.id]);
     return 'ok';
@@ -117,12 +129,32 @@ export class PgMemberRepository implements MemberRepository {
     return withTransaction(this.pool, async (client): Promise<AcceptResult> => {
       const found = await client.query('SELECT * FROM workspace_invitations WHERE token_hash=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() FOR UPDATE', [tokenHash]);
       const invite = found.rows[0];
-      if (!invite) return { status: 'invalid' };
+      if (!invite) {
+        const link = (await client.query('SELECT workspace_owner_id,role FROM workspace_share_links WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>now()', [tokenHash])).rows[0];
+        if (!link) return { status: 'invalid' };
+        // DO NOTHING: a link must never change the role of someone already in the workspace, the owner included.
+        const added = await client.query('INSERT INTO workspace_members(workspace_owner_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT(workspace_owner_id,user_id) DO NOTHING RETURNING role', [link.workspace_owner_id, account.id, link.role]);
+        if (added.rows.length) await client.query('INSERT INTO workspace_activities(id,workspace_owner_id,actor_id,type) VALUES($1,$2,$3,$4)', [randomUUID(), link.workspace_owner_id, account.id, 'member_joined']);
+        const current = (await client.query('SELECT role FROM workspace_members WHERE workspace_owner_id=$1 AND user_id=$2', [link.workspace_owner_id, account.id])).rows[0];
+        return { status: 'ok', workspaceId: link.workspace_owner_id, role: current.role };
+      }
       if (invite.email !== account.email) return { status: 'wrong_email' };
       await client.query('INSERT INTO workspace_members(workspace_owner_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT(workspace_owner_id,user_id) DO UPDATE SET role=EXCLUDED.role', [invite.workspace_owner_id, account.id, invite.role]);
       await client.query('UPDATE workspace_invitations SET accepted_at=now() WHERE id=$1', [invite.id]);
       await client.query('INSERT INTO workspace_activities(id,workspace_owner_id,actor_id,type) VALUES($1,$2,$3,$4)', [randomUUID(), invite.workspace_owner_id, account.id, 'member_joined']);
       return { status: 'ok', workspaceId: invite.workspace_owner_id, role: invite.role };
     });
+  }
+  async shareLink(ownerId: string): Promise<{ role: string; expires_at: string } | null> {
+    return (await this.pool.query('SELECT role,expires_at FROM workspace_share_links WHERE workspace_owner_id=$1 AND revoked_at IS NULL AND expires_at>now()', [ownerId])).rows[0] ?? null;
+  }
+  async createShareLink(ownerId: string, role: string, tokenHash: string, createdBy: string, days: number): Promise<void> {
+    await withTransaction(this.pool, async client => {
+      await client.query('UPDATE workspace_share_links SET revoked_at=now() WHERE workspace_owner_id=$1 AND revoked_at IS NULL', [ownerId]);
+      await client.query("INSERT INTO workspace_share_links(id,workspace_owner_id,role,token_hash,created_by,expires_at) VALUES($1,$2,$3,$4,$5,now()+($6 * interval '1 day'))", [randomUUID(), ownerId, role, tokenHash, createdBy, days]);
+    });
+  }
+  async revokeShareLink(ownerId: string): Promise<boolean> {
+    return ((await this.pool.query('UPDATE workspace_share_links SET revoked_at=now() WHERE workspace_owner_id=$1 AND revoked_at IS NULL', [ownerId])).rowCount ?? 0) > 0;
   }
 }

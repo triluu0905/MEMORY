@@ -1,5 +1,6 @@
 /** Checks a workspace document before it is stored. Identifier fields must be plain tokens so they can never carry markup. */
 import { projectAnalysisProblem } from './analysis-validate.js';
+import { TRASH_MAX } from '../src/trash.js';
 const TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 const ID_KEYS = new Set(['id', 'project', 'tpl', 'status', 'sid', 'pid']);
 const MAX_DEPTH = 24;
@@ -78,11 +79,60 @@ export function flowProblem(flow: unknown): string | null {
   return null;
 }
 
+export const TASK_LIMITS = { purpose: 2000, note: 1000 } as const;
+const DUE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Checks a step's task fields. Returns a reason or null. */
+export function taskProblem(step: Record<string, unknown>): string | null {
+  if (step.assigneeIds !== undefined) {
+    if (!Array.isArray(step.assigneeIds)) return 'bad assigneeIds';
+    const seen = new Set<string>();
+    for (const id of step.assigneeIds) {
+      if (typeof id !== 'string' || !TOKEN.test(id) || seen.has(id)) return 'bad assigneeIds';
+      seen.add(id);
+    }
+  }
+  if (step.due !== undefined && step.due !== null && step.due !== '') {
+    if (typeof step.due !== 'string' || !DUE.test(step.due) || Number.isNaN(Date.parse(step.due))) return 'bad due';
+  }
+  if (step.taskNote !== undefined && (typeof step.taskNote !== 'string' || step.taskNote.length > TASK_LIMITS.note)) return 'bad taskNote';
+  return null;
+}
+
+const TRASH_KINDS = new Set(['sample', 'procedure', 'flow', 'pstep']);
+
+/** Checks a project's trash list (specs/trash/TECH.md). Returns a reason or null. */
+export function trashProblem(trash: unknown): string | null {
+  if (trash === undefined) return null;
+  if (!Array.isArray(trash) || trash.length > TRASH_MAX) return 'bad trash';
+  const seen = new Set<string>();
+  for (const entry of trash) {
+    if (!plain(entry) || typeof entry.id !== 'string' || !TOKEN.test(entry.id) || seen.has(entry.id)) return 'bad trash entry';
+    seen.add(entry.id);
+    if (typeof entry.kind !== 'string' || !TRASH_KINDS.has(entry.kind)) return 'bad trash kind';
+    if (typeof entry.deletedAt !== 'number' || !Number.isFinite(entry.deletedAt) || entry.deletedAt < 0) return 'bad trash time';
+    if (typeof entry.label !== 'string' || entry.label.length > 400) return 'bad trash label';
+    if (!plain(entry.deletedBy) || typeof entry.deletedBy.id !== 'string' || typeof entry.deletedBy.name !== 'string' || entry.deletedBy.name.length > 200) return 'bad trash actor';
+    if (!plain(entry.at) || typeof entry.at.index !== 'number' || !Number.isInteger(entry.at.index) || entry.at.index < 0) return 'bad trash position';
+    if (entry.at.procId !== undefined && (typeof entry.at.procId !== 'string' || !TOKEN.test(entry.at.procId))) return 'bad trash position';
+    if (!plain(entry.item)) return 'bad trash item';
+    if (entry.perSample !== undefined && (!Array.isArray(entry.perSample) || entry.perSample.some(x => !plain(x) || typeof x.sampleId !== 'string' || !TOKEN.test(x.sampleId) || !plain(x.step)))) return 'bad trash steps';
+    const item = entry.item;
+    if (entry.kind !== 'pstep' && item.flow !== undefined) { const bad = flowProblem(item.flow); if (bad) return bad; }
+    if (entry.kind === 'procedure' && Array.isArray(item.steps)) {
+      for (const step of item.steps) { if (plain(step)) { const bad = taskProblem(step); if (bad) return bad; } }
+    }
+    if (entry.kind === 'pstep') { const bad = taskProblem(item); if (bad) return bad; }
+  }
+  return null;
+}
+
 function flowProblems(projects: unknown, depth: number): string | null {
   if (!Array.isArray(projects)) return null;
   if (depth > MAX_DEPTH) return 'too deep';
   for (const project of projects) {
     if (!plain(project)) continue;
+    if (project.purpose !== undefined && (typeof project.purpose !== 'string' || project.purpose.length > TASK_LIMITS.purpose)) return 'bad purpose';
     if (Array.isArray(project.samples)) {
       for (const sample of project.samples) {
         if (!plain(sample) || sample.flow === undefined) continue;
@@ -95,6 +145,7 @@ function flowProblems(projects: unknown, depth: number): string | null {
         if (plain(process) && Array.isArray(process.steps)) {
           for (const step of process.steps) {
             if (plain(step) && step.color !== undefined && step.color !== '' && !(typeof step.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(step.color))) return 'bad step color';
+            if (plain(step)) { const bad = taskProblem(step); if (bad) return bad; }
           }
         }
         if (plain(process)) {
@@ -113,6 +164,8 @@ function flowProblems(projects: unknown, depth: number): string | null {
         if (bad) return bad;
       }
     }
+    const trashBad = trashProblem(project.trash);
+    if (trashBad) return trashBad;
     const analysisBad = projectAnalysisProblem(project);
     if (analysisBad) return analysisBad;
     const nested = flowProblems(project.children, depth + 1);

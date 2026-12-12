@@ -1,5 +1,5 @@
 import { jsonBody, send } from '../http.js';
-import { ownerChangeProblem } from '../step-owners.js';
+import { addedAssignees } from '../assignee-check.js';
 import { checkProjectWrite } from '../project-access.js';
 import { mergeWorkspace, workspaceHashes, type Hashes } from '../project-merge.js';
 import { validateWorkspace } from '../workspace-validate.js';
@@ -14,7 +14,7 @@ async function get({ res, url, deps, account }: AccountCtx): Promise<void> {
   const access = await deps.access.forRequest(account, url);
   if (!access) return send(res, 403, { error: 'Workspace access denied' });
   const saved = await deps.repos.workspaces.load(access.ownerId);
-  return send(res, 200, { data: saved?.data ?? null, revision: saved?.revision ?? '0', workspaceId: access.ownerId, role: access.role, hashes: workspaceHashes(saved?.data ?? null) });
+  return send(res, 200, { data: saved?.data ?? null, revision: saved?.revision ?? '0', workspaceId: access.ownerId, role: access.role, hashes: workspaceHashes(saved?.data ?? null), serverNow: Date.now() });
 }
 
 async function sampleHistory({ res, url, deps, account }: AccountCtx): Promise<void> {
@@ -40,6 +40,27 @@ async function people({ res, url, deps, account }: AccountCtx): Promise<void> {
   const canAssign = mayAssign(row);
   const list = await deps.repos.workspaces.people(access.ownerId, row.organization_id);
   return send(res, 200, { people: list, canAssign, me: account.id });
+}
+
+/** Returns a reason when a newly given assignee cannot edit the step's project, otherwise null. */
+async function assigneeProblem(deps: AccountCtx['deps'], workspaceId: string, actorId: string, before: unknown, after: unknown, created: Set<string>): Promise<string | null> {
+  const added = addedAssignees(before, after);
+  const verdicts = new Map<string, Promise<{ privileged: boolean; roles: Map<string, string> } | null>>();
+  const load = (userId: string) => {
+    if (!verdicts.has(userId)) verdicts.set(userId, (async () => {
+      const row = await deps.repos.workspaces.accessRow(workspaceId, userId);
+      return row ? { privileged: mayAssign(row), roles: await deps.repos.workspaces.projectRoles(workspaceId, userId) } : null;
+    })());
+    return verdicts.get(userId)!;
+  };
+  for (const item of added) {
+    if (item.userId === actorId && created.has(item.projectId)) continue;
+    const who = await load(item.userId);
+    if (!who) return 'Assignee is not in this workspace';
+    if (who.privileged || item.chain.some(id => who.roles.get(id) === 'owner' || who.roles.get(id) === 'editor')) continue;
+    return 'Assignee cannot edit this project';
+  }
+  return null;
 }
 
 async function put({ req, res, url, deps, account }: AccountCtx): Promise<void> {
@@ -68,10 +89,12 @@ async function put({ req, res, url, deps, account }: AccountCtx): Promise<void> 
       if (!validateWorkspace(merged.data).ok) return send(res, 409, { error: 'Workspace changed elsewhere' });
       next = merged.data; stale = merged.stale;
     }
-    if (!privileged && ownerChangeProblem(current?.data ?? null, next)) return send(res, 403, { error: 'Only the workspace owner or a business admin can assign step owners' });
     // D-27: only the project owner, granted editors and the workspace owner or business admin may change a project.
     const verdict = checkProjectWrite(current?.data ?? null, next, { privileged, roles });
     if (!verdict.ok) return send(res, verdict.status, { error: verdict.status === 403 ? 'You do not have permission to edit this project' : verdict.reason });
+    // project-tasks R2: every newly named assignee must be able to edit that project (owner or editor on it or an ancestor, or workspace owner or admin).
+    const problem = await assigneeProblem(deps, access.ownerId, account.id, current?.data ?? null, next, new Set(verdict.sync.created));
+    if (problem) return send(res, 400, { error: problem });
     const saved = await deps.repos.workspaces.save(access.ownerId, currentRevision, next, account, verdict.sync);
     if (saved.conflict) continue;
     await deps.repos.projects.recordChanges(access.ownerId, account.id, current?.data ?? null, next, verdict.sync.upsert.map(item => item.id));

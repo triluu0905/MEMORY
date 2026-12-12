@@ -5,8 +5,10 @@ declare global {
       session(): { id: string; email: string; name: string; lab: string; language: 'vi' | 'en' } | null;
       update(changes: { name: string; lab: string; language?: 'vi' | 'en'; username?: string }): Promise<{ name: string; lab: string; language: 'vi' | 'en'; username?: string | null }>;
       logout(): Promise<void>;
+      logoutAll(): Promise<void>;
     };
     MemoryWorkspace: {
+      serverOffset: number | null;
       initial: unknown;
       workspaceId: string | null;
       role: 'owner' | 'editor' | 'viewer';

@@ -11,10 +11,10 @@ var procAsk:{proc:string;ps:string}|null=null;
 function loadPeople(){if(PEOPLE.loaded)return;PEOPLE.loaded=true;STORE.people().then(function(r){PEOPLE.people=r.people;PEOPLE.canAssign=r.canAssign;PEOPLE.me=r.me;render()}).catch(function(){})}
 function ownerName(id){if(!id)return '';var q=PEOPLE.people.filter(function(x){return x.id===id})[0];return q?q.name:''}
 function procById(p,id){return p.processes.filter(function(x){return x.id===id})[0]||null}
-var STPAL=['#2F7F74','#B7791F','#4C5FD5','#B5446E','#7A5BA8','#C1654E','#3DBE8B','#5F78BE'];
+var STPAL=['#FFFFFF','#2F7F74','#B7791F','#4C5FD5','#B5446E','#7A5BA8','#C1654E','#3DBE8B','#5F78BE'];
 function stTint(c){var n=parseInt(c.slice(1),16),m=function(v){return Math.round(v+(255-v)*.88)};return 'rgb('+m(n>>16)+','+m((n>>8)&255)+','+m(n&255)+')'}
-function stColorOf(pr,i){var x=pr&&pr.steps[i],c=x&&x.color;return c&&/^#[0-9a-f]{6}$/i.test(c)?c:STPAL[i%4]}
-function stStyle(pr,i){var c=stColorOf(pr,i);return '--sc:'+c+';--st:'+stTint(c)}
+function stColorOf(pr,i){var x=pr&&pr.steps[i],c=x&&x.color;return c&&/^#[0-9a-f]{6}$/i.test(c)?c:STPAL[1+i%4]}
+function stStyle(pr,i){var c=stColorOf(pr,i);if(c.toLowerCase()==='#ffffff')return '--sc:#8A9694;--st:#fff';return '--sc:'+c+';--st:'+stTint(c)}
 function stChip(o){var pr=procById(o.p,o.s.processId);return '<i class="stc" style="'+stStyle(pr,o.i)+'">'+esc(stepLbl(o.s,o.i))+'</i>'}
 var stCtx:any=null;
 function setProcAsk(v:{proc:string;ps:string}|null){procAsk=v}

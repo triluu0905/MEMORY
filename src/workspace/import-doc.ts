@@ -28,7 +28,7 @@ function impApply(){var p=findP(route.id),pr=p&&IMP&&procById(p,IMP.proc);if(!pr
  var snap=procSnap(p,pr),px=p.id,prid=pr.id,sm=procSamples(p,pr),mode=IMP.mode;
  var linkBox=function(r,stp){if(!r.n||!pr.flow)return;var nd=pr.flow.nodes.filter(function(x){return x.id===r.n})[0];if(!nd)return;pr.flow.nodes.forEach(function(x){if(x.stepId===stp.id)delete x.stepId});nd.stepId=stp.id};
  rows.forEach(function(r,i){var ex=mode==='map'?pr.steps[i]:null;if(ex){ex.title=r.t.trim()||ex.title;ex.detail=r.d;linkBox(r,ex);return}
-  var ns={id:uid(),title:r.t.trim(),detail:r.d,ownerId:null};pr.steps.push(ns);linkBox(r,ns);sm.forEach(function(x){x.steps.push(step({chems:[chem('','','g')]}))})});
+  var ns={id:uid(),title:r.t.trim(),detail:r.d,assigneeIds:[],due:null,taskNote:''};pr.steps.push(ns);linkBox(r,ns);sm.forEach(function(x){x.steps.push(step({chems:[chem('','','g')]}))})});
  if(IMP.file)pr.srcName=String(IMP.file).slice(0,200);touch(p);logA('Nhập '+rows.length+' bước vào quy trình <b>'+esc(pr.name)+'</b>',p.id);pushUndo('Đã nhập '+rows.length+' bước',function(){return procRestore(px,prid,snap)});IMP=null;closeDlg();save();render()}
 
 export { readProc, IMP, impDlg, impOpen, impApply };

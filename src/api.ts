@@ -1,4 +1,4 @@
-export interface Account { id: string; email: string; name: string; lab: string; language: 'vi' | 'en'; username?: string | null; emailVerified?: boolean }
+export interface Account { id: string; email: string; name: string; lab: string; language: 'vi' | 'en'; username?: string | null; emailVerified?: boolean; emailVerificationRequired?: boolean }
 export interface Workspace { projects: unknown[]; charts: unknown[]; [key: string]: unknown }
 
 export class ApiError extends Error {

@@ -1,15 +1,17 @@
 import { codeOf, finalYield, findP, pathOf } from './tree';
 import { go, ptab, route } from './route';
+import { archivedRoot } from './archive-guard';
 import { S, saveBadge } from './state';
 import { crumb } from './topbar';
 import { paBanner, paManageButton } from '../project-access-ui';
 import { emptyBlock, esc, fdate, opts } from './util';
 import { loadPeople, ownerName, procSamples, procSel, stStyle } from './process';
 import { locale, translateText as tr } from '../i18n';
+import { groupTask } from './task-ui';
 import { ptabsBar, vOverview } from './overview';
-import { procPanel, vProcess } from './process-view';
+import { wsDock, procPanel, vProcess } from './process-view';
 import { vFlows } from './flows';
-import { isPin, sumRow, vOutput, wsToolbar } from './output';
+import { isPin, sumRow, vOutput, wsHidden, wsToolbar, wsZoom } from './output';
 import { concSum, condSum, imgCell, procCell, resSum } from './cells';
 import { U } from './constants';
 function vProject(){
@@ -18,20 +20,21 @@ function vProject(){
  var ns=p.samples.length,nst=p.samples.reduce(function(a,s){return a+s.steps.length},0),yl=p.samples.map(finalYield).filter(function(v){return v!=null});
  var h='<div class="view">'+paBanner(p.id)+'<div class="phead pjbar"><div style="min-width:0;flex:1"><div class="tagm"><span class="code">'+codeOf(p)+'</span></div>'+
  '<h1 class="pjh1"><input class="ptitle" id="ptitle" value="'+esc(p.name)+'" aria-label="Tên dự án"></h1>'+saveBadge()+'</div>'+
- '<div class="pact">'+paManageButton(p.id)+'<select class="sel stsel" id="pstatus" aria-label="Trạng thái"><option value="running"'+(p.status!=='done'?' selected':'')+'>● Đang thực hiện</option><option value="done"'+(p.status==='done'?' selected':'')+'>✓ Hoàn thành</option></select>'+
+ '<div class="pact">'+paManageButton(p.id)+'<select class="sel stsel" id="pstatus" data-menu="dot" aria-label="Trạng thái"><option value="running"'+(p.status!=='done'?' selected':'')+'>Đang thực hiện</option><option value="done"'+(p.status==='done'?' selected':'')+'>Hoàn thành</option></select>'+
  (p.archived?'<button class="btn pri" data-act="unarchive" data-pid="'+esc(p.id)+'"><svg class="i"><use href="#i-out"/></svg>Khôi phục</button>':'<button class="btn pri" data-act="archive" title="Đánh dấu hoàn thành và cất vào mục Lưu trữ"><svg class="i"><use href="#i-ok"/></svg>Lưu trữ</button>')+'</div></div>';
  if(p.children.length)h+='<div class="subs">'+p.children.map(function(c){return '<button data-goP="'+esc(c.id)+'"><i class="'+(c.status==='done'?'done':'')+'"></i><span class="mono" style="color:var(--g700);font-weight:600">'+codeOf(c)+'</span>'+esc(c.name)+'</button>'}).join('')+'</div>';
- loadPeople();var tab=ptab(p);if(p.archived)h+='<div class="parch"><svg class="i"><use href="#i-ok"/></svg><span>Dự án này <b>đã được lưu trữ</b> '+tr('ngày')+' '+new Date(p.archived).toLocaleDateString(locale())+'. '+tr('Dữ liệu vẫn xem và xuất được. Khi sửa, bạn sẽ được hỏi có khôi phục không.')+'</span><button class="btn sm" data-act="unarchive" data-pid="'+esc(p.id)+'">Khôi phục</button></div>';h+=ptabsBar(p,tab);if(tab==='overview')return h+vOverview(p)+'</div>';if(tab==='process')return h+vProcess(p)+'</div>';if(tab==='flows')return h+vFlows(p)+'</div>';if(tab==='output')return h+vOutput(p)+'</div>';
- h+='<div class="wsg'+(S.open.wsp===false?' closed':'')+'" style="--wspw:'+(S.open.wspW||216)+'px">'+procPanel(p)+'<div class="wsmain"><div class="card" style="overflow:hidden">';
+ loadPeople();var tab=ptab(p);var arRoot=archivedRoot(p.id);if(arRoot&&arRoot!==p)h+='<div class="parch"><svg class="i"><use href="#i-ok"/></svg><span>'+tr('Dự án cha')+' <b>'+esc(arRoot.name)+'</b> '+tr('đã được lưu trữ')+'. '+tr('Khi sửa, bạn sẽ được hỏi có khôi phục không.')+'</span><button class="btn sm" data-act="unarchive" data-pid="'+esc(arRoot.id)+'">Khôi phục</button></div>';if(p.archived)h+='<div class="parch"><svg class="i"><use href="#i-ok"/></svg><span>Dự án này <b>đã được lưu trữ</b> '+tr('ngày')+' '+new Date(p.archived).toLocaleDateString(locale())+'. '+tr('Dữ liệu vẫn xem và xuất được. Khi sửa, bạn sẽ được hỏi có khôi phục không.')+'</span><button class="btn sm" data-act="unarchive" data-pid="'+esc(p.id)+'">Khôi phục</button></div>';h+=ptabsBar(p,tab);if(tab==='overview')return h+vOverview(p)+'</div>';if(tab==='process')return h+vProcess(p)+'</div>';if(tab==='flows')return h+vFlows(p)+'</div>';if(tab==='output')return h+vOutput(p)+'</div>';
+ var dock=wsDock();if(dock==='hide'&&!ns)dock='left';
+ h+='<div class="wsg dock-'+dock+(S.open.wsp===false?' closed':'')+'" style="--wspw:'+(S.open.wspW||216)+'px">'+(dock==='hide'?'':procPanel(p))+'<div class="wsmain"><div class="card" style="overflow:hidden">';
  if(!ns){h+=''+emptyBlock('flask','Chưa có mẫu thí nghiệm',(p.children.length?'Có '+p.children.length+' dự án con. Bạn vẫn có thể thêm mẫu tại đây.':'Thêm mẫu để ghi quy trình, hóa chất và kết quả.'),'<button class="btn pri" data-act="addSample"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button>')+'</div>';}
  else{
  h+=wsToolbar(p);
- h+='<div class="tblwrap"><table class="lab"><thead><tr>'+[['Mã mẫu','',1],['Xong','',1],['Cách làm',''],['Hóa chất & định lượng',''],['Nồng độ',''],['Điều kiện',''],['Kết quả',''],['Hình ảnh',''],['Ghi chú','']].map(function(c){return '<th'+(c[2]?' class="nar"':'')+'><span>'+c[0]+(c[1]?' <em>'+c[1]+'</em>':'')+'</span></th>'}).join('')+'</tr></thead><tbody>';
+ h+='<div class="tblwrap"><table class="lab'+(S.open.wsDense?' dense':'')+'" data-hide="'+wsHidden().join(' ')+'"'+(wsZoom()!==100?' style="zoom:'+wsZoom()/100+'"':'')+'><thead><tr>'+[['Mã mẫu','',1],['Xong','',1],['Cách làm',''],['Hóa chất & định lượng',''],['Nồng độ',''],['Điều kiện',''],['Kết quả',''],['Hình ảnh',''],['Ghi chú','']].map(function(c){return '<th'+(c[2]?' class="nar"':'')+'><span>'+c[0]+(c[1]?' <em>'+c[1]+'</em>':'')+'</span></th>'}).join('')+'</tr></thead><tbody>';
  var wm=S.open.wsView==='sum'?'sum':'full',gcol=grpCollapsed(p.id),procs=p.processes.length>1?[procSel(p)]:p.processes;
  for(var pj=0;pj<procs.length;pj++){var pr=procs[pj],pi=p.processes.indexOf(pr),ps=procSamples(p,pr);if(!ps.length){h+='<tr><td colspan="9" class="nosamp">Quy trình này chưa có mẫu. Bấm "Thêm mẫu" để bắt đầu.</td></tr>';continue}
  var maxN=ps.reduce(function(a,s){return Math.max(a,s.steps.length)},0);
- for(var gi=0;gi<maxN;gi++){var here=ps.filter(function(s){return s.steps[gi]}),gdone=here.filter(function(s){return s.steps[gi].done}).length,gk=pi*1000+gi,gc=gcol.indexOf(gk)>-1,pst=pr.steps[gi],gown=pst&&pst.ownerId?ownerName(pst.ownerId):'';
- h+='<tr class="grp" style="'+stStyle(pr,gi)+'"><td colspan="9"><div class="gwrap"><button type="button" class="stdot" data-act="stColor" data-proc="'+esc(pr.id)+'" data-k="'+gi+'" title="Đổi màu bước '+(gi+1)+'" aria-label="Đổi màu bước '+(gi+1)+'"></button><button type="button" class="gdone'+(gdone===here.length?' on':'')+'" data-act="grpDone" data-proc="'+esc(pr.id)+'" data-k="'+gi+'" aria-pressed="'+(gdone===here.length?'true':'false')+'" aria-label="Hoàn thành bước '+(gi+1)+'" title="'+(gdone===here.length?'Bỏ hoàn thành cả bước':'Đánh dấu cả bước đã hoàn thành')+'"><svg class="i"><use href="#i-ok"/></svg></button><button type="button" class="gt" data-act="grpToggle" data-gi="'+gk+'" aria-expanded="'+(gc?'false':'true')+'"><svg class="i chev'+(gc?'':' open')+'"><use href="#i-right"/></svg><b>Bước '+(gi+1)+(pst&&pst.title?' · '+esc(pst.title):'')+'</b>'+(gown?'<span class="gown">'+esc(gown)+'</span>':'')+'<span class="gc'+(gdone===here.length?' all':'')+'">'+gdone+'/'+here.length+' mẫu thử</span></button></div></td></tr>';
+ for(var gi=0;gi<maxN;gi++){var here=ps.filter(function(s){return s.steps[gi]}),gdone=here.filter(function(s){return s.steps[gi].done}).length,gk=pi*1000+gi,gc=gcol.indexOf(gk)>-1,pst=pr.steps[gi],gown=groupTask(p,pr,gi);
+ h+='<tr class="grp" style="'+stStyle(pr,gi)+'"><td colspan="9"><div class="gwrap"><button type="button" class="stdot" data-act="stColor" data-proc="'+esc(pr.id)+'" data-k="'+gi+'" title="Đổi màu bước '+(gi+1)+'" aria-label="Đổi màu bước '+(gi+1)+'"></button><button type="button" class="gdone'+(gdone===here.length?' on':'')+'" data-act="grpDone" data-proc="'+esc(pr.id)+'" data-k="'+gi+'" aria-pressed="'+(gdone===here.length?'true':'false')+'" aria-label="Hoàn thành bước '+(gi+1)+'" title="'+(gdone===here.length?'Bỏ hoàn thành cả bước':'Đánh dấu cả bước đã hoàn thành')+'"><svg class="i"><use href="#i-ok"/></svg></button><button type="button" class="gt" data-act="grpToggle" data-gi="'+gk+'" aria-expanded="'+(gc?'false':'true')+'"><svg class="i chev'+(gc?'':' open')+'"><use href="#i-right"/></svg><b>Bước '+(gi+1)+(pst&&pst.title?' · '+esc(pst.title):'')+'</b>'+(gown)+'<span class="gc'+(gdone===here.length?' all':'')+'">'+gdone+'/'+here.length+' mẫu thử</span></button></div></td></tr>';
  if(gc)continue;
  here.forEach(function(s){var i=gi,st=s.steps[gi];if(wm==='sum'){h+=sumRow(s,st,i,stStyle(pr,gi));return}var lk=st.done?' inert class="lk"':'',lc=st.done?'procd lk':'procd';h+='<tr data-sid="'+esc(s.id)+'" style="'+stStyle(pr,gi)+'"'+(st.done?' class="done"':'')+'>';
   h+='<td class="no"><input value="'+esc(s.code)+'" data-sample="'+esc(s.id)+'" aria-label="Mã mẫu">'+'<div class="na"><button class="btn sm" data-act="sampleMenu" data-sample="'+esc(s.id)+'" aria-label="Tùy chọn mẫu" aria-haspopup="menu">⋯</button></div></td>';

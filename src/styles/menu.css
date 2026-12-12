@@ -61,6 +61,7 @@
 .feed li::before{content:"";position:absolute;left:-4px;top:9.6px;width:7.2px;height:7.2px;border-radius:50%;background:#fff;border:1.6px solid var(--g500)}
 .feed b{color:var(--ink);font-weight:600}
 .feed .t{display:block;font-family:var(--sans);font-size:8.4px;color:var(--soft);margin-top:1.6px}
+.mm .card>.mt{padding:9.6px 16px 14.4px}
 .resume{display:flex;flex-direction:column;padding:4.8px 8px 9.6px}
 .rrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto 14.4px;align-items:center;gap:9.6px;padding:9.6px 8px;border:0;border-radius:8px;background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
 .rrow:hover{background:var(--g50,#F1F6F5)}

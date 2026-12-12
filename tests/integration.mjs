@@ -202,6 +202,13 @@ test('HTTP API persists and isolates user data', async () => {
     assert.equal((await call('/api/login', 'POST', { email: emailA, password: 'strong-password-123' }, undefined, { origin: 'https://other.example' })).status, 403);
     assert.equal((await call('/api/logout', 'POST', undefined, a.cookie)).status, 200);
     assert.equal((await call('/api/me', 'GET', undefined, a.cookie)).status, 401);
+    const phone = await call('/api/login', 'POST', { email: emailA, password: 'strong-password-123' });
+    const laptop = await call('/api/login', 'POST', { email: emailA, password: 'strong-password-123' });
+    assert.equal((await call('/api/me', 'GET', undefined, phone.cookie)).status, 200);
+    assert.equal((await call('/api/logout-all', 'POST', undefined, laptop.cookie)).status, 200);
+    assert.equal((await call('/api/me', 'GET', undefined, phone.cookie)).status, 401);
+    assert.equal((await call('/api/me', 'GET', undefined, laptop.cookie)).status, 401);
+    assert.equal((await call('/api/logout-all', 'POST')).status, 401);
     assert.equal((await call('/api/forgot-password', 'POST', { email: emailA })).status, 202);
     assert.equal((await call('/api/forgot-password', 'POST', { email: `missing-${suffix}@example.test` })).status, 202);
     assert.equal((await pool.query('SELECT count(*)::integer AS count FROM password_reset_tokens WHERE user_id=$1', [a.data.user.id])).rows[0].count, 1);

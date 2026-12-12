@@ -86,8 +86,9 @@ test('grants and requests', async () => {
     assert.equal((await api(P.alice, 'PUT', '/api/project-members', { projectId: 'pa', userId: P.viewer.id, role: 'editor' })).status, 400, 'viewer cannot be granted');
     assert.equal((await api(P.alice, 'PUT', '/api/project-members', { projectId: 'nope', userId: P.bob.id, role: 'editor' })).status, 404);
     assert.equal((await api(P.alice, 'PUT', '/api/project-members', { projectId: 'pa', userId: P.alice.id, role: 'none' })).status, 400, 'cannot drop the last owner');
-    assert.equal((await api(P.alice, 'PUT', '/api/project-members', { projectId: 'pa', userId: P.bob.id, role: 'owner' })).status, 200, 'transfer');
-    assert.equal(await roleOf('pa', P.bob), 'owner'); assert.equal(await roleOf('pa', P.alice), 'editor');
+    assert.equal((await api(P.alice, 'PUT', '/api/project-members', { projectId: 'pa', userId: P.bob.id, role: 'owner' })).status, 200, 'second owner');
+    assert.equal(await roleOf('pa', P.bob), 'owner'); assert.equal(await roleOf('pa', P.alice), 'owner', 'the first owner stays owner (R4)');
+    assert.equal((await api(P.bob, 'PUT', '/api/project-members', { projectId: 'pa', userId: P.alice.id, role: 'editor' })).status, 200);
     assert.equal((await api(P.bob, 'PUT', '/api/project-members', { projectId: 'pa', userId: P.alice.id, role: 'owner' })).status, 200);
     assert.equal((await api(P.admin, 'PUT', '/api/project-members', { projectId: 'pb', userId: P.carol.id, role: 'editor' })).status, 200, 'business admin may grant on any project');
     assert.equal((await api(P.admin, 'PUT', '/api/project-members', { projectId: 'pb', userId: P.carol.id, role: 'none' })).status, 200);

@@ -1,4 +1,5 @@
 // Per-project write check (D-27, FR-PA-03..06). Pure: no I/O. The route loads the data, this decides.
+import { taskFieldsChanged } from './step-owners.js';
 import { canonicalHash, flattenProjects, projectHash, type FlatProject } from './project-tree.js';
 
 export type ProjectRole = 'owner' | 'editor';
@@ -62,6 +63,8 @@ export function checkProjectWrite(before: unknown, after: unknown, actor: Actor)
       if (!canEdit(project.parentId)) return deny('create');
     } else {
       if (changed && !canEdit(id)) return deny('edit');
+      // project-tasks: purpose and tasks are for project owners and admins only.
+      if (changed && taskFieldsChanged(prior.own, project.own) && !holds(id, true)) return deny('task');
       if (prior.parentId !== project.parentId && !(canEdit(id) && canEdit(prior.parentId) && canEdit(project.parentId))) return deny('move');
     }
     if (changed || (prior && prior.parentId !== project.parentId)) upsert.push({ id, parentId: project.parentId, hash });

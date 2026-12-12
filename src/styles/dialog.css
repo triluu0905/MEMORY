@@ -28,3 +28,16 @@
 .df{display:flex;justify-content:flex-end;gap:6.4px;padding:11.2px 16px;border-top:1px solid var(--line2)}
 .lightbox .dlg{width:min(688px,100%)}
 .lightbox img{max-width:100%;max-height:70vh;display:block;margin:0 auto;border-radius:8px}
+/* Paste from Excel (specs/paste-grid) */
+.pgwide .dlg{width:min(880px,100%)}
+.pgopt{display:flex;flex-wrap:wrap;gap:6.4px 16px;align-items:center;margin-bottom:9.6px;font-size:13px}
+.pgopt label{display:inline-flex;align-items:center;gap:6px}
+.pgwrap{overflow:auto;border:1px solid var(--line);border-radius:9.6px;max-height:36vh}
+.pgt{border-collapse:collapse;font-size:12.5px;width:100%}
+.pgt th,.pgt td{padding:4px 8px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:top;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.pgt thead th{background:var(--g50);position:sticky;top:0}
+.pgt select{max-width:170px;font-size:12.5px}
+.pgt td.pgh{color:var(--muted);font-style:italic}
+.pgsum{margin-top:9.6px;padding:8px 10px;border-radius:9.6px;background:var(--g50);border:1px solid var(--line2);font-size:13px}
+.pgsum ul{margin:4px 0 0;padding-left:18px;max-height:16vh;overflow:auto;color:var(--muted)}
+.pgsum .err{color:#b42318}

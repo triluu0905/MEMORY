@@ -1,5 +1,6 @@
 import { jsonBody, send } from '../http.js';
 import { flattenProjects } from '../project-tree.js';
+import { stripAssignee } from '../strip-assignee.js';
 import { route, UUID, type AccountCtx, type Route } from './route.js';
 
 // D-27 grants, access requests and follows. Every handler resolves the workspace with forRequest, so an account outside
@@ -65,6 +66,10 @@ async function setMember(ctx: AccountCtx): Promise<void> {
   if (target === 'viewer' && role !== 'none') return send(res, 400, { error: 'A viewer cannot be given edit rights' });
   const outcome = await deps.repos.projects.setRole(s.ownerId, projectId, userId, role, account.id);
   if (outcome === 'last_owner') return send(res, 400, { error: 'A project needs an owner: give ownership to someone else first' });
+  if (role === 'none') {
+    // R10: the person leaves the tasks of this project. The grant already holds, so a failed clean-up is reported, not rolled back.
+    try { await stripAssignee(deps.repos, s.ownerId, projectId, userId, account); } catch { return send(res, 200, { ok: true, tasksKept: true }); }
+  }
   return send(res, 200, { ok: true });
 }
 
@@ -72,7 +77,7 @@ async function setMember(ctx: AccountCtx): Promise<void> {
 async function recipientFor(ctx: AccountCtx, s: Scene, projectId: string): Promise<string | null> {
   const chain = s.chainOf(projectId) ?? [];
   const owners = await ctx.deps.repos.projects.ownersOf(s.ownerId, chain);
-  for (const id of chain) { const owner = owners.get(id); if (owner) return owner; }
+  for (const id of chain) { const owner = owners.get(id)?.[0]; if (owner) return owner; }
   return ctx.deps.repos.projects.fallbackOwner(s.ownerId);
 }
 
