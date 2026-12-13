@@ -1,7 +1,7 @@
 // Term consistency: "quy trình" must map to "procedure", never "process".
 import fs from 'node:fs';
-const map = JSON.parse(fs.readFileSync(new URL('../src/language-map.json', import.meta.url), 'utf8'));
-const src = fs.readFileSync(new URL('../src/i18n.ts', import.meta.url), 'utf8');
+const map = JSON.parse(fs.readFileSync(new URL('../src/lib/language-map.json', import.meta.url), 'utf8'));
+const src = fs.readFileSync(new URL('../src/lib/i18n.ts', import.meta.url), 'utf8');
 const bad = [];
 for (const [vi, en] of Object.entries(map)) {
   if (/quy trình/i.test(vi) && /\bprocess(es)?\b/i.test(en)) bad.push(vi + ' => ' + en);

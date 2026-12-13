@@ -1,6 +1,6 @@
 import logo from './logo.png?inline';
 import { ICON_SPRITE } from './icons';
-import { auth } from '../auth';
+import { auth } from '../lib/auth';
 import { renderBusinessNav } from './business-nav';
 import { bindSidebarToggle } from './sidebar-toggle';
 import { bindThemeToggle } from './theme';

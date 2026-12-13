@@ -4,7 +4,7 @@ import { bindThemeToggle } from './theme';
 
 const LOGO = logo;
 
-/** Sidebar and topbar of the workspace screen. Ids and classes are bound by workspace-ui.ts, so keep them as they are. */
+/** Sidebar and topbar of the workspace screen. Ids and classes are bound by workspace/entry.ts, so keep them as they are. */
 const APP_SHELL = `<div class="app">
  <aside class="side" id="side">
   <button class="sidetog" id="sidetog" type="button" title="Thu nhỏ menu" aria-label="Thu nhỏ menu"><svg class="i"><use href="#i-right"/></svg></button>

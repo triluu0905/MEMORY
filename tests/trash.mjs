@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { moveToTrash, restoreEntry, removeEntry, purgeExpired, expired, daysLeft, fileIds, allTrash, TRASH_MAX } from '../dist-server/src/trash.js';
+import { moveToTrash, restoreEntry, removeEntry, purgeExpired, expired, daysLeft, fileIds, allTrash, TRASH_MAX } from '../dist-server/src/lib/trash.js';
 
 const DAY = 86_400_000;
 const actor = { id: 'u1', name: 'An' };

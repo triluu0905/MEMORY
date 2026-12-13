@@ -34,9 +34,9 @@ test('html pages keep styles in src/styles', async () => {
 
 test('every shell page mounts the shared shell', async () => {
   for (const page of ['business', 'admin', 'members-page', 'create-business']) {
-    assert.match(await read(`src/${page}.ts`), /^import '\.\/shell\/page-entry';/m, `${page}.ts must import the shell first`);
+    assert.match(await read(`src/pages/${page}.ts`), /^import '\.\.\/shell\/page-entry';/m, `${page}.ts must import the shell first`);
   }
-  assert.match(await read('src/app.ts'), /mountAppShell/);
+  assert.match(await read('src/pages/app.ts'), /mountAppShell/);
 });
 
 test('files stay small enough to hold in mind', async () => {

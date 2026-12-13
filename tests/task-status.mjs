@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assigneesOf, namesLabel, taskStatus, todayLocal } from '../dist-server/src/task-status.js';
+import { assigneesOf, namesLabel, taskStatus, todayLocal } from '../dist-server/src/lib/task-status.js';
 import { ownerChangeProblem, taskFieldsChanged } from '../dist-server/server/step-owners.js';
 import { validateWorkspace } from '../dist-server/server/workspace-validate.js';
 

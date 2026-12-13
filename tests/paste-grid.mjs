@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseGrid, isRange, parseQty, parseNumber, matchUnit, guessColumns, looksLikeHeader, headerSignature, plan, LIMITS } from '../dist-server/src/paste-grid.js';
+import { parseGrid, isRange, parseQty, parseNumber, matchUnit, guessColumns, looksLikeHeader, headerSignature, plan, LIMITS } from '../dist-server/src/lib/paste-grid.js';
 
 const T = '\t';
 const master = [{ id: 'm-hcl', scope: 'shared', formula: 'HCl', name_en: 'Hydrochloric acid', cas: null, synonyms: ['HCl', 'axit clohidric'] }];
