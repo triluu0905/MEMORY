@@ -4,27 +4,7 @@ MEMORY là không gian làm việc phòng thí nghiệm bằng tiếng Việt: q
 
 ## Bản đồ thư mục
 
-App là Vite multi-page: thư mục này là `root` của Vite nên các file HTML nằm ở gốc. Không có `public/`; ảnh tĩnh nằm trong `assets/`.
-
-| Đường dẫn | Là gì |
-|---|---|
-| `*.html` ở gốc (13 file) | Mỗi file là một trang và một entry của `vite.config.ts` (`index`, `login`, `signup`, `app`, `members`, `admin`…). Thêm trang mới thì thêm vào `rollupOptions.input`. |
-| `src/pages/` | Entry của từng trang, cùng tên file HTML (`pages/login.ts` cho `login.html`). Chỉ nối trang với module, không chứa logic dùng chung. |
-| `src/lib/` | Module dùng chung không dính DOM của một trang: `api`, `auth`, `i18n`, `workspace`, `task-status`, `trash`, `paste-grid`, `language-map.json`. |
-| `src/ui/` | Thành phần giao diện dùng lại: `dialog`, `context-menu`, `select-menu`, `cookie-banner`. |
-| `src/chemicals/`, `src/access/` | Nhóm theo tính năng: hóa chất (danh mục, hóa chất của lab) và quyền truy cập (thành viên, quyền dự án). |
-| `src/workspace/` | Trình dựng workspace; `entry.ts` là cửa vào, được `pages/app.ts` nạp bằng `import.meta.glob`. Có `tsconfig.ui.json` riêng (không strict). Chia theo tính năng: `core/` (state, tree, route, render), `shell/`, `project/`, `samples/`, `trash/`, `dialogs/`, `analysis/`, `calc/` (máy tính và biểu đồ), `export/`, `events/` (có `actions/`). |
-| `src/shell/`, `src/flowchart/`, `src/styles/` | Khung điều hướng, sơ đồ quy trình, CSS. |
-| `server/` | API Node.js: `routes/`, `repositories/`, `schema.sql`. Schema chạy lại khi server khởi động. |
-| `tests/`, `specs/` | Test chạy bằng `npm run test:*`; `specs/` là spec từng tính năng. |
-| `assets/` | Logo và hình tĩnh (hiện chỉ `index.html` tham chiếu). |
-| `demo/` | Bản demo chạy trình duyệt, dữ liệu trong `localStorage`, đăng lên GitHub Pages. Tách riêng khỏi app thật; không dùng chung code với `src/`. |
-| `ops/` | Script và systemd unit để sao lưu, xóa bản cũ, thử khôi phục trên server. |
-| `backups/`, `uploads/` | Dữ liệu cục bộ, bị gitignore. Không commit. |
-| `dist/`, `dist-server/` | Kết quả build, tự sinh, bị gitignore. Sửa ở `src/` và `server/`, không sửa ở đây. |
-| `.env`, `.env.example` | Cấu hình local. `.env` bị gitignore. |
-
-Ngoài `app/` (trong thư mục `memory/` của vault) còn có `ops/docker-compose.yml` (database thật, mật khẩu ở `ops/.env`), `backups/` (SQL dump thủ công trước mỗi thay đổi lớn) và `source/` (bản HTML/JS cũ của prototype, gần giống `demo/`). Ba thư mục này không thuộc build.
+Bản đồ thư mục `app/` nằm ở [APP_MAP.md](APP_MAP.md).
 
 ## Chạy trên máy cá nhân
 
