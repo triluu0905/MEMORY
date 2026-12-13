@@ -58,7 +58,8 @@ test('email invitation flow', async () => {
     };
     const owner = await person('owner', 'Owner <b>x</b>'), other = await person('other'), bob = await person('bob'), eve = await person('eve'), owner2 = await person('owner2');
     const inv = (who, ws, payload) => call(`/api/workspaces/${ws.id}/invitations`, 'POST', payload, who.cookie);
-    const outbox = async email => (await pool.query('SELECT * FROM email_outbox WHERE recipient=$1', [email])).rows;
+    // Invitation mails only: registering an account also queues a verification mail to the same address.
+    const outbox = async email => (await pool.query("SELECT * FROM email_outbox WHERE recipient=$1 AND dedupe_key LIKE 'wsinv:%'", [email])).rows;
 
     // E1 validation, E10 owner only
     assert.equal((await inv(owner, owner, { email: 'nope', role: 'editor' })).status, 400);
