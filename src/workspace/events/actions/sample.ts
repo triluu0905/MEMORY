@@ -47,7 +47,7 @@ register('addSample', (ctx) => {
    setTimeout(function(){
    var r=document.querySelector<any>('tr[data-sid="'+esc(ns.id)+'"]');
    if(r){
-   r.scrollIntoView({block:'center',behavior:'smooth'});
+   r.scrollIntoView({block:'nearest',behavior:'smooth'});
    r.classList.add('flash')}},50);
 });
 
