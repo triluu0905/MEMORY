@@ -1,7 +1,7 @@
 /* ============ EXPORT ============ */
 .xwrap{display:grid;grid-template-columns:264px minmax(0,1fr);gap:16px;align-items:start}
 .xside{display:flex;flex-direction:column;gap:12.8px;position:sticky;top:76.8px}
-.xo{display:flex;gap:8px;align-items:flex-start;padding:6.4px 3.2px;cursor:pointer;border-radius:6.4px}
+.xo{display:flex;gap:8px;align-items:flex-start;padding:6.4px 8px;margin:0 -4.8px;cursor:pointer;border-radius:6.4px}
 .xo:hover{background:var(--g50)}
 .xo input{margin-top:1.6px;width:13.6px;height:13.6px;accent-color:var(--g700);flex:none}
 .xo b{display:block;font-size:10.4px}
