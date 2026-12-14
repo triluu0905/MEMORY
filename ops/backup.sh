@@ -7,7 +7,7 @@ set -euo pipefail
 : "${DATABASE_URL:?}" "${UPLOAD_DIR:?}" "${RESTIC_REPOSITORY:?}" "${RESTIC_PASSWORD_FILE:?}"
 STAGING="${BACKUP_STAGING:-/var/backups/memory-staging}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-sha() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+if command -v sha256sum >/dev/null; then SHA=(sha256sum); else SHA=(shasum -a 256); fi
 
 umask 077
 mkdir -p "$STAGING"
@@ -29,7 +29,7 @@ fi
     printf '%s\t%s\n' "$t" "$(psql "$DATABASE_URL" -At -c "select count(*) from public.\"$t\"")"
   done
 } > "$STAGING/counts.tsv"
-( cd "$UPLOAD_DIR" && find . -type f -print0 | sort -z | xargs -0 -r sha ) > "$STAGING/uploads.sha256"
+( cd "$UPLOAD_DIR" && find . -type f -print0 | sort -z | xargs -0 -r "${SHA[@]}" ) > "$STAGING/uploads.sha256"
 
 # 4. Snapshot dump, manifests, and uploads together.
 restic backup --tag memory --host memory "$STAGING" "$UPLOAD_DIR"

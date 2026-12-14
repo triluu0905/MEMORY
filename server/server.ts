@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { stat, readFile } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { resolve, extname } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import pg from 'pg';
 import { AccessPolicy } from './access.js';
 import { handleAdmin } from './admin.js';
@@ -35,6 +36,8 @@ const root = resolve(import.meta.dirname, '../..');
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
 assertConfig();
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+// An idle connection that breaks (database restart, network drop) is reported here. Without a listener Node stops the whole server; the pool replaces the connection on its own.
+pool.on('error', error => console.error('Idle database connection failed:', error.message));
 const mailer = createMailer();
 const files = new DiskFileStore(resolve(root, process.env.UPLOAD_DIR || 'uploads'));
 const repos = createRepositories(pool);
@@ -102,7 +105,7 @@ async function staticFile(req: IncomingMessage, res: ServerResponse, url: URL): 
       return;
     }
     res.writeHead(200, { ...robots, 'content-type': mime[extname(path)] || 'application/octet-stream', 'content-length': info.size, 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'cache-control': name.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-store' });
-    createReadStream(path).pipe(res);
+    await pipeline(createReadStream(path), res).catch(error => console.error('Static file stream failed:', (error as Error).message));
   } catch { await errorPage(res, 404); }
 }
 
