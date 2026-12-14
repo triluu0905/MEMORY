@@ -45,7 +45,7 @@ const APP_SHELL = `<div class="app">
    <span class="saved" id="saved" role="status"><i></i><span class="savedText">Đã lưu thay đổi</span></span>
    <div class="srch">
     <svg class="i"><use href="#i-search"/></svg>
-    <input id="q" type="search" placeholder="Tìm dự án, mẫu, hóa chất…" autocomplete="off" aria-label="Thanh tìm kiếm">
+    <input id="q" type="search" placeholder="Tìm kiếm…" title="Tìm dự án, mẫu, hóa chất" autocomplete="off" aria-label="Thanh tìm kiếm">
     <kbd>/</kbd>
     <div class="sres" id="sres"></div>
    </div>

@@ -94,6 +94,8 @@ a.nv{text-decoration:none}
 .srch>svg{position:absolute;left:11.2px;top:50%;transform:translateY(-50%);color:#BFE0DA;width:12.8px;height:12.8px}
 .srch input{width:100%;height:33.6px;padding:0 35.2px 0 32px;border:0;border-radius:9.6px;background:var(--g700);color:#fff;font-size:10.8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 4.8px 12.8px rgba(var(--shade),.18)}
 .srch input::placeholder{color:#B5D3CC}
+/* Phones: the box is under 120px and text is 16px, so the hint would show cut; show the search icon alone. */
+@media (max-width:520px){.srch input::placeholder{color:transparent}}
 .srch input:focus{outline:1.6px solid var(--cyan);outline-offset:1.6px}
 .srch kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:1px 5.6px;border:1px solid rgba(255,255,255,.25);border-radius:4px;font-family:var(--mono);font-size:8.8px;color:#CDE6E0}
 .sres{position:absolute;top:40px;left:0;right:0;max-height:288px;overflow:auto;padding:4.8px;border-radius:11.2px;background:var(--raised);box-shadow:var(--sh2);display:none}

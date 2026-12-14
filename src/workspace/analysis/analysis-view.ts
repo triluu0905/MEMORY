@@ -72,7 +72,7 @@ function detail(e: Entry): string {
   crumb(['Kết quả phân tích', a.title || 'Chưa đặt tên']);
   const fld = (label: string, key: string, tag = 'input', type = '') => '<label class="an-f"><span>' + label + '</span>' + (tag === 'textarea' ? '<textarea class="ta" data-an-f="' + key + '"' + d + ' maxlength="4000">' + esc((a as any)[key]) + '</textarea>' : '<input class="ipt" data-an-f="' + key + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + esc((a as any)[key]) + '"' + d + ' maxlength="300">') + '</label>';
   const links = (a.links || []).map((l, i) => '<span class="an-link">' + esc(linkText(e.p, l)) + (can ? '<button type="button" data-an="unlink" data-k="' + i + '" aria-label="Gỡ liên kết">×</button>' : '') + '</span>').join('');
-  return '<div class="view an"><button type="button" class="btn sm an-back" data-an="back" data-an-keep>← Danh sách</button><div class="phead"><div style="min-width:0;flex:1"><div class="tagm">' + esc(projectPath(e.p)) + '</div>' +
+  return '<div class="view an"><button type="button" class="btn sm an-back" data-an="back" data-an-keep>← Danh sách</button><div class="phead"><div class="phmain"><div class="tagm">' + esc(projectPath(e.p)) + '</div>' +
     '<h1 class="pjh1"><input class="ptitle" data-an-f="title" value="' + esc(a.title) + '" aria-label="Tên kết quả"' + d + ' maxlength="300"></h1></div>' +
     (can ? '<div class="pact"><button type="button" class="btn dg" data-an="del">' + ico('trash') + 'Xóa kết quả</button></div>' : '') + '</div>' +
     (can ? '' : '<div class="hint">Bạn chỉ có quyền xem và tải xuống kết quả này.</div>') +

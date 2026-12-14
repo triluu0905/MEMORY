@@ -121,7 +121,7 @@ export function workspacePageHtml(model: Model, nodes: Node[], filter: Filter): 
       + (!edit && model.wsRole !== 'viewer' ? `<button class="btn sm" data-pa="ask" data-id="${esc(node.id)}"${asked ? ' disabled' : ''}>${asked ? 'Đã xin' : 'Xin quyền sửa'}</button>` : '')
       + '</div></div>';
   };
-  return `<div class="view"><div class="phead"><div style="min-width:0;flex:1"><h1 style="margin:0">Workspace</h1><span class="pupd">Mọi người trong workspace đều xem được mọi dự án. Chỉ chủ dự án và người được cấp quyền mới sửa được.</span></div></div>`
+  return `<div class="view"><div class="phead"><div class="phmain"><h1 style="margin:0">Workspace</h1><span class="pupd">Mọi người trong workspace đều xem được mọi dự án. Chỉ chủ dự án và người được cấp quyền mới sửa được.</span></div></div>`
     + `<div class="card pa-bar"><input class="pa-q" id="paQ" type="search" value="${esc(filter.q)}" placeholder="Tìm dự án hoặc chủ dự án" aria-label="Tìm dự án" autocomplete="off">`
     + `<select class="sel" id="paOwner" data-menu="1" aria-label="Lọc theo chủ"><option value="">Mọi chủ dự án</option>${owners.map(o => `<option value="${esc(o.id)}"${o.id === filter.owner ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>`
     + `<select class="sel" id="paStatus" data-menu="1" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="running"${filter.status === 'running' ? ' selected' : ''}>Đang thực hiện</option><option value="done"${filter.status === 'done' ? ' selected' : ''}>Hoàn thành</option></select>`
