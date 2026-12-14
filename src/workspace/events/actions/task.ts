@@ -2,7 +2,7 @@ import { register } from '.';
 import { setProcAsk, procSelMem } from '../../project/process';
 import { go } from '../../core/route';
 import { render } from '../../core/render';
-import { taskDlg, taskSave, purposeDlg, purposeSave, setTaskMine } from '../../project/task-ui';
+import { taskDlg, taskSave, purposeDlg, purposeSave, purposeCancel, setTaskMine } from '../../project/task-ui';
 
 register('taskEdit', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
@@ -32,4 +32,8 @@ register('purposeEdit', (ctx) => {
 register('purposeSave', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   if(p)purposeSave(p);
+});
+
+register('purposeCancel', (ctx) => {
+  if(ctx.p)purposeCancel(ctx.p);
 });

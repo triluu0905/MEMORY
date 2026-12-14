@@ -5,6 +5,7 @@ import { openDlg, closeDlg, dhead } from '../dialogs/dialogs';
 import { logA, save } from '../core/state';
 import { findP, touch } from '../core/tree';
 import { render } from '../core/render';
+import { inlineEditHtml, inlineDraft, clearInlineDraft, focusInlineEdit } from '../../ui/inline-edit';
 import { $, esc, fdate } from '../core/util';
 /* ---------- project tasks: a task is one process step (specs/project-tasks) ---------- */
 var NOTE_MAX=1000,PURPOSE_MAX=2000;
@@ -18,13 +19,10 @@ function who(p:any,st:any){return solo(p,st)?'':esc(namesLabel(namesOfStep(st)))
 function statusOf(p:any,pr:any,i:number){return taskStatus(p.samples,pr.id,i,pr.steps[i].due,todayLocal())}
 function badge(s:any,noCount?:boolean){return '<span class="tk-st tk-'+s.state+'">'+STATE_LABEL[s.state as 'chua']+(noCount?'':' '+s.x+'/'+s.y)+'</span>'+(s.overdue?'<span class="tk-st tk-late">Quá hạn</span>':'')}
 function dueText(due:string|null){return due?'hạn '+esc(fdate?fdate(due):due):'Chưa có hạn'}
-/* Quy trình tab: the task cell of one step row. */
-function taskCell(p:any,pr:any,i:number){var st=pr.steps[i],s=statusOf(p,pr,i),owns=paOwns(p.id),one=soloP(p),has=assigneesOf(st).length>0;
- var lab=owns?(one?(st.due?'Đổi hạn':'Đặt hạn'):'Giao việc'):'Xem';
- var top=one?(st.due?'<span class="tk-due">'+esc(fdate?fdate(st.due):st.due)+'</span>':'<span class="tk-due tk-none">Chưa có hạn</span>'):'<span class="tk-who'+(has?'':' tk-none')+'">'+who(p,st)+'</span>';
- return '<td class="tkc"><div class="tk-top">'+top+
-  '<button type="button" class="btn sm" data-act="taskEdit" data-proc="'+esc(pr.id)+'" data-ps="'+esc(st.id)+'" aria-label="'+lab+(one?' hạn chót bước ':' người phụ trách bước ')+(i+1)+'">'+lab+'</button></div>'+
-  '<div class="tk-row">'+(one?'':'<span class="tk-meta">'+dueText(st.due)+'</span>')+badge(s,true)+'</div>'+(st.taskNote?'<div class="tk-note">'+esc(st.taskNote)+'</div>':'')+'</td>'}
+/* Quy trình tab: the task cell of one step row. View only: deadlines and owners are set from the Overview block. */
+function taskCell(p:any,pr:any,i:number){var st=pr.steps[i],s=statusOf(p,pr,i),one=soloP(p),has=assigneesOf(st).length>0;
+ var due=st.due?'<span class="tk-due">'+esc(fdate?fdate(st.due):st.due)+'</span>':'<span class="tk-due tk-none">Chưa có hạn</span>';
+ return '<td class="tkc">'+(one?'':'<div class="tk-who'+(has?'':' tk-none')+'">'+(has?who(p,st):'Chưa giao')+'</div>')+'<div class="tk-row">'+due+badge(s,true)+'</div>'+(st.taskNote?'<div class="tk-note">'+esc(st.taskNote)+'</div>':'')+'</td>'}
 /* Thí nghiệm tab: assignees and status next to the step group title. */
 function groupTask(p:any,pr:any,i:number){var st=pr.steps[i];if(!st)return '';
  return (solo(p,st)?'':'<span class="gown">'+who(p,st)+'</span>')}
@@ -49,19 +47,24 @@ function taskSave(p:any){var box=document.querySelector('[data-tkproc]') as HTML
  f.st.assigneeIds=ids;delete f.st.ownerId;f.st.due=due||null;f.st.taskNote=note;touch(p);
  logA('Giao bước <b>'+esc(f.st.title||'')+'</b> cho '+esc(ids.length?ids.map(nameOf).join(', '):'chưa ai')+(due?', hạn '+esc(due):''),p.id);save();closeDlg();render()}
 /* Overview blocks. */
-function purposeBlock(p:any){var owns=paOwns(p.id),t=(p.purpose||'').trim();
- return '<section class="card ovc tk-blk" aria-labelledby="ovh-purpose"><div class="ch"><div><h2 id="ovh-purpose">Mục đích</h2></div>'+(owns?'<button type="button" class="btn sm" data-act="purposeEdit">'+(t?'Sửa':'Ghi mục đích')+'</button>':'')+'</div>'+
-  '<p class="tk-purpose'+(t?'':' mt')+'">'+(t?esc(t):'Chưa ghi mục đích')+'</p></section>'}
+var purposeEditing:string|null=null;
+function purposeKeyOf(p:any){return 'purpose:'+p.id}
+function purposeBlock(p:any){var owns=paOwns(p.id),t=(p.purpose||'').trim(),ed=owns&&purposeEditing===p.id;
+ return '<section class="card ovc tk-blk" aria-labelledby="ovh-purpose"><div class="ch"><div><h2 id="ovh-purpose">Mục đích</h2></div>'+(owns&&!ed?'<button type="button" class="btn sm" data-act="purposeEdit">'+(t?'Sửa':'Ghi mục đích')+'</button>':'')+'</div>'+
+  (ed?'<div class="tk-pedit">'+inlineEditHtml({key:purposeKeyOf(p),value:p.purpose||'',max:PURPOSE_MAX,saveAct:'purposeSave',cancelAct:'purposeCancel',labelledBy:'ovh-purpose',placeholder:'Dự án này làm để làm gì?'})+'</div>'
+  :'<p class="tk-purpose'+(t?'':' mt')+'">'+(t?esc(t):'Chưa ghi mục đích')+'</p>')+'</section>'}
 function ownersBlock(p:any){var n=paOwners(p.id);
  return '<section class="card ovc tk-blk" aria-labelledby="ovh-owners"><div class="ch"><div><h2 id="ovh-owners">Chủ dự án</h2></div></div><p class="tk-purpose'+(n.length?'':' mt')+'">'+(n.length?esc(n.join(', ')):'Chưa có chủ')+'</p></section>'}
 var taskFilterMine=false;
 function setTaskMine(v:boolean){taskFilterMine=v}
 function tasksOf(p:any){var out:any[]=[];p.processes.forEach(function(pr:any){pr.steps.forEach(function(st:any,i:number){out.push({pr:pr,st:st,i:i,s:statusOf(p,pr,i)})})});return out}
 function tasksBlock(p:any){var all=tasksOf(p),c={chua:0,dang:0,xong:0,late:0};all.forEach(function(t){c[t.s.state as 'chua']++;if(t.s.overdue)c.late++});
- var one=soloP(p),list=taskFilterMine&&!one?all.filter(function(t){return assigneesOf(t.st).indexOf(PEOPLE.me)>-1}):all,multi=p.processes.length>1;
+ var one=soloP(p),owns=paOwns(p.id),list=taskFilterMine&&!one?all.filter(function(t){return assigneesOf(t.st).indexOf(PEOPLE.me)>-1}):all,multi=p.processes.length>1;
  return '<section class="card ovc tk-blk" aria-labelledby="ovh-tasks"><div class="ch"><div><h2 id="ovh-tasks">'+(one?'Hạn chót và tiến độ':'Phụ trách bước')+'</h2><p>Chưa bắt đầu '+c.chua+' · Đang làm '+c.dang+' · Hoàn thành '+c.xong+' · Quá hạn '+c.late+'</p></div>'+
   (one?'':'<div class="tk-flt" role="group" aria-label="Lọc theo người phụ trách"><button type="button" class="btn sm" data-act="taskMine" data-v="0" aria-pressed="'+(!taskFilterMine)+'">Tất cả</button><button type="button" class="btn sm" data-act="taskMine" data-v="1" aria-pressed="'+taskFilterMine+'">Của tôi</button></div>')+'</div>'+
-  (list.length?'<ul class="tk-list">'+list.map(function(t){return '<li><button type="button" class="tk-it" data-act="taskGo" data-proc="'+esc(t.pr.id)+'"><b>'+(t.i+1)+'</b><span class="tk-t">'+esc(t.st.title||'Bước '+(t.i+1))+(multi?' <small>'+esc(t.pr.name)+'</small>':'')+'</span><span class="tk-w">'+(one?(t.st.due?esc(fdate?fdate(t.st.due):t.st.due):'Chưa có hạn'):esc(namesLabel(namesOfStep(t.st))))+'</span><span class="tk-bg">'+badge(t.s)+'</span></button></li>'}).join('')+'</ul>':'<p class="mt tk-purpose">'+(all.length&&!one?'Bạn chưa phụ trách bước nào.':'Chưa có bước nào.')+'</p>')+'</section>'}
-function purposeDlg(p:any){openDlg(dhead('Dự án','Mục đích dự án')+'<div class="db"><div class="fr"><label for="tkPurpose">Dự án này làm để làm gì?</label><textarea class="ta" id="tkPurpose" rows="6" data-tkcount="'+PURPOSE_MAX+'">'+esc(p.purpose||'')+'</textarea>'+counter((p.purpose||'').length,PURPOSE_MAX)+'</div><div class="df"><button type="button" class="btn" data-act="close">Hủy</button><button type="button" class="btn pri" data-act="purposeSave" id="tkSave">Lưu</button></div></div>')}
-function purposeSave(p:any){var v=($('tkPurpose') as HTMLTextAreaElement).value;if(v.length>PURPOSE_MAX)return;p.purpose=v.trim();touch(p);logA('Sửa mục đích dự án <b>'+esc(p.name)+'</b>',p.id);save();closeDlg();render()}
-export { soloP, taskCell, groupTask, taskDlg, taskSave, taskCount, purposeBlock, ownersBlock, tasksBlock, purposeDlg, purposeSave, setTaskMine, findP };
+  (list.length?'<ul class="tk-list">'+list.map(function(t){return '<li><button type="button" class="tk-it" data-act="'+(owns?'taskEdit':'taskGo')+'" data-proc="'+esc(t.pr.id)+'" data-ps="'+esc(t.st.id)+'"><b>'+(t.i+1)+'</b><span class="tk-t">'+esc(t.st.title||'Bước '+(t.i+1))+(multi?' <small>'+esc(t.pr.name)+'</small>':'')+'</span><span class="tk-w">'+(one?(t.st.due?esc(fdate?fdate(t.st.due):t.st.due):'Chưa có hạn'):esc(namesLabel(namesOfStep(t.st))))+'</span><span class="tk-bg">'+badge(t.s)+'</span></button></li>'}).join('')+'</ul>':'<p class="mt tk-purpose">'+(all.length&&!one?'Bạn chưa phụ trách bước nào.':'Chưa có bước nào.')+'</p>')+'</section>'}
+function purposeBack(){var b=document.querySelector('[data-act="purposeEdit"]') as HTMLElement|null;if(b)b.focus()}
+function purposeDlg(p:any){purposeEditing=p.id;clearInlineDraft(purposeKeyOf(p));render();focusInlineEdit(purposeKeyOf(p))}
+function purposeCancel(p:any){purposeEditing=null;clearInlineDraft(purposeKeyOf(p));render();purposeBack()}
+function purposeSave(p:any){var v=inlineDraft(purposeKeyOf(p),p.purpose||'');if(v.length>PURPOSE_MAX)return;p.purpose=v.trim();purposeEditing=null;clearInlineDraft(purposeKeyOf(p));touch(p);logA('Sửa mục đích dự án <b>'+esc(p.name)+'</b>',p.id);save();render();purposeBack()}
+export { soloP, taskCell, groupTask, taskDlg, taskSave, taskCount, purposeBlock, ownersBlock, tasksBlock, purposeDlg, purposeSave, purposeCancel, setTaskMine, findP };

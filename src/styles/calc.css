@@ -58,7 +58,7 @@
 .vr .qr input{text-align:left;padding:0 11.2px;font-size:12px}
 .vr .qr select{padding:0 20.8px 0 9.6px;font-size:10.4px;background-position:right 7.2px center}
 .vr .fm{grid-column:2;height:27.2px;font-size:10px}
-.vr .fm.bad{border-color:#EED3CB;background:var(--rose2)}
+.vr .fm.bad{border-color:var(--rose-line);background:var(--rose2)}
 .vr.tgt label i{background:var(--cyan);color:#fff}
 .vr.tgt .qr{border-color:var(--cyan);background:var(--cyan2);box-shadow:0 0 0 2.4px rgba(31,181,189,.12)}
 .vr.tgt output{flex:1;display:flex;align-items:center;padding:0 11.2px;font-family:var(--mono);font-size:13.6px;font-weight:600;color:var(--cyan-t)}

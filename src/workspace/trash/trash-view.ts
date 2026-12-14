@@ -28,12 +28,12 @@ function row(r: TrashRow): string {
   const edit = paCanEdit(p.id), own = paOwns(p.id);
   const path = pathOf(p.id).map((x: any) => esc(x.name)).join(' › ');
   const lbl = '“' + esc(e.label) + '”';
-  return '<tr><td data-label="Loại"><span class="chip">' + KIND_LABEL[e.kind] + '</span></td>' +
+  return '<tr><td data-label="Loại"><span class="chp">' + KIND_LABEL[e.kind] + '</span></td>' +
     '<td data-label="Tên"><b>' + esc(e.label) + '</b><div class="sub">' + path + '</div></td>' +
     '<td data-label="Xóa lúc">' + fdate(new Date(e.deletedAt).toISOString().slice(0, 10)) + '<div class="sub">' + esc(e.deletedBy.name) + '</div></td>' +
     '<td data-label="Còn lại">' + (left === '' ? '–' : left + ' ngày') + '</td>' +
-    '<td class="ract">' + (edit ? '<button class="btn sm pri" data-act="trashRestore" data-pid="' + esc(p.id) + '" data-eid="' + esc(e.id) + '" aria-label="Khôi phục ' + lbl + '"><svg class="i"><use href="#i-out"/></svg>Khôi phục</button>' : '') +
-    (own ? '<button class="btn sm" data-act="trashPurge" data-pid="' + esc(p.id) + '" data-eid="' + esc(e.id) + '" aria-label="Xóa vĩnh viễn ' + lbl + '"><svg class="i"><use href="#i-trash"/></svg>Xóa vĩnh viễn</button>' : '') + '</td></tr>';
+    '<td class="ra"><div class="ract">' + (edit ? '<button class="btn sm pri" data-act="trashRestore" data-pid="' + esc(p.id) + '" data-eid="' + esc(e.id) + '" aria-label="Khôi phục ' + lbl + '"><svg class="i"><use href="#i-out"/></svg>Khôi phục</button>' : '') +
+    (own ? '<button class="btn sm" data-act="trashPurge" data-pid="' + esc(p.id) + '" data-eid="' + esc(e.id) + '" aria-label="Xóa vĩnh viễn ' + lbl + '"><svg class="i"><use href="#i-trash"/></svg>Xóa vĩnh viễn</button>' : '') + '</div></td></tr>';
 }
 
 export function vTrash(): string {
@@ -48,7 +48,7 @@ export function vTrash(): string {
     (every.length ? '<div class="ptools">' + sel + (canEmpty ? '<button class="btn sm" data-act="trashEmpty"><svg class="i"><use href="#i-trash"/></svg>Dọn sạch (' + rows.length + ')</button>' : '') + '</div>' : '') + '</div>';
   const body = !every.length ? emptyBlock('archive', 'Thùng rác trống', 'Mẫu, quy trình, sơ đồ hoặc bước đã xóa sẽ nằm ở đây 30 ngày.', '')
     : !rows.length ? emptyBlock('search', 'Không có mục khớp', 'Thử đổi bộ lọc dự án hoặc loại.', '')
-    : '<div class="tw"><table class="tbl trash-tbl"><thead><tr><th>Loại</th><th>Tên</th><th>Xóa lúc</th><th>Còn lại</th><th></th></tr></thead><tbody>' + rows.map(row).join('') + '</tbody></table></div>';
+    : '<div class="ovtw"><table class="ovt trash-tbl"><thead><tr><th>Loại</th><th>Tên</th><th>Xóa lúc</th><th>Còn lại</th><th aria-label="Thao tác"></th></tr></thead><tbody>' + rows.map(row).join('') + '</tbody></table></div>';
   const full = every.some(r => ((r.project as any).trash || []).length >= TRASH_MAX) ? '<div class="notice err" role="status">Thùng rác của một dự án đã đầy (' + TRASH_MAX + ' mục). Xóa vĩnh viễn bớt mục cũ.</div>' : '';
   return '<div class="view">' + head + (every.length ? '<div class="chips" role="group" aria-label="Lọc theo loại">' + chips + '</div>' : '') + full + '<div class="card">' + body + '</div></div>';
 }

@@ -10,9 +10,9 @@ export function actor() {
   return { id: String(s.id || s.email || 'me').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64), name: S.user?.name || s.name || '' };
 }
 
-export function usedSampleCodes(): Set<string> {
+export function usedSampleCodes(projectId: string): Set<string> {
   const codes = new Set<string>();
-  walk(S.projects, (p: any) => { p.samples.forEach((s: any) => codes.add(s.code)); });
+  walk(S.projects, (p: any) => { if (p.id === projectId) p.samples.forEach((s: any) => codes.add(s.code)); });
   return codes;
 }
 
@@ -33,7 +33,7 @@ function archivedAbove(projectId: string): boolean {
 export function restoreFromTrash(projectId: string, entryId: string, newCode?: string): RestoreResult {
   const p = findP(projectId);
   if (!p) return { ok: false, reason: 'missing' };
-  const r = restoreEntry(p, entryId, { archived: archivedAbove(projectId), usedCodes: usedSampleCodes(), newCode, blankStep: () => step() });
+  const r = restoreEntry(p, entryId, { archived: archivedAbove(projectId), usedCodes: usedSampleCodes(projectId), newCode, blankStep: () => step() });
   if (r.ok) { touch(p); logA('Khôi phục <b>' + esc(r.entry.label) + '</b> từ thùng rác', p.id); }
   return r;
 }
