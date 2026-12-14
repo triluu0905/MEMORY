@@ -1,7 +1,8 @@
 import { register } from '.';
+import { openContextMenu } from '../../../ui/context-menu';
 import { ptab, setTab } from '../../core/route';
 import { findP, findStep, touch, walk } from '../../core/tree';
-import { sampleMenuItems, showRowMenu } from '../../samples/sample-menu';
+import { rowStepId, sampleMenuItems, showRowMenu } from '../../samples/sample-menu';
 import { copySample } from '../../samples/sample-clip';
 import { openHistory } from '../../project/history';
 import { commitFileRemove, delFiles, pushUndo, removeFileLater, restoreFile, toast } from '../../core/feedback';
@@ -17,7 +18,7 @@ import { trashDelete } from '../../trash/trash-ops';
 
 register('sampleMenu', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  var smr=b.getBoundingClientRect();showRowMenu(b.dataset.sample,sampleMenuItems(b.dataset.sample),smr.left,smr.bottom+4,b as HTMLElement);
+  var smr=b.getBoundingClientRect();showRowMenu(b.dataset.sample,sampleMenuItems(b.dataset.sample,rowStepId(b.closest('tr'))),smr.left,smr.bottom+4,b as HTMLElement);
 });
 
 register('sampleHistory', (ctx) => {
@@ -37,7 +38,7 @@ register('addSample', (ctx) => {
    if(b.dataset.proc)procSelMem[p.id]=b.dataset.proc;
    if(ptab(p)!=='work')setTab(p,'work');
    grpExpandAll(p.id);
-   var ns=newSample(p);
+   var ns=newSample(p,Number(b.dataset.k)||0);
    p.samples.push(ns);
    touch(p);
    logA('Thêm mẫu <b>'+esc(ns.code)+'</b> vào '+esc(p.name),p.id);
@@ -168,4 +169,39 @@ register('clearRes', (ctx) => {
 register('applyY', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   var v=$('ySug').dataset.v;if(v){f.st.res.yield=v;$('yIn').value=v;save()}
+});
+
+/* A sample is present only at the steps it reached (D-61, D-62): an absent trial keeps its data (flag `skip`) and is brought in from the step header. */
+function setSkip(stepId: string, skip: boolean): boolean {
+  const f = findStep(stepId);
+  if (!f) return false;
+  if (skip && f.s.steps.filter((t: any) => !t.skip).length <= 1) { toast('Mẫu phải còn ít nhất một bước'); return false; }
+  if (skip) f.st.skip = true; else delete f.st.skip;
+  touch(f.p);
+  logA((skip ? 'Bỏ mẫu <b>' : 'Đem mẫu <b>') + esc(f.s.code) + '</b>' + (skip ? ' khỏi bước ' : ' vào bước ') + (f.s.steps.indexOf(f.st) + 1), f.p.id);
+  save();
+  render();
+  return true;
+}
+
+register('skipStep', (ctx) => {
+  const { b } = ctx;
+  const f = findStep(b.dataset.step);
+  if (!f || !setSkip(b.dataset.step, true)) return;
+  const id = b.dataset.step;
+  pushUndo('Đã bỏ mẫu ' + f.s.code + ' khỏi bước ' + (f.s.steps.indexOf(f.st) + 1), () => setSkip(id, false));
+});
+
+register('unskipStep', (ctx) => {
+  setSkip(ctx.b.dataset.step, false);
+});
+
+register('stepRestore', (ctx) => {
+  const { b, p } = ctx;
+  const pr = p.processes.filter((x: any) => x.id === b.dataset.proc)[0];
+  const k = Number(b.dataset.k);
+  const items = p.samples.filter((s: any) => s.processId === pr.id && s.steps[k] && s.steps[k].skip)
+    .map((s: any) => ({ label: 'Đem ' + s.code + ' vào bước này', icon: 'i-plus', act: 'unskipStep', data: { step: s.steps[k].id } }));
+  const r = b.getBoundingClientRect();
+  openContextMenu(items, r.left, r.bottom + 4, { opener: b as HTMLElement });
 });

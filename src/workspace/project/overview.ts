@@ -21,7 +21,7 @@ function ptabsBar(p,tab){var ns=projTree(p).reduce(function(a,x){return a+x.samp
 function vOverview(p){
  var hid=ovHidden(),show=function(id:string){return hid.indexOf(id)<0};
  var tr=projTree(p),list:any[]=[],steps=0,done=0,yl:number[]=[],best:any=null;
- tr.forEach(function(x){x.samples.forEach(function(s){list.push({p:x,s:s});s.steps.forEach(function(st){steps++;if(st.done)done++});var y=finalYield(s);if(y!=null){yl.push(y);if(!best||y>best.y)best={y:y,s:s}}})});
+ tr.forEach(function(x){x.samples.forEach(function(s){list.push({p:x,s:s});s.steps.forEach(function(st){if(st.skip)return;steps++;if(st.done)done++});var y=finalYield(s);if(y!=null){yl.push(y);if(!best||y>best.y)best={y:y,s:s}}})});
  var avg=yl.length?yl.reduce(function(a,b){return a+b},0)/yl.length:null,pct=steps?Math.round(done/steps*100):0;
  var k=function(ic,v,lb,ft,bar,act?:string){return '<div class="ovk"'+(act?' data-ptab="'+act+'"':'')+'><span class="sym"><svg class="i"><use href="#'+ic+'"/></svg></span><div class="v">'+v+'</div><div class="lb">'+lb+'</div><div class="pb"><i style="width:'+bar+'%"></i></div><div class="ft">'+ft+'</div></div>'};
  var kp=(show('kpiSamples')?k('i-flask',list.length,'Mẫu (lần thử)','Trong '+tr.length+' dự án',100,'work'):'')+
@@ -34,8 +34,8 @@ function vOverview(p){
  var h=''+tkh+(nk?'<div class="ovgrid" style="--ovn:'+nk+'">'+kp+'</div>':'');
  var mx=Math.max.apply(null,yl.concat([1]));
  var multi=tr.length>1;
- var rows=list.map(function(o){var s=o.s,y=finalYield(s),T=condVal(s,'temp'),t=condVal(s,'time'),dn=s.steps.filter(function(st){return st.done}).length;
-  return '<tr data-gosample="'+esc(s.id)+'" data-pp="'+esc(o.p.id)+'" tabindex="0"><td><b class="mono scode">'+esc(s.code)+'</b></td>'+(multi?'<td><span class="pnm">'+esc(o.p.name)+'</span></td>':'')+'<td class="c'+(s.steps.length&&dn===s.steps.length?' full':'')+'">'+dn+'/'+s.steps.length+'</td><td>'+(T!=null?'<span class="chp"><i>T</i>'+fmt(T,1)+' °C</span>':'')+(t!=null?'<span class="chp"><i>t</i>'+fmt(t,1)+' min</span>':'')+(T==null&&t==null?'<span class="onone">—</span>':'')+'</td><td><div class="ybar">'+(y==null?'<span class="onone">Chưa có</span>':'<div class="tr"><i style="width:'+(y/mx*100)+'%"></i></div><b>'+fmt(y,1)+' %</b>')+'</div></td></tr>'}).join('');
+ var rows=list.map(function(o){var s=o.s,y=finalYield(s),T=condVal(s,'temp'),t=condVal(s,'time'),dn=s.steps.filter(function(st){return st.done&&!st.skip}).length,tn=s.steps.filter(function(st){return !st.skip}).length;
+  return '<tr data-gosample="'+esc(s.id)+'" data-pp="'+esc(o.p.id)+'" tabindex="0"><td><b class="mono scode">'+esc(s.code)+'</b></td>'+(multi?'<td><span class="pnm">'+esc(o.p.name)+'</span></td>':'')+'<td class="c'+(tn&&dn===tn?' full':'')+'">'+dn+'/'+tn+'</td><td>'+(T!=null?'<span class="chp"><i>T</i>'+fmt(T,1)+' °C</span>':'')+(t!=null?'<span class="chp"><i>t</i>'+fmt(t,1)+' min</span>':'')+(T==null&&t==null?'<span class="onone">—</span>':'')+'</td><td><div class="ybar">'+(y==null?'<span class="onone">Chưa có</span>':'<div class="tr"><i style="width:'+(y/mx*100)+'%"></i></div><b>'+fmt(y,1)+' %</b>')+'</div></td></tr>'}).join('');
  var left='<section class="card ovc" aria-labelledby="ovh-samples"><div class="ch"><div><h2 id="ovh-samples">Mẫu thí nghiệm</h2><p>Bấm một mẫu để mở trong tab Thí nghiệm</p></div><a class="btn sm" href="#/project/'+esc(p.id)+'/work"><svg class="i"><use href="#i-flask"/></svg>Thí nghiệm</a></div>'+
   (list.length?'<div class="ovtw"><table class="ovt"><thead><tr><th>Mẫu</th>'+(multi?'<th>Dự án</th>':'')+'<th class="c">Lần thử xong</th><th>Điều kiện chính</th><th>Hiệu suất</th></tr></thead><tbody>'+rows+'</tbody></table></div>':emptyBlock('flask','Chưa có mẫu','Thêm mẫu đầu tiên để bắt đầu ghi số liệu.','<button class="btn pri" data-act="addSample"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button>'))+'</section>';
  var right='';

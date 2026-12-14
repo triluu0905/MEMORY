@@ -3,7 +3,7 @@
 
 export type TaskState = 'chua' | 'dang' | 'xong';
 export interface TaskStatus { x: number; y: number; state: TaskState; overdue: boolean }
-interface TrialLike { done?: unknown }
+interface TrialLike { done?: unknown; skip?: unknown }
 interface SampleLike { processId?: string; steps?: TrialLike[] }
 
 export const STATE_LABEL: Record<TaskState, string> = { chua: 'Chưa bắt đầu', dang: 'Đang làm', xong: 'Hoàn thành' };
@@ -20,7 +20,7 @@ export function taskStatus(samples: SampleLike[], processId: string, index: numb
   for (const sample of samples) {
     if (sample.processId !== processId) continue;
     const trial = sample.steps?.[index];
-    if (!trial) continue;
+    if (!trial || trial.skip) continue;
     y++;
     if (trial.done) x++;
   }

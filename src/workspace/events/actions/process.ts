@@ -61,7 +61,7 @@ register('procMenu', (ctx) => {
   if(p){
    var pmr=b.getBoundingClientRect(),pcur=procSel(p).id;
    openContextMenu(p.processes.map(function(x){
-   return {label:x.name+' · '+procSamples(p,x).length+' mẫu',icon:x.id===pcur?'i-ok':undefined,act:'procPick',data:{proc:x.id}}}),pmr.left,pmr.bottom+
+   return {label:x.name+' · '+x.steps.length+' bước',icon:x.id===pcur?'i-ok':undefined,act:'procPick',data:{proc:x.id}}}),pmr.left,pmr.bottom+
      4,{label:'Chọn quy trình',opener:b as HTMLElement});
    var pmenu=document.querySelector<HTMLElement>('.ctxmenu');
    if(pmenu)pmenu.style.minWidth=pmr.width+'px'}
@@ -251,7 +251,7 @@ register('pstepAdd', (ctx) => {
    var asn=procSnap(p,pa),apx=p.id,aid=pa.id;
    pa.steps.push({id:uid(),title:'',assigneeIds:[],due:null,taskNote:''});
    procSamples(p,pa).forEach(function(sm){
-   sm.steps.push(step({chems:[chem('','','g')]}))});
+   sm.steps.push(step({chems:[chem('','','g')],skip:true}))});
    touch(p);
    logA('Thêm bước '+pa.steps.length+' vào quy trình <b>'+esc(pa.name)+'</b>',p.id);
    pushUndo('Đã thêm bước '+pa.steps.length,function(){

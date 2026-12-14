@@ -75,7 +75,7 @@ export function firstSample(p: any): any {
   return undefined;
 }
 export function stepOptionsHtml(p: any, sample: any): string {
-  return '<option value="" selected>Cả mẫu</option>' + ((sample && sample.steps) || []).map((st: any, i: number) => '<option value="' + esc(st.id) + '">' + esc(stepName(p, sample, i)) + '</option>').join('');
+  return '<option value="" selected>Cả mẫu</option>' + ((sample && sample.steps) || []).map((st: any, i: number) => st.skip ? '' : '<option value="' + esc(st.id) + '">' + esc(stepName(p, sample, i)) + '</option>').join('');
 }
 
 /** Process, sample and step names for a link, for display. */

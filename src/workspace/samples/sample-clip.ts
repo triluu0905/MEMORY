@@ -56,7 +56,8 @@ async function pasteSample(afterSid: string | null): Promise<void> {
   const ns = newSample(p);
   const pr = (at && p.processes.find((x: any) => x.id === at.s.processId)) || procSel(p);
   ns.processId = pr.id;
-  ns.steps = pr.steps.map((_: any, i: number) => clip!.steps[i] ? cloneStep(clip!.steps[i]) : step({ chems: [chem('', '', 'g')] }));
+  ns.steps = pr.steps.map((_: any, i: number) => clip!.steps[i] ? cloneStep(clip!.steps[i]) : step({ chems: [chem('', '', 'g')], skip: true }));
+  if (ns.steps.length && ns.steps.every((x: any) => x.skip)) delete ns.steps[0].skip;
   const pos = at ? p.samples.indexOf(at.s) + 1 : p.samples.length;
   p.samples.splice(pos, 0, ns);
   touch(p);

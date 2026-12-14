@@ -4,13 +4,15 @@ import { findSample } from '../core/tree';
 import { route } from '../core/route';
 import { hasClip } from './sample-clip';
 /* ---------- sample and step context menus (right-click or ⋯ button) ---------- */
-function sampleMenuItems(sid):MenuItem[]{var f=findSample(sid);if(!f)return [];
+function rowStepId(tr:HTMLElement|null):string|undefined{var e=tr&&tr.querySelector<HTMLElement>('[data-step]');return e?e.dataset.step:undefined}
+function sampleMenuItems(sid,stepId?:string):MenuItem[]{var f=findSample(sid);if(!f)return [];var canSkip=!!stepId&&f.s.steps.filter(function(t:any){return !t.skip}).length>1;
  return [
   {label:'Lịch sử',icon:'i-history',act:'sampleHistory',data:{sample:sid}},
   {label:'Kết quả phân tích',icon:'i-atom',act:'sampleAnalysis',data:{sample:sid}},
   {label:'Sao chép mẫu',icon:'i-copy',act:'copyCode',data:{sample:sid}},
   ...(hasClip()?[{label:'Dán bên dưới',icon:'i-paste',act:'pasteSample',data:{sample:sid}}]:[]),
   {separator:true},
+  ...(canSkip?[{label:'Bỏ mẫu khỏi bước này',icon:'i-x',act:'skipStep',data:{step:stepId}}]:[]),
   {label:'Xóa mẫu ở mọi bước',icon:'i-trash',act:'delSample',data:{sample:sid},danger:true}]}
 /* Clipboard write with a fallback for pages without clipboard permission. */
 function copyText(text:string):Promise<boolean>{
@@ -26,8 +28,8 @@ document.addEventListener('contextmenu',function(e){var t=e.target as HTMLElemen
  var tr=t.closest<HTMLElement>('table.lab tr[data-sid]');if(!tr)return;
  if(t.closest('input,textarea,select,button,a,label'))return; /* keep the native menu for text fields */
  var sid=tr.dataset.sid;
- if(t.closest('td.no')){e.preventDefault();showRowMenu(sid,sampleMenuItems(sid),e.clientX,e.clientY,null,undefined,tr);return}
+ if(t.closest('td.no')){e.preventDefault();showRowMenu(sid,sampleMenuItems(sid,rowStepId(tr)),e.clientX,e.clientY,null,undefined,tr);return}
  });
 
 
-export { sampleMenuItems, copyText, showRowMenu };
+export { rowStepId, sampleMenuItems, copyText, showRowMenu };

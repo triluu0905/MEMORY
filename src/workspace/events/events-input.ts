@@ -48,7 +48,8 @@ $('filePick').addEventListener('change',function(){var fs=Array.prototype.slice.
 function choose(accept,multi,cb){var f=$('filePick');f.accept=accept||'';f.multiple=!!multi;pick.cb=cb;f.click()}
 function thumb(file,cb){if(!/^image\//.test(file.type)){cb(null);return}var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,360/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);try{cb(c.toDataURL('image/jpeg',.82))}catch(e){cb(null)}};im.onerror=function(){cb(null)};im.src=String(r.result)};r.readAsDataURL(file)}
 
-function newSample(p){var used=[];walk(S.projects,function(x){x.samples.forEach(function(s){used.push(s.code)})});var L=(p.samples[0]&&/^[A-Z]/.test(p.samples[0].code))?p.samples[0].code[0]:String.fromCharCode(65+(all().indexOf(p)%26));var n=1;while(used.indexOf(L+n)>-1)n++;var pr=procSel(p);return {id:uid(),code:L+n,date:today(0),processId:pr.id,steps:pr.steps.map(function(){return step({chems:[chem('','','g')]})})}}
+/* A sample belongs to one step (D-62): it is created at step k only; the other trials exist with `skip` so they can be brought in later. */
+function newSample(p,k?:number){var used=p.samples.map(function(s){return s.code});/* codes are per project: a gap left by a deleted sample is reused */var L=(p.samples[0]&&/^[A-Z]/.test(p.samples[0].code))?p.samples[0].code[0]:String.fromCharCode(65+(all().indexOf(p)%26));var n=1;while(used.indexOf(L+n)>-1)n++;var pr=procSel(p);return {id:uid(),code:L+n,date:today(0),processId:pr.id,steps:pr.steps.map(function(_,i){var t=step({chems:[chem('','','g')]});if(i!==(k>0&&k<pr.steps.length?k:0))t.skip=true;return t})}}
 
 
 installPasteGrid(newSample);

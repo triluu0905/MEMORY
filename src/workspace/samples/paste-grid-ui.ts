@@ -18,7 +18,7 @@ interface State {
   raw: string[][]; hasHeader: boolean; cols: FieldId[]; layout: Layout; sig: string; master: Chemical[];
 }
 let G: State | null = null;
-let newSampleFn: ((p: any) => any) | null = null;
+let newSampleFn: ((p: any, k?: number) => any) | null = null;
 
 const MAPS_KEY = () => 'memory.pasteMaps.v1.' + ((S.user && S.user.email) || '');
 const FIELD_IDS = new Set(FIELDS.map(f => f.id));
@@ -181,7 +181,7 @@ function apply(): void {
   });
   const made: string[] = [];
   pr.created.forEach(set => {
-    const ns = newSampleFn!(p);
+    const ns = newSampleFn!(p, g.gi);
     p.samples.push(ns);
     if (set.code !== undefined) ns.code = set.code;
     const st = ns.steps[g.gi] || ns.steps[0];
@@ -217,7 +217,7 @@ async function loadMaster(): Promise<Chemical[]> {
   } catch { return []; }
 }
 
-export function installPasteGrid(newSample: (p: any) => any): void {
+export function installPasteGrid(newSample: (p: any, k?: number) => any): void {
   newSampleFn = newSample;
   document.addEventListener('paste', e => {
     if (route.v !== 'project' || !route.id || STORE.role === 'viewer' || S.open.wsView === 'sum') return;
