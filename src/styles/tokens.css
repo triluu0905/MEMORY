@@ -4,7 +4,10 @@
  --cyan:#1FB5BD;--cyan2:#E3F6F7;--amber:#C9962E;--amber2:#FBF2DF;--rose:#C1654E;--rose2:#FBEAE5;--indigo:#5F78BE;--indigo2:#E9EDF8;
  --mono:'Be Vietnam Pro',system-ui,sans-serif;--sans:'Be Vietnam Pro',system-ui,sans-serif;--head:'Be Vietnam Pro',system-ui,sans-serif;
  --gt:#2E5C57;--gt2:#3F7A72;--raised:#FFFFFF;--side:#1B3F3B;--side-line:transparent;--shade:46,92,87;--edge:46,92,87;
- --s1:#F8FBFA;--s2:#EEF3F1;--cyan3:#D3F0F2;--cyan-line:#CFE9EB;--cyan-t:#0F5F65;--amber-line:#EBDDB2;--amber-t:#5B4A12;--rose-t:#A8452F;--rose-line:#EED3CB;--indigo-t:#1A56B8;--ok2:#E4F5EA;--ok-c:#2E9E73;--ok-t:#17703A;--r:11.2px;--sh:0 1px 1.6px rgba(19,41,42,.05);--sh2:0 19.2px 48px rgba(11,36,34,.22)
+ --s1:#F8FBFA;--s2:#EEF3F1;--cyan3:#D3F0F2;--cyan-line:#CFE9EB;--cyan-t:#0F5F65;--amber-line:#EBDDB2;--amber-t:#5B4A12;--rose-t:#A8452F;--rose-line:#EED3CB;--indigo-t:#1A56B8;--ok2:#E4F5EA;--ok-c:#2E9E73;--ok-t:#17703A;--r:11.2px;
+ /* text roles: pick by job, never a raw color. label = group name or count; ctl = text on a control; off = control turned off */
+ --tx-label:var(--muted);--tx-ctl:var(--gt);--tx-off:var(--soft);--fs-ctl:10.4px;
+ --sh:0 1px 1.6px rgba(19,41,42,.05);--sh2:0 19.2px 48px rgba(11,36,34,.22)
 }
 :root[data-theme=dark]{
  color-scheme:dark;
