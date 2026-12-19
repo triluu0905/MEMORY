@@ -26,7 +26,7 @@ function mount(): void {
   box.setAttribute('role', 'region');
   box.setAttribute('aria-label', translateText('Thông báo cookie'));
   const text = document.createElement('p');
-  text.innerHTML = '<b></b> <span></span> <a href="/cookie-policy.html"></a>';
+  text.innerHTML = '<b></b> <span></span> <a href="/privacy.html#cookie"></a>';
   text.querySelector('b')!.textContent = translateText('Chúng tôi dùng cookie.');
   text.querySelector('span')!.textContent = translateText('MEMORY chỉ dùng một cookie cần thiết để giữ đăng nhập. Không có cookie quảng cáo hay theo dõi.');
   text.querySelector('a')!.textContent = translateText('Tìm hiểu thêm');
