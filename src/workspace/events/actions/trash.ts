@@ -28,7 +28,9 @@ register('trashRestore', async (ctx) => {
   }
   if (r.ok === false) { toast(blockedText(r.reason)); return; }
   save(); render();
-  toast(t('Đã khôi phục') + ' “' + r.entry.label + '”');
+  // A sample restored under a new code is named by that code, not the one it was deleted with.
+  const name = r.entry.kind === 'sample' && r.entry.item?.code ? r.entry.item.code : r.entry.label;
+  toast(t('Đã khôi phục') + ' “' + name + '”');
 });
 
 register('trashPurge', async (ctx) => {

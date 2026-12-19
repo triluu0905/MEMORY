@@ -5,6 +5,7 @@ import { emptyBlock, esc, fdate } from '../core/util';
 import { allTrash, daysLeft, TRASH_MAX, type TrashRow } from '../../lib/trash';
 import { paCanEdit, paOwns } from '../../access/project-access-ui';
 import { serverNow } from './trash-ops';
+import { loadPeople } from '../project/process';
 
 export const KIND_LABEL: Record<string, string> = { sample: 'Mẫu', procedure: 'Quy trình', flow: 'Sơ đồ', pstep: 'Bước quy trình' };
 const BLOCKED: Record<string, string> = {
@@ -38,6 +39,7 @@ function row(r: TrashRow): string {
 
 export function vTrash(): string {
   crumb(['Không gian làm việc', 'Thùng rác']);
+  loadPeople();
   const every = allTrash(S.projects), rows = trashRows();
   const projects = all().filter((p: any) => Array.isArray(p.trash) && p.trash.length);
   const sel = '<select class="ipt" data-trashproj aria-label="Lọc theo dự án"><option value="">Mọi dự án</option>' +

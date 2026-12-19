@@ -15,7 +15,8 @@ const differs = (a: unknown, b: unknown) => canonicalHash({ v: a ?? null }) !== 
 export function changedParts(before: Own | null, after: Own): Part[] {
   const parts = new Set<Part>();
   for (const key of new Set([...Object.keys(before ?? {}), ...Object.keys(after)])) {
-    if (key === 'id' || key === 'children' || !differs(before?.[key], after[key])) continue;
+    // `trash` moves with a deleted or restored item, which the samples and processes parts already report (trash T14).
+    if (key === 'id' || key === 'children' || key === 'trash' || !differs(before?.[key], after[key])) continue;
     if (key === 'processes') parts.add('processes');
     else if (key !== 'samples') parts.add('details');
     else {
