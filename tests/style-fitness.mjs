@@ -9,6 +9,9 @@ const lines = text => text.split('\n').length;
 // Known debt, listed so the check fails on any new offender and on any exception that is no longer needed.
 const INLINE_STYLE_DEBT = ['forgot-password.html', 'index.html', 'login.html', 'reset-password.html', 'signup.html'];
 const LARGE_FILE_DEBT = { 'src/flowchart/view.ts': 950 };
+// Classes in markup with no CSS rule: JS hooks, or styles that live elsewhere (report window). A new name here usually means a
+// class copied from another project or a beta file, which renders as unstyled HTML (the Trash table bug, 2026-12-13).
+const UNSTYLED_CLASS_DEBT = ['cch', 'chem-form', 'chem-hidden', 'chem-list', 'im', 'muted', 'pa-grant', 'pa-inh', 'pa-members', 'res', 'rp-bars', 'rp-c', 'rp-cr', 'rp-d', 'rp-e', 'rp-f', 'rp-h', 'rp-t', 'rp-tb', 'savedText', 'val'];
 
 test('tokens are defined once, in tokens.css', async () => {
   for (const file of await readdir(new URL('src/styles/', root))) {
@@ -34,9 +37,9 @@ test('html pages keep styles in src/styles', async () => {
 
 test('every shell page mounts the shared shell', async () => {
   for (const page of ['business', 'admin', 'members-page', 'create-business']) {
-    assert.match(await read(`src/${page}.ts`), /^import '\.\/shell\/page-entry';/m, `${page}.ts must import the shell first`);
+    assert.match(await read(`src/pages/${page}.ts`), /^import '\.\.\/shell\/page-entry';/m, `${page}.ts must import the shell first`);
   }
-  assert.match(await read('src/app.ts'), /mountAppShell/);
+  assert.match(await read('src/pages/app.ts'), /mountAppShell/);
 });
 
 test('files stay small enough to hold in mind', async () => {
@@ -52,4 +55,19 @@ test('files stay small enough to hold in mind', async () => {
   await check('src/', '.ts');
   await check('src/styles/', '.css');
   assert.ok(lines(await read('app.html')) <= 150, 'app.html is markup only');
+});
+
+test('every class used in markup has a CSS rule', async () => {
+  const walk = async dir => (await Promise.all((await readdir(new URL(dir, root), { withFileTypes: true }))
+    .map(f => f.isDirectory() ? walk(`${dir}${f.name}/`) : [`${dir}${f.name}`]))).flat();
+  const files = await walk('src/');
+  const css = (await Promise.all(files.filter(f => f.endsWith('.css')).map(read))).join('\n') + await read('app.html');
+  const defined = new Set([...css.matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map(m => m[1]));
+  const missing = new Set();
+  for (const file of files.filter(f => f.endsWith('.ts'))) {
+    for (const [, list] of (await read(file)).matchAll(/class="([^"]+)"/g)) {
+      for (const name of list.split(/\s+/)) if (/^[a-zA-Z][\w-]*$/.test(name) && !defined.has(name)) missing.add(name);
+    }
+  }
+  assert.deepEqual([...missing].sort(), UNSTYLED_CLASS_DEBT, 'class with no CSS rule: reuse an app class (see app.html and src/styles), or shrink the debt list');
 });

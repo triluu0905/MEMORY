@@ -1,5 +1,5 @@
-import { translateText } from '../i18n';
-import { businessWorkspacePath } from '../urls';
+import { translateText } from '../lib/i18n';
+import { businessWorkspacePath } from '../lib/urls';
 
 type OrgLink = { name: string; slug: string };
 type BusinessWorkspace = { id: string; org_slug: string; slug?: string | null };

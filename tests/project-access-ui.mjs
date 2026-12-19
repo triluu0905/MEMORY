@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canEdit, filterNodes, flatten, grantDialogHtml, isMine, manages, noteHtml, readOnlyBannerHtml, relation, visibleIds, workspacePageHtml } from '../dist-server/src/project-access-pure.js';
+import { canEdit, filterNodes, flatten, grantDialogHtml, isMine, manages, noteHtml, readOnlyBannerHtml, relation, visibleIds, workspacePageHtml } from '../dist-server/src/access/project-access-pure.js';
 
 // D-27 step 6: P18 (my projects vs Workspace), P19 (follow), P20 (mine only), P23 (escaping).
 const EVIL = '<img src=x onerror=alert(1)>';

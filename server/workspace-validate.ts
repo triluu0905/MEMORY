@@ -1,6 +1,6 @@
 /** Checks a workspace document before it is stored. Identifier fields must be plain tokens so they can never carry markup. */
 import { projectAnalysisProblem } from './analysis-validate.js';
-import { TRASH_MAX } from '../src/trash.js';
+import { TRASH_MAX } from '../src/lib/trash.js';
 const TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 const ID_KEYS = new Set(['id', 'project', 'tpl', 'status', 'sid', 'pid']);
 const MAX_DEPTH = 24;

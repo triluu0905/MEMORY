@@ -4,7 +4,7 @@
 # DRILL_ADMIN_URL: connection to a server where a scratch database may be created (not the live DB name).
 set -euo pipefail
 : "${DRILL_ADMIN_URL:?}" "${RESTIC_REPOSITORY:?}" "${RESTIC_PASSWORD_FILE:?}"
-sha() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+if command -v sha256sum >/dev/null; then SHA=(sha256sum); else SHA=(shasum -a 256); fi
 WORK="$(mktemp -d)"; DB="memory_drill_$$"
 cleanup() { psql "$DRILL_ADMIN_URL" -qc "drop database if exists $DB" || true; rm -rf "$WORK"; }
 trap cleanup EXIT
@@ -25,7 +25,7 @@ done < "$STAGED/counts.tsv"
 
 UP="$(find "$WORK" -type d -name "$(basename "${UPLOAD_DIR:-uploads}")" | head -1)"
 if [ -n "$UP" ] && [ -s "$STAGED/uploads.sha256" ]; then
-  ( cd "$UP" && sha -c "$STAGED/uploads.sha256" --quiet ) && echo "ok    uploads hashes" || { echo "FAIL  uploads hashes"; fail=1; }
+  ( cd "$UP" && "${SHA[@]}" -c "$STAGED/uploads.sha256" --quiet ) && echo "ok    uploads hashes" || { echo "FAIL  uploads hashes"; fail=1; }
 else
   echo "uploads: none in manifest or not found"
 fi

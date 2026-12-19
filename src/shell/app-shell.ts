@@ -1,9 +1,10 @@
 import logo from './logo.png?inline';
 import { ICON_SPRITE } from './icons';
+import { bindThemeToggle } from './theme';
 
 const LOGO = logo;
 
-/** Sidebar and topbar of the workspace screen. Ids and classes are bound by workspace-ui.ts, so keep them as they are. */
+/** Sidebar and topbar of the workspace screen. Ids and classes are bound by workspace/entry.ts, so keep them as they are. */
 const APP_SHELL = `<div class="app">
  <aside class="side" id="side">
   <button class="sidetog" id="sidetog" type="button" title="Thu nhỏ menu" aria-label="Thu nhỏ menu"><svg class="i"><use href="#i-right"/></svg></button>
@@ -44,10 +45,11 @@ const APP_SHELL = `<div class="app">
    <span class="saved" id="saved" role="status"><i></i><span class="savedText">Đã lưu thay đổi</span></span>
    <div class="srch">
     <svg class="i"><use href="#i-search"/></svg>
-    <input id="q" type="search" placeholder="Tìm dự án, mẫu, hóa chất…" autocomplete="off" aria-label="Thanh tìm kiếm">
+    <input id="q" type="search" placeholder="Tìm kiếm…" title="Tìm dự án, mẫu, hóa chất" autocomplete="off" aria-label="Thanh tìm kiếm">
     <kbd>/</kbd>
     <div class="sres" id="sres"></div>
    </div>
+   <button class="bell" id="themeBtn" type="button" aria-label="Chuyển sang giao diện tối" title="Chuyển sang giao diện tối" aria-pressed="false"><svg class="i"><use href="#i-moon"/></svg></button>
    <div style="position:relative">
     <button class="bell" id="bell" aria-label="Thông báo"><svg class="i"><use href="#i-bell"/></svg><span class="n" id="bn" style="display:none">0</span></button>
     <div class="npop" id="npop"></div>
@@ -60,4 +62,5 @@ const APP_SHELL = `<div class="app">
 
 export function mountAppShell(slot: HTMLElement): void {
   slot.outerHTML = ICON_SPRITE + APP_SHELL;
+  bindThemeToggle();
 }

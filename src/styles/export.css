@@ -1,13 +1,13 @@
 /* ============ EXPORT ============ */
 .xwrap{display:grid;grid-template-columns:264px minmax(0,1fr);gap:16px;align-items:start}
 .xside{display:flex;flex-direction:column;gap:12.8px;position:sticky;top:76.8px}
-.xo{display:flex;gap:8px;align-items:flex-start;padding:6.4px 3.2px;cursor:pointer;border-radius:6.4px}
+.xo{display:flex;gap:8px;align-items:flex-start;padding:6.4px 8px;margin:0 -4.8px;cursor:pointer;border-radius:6.4px}
 .xo:hover{background:var(--g50)}
 .xo input{margin-top:1.6px;width:13.6px;height:13.6px;accent-color:var(--g700);flex:none}
 .xo b{display:block;font-size:10.4px}
 .xo small{font-size:9.2px;color:var(--soft)}
 .xfmt{display:grid;grid-template-columns:1fr;gap:6.4px}
-.xfmt button{display:grid;grid-template-columns:35.2px 1fr;grid-template-rows:auto auto;column-gap:9.6px;align-items:center;padding:8px 9.6px;border:1.2px solid var(--line);border-radius:9.6px;background:#fff;text-align:left}
+.xfmt button{display:grid;grid-template-columns:35.2px 1fr;grid-template-rows:auto auto;column-gap:9.6px;align-items:center;padding:8px 9.6px;border:1.2px solid var(--line);border-radius:9.6px;background:var(--card);text-align:left}
 .xfmt button:hover{border-color:var(--g500)}
 .xfmt button.on{border-color:var(--cyan);background:var(--cyan2);box-shadow:0 0 0 2.4px rgba(31,181,189,.12)}
 .xfmt .fi{grid-row:span 2;display:grid;place-items:center;width:35.2px;height:35.2px;border-radius:8px;color:#fff;font-family:var(--mono);font-size:8.8px;font-weight:600}
@@ -25,6 +25,8 @@
 @media (max-width:860px){
  .srch{flex:1;width:auto}
  .srch kbd{display:none}
+ .srch input{padding-right:11.2px}
+ .sres{position:fixed;top:54px;left:11.2px;right:11.2px}
  .bell{width:30.4px;height:30.4px}
  .view{padding:12.8px;gap:12.8px}
  .hello{flex-direction:column;align-items:flex-start;padding:17.6px}

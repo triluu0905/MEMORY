@@ -3,5 +3,24 @@
  --paper:#F5F8F7;--card:#FFFFFF;--line:#CBCDCF;--line2:#D5D6D8;--ink:#0E2123;--muted:#3B5550;--soft:#5A706B;
  --cyan:#1FB5BD;--cyan2:#E3F6F7;--amber:#C9962E;--amber2:#FBF2DF;--rose:#C1654E;--rose2:#FBEAE5;--indigo:#5F78BE;--indigo2:#E9EDF8;
  --mono:'Be Vietnam Pro',system-ui,sans-serif;--sans:'Be Vietnam Pro',system-ui,sans-serif;--head:'Be Vietnam Pro',system-ui,sans-serif;
- --r:11.2px;--sh:0 1px 1.6px rgba(19,41,42,.05);--sh2:0 19.2px 48px rgba(11,36,34,.22)
+ --gt:#2E5C57;--gt2:#3F7A72;--raised:#FFFFFF;--side:#1B3F3B;--side-line:transparent;--shade:46,92,87;--edge:46,92,87;
+ --s1:#F8FBFA;--s2:#EEF3F1;--cyan3:#D3F0F2;--cyan-line:#CFE9EB;--cyan-t:#0F5F65;--amber-line:#EBDDB2;--amber-t:#5B4A12;--rose-t:#A8452F;--rose-line:#EED3CB;--indigo-t:#1A56B8;--ok2:#E4F5EA;--ok-c:#2E9E73;--ok-t:#17703A;--r:11.2px;
+ /* text roles: pick by job, never a raw color. label = group name or count; ctl = text on a control; off = control turned off */
+ --tx-label:var(--muted);--tx-ctl:var(--gt);--tx-off:var(--soft);--fs-ctl:10.4px;
+ --sh:0 1px 1.6px rgba(19,41,42,.05);--sh2:0 19.2px 48px rgba(11,36,34,.22)
 }
+:root[data-theme=dark]{
+ color-scheme:dark;
+ --paper:#0A1413;--card:#111E1D;--raised:#182927;--side:#0E1C1B;--side-line:#1E3532;
+ --line:#2A4440;--line2:#213833;--ink:#E4EFEC;--muted:#A3BDB7;--soft:#84A19A;
+ --g50:#152927;--g100:#1A3330;--g200:#27463F;--gt:#BFE3DA;--gt2:#8FC7BA;
+ --s1:#0E1A19;--s2:#162725;
+ --cyan:#2BBFC7;--cyan2:#10343A;--cyan3:#17454B;--cyan-line:#235A60;--cyan-t:#7DDCE2;
+ --amber:#D9A840;--amber2:#33290F;--amber-line:#5A4A1C;--amber-t:#E8CB7A;
+ --rose:#D2765F;--rose2:#37201B;--rose-t:#F0A794;--rose-line:#5E3328;
+ --indigo:#8EA4E0;--indigo2:#1E2745;--indigo-t:#A9BCF0;
+ --ok2:#12301F;--ok-c:#4CC38A;--ok-t:#7FD6A2;
+ --shade:0,0,0;--edge:255,255,255;
+ --sh:0 1px 2px rgba(0,0,0,.5);--sh2:0 18px 44px rgba(0,0,0,.65),0 0 0 1px #2A4440
+}
+:root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{color-scheme:dark}

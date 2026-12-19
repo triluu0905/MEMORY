@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>MEMORY · Có lỗi xảy ra</title>
+<script>try{var t=localStorage.getItem("memory.theme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="/src/styles/pages.css">
 </head>
 <body>
@@ -19,6 +20,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="/src/error-page.ts"></script>
+<script type="module" src="/src/pages/error-page.ts"></script>
 </body>
 </html>

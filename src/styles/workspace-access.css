@@ -1,6 +1,6 @@
 /* D-27 step 6: Workspace page, read-only banner, grant dialog, notifications */
 .pa-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9.6px;margin-bottom:11.2px}
-.pa-bar .pa-q{flex:1 1 176px;min-width:0;height:30.4px;padding:0 9.6px;border:1px solid var(--line);border-radius:8px;font-size:12.8px;background:#fff}
+.pa-bar .pa-q{flex:1 1 176px;min-width:0;height:30.4px;padding:0 9.6px;border:1px solid var(--line);border-radius:8px;font-size:12.8px;background:var(--card)}
 .pa-bar .sel{font-size:12.8px;min-width:0;max-width:100%}
 .pa-chk{display:inline-flex;align-items:center;gap:4.8px;font-size:10.4px;min-height:30.4px}
 .pa-list{padding:3.2px 0}
@@ -9,8 +9,8 @@
 .pa-main{min-width:0;flex:1}
 .pa-name{display:block;overflow-wrap:anywhere;word-break:break-word}
 .pa-sub{display:block;color:var(--muted);overflow-wrap:anywhere}
-.pa-rel{flex:none;font-size:9.6px;padding:2.4px 6.4px;border-radius:799.2px;background:var(--g100);color:var(--g800)}
-.pa-rel.pa-view{background:#F1F1F1;color:var(--muted)}
+.pa-rel{flex:none;font-size:9.6px;padding:2.4px 6.4px;border-radius:799.2px;background:var(--g100);color:var(--gt)}
+.pa-rel.pa-view{background:var(--s2);color:var(--muted)}
 .pa-acts{display:flex;flex-wrap:wrap;gap:4.8px}
 .pa-banner{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 11.2px;margin-bottom:9.6px;border:1px solid var(--g200);border-radius:8px;background:var(--g50);font-size:10.4px;overflow-wrap:anywhere}
 .pa-ro{margin-left:auto;font-size:9.6px;opacity:.6}

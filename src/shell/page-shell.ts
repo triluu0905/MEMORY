@@ -1,8 +1,9 @@
 import logo from './logo.png?inline';
 import { ICON_SPRITE } from './icons';
-import { auth } from '../auth';
+import { auth } from '../lib/auth';
 import { renderBusinessNav } from './business-nav';
 import { bindSidebarToggle } from './sidebar-toggle';
+import { bindThemeToggle } from './theme';
 import { mountVerifyBanner } from './verify-banner';
 
 const icon = (id: string) => `<svg class="i"><use href="#i-${id}"/></svg>`;
@@ -29,6 +30,7 @@ const PAGE_SHELL = `<div class="app">
    <button class="burger" id="burger" aria-label="Ẩn/hiện menu" aria-expanded="true">${icon('menu')}</button>
    <div class="crumb" id="crumb"></div>
    <span class="sp"></span>
+   <button class="bell" id="themeBtn" type="button" aria-label="Chuyển sang giao diện tối" title="Chuyển sang giao diện tối" aria-pressed="false"><svg class="i"><use href="#i-moon"/></svg></button>
    <div class="uname"><svg viewBox="0 0 24 24"><use href="#i-user"/></svg><span id="topName"></span></div>
   </header>
   <main id="view" class="pg">Đang tải…</main>
@@ -42,6 +44,7 @@ export function mountPageShell(): HTMLElement {
   const crumb = document.getElementById('crumb')!;
   crumb.textContent = document.title.replace(/^MEMORY\s*·\s*/, '');
   bindSidebarToggle();
+  bindThemeToggle();
   document.getElementById('pageLogout')!.addEventListener('click', () => {
     void auth.logout().catch(() => undefined).finally(() => { location.href = '/login.html?out=1'; });
   });

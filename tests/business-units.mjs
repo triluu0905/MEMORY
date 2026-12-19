@@ -93,21 +93,21 @@ test('mock provider is blocked in production and when not enabled', async () => 
 });
 
 test('business and admin pages use no browser alert, prompt or confirm (N17)', async () => {
-  for (const file of ['business.ts', 'admin.ts']) {
+  for (const file of ['pages/business.ts', 'pages/admin.ts']) {
     const source = await readFile(new URL(`../src/${file}`, import.meta.url), 'utf8');
     assert.equal(/(^|[^.\w])(alert|prompt|confirm)\s*\(/m.test(source), false, file);
   }
 });
 
 test('pages send load failures to error.html and error.html cannot loop or redirect off-site (N22, N24)', async () => {
-  for (const file of ['app.ts', 'business.ts', 'admin.ts', 'members.ts', 'create-business.ts']) {
+  for (const file of ['pages/app.ts', 'pages/business.ts', 'pages/admin.ts', 'access/members.ts', 'pages/create-business.ts']) {
     const source = await readFile(new URL(`../src/${file}`, import.meta.url), 'utf8');
-    assert.match(source, /from '\.\/fail'/, file);
+    assert.match(source, /from '\.\.\/lib\/fail'/, file);
     assert.equal(/(main|document\.body)\.textContent\s*=\s*(`|String\()/.test(source), false, `${file} writes a raw error`);
   }
-  const page = await readFile(new URL('../src/error-page.ts', import.meta.url), 'utf8');
+  const page = await readFile(new URL('../src/pages/error-page.ts', import.meta.url), 'utf8');
   assert.equal(/fetch\(|request\(/.test(page), false, 'error page must not call the API');
-  const failure = await readFile(new URL('../src/failure.ts', import.meta.url), 'utf8');
+  const failure = await readFile(new URL('../src/lib/failure.ts', import.meta.url), 'utf8');
   assert.match(failure, /safeReturn/);
 });
 
@@ -125,7 +125,7 @@ test('small-screen rules exist in shared CSS, dialog and app.html (N25 to N29)',
     if (page !== 'error') assert.equal(/<style>/.test(html), false, `${page} keeps its own style block`);
     assert.match(html, /name="viewport"/, page);
   }
-  const dialog = await read('src/dialog.ts');
+  const dialog = await read('src/ui/dialog.ts');
   assert.match(dialog, /pointer:coarse/);
   assert.match(dialog, /dialog\.md input\{font-size:16px\}/);
   const { readdir } = await import('node:fs/promises');

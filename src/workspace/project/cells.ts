@@ -1,0 +1,34 @@
+import { esc, ext, opts } from '../core/util';
+import { STORE } from '../core/state';
+import { COND, U } from '../core/constants';
+function detailLines(d){return String(d||'').split(/\n+/).map(function(x){return x.trim().replace(/^([-•*·]|\(?[a-z0-9]{1,2}[.)])\s+/i,'')}).filter(Boolean)}
+function stepGuide(pst){var L=pst?detailLines(pst.detail):[];if(!L.length)return '';
+ return '<details class="pdesc"'+(L.length<=3?' open':'')+'><summary>Cách thực hiện<i> · '+L.length+' thao tác</i></summary><ol>'+L.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol></details>'}
+function procCell(st,pst?:any){var f=st.procFile;
+ return '<div class="pw">'+stepGuide(pst)+(f?'<div class="fchip"><span class="ex">'+esc(ext(f.name))+'</span><a href="'+esc(STORE.url(f.id))+'" title="Tải tệp">'+esc(f.name)+'</a><button data-act="rmProcFile" data-step="'+esc(st.id)+'" aria-label="Gỡ tệp">×</button></div>':'')+
+ '<textarea class="ta" aria-label="Cách làm" data-step="'+esc(st.id)+'" data-path="procText">'+esc(st.procText)+'</textarea></div>'}
+function concSum(st,aligned?:boolean){var c=st.cond||{},conc=[];
+ /* Full table: one editable row per chemical, same grid as the chemical column. An empty value means "no concentration"; it is never stored as 0. */
+ if(aligned)return '<div class="chm cch">'+st.chems.map(function(ch,k){var x=c.conc&&c.conc[ch.id]||{},nm=ch.name||'Hóa chất '+(k+1),sa=esc(st.id),pa='cond.conc.'+esc(ch.id);
+  return '<div class="cmr ccr"><input value="'+esc(x.v||'')+'" placeholder="—" inputmode="decimal" autocomplete="off" data-step="'+sa+'" data-path="'+pa+'.v" aria-label="Nồng độ '+esc(nm)+'"><select class="cmu" data-step="'+sa+'" data-path="'+pa+'.u" aria-label="Đơn vị nồng độ">'+opts(U.conc,x.u||'M')+'</select></div>'}).join('')+'</div>';
+ st.chems.forEach(function(ch,k){var x=c.conc&&c.conc[ch.id];if(x&&x.v!==''&&x.v!=null)conc.push([ch.name||'Hóa chất '+(k+1),x.v,x.u||'M'])});
+ var btn='<button class="pbtn" data-act="cond" data-step="'+esc(st.id)+'" title="'+(conc.length?'Sửa nồng độ':'Thêm nồng độ')+'" aria-label="'+(conc.length?'Sửa nồng độ':'Thêm nồng độ')+'">'+(conc.length?'<svg class="i"><use href="#i-edit"/></svg>':'<svg class="i"><use href="#i-plus"/></svg>')+'</button>';
+ if(!conc.length)return '<div class="pcard empty">'+btn+'</div>';
+ return '<div class="pcard"><div class="plist">'+conc.map(function(r){return '<div><span title="'+esc(r[0])+'">'+esc(r[0])+'</span><b>'+esc(r[1])+' <em>'+esc(r[2])+'</em></b></div>'}).join('')+'</div>'+btn+'</div>'}
+var DEFU={temp:'°C',time:'min',pres:'atm'};
+/* Read view of a conditions or results cell: one row per value, framed like a field. The whole frame is the edit button; the pencil shows on hover or focus. */
+function pline(act:string,id:string,label:string,rows:string[][],head:string){var txt=rows.map(function(r){return r[0]+': '+r[1]}).join(', ');return '<button type="button" class="pline" data-act="'+act+'" data-step="'+esc(id)+'" title="'+label+'" aria-label="'+label+': '+esc(txt)+'"><span class="plh"><span>'+head+'</span><svg class="i"><use href="#i-edit"/></svg></span><span class="plt">'+rows.map(function(r){return '<span class="plr"><span>'+esc(r[0])+'</span>'+esc(r[1])+'</span>'}).join('')+'</span></button>'}
+function condSum(st){var c=st.cond||{},env=[];
+ COND.forEach(function(k){var v=k[0]==='pH'?c.pH:c[k[0]]&&c[k[0]].v;if(v!==undefined&&v!==''&&v!=null)env.push([k[1],k[3],v,k[0]==='pH'?'':(k[2]==='%'||k[2]==='rpm'?k[2]:c[k[0]].u||DEFU[k[0]])])});
+ var btn='<button class="pbtn" data-act="cond" data-step="'+esc(st.id)+'" title="'+(env.length?'Sửa điều kiện':'Thêm điều kiện')+'" aria-label="'+(env.length?'Sửa điều kiện':'Thêm điều kiện')+'">'+(env.length?'<svg class="i"><use href="#i-edit"/></svg>':'<svg class="i"><use href="#i-plus"/></svg>')+'</button>';
+ if(!env.length)return '<div class="pcard empty">'+btn+'</div>';
+ return pline('cond',st.id,'Sửa điều kiện',env.map(function(r){return [r[0],r[2]+(r[3]?' '+r[3]:'')]}),'Điều kiện')}
+function resSum(st){var r=st.res||{},has=(r.m0&&r.m0.v)||(r.m1&&r.m1.v)||r.yield;
+ var btn='<button class="pbtn" data-act="res" data-step="'+esc(st.id)+'" title="'+(has?'Sửa kết quả':'Thêm kết quả')+'" aria-label="'+(has?'Sửa kết quả':'Thêm kết quả')+'">'+(has?'<svg class="i"><use href="#i-edit"/></svg>':'<svg class="i"><use href="#i-plus"/></svg>')+'</button>';
+ if(!has)return '<div class="pcard empty">'+btn+'</div>';
+ var rows:string[][]=[];if(r.yield)rows.push(['Hiệu suất',r.yield+' %']);if(r.m0&&r.m0.v)rows.push(['Ban đầu',r.m0.v+' '+(r.m0.u||'g')]);if(r.m1&&r.m1.v)rows.push(['Sau phản ứng',r.m1.v+' '+(r.m1.u||'g')]);
+ return pline('res',st.id,'Sửa kết quả',rows,'Kết quả')}
+function imgCell(st){return (st.images.length?'<div class="imgs">'+st.images.map(function(im,k){return '<div class="th" data-act="view" data-step="'+esc(st.id)+'" data-k="'+k+'" title="'+esc(im.name)+'">'+(im.src?'<img src="'+esc(im.src)+'" alt="'+esc(im.name)+'">':'<span class="fx">'+esc(ext(im.name))+'</span>')+'<button data-act="rmImg" data-step="'+esc(st.id)+'" data-k="'+k+'" aria-label="Xóa">×</button></div>'}).join('')+'</div>':'')+'<button class="fbtn" data-act="addImg" data-step="'+esc(st.id)+'" title="Thêm ảnh hoặc tệp" aria-label="Thêm ảnh hoặc tệp"><svg class="i"><use href="#i-img"/></svg>Ảnh</button>'}
+
+
+export { detailLines, procCell, concSum, condSum, resSum, imgCell };

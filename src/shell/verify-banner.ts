@@ -1,5 +1,5 @@
-import { auth } from '../auth';
-import { ApiError, type Account } from '../api';
+import { auth } from '../lib/auth';
+import { ApiError, type Account } from '../lib/api';
 
 const SENT_NOTICE_MS = 5000;
 const RESEND_COOLDOWN_S = 60;

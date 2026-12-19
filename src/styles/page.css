@@ -15,9 +15,9 @@
 :is(.pg,.mbr) h1,:is(.pg,.mbr) h2,:is(.pg,.mbr) h3{margin:0 0 8px;font-weight:700}
 :is(.pg,.mbr) h1{font-size:17.6px}
 /* Section title: accent bar like .ch h3 in app.html. */
-:is(.pg,.mbr) h2{position:relative;margin-bottom:11.2px;padding-left:9.6px;font-size:13.6px;letter-spacing:-.01em;color:var(--g800)}
+:is(.pg,.mbr) h2{position:relative;margin-bottom:11.2px;padding-left:9.6px;font-size:13.6px;letter-spacing:-.01em;color:var(--gt)}
 :is(.pg,.mbr) h2::before{content:"";position:absolute;left:0;top:2.4px;bottom:2.4px;width:3.2px;border-radius:1.6px;background:linear-gradient(var(--cyan),var(--g700))}
-:is(.pg,.mbr) h3{font-size:11.2px;color:var(--g800);margin-top:12.8px}
+:is(.pg,.mbr) h3{font-size:11.2px;color:var(--gt);margin-top:12.8px}
 :is(.pg,.mbr) p,:is(.pg,.mbr) small{color:var(--soft)}
 :is(.pg,.mbr) ul{list-style:none;padding:0;margin:0}
 :is(.pg,.mbr) li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6.4px 9.6px;padding:9.6px 0;border-bottom:1px solid var(--line2)}
@@ -26,27 +26,27 @@
 :is(.pg,.mbr) small{display:block;margin-top:2.4px}
 :is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) button,:is(.pg,.mbr) textarea{font:inherit;height:30.4px;padding:0 9.6px;border-radius:8px;border:1px solid var(--line);max-width:100%;color:var(--ink)}
 :is(.pg,.mbr) textarea{height:auto;padding:7.2px 9.6px}
-:is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea{background:#fff}
+:is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea{background:var(--card)}
 :is(.pg,.mbr) input,:is(.pg,.mbr) textarea{min-width:min(192px,100%)}
 :is(.pg,.mbr) :focus-visible{outline:1.6px solid var(--cyan);outline-offset:1.6px}
 :is(.pg,.mbr) input:focus,:is(.pg,.mbr) select:focus,:is(.pg,.mbr) textarea:focus{border-color:transparent}
-:is(.pg,.mbr) button,:is(.pg,.mbr) a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6.4px;background:#fff;color:var(--g700);border:1px solid var(--line);font-weight:600;font-size:10.4px;cursor:pointer;text-decoration:none}
+:is(.pg,.mbr) button,:is(.pg,.mbr) a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6.4px;background:var(--card);color:var(--gt);border:1px solid var(--line);font-weight:600;font-size:10.4px;cursor:pointer;text-decoration:none}
 :is(.pg,.mbr) button:hover,:is(.pg,.mbr) a.btn:hover{background:var(--g100)}
-:is(.pg,.mbr) form button,:is(.pg,.mbr) a.btn.go{background:var(--g700);border-color:var(--g700);color:#fff;box-shadow:0 6.4px 14.4px rgba(46,92,87,.25)}
+:is(.pg,.mbr) form button,:is(.pg,.mbr) a.btn.go{background:var(--g700);border-color:var(--g700);color:#fff;box-shadow:0 6.4px 14.4px rgba(var(--shade),.25)}
 :is(.pg,.mbr) form button:hover,:is(.pg,.mbr) a.btn.go:hover{background:var(--g800)}
 :is(.pg,.mbr) .who{display:flex;align-items:center;gap:9.6px;min-width:0}
 :is(.pg,.mbr) .who>span{min-width:0}
-:is(.pg,.mbr) .av{display:grid;place-items:center;flex:none;width:28.8px;height:28.8px;border-radius:50%;background:var(--g100);color:var(--g700);font-style:normal;font-weight:700;font-size:10.4px;text-transform:uppercase}
+:is(.pg,.mbr) .av{display:grid;place-items:center;flex:none;width:28.8px;height:28.8px;border-radius:50%;background:var(--g100);color:var(--gt);font-style:normal;font-weight:700;font-size:10.4px;text-transform:uppercase}
 :is(.pg,.mbr) .row-actions{display:flex;align-items:center;gap:6.4px}
 :is(.pg,.mbr) .hint{margin:0 0 9.6px;font-size:10.4px}
 :is(.pg,.mbr) button[data-remove],:is(.pg,.mbr) button[data-delete],:is(.pg,.mbr) button[data-reject],:is(.pg,.mbr) button[data-revoke],:is(.pg,.mbr) button[data-cancel],:is(.pg,.mbr) button[data-suspend]{color:var(--rose);border-color:#EED3CB}
 :is(.pg,.mbr) button[data-remove]:hover,:is(.pg,.mbr) button[data-delete]:hover,:is(.pg,.mbr) button[data-reject]:hover,:is(.pg,.mbr) button[data-revoke]:hover,:is(.pg,.mbr) button[data-cancel]:hover,:is(.pg,.mbr) button[data-suspend]:hover{background:var(--rose2)}
-:is(.pg,.mbr) a{color:var(--g600);font-weight:500}
+:is(.pg,.mbr) a{color:var(--gt2);font-weight:500}
 :is(.pg,.mbr) form{display:flex;gap:6.4px;flex-wrap:wrap}
 :is(.pg,.mbr) #invite-result{overflow-wrap:anywhere}
-:is(.pg,.mbr) .err{color:#b3261e}
-:is(.pg,.mbr) .ok{color:var(--g600)}
-:is(.pg,.mbr) .tag{background:var(--g100);color:var(--g700);border-radius:4.8px;padding:1.6px 6.4px;font-size:9.6px;font-weight:600}
+:is(.pg,.mbr) .err{color:var(--rose-t)}
+:is(.pg,.mbr) .ok{color:var(--gt2)}
+:is(.pg,.mbr) .tag{background:var(--g100);color:var(--gt);border-radius:4.8px;padding:1.6px 6.4px;font-size:9.6px;font-weight:600}
 @media (max-width:860px){
   :is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea{font-size:16px}
 }

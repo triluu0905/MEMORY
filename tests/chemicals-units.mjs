@@ -72,7 +72,7 @@ test('B3 seed file parser rejects bad rows', () => {
 });
 
 // ACCEPTANCE C15 (label), C16 (search keys), C17 (order), tier C pure helpers.
-import { chemicalLabel, formulaDisplay, normalizeSearch, searchChemicals } from '../dist-server/src/chemicals.js';
+import { chemicalLabel, formulaDisplay, normalizeSearch, searchChemicals } from '../dist-server/src/chemicals/chemicals.js';
 const chem = (formula, name_en, scope = 'shared', synonyms = []) => ({ id: `${scope}-${formula}-${name_en}`, scope, formula, name_en, cas: null, synonyms });
 const sample = [
   chem('H2SO4', 'Sulfuric acid', 'shared', ['Oil of vitriol']), chem('HCl', 'Hydrochloric acid'), chem('NaCl', 'Sodium chloride'),
