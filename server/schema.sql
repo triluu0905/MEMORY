@@ -79,7 +79,7 @@ ALTER TABLE workspace_invitations ADD COLUMN IF NOT EXISTS notify boolean NOT NU
 ALTER TABLE workspace_invitations ADD COLUMN IF NOT EXISTS resend_count integer NOT NULL DEFAULT 0;
 ALTER TABLE workspace_invitations ADD COLUMN IF NOT EXISTS last_mail_at timestamptz;
 
--- D-54: one open share link per workspace. Anyone signed in who opens it may join with its role. Only the hash is stored.
+-- D-56: one open share link per workspace. Anyone signed in who opens it may join with its role. Only the hash is stored.
 CREATE TABLE IF NOT EXISTS workspace_share_links (
   id uuid PRIMARY KEY,
   workspace_owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,

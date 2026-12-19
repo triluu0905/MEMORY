@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
 
-// D-54: one shared invite link per workspace. Disposable database only.
+// D-56: one shared invite link per workspace. Disposable database only.
 test('shared invite link flow', async () => {
   const databaseUrl = process.env.TEST_DATABASE_URL;
   if (!databaseUrl || databaseUrl === process.env.DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a separate disposable PostgreSQL database');
