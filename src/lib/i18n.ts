@@ -10,6 +10,24 @@ let currentLanguage: Language = 'vi';
 // Sentences that embed numbers or user data. Each pair is [Vietnamese, English].
 // `{0}` captures text as-is (names, numbers); `{t0}` captures text and translates it as well.
 const patternPairs: Array<[string, string]> = [
+  // Text built from several pieces: one pattern per whole text node. They sit first so a general pattern below cannot shadow them.
+  ['{t0} (từ dự án cha)', '{t0} (from the parent project)'],
+  ['{#1} lần lưu · {0}', '{#1} saves · {0}'],
+  ['{#1} lần lưu ·', '{#1} saves ·'],
+  ['Không đọc được công thức (nguyên tố "{0}").', 'Could not read the formula (element "{0}").'],
+  ['Quy trình còn {#1} mẫu. Xóa hoặc chuyển các mẫu trước', 'The procedure still has {#1} samples. Delete or move the samples first'],
+  ['Xóa bước {#1} khỏi quy trình', 'Delete step {#1} from the procedure'],
+  ['Dọn sạch thùng rác ({#1} mục)', 'Emptied the trash ({#1} items)'],
+  ['Đã chuyển “{0}” vào Lưu trữ', 'Moved “{0}” to the archive'],
+  ['{#1} trong {#2} lần thử đã có số liệu và sẽ bị xóa. Có thể hoàn tác ngay sau đó.', '{#1} of {#2} trials have data and will be deleted. You can undo right after.'],
+  ['Chưa có lần thử nào có số liệu. Có thể hoàn tác ngay sau đó.', 'No trial has data yet. You can undo right after.'],
+  ['Phụ trách · bước {#1}', 'Owner · step {#1}'],
+  ['Hạn chót · bước {#1}', 'Deadline · step {#1}'],
+  ['cho chưa ai, hạn {0}', 'to nobody, due {0}'],
+  ['cho chưa ai', 'to nobody'],
+  ['cho {0}, hạn {1}', 'to {0}, due {1}'],
+  ['cho {0}', 'to {0}'],
+  ['Thùng rác của một dự án đã đầy ({#1} mục). Xóa vĩnh viễn bớt mục cũ.', 'The trash of one project is full ({#1} items). Permanently delete some old items.'],
   ['Chào buổi sáng, {0}.', 'Good morning, {0}.'],
   ['Chào buổi trưa, {0}.', 'Good afternoon, {0}.'],
   ['Chào buổi chiều, {0}.', 'Good afternoon, {0}.'],
@@ -38,7 +56,8 @@ const patternPairs: Array<[string, string]> = [
   ['{0} phút trước', '{0} min ago'],
   ['{0} giờ trước', '{0} h ago'],
   ['{0} mẫu chưa có kết quả', '{0} samples without results'],
-  ['{0} tệp', '{0} files'],
+  ['{#1} tệp', '{#1} files'],
+  ['Tối đa {#1} tệp cho mỗi kết quả', 'At most {#1} files per result'],
   ['Cập nhật {0}', 'Updated {0}'],
   ['Có {0} dự án con. Bạn vẫn có thể thêm mẫu tại đây.', 'Has {0} sub-projects. You can still add samples here.'],
   ['Toàn bộ mẫu và {0} dự án con trong dự án này sẽ bị xóa. Không thể hoàn tác.', 'All samples and {0} sub-projects in this project will be deleted. This cannot be undone.'],
@@ -232,10 +251,18 @@ function translateTree(root: Node): void {
       if (value) element.setAttribute(attr, translated(value));
     }
   };
-  if (root instanceof Element) translateAttributes(root);
+  // The text of a field is its `value`, not a text node. Skip the field being typed in and password-like types.
+  const TEXT_FIELDS = new Set(['text', 'search', '']);
+  const translateField = (element: Element) => {
+    if (!(element instanceof HTMLInputElement) || element === document.activeElement) return;
+    if (!TEXT_FIELDS.has(element.type) || !element.value) return;
+    const result = translated(element.value);
+    if (result !== element.value) element.value = result;
+  };
+  if (root instanceof Element) { translateAttributes(root); translateField(root); }
   const elements = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
   while ((node = elements.nextNode())) {
-    if (node instanceof Element) translateAttributes(node);
+    if (node instanceof Element) { translateAttributes(node); translateField(node); }
   }
 }
 
