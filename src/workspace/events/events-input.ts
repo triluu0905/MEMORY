@@ -43,6 +43,10 @@ document.addEventListener('change',function(e){var t=(e.target as HTMLInputEleme
 document.addEventListener('change',function(e){var t=e.target as HTMLInputElement;if(!t||t.id!=='stcustom'||!stCtx)return;var q=findP(stCtx.pid),r=q&&procById(q,stCtx.proc),s=r&&r.steps[stCtx.k];if(!s||!/^#[0-9a-f]{6}$/i.test(t.value))return;s.color=t.value;touch(q);save();stColClose();render()});
 document.addEventListener('click',function(e){if(document.getElementById('stpop')&&!(e.target as HTMLElement).closest('#stpop,[data-act="stColor"]'))stColClose()},true);
 document.addEventListener('keydown',function(e){if(e.key==='Escape')stColClose()});
+/* Khay Tùy chỉnh là danh sách nổi: bấm ra ngoài hoặc Esc thì đóng, không vẽ lại bảng để không mất con trỏ trong ô vừa bấm. */
+function wsTrayClose(focusBtn?:boolean){var t=document.getElementById('wsTray');if(!t)return;S.open.wsTools=false;var b=document.querySelector<HTMLElement>('[data-act="wsTools"]');t.remove();if(b){b.setAttribute('aria-expanded','false');if(focusBtn)b.focus()}}
+document.addEventListener('click',function(e){if(document.getElementById('wsTray')&&!(e.target as HTMLElement).closest('#wsTray,[data-act="wsTools"]'))wsTrayClose()},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('wsTray'))wsTrayClose(true)});
 addEventListener('hashchange',stColClose);
 var pick={cb:null};
 $('filePick').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files);this.value='';if(pick.cb&&fs.length)pick.cb(fs)});

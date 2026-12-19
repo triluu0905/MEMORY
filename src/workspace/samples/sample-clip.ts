@@ -3,7 +3,7 @@ import { route } from '../core/route';
 import { STORE, chem, logA, save, step } from '../core/state';
 import { paCanEdit } from '../../access/project-access-ui';
 import { archivedRoot, askRestore } from '../trash/archive-guard';
-import { esc, uid } from '../core/util';
+import { esc, showRow, uid } from '../core/util';
 import { render } from '../core/render';
 import { pushUndo, toast } from '../core/feedback';
 import { newSample } from '../events/events-input';
@@ -73,10 +73,7 @@ async function pasteSample(afterSid: string | null): Promise<void> {
   });
   save();
   render();
-  setTimeout(() => {
-    const r = document.querySelector<HTMLElement>('tr[data-sid="' + nid + '"]');
-    if (r) { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); r.classList.add('flash'); }
-  }, 50);
+  showRow(nid);
 }
 /** The row the user is working in: keyboard focus first, then the row under the pointer. */
 function targetSid(): string | null {

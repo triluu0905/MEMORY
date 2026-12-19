@@ -1,5 +1,5 @@
 import { COND } from '../core/constants';
-import { XO, concTxt, reportHTML, xList } from './report';
+import { XO, concTxt, reportHTML, xList, xLoad, xSave } from './report';
 import { $, fdate } from '../core/util';
 function dl(name,data,type="application/octet-stream"){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
 function csv(p){var q=function(v){v=String(v==null?'':v);return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};var rows=[['No.','Step','Ngày','Procedure','Procedure file','Hóa chất','Định lượng','Nồng độ','Điều kiện','m0','m1','Hiệu suất (%)','Hình ảnh','Ghi chú']];
@@ -7,6 +7,7 @@ function csv(p){var q=function(v){v=String(v==null?'':v);return /[",\n;]/.test(v
   rows.push([s.code,i+1,fdate(s.date),st.procText,st.procFile?st.procFile.name:'',st.chems.map(function(x){return x.name}).join('; '),st.chems.map(function(x){return x.amount+' '+x.unit}).join('; '),conc,env,r.m0&&r.m0.v?r.m0.v+' '+r.m0.u:'',r.m1&&r.m1.v?r.m1.v+' '+r.m1.u:'',r.yield||'',st.images.map(function(x){return x.name}).join('; '),st.note])})});
  return rows.map(function(r){return r.map(q).join(',')}).join('\n')}
 
-function xEvents(e){var t=(e.target as HTMLInputElement);if(t.dataset.xo){XO[t.dataset.xo]=t.checked;$('paper').innerHTML=reportHTML();$('xinfo').textContent=xList().length+' dự án · A4';return true}if(t.id==='xp'){XO.pid=t.value;$('paper').innerHTML=reportHTML();$('xinfo').textContent=xList().length+' dự án · A4';return true}return false}
+var xTimer:any=0;
+function xEvents(e){var t=(e.target as HTMLInputElement);if(t.dataset.xt){XO[t.dataset.xt]=t.value;xSave();clearTimeout(xTimer);xTimer=setTimeout(function(){$('paper').innerHTML=reportHTML()},250);return true}if(t.dataset.xo){XO[t.dataset.xo]=t.checked;$('paper').innerHTML=reportHTML();$('xinfo').textContent=xList().length+' dự án · A4';return true}if(t.id==='xp'){XO.pid=t.value;xLoad();document.querySelectorAll<HTMLTextAreaElement>('[data-xt]').forEach(function(a){a.value=XO[a.dataset.xt]});$('paper').innerHTML=reportHTML();$('xinfo').textContent=xList().length+' dự án · A4';return true}return false}
 
 export { dl, csv, xEvents };

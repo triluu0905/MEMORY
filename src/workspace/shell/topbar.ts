@@ -1,4 +1,4 @@
-import { $, esc } from '../core/util';
+import { $, esc, showRow } from '../core/util';
 import { S, STORE } from '../core/state';
 import { active, codeOf, finalYield, walk } from '../core/tree';
 import { locale } from '../../lib/i18n';
@@ -29,7 +29,7 @@ $('q').addEventListener('input',function(){var q=this.value.trim().toLowerCase()
     if((st.note+' '+st.procText).toLowerCase().indexOf(q)>-1)hits.push({ty:'Ghi chú',t:(st.note||st.procText).slice(0,60),s:p.name+' · '+s.code,p:p.id,sid:s.id})})})});
  hits=hits.slice(0,12);hi=0;drawHits();$('sres').classList.add('on')});
 function drawHits(){$('sres').innerHTML=hits.length?hits.map(function(h,i){return '<button data-i="'+i+'" class="'+(i===hi?'hi':'')+'"><span class="ty">'+h.ty+'</span><span><b>'+esc(h.t)+'</b><small>'+esc(h.s)+'</small></span></button>'}).join(''):'<div class="none">Không tìm thấy kết quả.</div>'}
-function pickHit(h){grpExpandAll(h.p);$('sres').classList.remove('on');$('q').value='';go('project',h.p,h.sid?'work':null);if(h.sid)setTimeout(function(){var r=document.querySelector<any>('tr[data-sid="'+esc(h.sid)+'"]');if(r){r.scrollIntoView({block:'center',behavior:'smooth'});document.querySelectorAll<HTMLElement>('tr[data-sid="'+esc(h.sid)+'"]').forEach(function(x){x.classList.remove('flash');void x.offsetWidth;x.classList.add('flash')})}},80)}
+function pickHit(h){grpExpandAll(h.p);$('sres').classList.remove('on');$('q').value='';go('project',h.p,h.sid?'work':null);if(h.sid)setTimeout(function(){showRow(h.sid)},80)}
 $('sres').addEventListener('click',function(e){var b=(e.target as HTMLInputElement).closest('button');if(b)pickHit(hits[+b.dataset.i])});
 $('q').addEventListener('keydown',function(e){if(!hits.length)return;if(e.key==='ArrowDown'){hi=(hi+1)%hits.length;drawHits();e.preventDefault()}if(e.key==='ArrowUp'){hi=(hi-1+hits.length)%hits.length;drawHits();e.preventDefault()}if(e.key==='Enter')pickHit(hits[hi]);if(e.key==='Escape'){$('sres').classList.remove('on');this.blur()}});
 var gk=0;

@@ -11,7 +11,7 @@ const INLINE_STYLE_DEBT = ['forgot-password.html', 'index.html', 'login.html', '
 const LARGE_FILE_DEBT = { 'src/flowchart/view.ts': 950 };
 // Classes in markup with no CSS rule: JS hooks, or styles that live elsewhere (report window). A new name here usually means a
 // class copied from another project or a beta file, which renders as unstyled HTML (the Trash table bug, 2026-12-13).
-const UNSTYLED_CLASS_DEBT = ['cch', 'chem-form', 'chem-hidden', 'chem-list', 'im', 'muted', 'pa-grant', 'pa-inh', 'pa-members', 'res', 'rp-bars', 'rp-c', 'rp-cr', 'rp-d', 'rp-e', 'rp-f', 'rp-h', 'rp-t', 'rp-tb', 'savedText', 'val'];
+const UNSTYLED_CLASS_DEBT = ['cch', 'chem-form', 'chem-hidden', 'chem-list', 'muted', 'pa-grant', 'pa-inh', 'pa-members', 'res', 'savedText', 'val'];
 
 test('tokens are defined once, in tokens.css', async () => {
   for (const file of await readdir(new URL('src/styles/', root))) {

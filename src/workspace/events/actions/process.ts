@@ -362,7 +362,8 @@ register('wsDock', (ctx) => {
 
 register('wsTools', () => {
   S.open.wsTools = !S.open.wsTools;
-  save(); render();
+  render();
+  if (S.open.wsTools) (document.querySelector('#wsTray button') as HTMLElement | null)?.focus();
 });
 
 register('wsCol', (ctx) => {

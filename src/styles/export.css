@@ -6,6 +6,7 @@
 .xo input{margin-top:1.6px;width:13.6px;height:13.6px;accent-color:var(--g700);flex:none}
 .xo b{display:block;font-size:10.4px}
 .xo small{font-size:9.2px;color:var(--soft)}
+.xtx{display:flex;flex-direction:column;gap:8px;margin-top:8px}.xtx span{display:block;margin-bottom:3px;font-size:10.4px;font-weight:600}.xtx .ta{min-height:64px}
 .xfmt{display:grid;grid-template-columns:1fr;gap:6.4px}
 .xfmt button{display:grid;grid-template-columns:35.2px 1fr;grid-template-rows:auto auto;column-gap:9.6px;align-items:center;padding:8px 9.6px;border:1.2px solid var(--line);border-radius:9.6px;background:var(--card);text-align:left}
 .xfmt button:hover{border-color:var(--g500)}

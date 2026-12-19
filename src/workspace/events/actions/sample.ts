@@ -7,7 +7,7 @@ import { copySample } from '../../samples/sample-clip';
 import { openHistory } from '../../project/history';
 import { commitFileRemove, delFiles, pushUndo, removeFileLater, restoreFile, toast } from '../../core/feedback';
 import { S, STORE, chem, logA, save, saveT, step } from '../../core/state';
-import { $, esc } from '../../core/util';
+import { $, esc, showRow } from '../../core/util';
 import { render } from '../../core/render';
 import { closeDlg, condDlg, dhead, openDlg, resDlg } from '../../dialogs/dialogs';
 import { procSelMem } from '../../project/process';
@@ -44,11 +44,7 @@ register('addSample', (ctx) => {
    logA('Thêm mẫu <b>'+esc(ns.code)+'</b> vào '+esc(p.name),p.id);
    save();
    render();
-   setTimeout(function(){
-   var r=document.querySelector<any>('tr[data-sid="'+esc(ns.id)+'"]');
-   if(r){
-   r.scrollIntoView({block:'nearest',behavior:'smooth'});
-   r.classList.add('flash')}},50);
+   showRow(ns.id);
 });
 
 register('delSample', (ctx) => {

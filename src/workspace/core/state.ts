@@ -14,7 +14,7 @@ var S: any=STORE.initial||{user:{name:SESS.name,email:SESS.email,lab:SESS.lab||'
 S.user=S.user||{name:SESS.name,email:SESS.email,lab:SESS.lab||'',language:SESS.language||'vi'};
 S.projects=Array.isArray(S.projects)?S.projects:[];
 S.charts=Array.isArray(S.charts)?S.charts:[];
-S.open=S.open&&typeof S.open==='object'?S.open:{};
+S.open=S.open&&typeof S.open==='object'?S.open:{};S.open.wsTools=false;
 S.log=Array.isArray(S.log)?S.log:[];
 S.weekly=Array.isArray(S.weekly)&&S.weekly.length===12?S.weekly:Array(12).fill(0);
 function normalizeProject(p){p.name=typeof p.name==='string'?p.name:'Dự án';p.status=p.status||'running';p.purpose=typeof p.purpose==='string'?p.purpose.slice(0,2000):'';p.updated=p.updated||today();p.children=Array.isArray(p.children)?p.children:[];p.samples=Array.isArray(p.samples)?p.samples:[];p.samples.forEach(function(sm){sm.code=sm.code||'Mẫu';sm.steps=Array.isArray(sm.steps)?sm.steps:[];sm.steps.forEach(function(st){st.chems=Array.isArray(st.chems)?st.chems:[];st.images=Array.isArray(st.images)?st.images:[];st.cond=st.cond||{};st.res=st.res||{};st.procText=st.procText||'';st.note=st.note||''})});p.flows=(Array.isArray(p.flows)?p.flows:[]).filter(function(x){return x&&typeof x==='object'});p.flows.forEach(function(f){f.id=f.id||uid();f.name=typeof f.name==='string'&&f.name?f.name:'Sơ đồ'});if(!Array.isArray(p.processes))p.processes=[];p.processes=p.processes.filter(function(x){return x&&typeof x==='object'});
