@@ -4,3 +4,5 @@ dist-server/
 .env
 uploads/
 backups/
+tests/ui-snapshots/current/
+tests/ui-snapshots/compare.html
