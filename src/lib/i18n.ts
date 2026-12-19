@@ -14,6 +14,7 @@ const patternPairs: Array<[string, string]> = [
   // Undo and status toasts: the label joins a name or number, so the whole sentence needs a pattern (2026-12-19).
   ['Đã xóa hóa chất {0}', 'Chemical {0} deleted'],
   ['Đã xóa mẫu {0}', 'Sample {0} deleted'],
+  ['Đã sửa {t0} của mẫu {1}', '{t0} of sample {1} edited'],
   ['Đã xóa bước {#1}', 'Step {#1} deleted'],
   ['Đã xóa quy trình {0}', 'Procedure {0} deleted'],
   ['Đã xóa sơ đồ {0}', 'Flowchart {0} deleted'],

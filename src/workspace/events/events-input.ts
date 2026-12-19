@@ -15,6 +15,7 @@ import { toast } from '../core/feedback';
 import { taskCount } from '../project/task-ui';
 import '../project/chem-picker';
 import { installPasteGrid } from '../samples/paste-grid-ui';
+import '../samples/cell-undo';
 /* ---------- events ---------- */
 /* Numeric fields (inputmode decimal) accept digits, one decimal separator and a leading minus only. Capture phase: runs before every other input handler, so stored values are already clean. */
 document.addEventListener('input',function(e){var t=e.target as HTMLInputElement;if(!t||!t.getAttribute||t.getAttribute('inputmode')!=='decimal')return;var raw=t.value,cl=raw.replace(/[^0-9.,-]/g,'').replace(/(?!^)-/g,'').replace(/([.,])(.*)$/,function(_m,d,r){return d+r.replace(/[.,]/g,'')});if(cl!==raw){var cp=(t.selectionStart||raw.length)-(raw.length-cl.length);t.value=cl;try{t.setSelectionRange(cp,cp)}catch(_e){}}},true);

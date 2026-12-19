@@ -1347,5 +1347,8 @@
   "từ lưu trữ": "from the archive",
   "từ thùng rác": "from the trash",
   "Kết quả (m₀, m₁, η)": "Results (m₀, m₁, η)",
-  "Không đọc được công thức.": "Could not read the formula."
+  "Không đọc được công thức.": "Could not read the formula.",
+  "Ô đã được sửa sau đó": "The cell was changed afterwards",
+  "Lần thử đã Xong": "The trial is Done",
+  "Mẫu không còn": "The sample no longer exists"
 }
