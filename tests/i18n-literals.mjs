@@ -15,6 +15,14 @@ const map = JSON.parse(await readFile(new URL('lib/language-map.json', root), 'u
 const i18n = await readFile(new URL('lib/i18n.ts', root), 'utf8');
 const patterns = [...i18n.matchAll(/^\s*\['((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)'\]/gm)].map(m => m[1]);
 const fragments = patterns.flatMap(p => p.split(/\{[^}]*\}/).map(x => x.trim()).filter(Boolean));
+// Each pattern fragment with the slots beside it. A piece joined to a value with + or ${} must meet a slot on that
+// side, because the screen shows the whole sentence ("Đã xóa hóa chất 3"), and a map key matches whole text only.
+const slotted = patterns.flatMap(p => {
+  const parts = p.split(/(\{[^}]*\})/);
+  return parts.map((text, i) => ({ text: text.trim(), before: i > 0, after: i < parts.length - 1 })).filter(f => f.text);
+});
+const joinCovered = (piece, left, right) => slotted.some(f => (!left || f.before) && (!right || f.after)
+  && (left && right ? f.text.includes(piece) : left ? f.text.startsWith(piece) : right ? f.text.endsWith(piece) : true));
 const known = [...Object.keys(map), ...patterns, ...fragments];
 
 // Text that stays Vietnamese on purpose. Keep this list short and say why.
@@ -22,6 +30,7 @@ const INTENTIONAL = [
   'lib/auth-language.ts: Chuyển sang tiếng Việt', // the switch button names the language it switches to
   // The Excel export is a Vietnamese-only document: its other cells are Vietnamese too.
   'workspace/export/xlsx-steps.ts:',
+  'workspace/export/zip-xlsx.ts:', // chart workbook: same Vietnamese-only export, built outside the screen
 ];
 
 const walk = async dir => (await Promise.all((await readdir(new URL(dir, root), { withFileTypes: true }))
@@ -36,10 +45,28 @@ export async function findGaps() {
       .replace(/\ben\s*\?\s*'(?:[^'\\\n]|\\.)*'\s*:\s*'(?:[^'\\\n]|\\.)*'/g, '').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
     for (const m of source.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) {
       const literal = m[1] ?? m[2] ?? m[3];
-      const pieces = literal.split(/<[^>]*>|<[^>]*$|="|"|\$\{[^}]*\}/).map(x => x.replace(/^[<>\s]+|[<>\s]+$/g, '')).filter(Boolean);
-      for (const piece of pieces) {
-        const gap = `${file}: ${piece}`;
-        if (VI.test(piece) && !known.some(k => k.includes(piece)) && !INTENTIONAL.some(i => gap.startsWith(i))) gaps.add(gap);
+      // Is the literal glued to a value? `+=` builds HTML and is not a join.
+      // A join to an icon (`ico(...)`, `icon(...)`, `arrow`) is a join to an element, not to text.
+      const before = source.slice(Math.max(0, m.index - 60), m.index);
+      const after = source.slice(m.index + m[0].length, m.index + m[0].length + 60);
+      const joinedBefore = /\+\s*$/.test(before) && !/(?:\b(?:ico|icon)\([^()]*\)|\barrow)\s*\+\s*$/.test(before);
+      // `+(cond?' <small>…':'')` adds an element after the text, not more text, so the text node ends here.
+      const joinedAfter = /^\s*\+(?!=)/.test(after) && !/^\s*\+\s*(?:(?:ico|icon)\(|arrow\b)/.test(after)
+        && !/^\s*\+\s*\((?:[^'"`?]|'[^'\n]*')*\?\s*'\s*</.test(after);
+      // Split on tags and attribute quotes (they end a text node) and on ${} (a join inside a template).
+      const parts = literal.split(/(<[^>]*>|<[^>]*$|="|"|\$\{[^}]*\})/);
+      // A literal that opens with the end of a tag ('>Tất cả') starts a new text node: nothing is joined on its left.
+      const tagEnd = /^[^<]*>/.test(parts[0]);
+      if (tagEnd) parts[0] = parts[0].replace(/^[^<]*>/, '');
+      const iconSlot = part => /^\$\{\s*(?:ico|icon)\(/.test(part);
+      for (let i = 0; i < parts.length; i += 2) {
+        const piece = parts[i].replace(/^[<>\s]+|[<>\s]+$/g, '');
+        if (!piece || !VI.test(piece)) continue;
+        const left = i === 0 ? joinedBefore && !tagEnd : parts[i - 1].startsWith('${') && !iconSlot(parts[i - 1]);
+        const right = i === parts.length - 1 ? joinedAfter : parts[i + 1].startsWith('${') && !iconSlot(parts[i + 1]);
+        const gap = `${file}: ${piece}${left || right ? '  [joined: needs a pattern with a slot]' : ''}`;
+        const covered = left || right ? joinCovered(piece, left, right) : known.some(k => k.includes(piece));
+        if (!covered && !INTENTIONAL.some(i => gap.startsWith(i))) gaps.add(gap);
       }
     }
   }

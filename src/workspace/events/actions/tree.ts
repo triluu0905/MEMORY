@@ -123,8 +123,8 @@ register('renameTree', (ctx) => {
 register('delProject', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   if(!p)return;
-   openDlg(dhead('Xác nhận','Xóa “'+esc(p.name)+'”?')+'<div class="db"><div class="hint">Toàn bộ mẫu'+(p.children.length?' và '+p.children.length+
-     ' dự án con':'')+' trong dự án này sẽ bị xóa. Không thể hoàn tác.</div></div><div class="df"><button class="btn" data-act="close">Hủy</button><button class="btn dg" data-act="confirmDel" data-pid="'+
+   openDlg(dhead('Xác nhận','Xóa “'+esc(p.name)+'”?')+'<div class="db"><div class="hint">'+(p.children.length?'Toàn bộ mẫu và '+p.children.length+
+     ' dự án con trong dự án này sẽ bị xóa. Không thể hoàn tác.':'Toàn bộ mẫu trong dự án này sẽ bị xóa. Không thể hoàn tác.')+'</div></div><div class="df"><button class="btn" data-act="close">Hủy</button><button class="btn dg" data-act="confirmDel" data-pid="'+
      esc(p.id)+'">Xóa dự án</button></div>');
 });
 

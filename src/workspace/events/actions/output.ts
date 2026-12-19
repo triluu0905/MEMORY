@@ -86,7 +86,7 @@ register('grpDone', (ctx) => {
    gst.forEach(function(x){
    x.done=gall?0:(x.done||gnow)});
    touch(p);
-   logA((gall?'Bỏ hoàn thành':'Hoàn thành')+' cả bước '+(gk2+1)+' của <b>'+esc(gpr.name)+'</b>',p.id);
+   logA((gall?'Bỏ hoàn thành cả bước ':'Hoàn thành cả bước ')+(gk2+1)+' của <b>'+esc(gpr.name)+'</b>',p.id);
    save();
    render();
    toast(gall?'Đã bỏ hoàn thành bước '+(gk2+1):'Đã hoàn thành bước '+(gk2+1));
