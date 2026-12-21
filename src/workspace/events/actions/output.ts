@@ -1,4 +1,5 @@
 import { register } from '.';
+import type { Sample, TrialStep } from '../../../lib/workspace-types';
 import { touch } from '../../core/tree';
 import { openContextMenu } from '../../../ui/context-menu';
 import { toast } from '../../core/feedback';
@@ -50,7 +51,7 @@ register('pinSave', (ctx) => {
   if (!f) return;
   var pfd: any = {};
   document.querySelectorAll<HTMLInputElement>('[data-pinf]').forEach(function (c) {
-    pfd[c.dataset.pinf] = c.checked ? 1 : 0;
+    pfd[c.dataset.pinf as string] = c.checked ? 1 : 0;
   });
   var pwas = isPin(f.st);
   f.st.out = {
@@ -106,7 +107,7 @@ register('outCol', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   if (p) {
     var occ = outCfg(p).cols,
-      ok = b.dataset.k;
+      ok = b.dataset.k as string;
     if (ok in occ) {
       occ[ok] = occ[ok] ? 0 : 1;
       save();
@@ -136,19 +137,19 @@ register('grpDone', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   {
     var gpr = p && procById(p, b.dataset.proc),
-      gk2 = +b.dataset.k;
+      gk2 = Number(b.dataset.k);
     if (!gpr || !(gk2 >= 0)) return;
     var gst = procSamples(p, gpr)
-      .map(function (s) {
+      .map(function (s: Sample) {
         return s.steps[gk2];
       })
       .filter(isPresent);
     if (!gst.length) return;
-    var gall = gst.every(function (x) {
+    var gall = gst.every(function (x: TrialStep) {
         return x.done;
       }),
       gnow = Date.now();
-    gst.forEach(function (x) {
+    gst.forEach(function (x: TrialStep) {
       x.done = gall ? 0 : x.done || gnow;
     });
     touch(p);
@@ -215,7 +216,7 @@ register('grpExpandAll', (ctx) => {
 
 register('grpToggle', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  var gx = +b.dataset.gi,
+  var gx = Number(b.dataset.gi),
     gl = grpCollapsed(p.id),
     gk = gl.indexOf(gx);
   if (gk > -1) gl.splice(gk, 1);

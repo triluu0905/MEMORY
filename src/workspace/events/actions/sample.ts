@@ -28,8 +28,8 @@ register('sampleMenu', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   var smr = b.getBoundingClientRect();
   showRowMenu(
-    b.dataset.sample,
-    sampleMenuItems(b.dataset.sample, rowStepId(b.closest('tr'))),
+    b.dataset.sample as string,
+    sampleMenuItems(b.dataset.sample as string, rowStepId(b.closest('tr'))),
     smr.left,
     smr.bottom + 4,
     b as HTMLElement,
@@ -46,7 +46,7 @@ register('sampleHistory', (ctx) => {
 
 register('copyCode', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  copySample(b.dataset.sample);
+  copySample(b.dataset.sample as string);
 });
 
 register('addSample', (ctx) => {
@@ -114,7 +114,7 @@ register('addChem', (ctx) => {
 
 register('delChem', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  var ck = +b.dataset.k,
+  var ck = Number(b.dataset.k),
     rm = f.st.chems.splice(ck, 1)[0],
     cvv = f.st.cond && f.st.cond.conc ? f.st.cond.conc[rm.id] : undefined,
     csid = f.st.id;
@@ -137,9 +137,9 @@ register('delChem', (ctx) => {
 
 register('addImg', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  choose('image/*,.pdf,.csv,.xlsx,.txt', true, async function (fs) {
+  choose('image/*,.pdf,.csv,.xlsx,.txt', true, async function (fs: File[]) {
     var results = await Promise.allSettled(
-      fs.map(function (file) {
+      fs.map(function (file: File) {
         return STORE.upload(file);
       }),
     );
@@ -175,7 +175,7 @@ register('rmImg', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   e.stopPropagation();
   (async function () {
-    var ik = +b.dataset.k,
+    var ik = Number(b.dataset.k),
       old = f.st.images.splice(ik, 1)[0],
       isid = f.st.id;
     removeFileLater(old);
@@ -187,7 +187,7 @@ register('rmImg', (ctx) => {
         touch(fs4.p);
         return true;
       });
-    clearTimeout(saveT);
+    if (saveT) clearTimeout(saveT);
     STORE.save(S);
     render();
     if (old && old.id) {
@@ -199,7 +199,7 @@ register('rmImg', (ctx) => {
 
 register('view', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  var im = f.st.images[+b.dataset.k];
+  var im = f.st.images[Number(b.dataset.k)];
   openDlg(
     dhead(esc(f.s.code) + ' · Hình ảnh', esc(im.name)) +
       '<div class="db">' +
@@ -215,12 +215,12 @@ register('view', (ctx) => {
 
 register('cond', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  condDlg(sid);
+  condDlg(sid as string);
 });
 
 register('res', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  resDlg(sid);
+  resDlg(sid as string);
 });
 
 register('clearCond', (ctx) => {
@@ -271,16 +271,16 @@ function setSkip(stepId: string, skip: boolean): boolean {
 
 register('skipStep', (ctx) => {
   const { b } = ctx;
-  const f = findStep(b.dataset.step);
-  if (!f || !setSkip(b.dataset.step, true)) return;
-  const id = b.dataset.step;
+  const f = findStep(b.dataset.step as string);
+  if (!f || !setSkip(b.dataset.step as string, true)) return;
+  const id = b.dataset.step as string;
   pushUndo('Đã bỏ mẫu ' + f.s.code + ' khỏi bước ' + (f.s.steps.indexOf(f.st) + 1), () =>
     setSkip(id, false),
   );
 });
 
 register('unskipStep', (ctx) => {
-  setSkip(ctx.b.dataset.step, false);
+  setSkip(ctx.b.dataset.step as string, false);
 });
 
 register('stepRestore', (ctx) => {

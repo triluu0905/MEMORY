@@ -1,4 +1,5 @@
 import { S, chem, logA, save, step } from '../core/state';
+import type { Project, ProcessStep, Sample } from '../../lib/workspace-types';
 import { render } from '../core/render';
 import { route } from '../core/route';
 import { chartEvents } from '../calc/chart';
@@ -74,7 +75,7 @@ document.addEventListener('input', function (e) {
     var dm = /^(cond\.(temp|time|pres|stir)|res\.m[01])\.v$/.exec(t.dataset.path);
     if (dm) {
       var dp = dm[1].split('.'),
-        dx = f.st[dp[0]][dp[1]];
+        dx = (f.st as any)[dp[0]][dp[1]];
       if (dx && dx.u == null)
         dx.u = { temp: '°C', time: 'min', pres: 'atm', stir: 'rpm', m0: 'g', m1: 'g' }[dp[1]];
     }
@@ -103,7 +104,7 @@ document.addEventListener('input', function (e) {
         fp.flows.filter(function (x) {
           return x.id === t.dataset.fname;
         })[0];
-    if (ff) {
+    if (fp && ff) {
       ff.name = t.value;
       touch(fp);
       save();
@@ -113,7 +114,7 @@ document.addEventListener('input', function (e) {
   if (t.dataset.pname) {
     var qp = findP(route.id),
       qr = qp && procById(qp, t.dataset.pname);
-    if (qr) {
+    if (qp && qr) {
       qr.name = t.value;
       touch(qp);
       save();
@@ -137,10 +138,10 @@ document.addEventListener('input', function (e) {
       dr0 = dp0 && procById(dp0, t.dataset.proc),
       ds0 =
         dr0 &&
-        dr0.steps.filter(function (x) {
+        dr0.steps.filter(function (x: ProcessStep) {
           return x.id === t.dataset.pdetail;
         })[0];
-    if (ds0) {
+    if (dp0 && ds0) {
       ds0.detail = t.value;
       touch(dp0);
       save();
@@ -150,7 +151,7 @@ document.addEventListener('input', function (e) {
   if (t.dataset.pnote) {
     var np = findP(route.id),
       nq = np && procById(np, t.dataset.pnote);
-    if (nq) {
+    if (np && nq) {
       nq.note = t.value.slice(0, 4000);
       touch(np);
       save();
@@ -162,10 +163,10 @@ document.addEventListener('input', function (e) {
       tr0 = tp && procById(tp, t.dataset.proc),
       ts =
         tr0 &&
-        tr0.steps.filter(function (x) {
+        tr0.steps.filter(function (x: ProcessStep) {
           return x.id === t.dataset.ptitle;
         })[0];
-    if (ts) {
+    if (tp && ts) {
       ts.title = t.value;
       touch(tp);
       save();
@@ -174,6 +175,7 @@ document.addEventListener('input', function (e) {
   }
   if (t.id === 'ptitle') {
     var p = findP(route.id);
+    if (!p) return;
     p.name = t.value;
     touch(p);
     save();
@@ -194,6 +196,7 @@ document.addEventListener('change', function (e) {
   if (route.v === 'chart' || route.v === 'export') return;
   if (t.dataset.step && t.dataset.path && t.tagName === 'SELECT') {
     var f = findStep(t.dataset.step);
+    if (!f) return;
     setPath(f.st, t.dataset.path, t.value);
     f.st.upd = Date.now();
     save();
@@ -207,14 +210,14 @@ document.addEventListener('change', function (e) {
   }
   if (t.dataset.impfile !== undefined && t.files && t.files[0]) {
     var imf = t.files[0],
-      imp = t.dataset.proc;
+      imp = t.dataset.proc as string;
     readProc(imf).then(
       function (tx) {
         impOpen(
           imp,
           'review',
           tx,
-          breakdown(tx).map(function (x) {
+          breakdown(tx).map(function (x: { t: string; d?: string }) {
             return { t: x.t, d: x.d || '' };
           }),
         );
@@ -228,6 +231,7 @@ document.addEventListener('change', function (e) {
   }
   if (t.id === 'pstatus') {
     var p = findP(route.id);
+    if (!p) return;
     p.status = t.value;
     touch(p);
     logA(
@@ -247,7 +251,7 @@ document.addEventListener('change', function (e) {
   var q = findP(stCtx.pid),
     r = q && procById(q, stCtx.proc),
     s = r && r.steps[stCtx.k];
-  if (!s || !/^#[0-9a-f]{6}$/i.test(t.value)) return;
+  if (!q || !s || !/^#[0-9a-f]{6}$/i.test(t.value)) return;
   s.color = t.value;
   touch(q);
   save();
@@ -295,20 +299,20 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && document.getElementById('wsTray')) wsTrayClose(true);
 });
 addEventListener('routechange', stColClose);
-var pick = { cb: null };
-$('filePick').addEventListener('change', function () {
+var pick: { cb: ((fs: File[]) => void) | null } = { cb: null };
+$('filePick').addEventListener('change', function (this: HTMLInputElement) {
   var fs = Array.prototype.slice.call(this.files);
   this.value = '';
   if (pick.cb && fs.length) pick.cb(fs);
 });
-function choose(accept, multi, cb) {
+function choose(accept: string, multi: boolean, cb: (fs: File[]) => void) {
   var f = $('filePick');
   f.accept = accept || '';
   f.multiple = !!multi;
   pick.cb = cb;
   f.click();
 }
-function thumb(file, cb) {
+function thumb(file: File, cb: (url: string | null) => void) {
   if (!/^image\//.test(file.type)) {
     cb(null);
     return;
@@ -321,7 +325,7 @@ function thumb(file, cb) {
         c = document.createElement('canvas');
       c.width = Math.round(im.width * s);
       c.height = Math.round(im.height * s);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height);
       try {
         cb(c.toDataURL('image/jpeg', 0.82));
       } catch (e) {
@@ -337,8 +341,8 @@ function thumb(file, cb) {
 }
 
 /* A sample belongs to one step (D-62): it is created at step k only; the other trials exist with `skip` so they can be brought in later. */
-function newSample(p, k?: number) {
-  var used = p.samples.map(function (s) {
+function newSample(p: Project, k = 0) {
+  var used = p.samples.map(function (s: Sample) {
     return s.code;
   });
   /* codes are per project: a gap left by a deleted sample is reused */ var L =
@@ -353,7 +357,7 @@ function newSample(p, k?: number) {
     code: L + n,
     date: today(0),
     processId: pr.id,
-    steps: pr.steps.map(function (_, i) {
+    steps: pr.steps.map(function (_: ProcessStep, i: number) {
       var t = step({ chems: [chem('', '', 'g')] });
       if (i !== (k > 0 && k < pr.steps.length ? k : 0)) t.skip = true;
       return t;

@@ -48,7 +48,7 @@ register('archive', (ctx) => {
 
 register('unarchive', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  unarchiveProject(b.dataset.pid || route.id);
+  unarchiveProject((b.dataset.pid || route.id) as string);
 });
 
 register('archOpen', (ctx) => {
@@ -131,6 +131,7 @@ register('addRoot', (ctx) => {
 register('addChild', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   var par = findP(b.dataset.pid);
+  if (!par) return;
   var c = {
     id: uid(),
     name: par.name + ' – ' + String.fromCharCode(97 + par.children.length),
@@ -157,7 +158,7 @@ register('addChild', (ctx) => {
 
 register('renameTree', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  startRename(b.dataset.pid, b.closest('.tn'));
+  startRename(b.dataset.pid, b.closest('.tn') as Element);
 });
 
 register('delProject', (ctx) => {

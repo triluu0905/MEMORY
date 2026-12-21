@@ -45,7 +45,7 @@ register('saveSettings', () => {
 });
 register('logout', () => {
   void (async function () {
-    clearTimeout(saveT);
+    if (saveT) clearTimeout(saveT);
     STORE.save(S);
     if (!(await STORE.flush())) {
       toast('Chưa lưu được dữ liệu, hãy thử lại sau.');
@@ -61,7 +61,7 @@ register('logout', () => {
 });
 register('logoutAll', () => {
   void (async function () {
-    clearTimeout(saveT);
+    if (saveT) clearTimeout(saveT);
     STORE.save(S);
     if (!(await STORE.flush())) {
       toast('Chưa lưu được dữ liệu, hãy thử lại sau.');

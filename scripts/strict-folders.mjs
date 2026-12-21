@@ -11,7 +11,10 @@ const STRICT_FOLDERS = [
   'src/workspace/analysis/',
   'src/workspace/shell/',
   'src/workspace/dialogs/',
+  'src/workspace/events/',
 ];
+// Files inside a listed folder that wait for another folder: calc actions read calc/ state, which is not strict yet.
+const STRICT_SKIP = ['src/workspace/events/actions/calc.ts'];
 
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
 const run = spawnSync(process.execPath, [tsc, '--noEmit', '-p', 'tsconfig.strict.json'], {
@@ -20,7 +23,10 @@ const run = spawnSync(process.execPath, [tsc, '--noEmit', '-p', 'tsconfig.strict
 const lines = (run.stdout + run.stderr).split('\n');
 // An error with no file (a broken config) fails the check too.
 const bad = lines.filter(
-  (l) => /error TS\d+/.test(l) && (/^error/.test(l) || STRICT_FOLDERS.some((d) => l.startsWith(d))),
+  (l) =>
+    /error TS\d+/.test(l) &&
+    (/^error/.test(l) ||
+      (STRICT_FOLDERS.some((d) => l.startsWith(d)) && !STRICT_SKIP.some((f) => l.startsWith(f)))),
 );
 const total = lines.filter((l) => /error TS\d+/.test(l)).length;
 if (bad.length) {

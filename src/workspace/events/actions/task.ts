@@ -30,7 +30,7 @@ register('taskMine', (ctx) => {
 register('taskGo', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   if (p) {
-    procSelMem[p.id] = b.dataset.proc;
+    procSelMem[p.id] = b.dataset.proc as string;
     setProcAsk(null);
     go('project', p.id, 'process');
   }
