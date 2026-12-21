@@ -8,10 +8,12 @@ import { TPL } from '../calc/chart-engine';
 import { dl } from './export-io';
 import { fname } from './export-run';
 import { xesc, colL, nv, stepSheets } from './xlsx-steps';
+import type { XSheet } from './xlsx-steps';
 import { isPresent } from '../../lib/trial-progress';
 /* -- tiny zip (store) + xlsx -- */
+type ZipFile = { n: string; d: string | Uint8Array<ArrayBuffer> };
 var CRC = (function () {
-  var t = [];
+  var t: number[] = [];
   for (var n = 0; n < 256; n++) {
     var c = n;
     for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -19,27 +21,27 @@ var CRC = (function () {
   }
   return t;
 })();
-function crc32(b) {
+function crc32(b: Uint8Array<ArrayBuffer>) {
   var c = 0xffffffff;
   for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
-function zip(files) {
+function zip(files: ZipFile[]) {
   var enc = new TextEncoder(),
-    parts = [],
-    cen = [],
+    parts: Uint8Array<ArrayBuffer>[] = [],
+    cen: Uint8Array<ArrayBuffer>[] = [],
     off = 0;
-  function u16(v) {
+  function u16(v: number) {
     return [v & 255, (v >> 8) & 255];
   }
-  function u32(v) {
+  function u32(v: number) {
     return [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255];
   }
   files.forEach(function (f) {
     var nm = enc.encode(f.n),
       d = typeof f.d === 'string' ? enc.encode(f.d) : f.d,
       cr = crc32(d);
-    var h = [].concat(
+    var h = ([] as number[]).concat(
       [0x50, 0x4b, 3, 4],
       u16(20),
       u16(0x0800),
@@ -55,7 +57,7 @@ function zip(files) {
     parts.push(new Uint8Array(h), nm, d);
     cen.push(
       new Uint8Array(
-        [].concat(
+        ([] as number[]).concat(
           [0x50, 0x4b, 1, 2],
           u16(20),
           u16(20),
@@ -85,7 +87,7 @@ function zip(files) {
   return new Blob(
     parts.concat(cen, [
       new Uint8Array(
-        [].concat(
+        ([] as number[]).concat(
           [0x50, 0x4b, 5, 6],
           u16(0),
           u16(0),
@@ -100,18 +102,19 @@ function zip(files) {
     { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
   );
 }
-function xlsx(sheets) {
+function xlsx(sheets: XSheet[]) {
   var ws = sheets.map(function (sh, si) {
     if (sh.raw) return sh.raw;
-    var w = sh.rows[0]
-      ? sh.rows[0].map(function (_, j) {
+    var rows = sh.rows || [];
+    var w = rows[0]
+      ? rows[0].map(function (_, j) {
           return Math.min(
             60,
             Math.max(
               8,
               Math.max.apply(
                 null,
-                sh.rows.map(function (r) {
+                rows.map(function (r) {
                   return String(r[j] == null ? '' : r[j]).length;
                 }),
               ) + 2,
@@ -143,7 +146,7 @@ function xlsx(sheets) {
           '</cols>'
         : '') +
       '<sheetData>' +
-      sh.rows
+      rows
         .map(function (r, i) {
           return (
             '<row r="' +
@@ -173,7 +176,7 @@ function xlsx(sheets) {
       '</sheetData></worksheet>'
     );
   });
-  var files = [
+  var files: ZipFile[] = [
     {
       n: '[Content_Types].xml',
       d:
@@ -348,7 +351,7 @@ async function exportXlsx() {
         if (!isPresent(st)) return;
         var c = st.cond || {},
           r = st.res || {},
-          g = function (o, k) {
+          g = function (o: Record<string, any>, k: string) {
             return o[k] && o[k].v != null ? o[k] : { v: '', u: '' };
           };
         ex.push([
@@ -409,29 +412,29 @@ async function exportXlsx() {
       return ids.indexOf(c.project) > -1;
     })
     .forEach(function (c, i) {
-      var rows = [];
+      var rows: unknown[][] = [];
       E(c)
         .tables(c)
-        .forEach(function (t) {
+        .forEach(function (t: any) {
           rows.push([t.name]);
           rows.push(
-            t.cols.map(function (x) {
+            t.cols.map(function (x: string[]) {
               return x[1];
             }),
           );
-          (c.data[t.k] || []).forEach(function (r) {
+          (c.data[t.k] || []).forEach(function (r: unknown[]) {
             rows.push(
-              t.cols.map(function (_, j) {
+              t.cols.map(function (_: unknown, j: number) {
                 return nv(r[j]);
               }),
             );
           });
           rows.push([]);
         });
-      var o = E(c).run(c, TPL[c.tpl]);
+      var o = E(c).run(c, TPL[c.tpl as keyof typeof TPL]);
       if (o.eq.length) {
         rows.push(['Kết quả']);
-        o.eq.forEach(function (e) {
+        o.eq.forEach(function (e: string) {
           rows.push([e]);
         });
       }

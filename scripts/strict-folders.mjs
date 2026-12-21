@@ -13,6 +13,8 @@ const STRICT_FOLDERS = [
   'src/workspace/dialogs/',
   'src/workspace/events/',
   'src/workspace/project/',
+  'src/workspace/export/',
+  'src/workspace/trash/',
 ];
 // Files inside a listed folder that wait for another folder: calc actions read calc/ state, which is not strict yet.
 const STRICT_SKIP = ['src/workspace/events/actions/calc.ts'];

@@ -7,6 +7,7 @@ import { chartSVG, charts } from '../calc/chart-plot';
 import { crumb } from '../shell/topbar';
 import RP_CSS from '../../styles/report.css?raw';
 import { isPresent, trialProgress } from '../../lib/trial-progress';
+import type { Project, TrialStep } from '../../lib/workspace-types';
 /* ---------- EXPORT ---------- */
 var XO: any = {
   pid: null,
@@ -23,9 +24,9 @@ var XO: any = {
   concl: '',
   loaded: null,
 };
-function condTxt(st) {
+function condTxt(st: TrialStep) {
   var c = st.cond || {},
-    a = [];
+    a: string[] = [];
   COND.forEach(function (k) {
     var v = k[0] === 'pH' ? c.pH : c[k[0]] && c[k[0]].v;
     if (v !== undefined && v !== '' && v != null)
@@ -38,16 +39,16 @@ function condTxt(st) {
   });
   return a;
 }
-function concTxt(st) {
+function concTxt(st: TrialStep) {
   var c = st.cond || {},
-    a = [];
+    a: string[] = [];
   st.chems.forEach(function (ch) {
     var x = c.conc && c.conc[ch.id];
     if (x && x.v) a.push((ch.name || '?') + ': ' + x.v + ' ' + x.u);
   });
   return a;
 }
-function resTxt(st) {
+function resTxt(st: TrialStep) {
   var r = st.res || {},
     a = [];
   if (r.m0 && r.m0.v) a.push('m₀: ' + r.m0.v + ' ' + r.m0.u);
@@ -65,7 +66,7 @@ function xList() {
     });
   return a;
 }
-function nl(s) {
+function nl(s: unknown) {
   return esc(s).replace(/\n/g, '<br>');
 }
 function xKey() {
@@ -87,9 +88,9 @@ function xSave() {
     localStorage.setItem(xKey(), JSON.stringify({ goal: XO.goal, concl: XO.concl }));
   } catch (e) {}
 }
-function chemRows(list) {
+function chemRows(list: Project[]) {
   var m: any = {},
-    order = [];
+    order: string[] = [];
   list.forEach(function (p) {
     p.samples.forEach(function (s) {
       s.steps.forEach(function (st) {
@@ -122,8 +123,8 @@ function reportHTML() {
   var root = list[0],
     now = new Date();
   var ns = 0,
-    yl = [],
-    dates = [];
+    yl: number[] = [],
+    dates: string[] = [];
   list.forEach(function (p) {
     ns += p.samples.length;
     p.samples.forEach(function (s) {
@@ -221,7 +222,7 @@ function reportHTML() {
     h += '</tbody></table>';
   }
   if (XO.yield) {
-    var bars = [];
+    var bars: { c: string; y: number; p: string }[] = [];
     list.forEach(function (p) {
       p.samples.forEach(function (s) {
         var y = finalYield(s);
@@ -379,7 +380,7 @@ function vExport() {
     ['png', 'PNG', 'Ảnh toàn bộ báo cáo', '#5F78BE'],
     ['xlsx', 'Excel', 'Bảng tính .xlsx nhiều sheet', '#2E9E73'],
   ];
-  var cb = function (k, l, d) {
+  var cb = function (k: string, l: string, d: string) {
     return (
       '<label class="xo"><input type="checkbox" data-xo="' +
       k +
@@ -450,7 +451,7 @@ function vExport() {
     '</div><button class="btn pri" data-act="doExport" id="xbtn" style="width:100%;height:36.8px;margin-top:4.8px"><svg class="i"><use href="#i-down"/></svg>Xuất ' +
     fm.find(function (f) {
       return f[0] === XO.fmt;
-    })[1] +
+    })![1] +
     '</button></div></div></aside>' +
     '<section class="xprev"><div class="xbar"><span class="tagm">Xem trước</span><span class="tagm" id="xinfo"></span></div><div class="xscroll"><div class="paper" id="paper">' +
     reportHTML() +
