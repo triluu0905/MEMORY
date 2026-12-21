@@ -64,7 +64,7 @@ export async function drawSpec(): Promise<void> {
     const cand = candidates(entry.a.id, entry.a.type);
     host.innerHTML = '<div class="an-tools"><label><input type="checkbox" data-an="norm" data-an-keep' + (AS.normalize ? ' checked' : '') + '> Chuẩn hóa cường độ</label>' +
       '<label><input type="checkbox" data-an="pk" data-an-keep' + (AS.peaks ? ' checked' : '') + '> Hiện đỉnh</label>' +
-      '<button type="button" class="btn sm" data-an="png" data-an-keep>Tải PNG</button>' + (peaks.length ? '<button type="button" class="btn sm" data-an="peakCsv" data-an-keep>Tải đỉnh (CSV)</button>' : '') + '</div>' +
+      '<button type="button" class="btn sm" data-an="png" data-an-keep><svg class="i"><use href="#i-down"/></svg>Tải PNG</button>' + (peaks.length ? '<button type="button" class="btn sm" data-an="peakCsv" data-an-keep><svg class="i"><use href="#i-down"/></svg>Tải đỉnh (CSV)</button>' : '') + '</div>' +
       '<div class="an-plot">' + svg + '</div>' +
       '<div class="an-legend">' + series.map(s => '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + '</span>').join('') + '</div>' +
       (cand.length ? '<div class="an-cmp"><b>So sánh với ' + esc(typeLabel(entry.a)) + ' khác</b>' + cand.map(c => '<label><input type="checkbox" data-an="ov" data-fid="' + esc(c.id) + '" data-an-keep' + (AS.overlay.includes(c.id) ? ' checked' : '') + '> ' + esc(c.label) + '</label>').join('') + '</div>' : '') +

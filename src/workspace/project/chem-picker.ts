@@ -153,4 +153,4 @@ document.addEventListener('keydown', e => {
 }, true);
 
 document.addEventListener('focusout', e => { if ((e.target as HTMLElement).dataset?.chem !== undefined) close(); });
-addEventListener('hashchange', close); // scroll and resize do not close: a phone keyboard fires both; `follow` re-anchors the list
+addEventListener('routechange', close); // scroll and resize do not close: a phone keyboard fires both; `follow` re-anchors the list

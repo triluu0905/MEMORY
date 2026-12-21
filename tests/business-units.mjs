@@ -155,6 +155,23 @@ test('readable paths pick the right page', () => {
   assert.equal(pageForPath('/api/orgs'), null, 'reserved first segment is never a business');
   assert.equal(pageForPath('/'), null);
 });
+test('a workspace address may carry an app view', () => {
+  assert.equal(pageForPath('/me/projects/348x94d/work'), '/app.html');
+  assert.equal(pageForPath('/me/projects/348x94d'), '/app.html');
+  assert.equal(pageForPath('/me/calc/bal'), '/app.html');
+  assert.equal(pageForPath('/me/chart'), '/app.html');
+  assert.equal(pageForPath('/phong-lab/may-1/projects/348x94d/work'), '/app.html');
+  assert.equal(pageForPath('/phong-lab/may-1/trash/'), '/app.html');
+  assert.equal(pageForPath('/w/0f8b2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f'), '/app.html');
+  assert.equal(pageForPath('/w/0f8b2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f/projects/a1/output'), '/app.html');
+  assert.equal(pageForPath('/w/not-a-uuid'), null, '/w takes only a workspace id');
+  assert.equal(pageForPath('/me/members'), '/members.html', 'the members page keeps its address');
+  assert.equal(pageForPath('/me/unknown/x'), null, 'only known views');
+  assert.equal(pageForPath('/me/projects/a/b/c'), null, 'at most view, id, tab');
+  assert.equal(pageForPath('/me/projects/a b'), null);
+  assert.equal(pageForPath('/me/projects/x.js'), null, 'a dot means a file');
+  assert.equal(pageForPath('/phong-lab/may-1/extra/x'), null);
+});
 test('workspace slug from a Vietnamese name', () => {
   assert.equal(slugifyName('Phòng Lab Đo Mẫu 1'), 'phong-lab-do-mau-1');
   assert.equal(slugifyName('  !! '), 'workspace-ws');

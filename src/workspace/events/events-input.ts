@@ -47,7 +47,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')stColClose()
 function wsTrayClose(focusBtn?:boolean){var t=document.getElementById('wsTray');if(!t)return;S.open.wsTools=false;var b=document.querySelector<HTMLElement>('[data-act="wsTools"]');t.remove();if(b){b.setAttribute('aria-expanded','false');if(focusBtn)b.focus()}}
 document.addEventListener('click',function(e){if(document.getElementById('wsTray')&&!(e.target as HTMLElement).closest('#wsTray,[data-act="wsTools"]'))wsTrayClose()},true);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('wsTray'))wsTrayClose(true)});
-addEventListener('hashchange',stColClose);
+addEventListener('routechange',stColClose);
 var pick={cb:null};
 $('filePick').addEventListener('change',function(){var fs=Array.prototype.slice.call(this.files);this.value='';if(pick.cb&&fs.length)pick.cb(fs)});
 function choose(accept,multi,cb){var f=$('filePick');f.accept=accept||'';f.multiple=!!multi;pick.cb=cb;f.click()}

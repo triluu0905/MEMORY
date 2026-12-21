@@ -50,7 +50,7 @@ async function invite({ req, res, deps, account }: AccountCtx, m: RegExpMatchArr
   if (!EMAIL_RE.test(email) || !['editor', 'viewer'].includes(role)) return send(res, 400, { error: 'A valid email and role are required' });
   if (message.length > INVITE_LIMITS.messageMax) return send(res, 400, { error: 'Message is too long' });
   const token = randomBytes(32).toString('base64url');
-  const result = await deps.repos.members.invite(m[1]!, email, role, hash(token), account.id, { notify, message, link: `${deps.appOrigin}/app.html?invite=${encodeURIComponent(token)}` });
+  const result = await deps.repos.members.invite(m[1]!, email, role, hash(token), account.id, { notify, message, link: `${deps.appOrigin}/me?invite=${encodeURIComponent(token)}` });
   return outcome(res, result, { email, role, token });
 }
 
@@ -58,7 +58,7 @@ async function resend({ res, deps, account }: AccountCtx, m: RegExpMatchArray): 
   const blocked = unverifiedEmail(account); if (blocked) return send(res, 403, blocked);
   if (await deps.access.personalRole(account, m[1]!) !== 'owner') return send(res, 403, { error: 'Only the owner can resend invitations' });
   const token = randomBytes(32).toString('base64url');
-  return outcome(res, await deps.repos.members.resend(m[1]!, m[2]!, hash(token), account.id, `${deps.appOrigin}/app.html?invite=${encodeURIComponent(token)}`), { token });
+  return outcome(res, await deps.repos.members.resend(m[1]!, m[2]!, hash(token), account.id, `${deps.appOrigin}/me?invite=${encodeURIComponent(token)}`), { token });
 }
 
 async function revoke({ res, deps, account }: AccountCtx, m: RegExpMatchArray): Promise<void> {
@@ -79,7 +79,7 @@ async function shareLinkCreate({ req, res, deps, account }: AccountCtx, m: RegEx
   if (!['editor', 'viewer'].includes(role)) return send(res, 400, { error: 'A valid role is required' });
   const token = randomBytes(32).toString('base64url');
   await deps.repos.members.createShareLink(m[1]!, role, hash(token), account.id, SHARE_LINK_DAYS);
-  return send(res, 201, { token, role, expiresInDays: SHARE_LINK_DAYS, link: `${deps.appOrigin}/app.html?invite=${encodeURIComponent(token)}` });
+  return send(res, 201, { token, role, expiresInDays: SHARE_LINK_DAYS, link: `${deps.appOrigin}/me?invite=${encodeURIComponent(token)}` });
 }
 
 async function shareLinkRevoke({ res, deps, account }: AccountCtx, m: RegExpMatchArray): Promise<void> {

@@ -1,5 +1,5 @@
 import { translateText } from '../lib/i18n';
-import { businessWorkspacePath } from '../lib/urls';
+import { businessWorkspacePath, legacyViewSuffix, workspaceBase } from '../lib/urls';
 
 type OrgLink = { name: string; slug: string };
 type BusinessWorkspace = { id: string; org_slug: string; slug?: string | null };
@@ -15,8 +15,11 @@ export async function renderBusinessNav(membersLink: HTMLAnchorElement | null, w
     ]);
     const current = spaces.businessWorkspaces.find(w => w.id === workspaceId);
     if (current && membersLink) { membersLink.removeAttribute('data-go'); membersLink.href = `/${encodeURIComponent(current.org_slug)}`; }
-    if (current && location.search.includes('workspace=')) history.replaceState(null, '', businessWorkspacePath(current));
-    const here = location.pathname.replace(/\/$/, '');
+    if (workspaceId && new URLSearchParams(location.search).has('workspace')) {
+      const target = current ? businessWorkspacePath(current) : `/w/${encodeURIComponent(workspaceId)}`;
+      if (!target.includes('?')) history.replaceState(null, '', target + legacyViewSuffix());
+    }
+    const here = location.pathname.endsWith('.html') ? location.pathname : workspaceBase();
     const make = (href: string, text: string) => {
       const a = document.createElement('a');
       a.className = href === here ? 'nv on' : 'nv';

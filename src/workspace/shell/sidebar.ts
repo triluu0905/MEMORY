@@ -30,10 +30,10 @@ function treeMenuItems(pid):MenuItem[]{var p=findP(pid);if(!p)return [];var list
   {label:'Thêm dự án con',icon:'i-sub',act:'addChild',data:{pid:pid}},
   {label:'Đổi tên',icon:'i-edit',act:'renameTree',data:{pid:pid}},
   {separator:true},
-  {label:done?'Mở lại':'Đánh dấu hoàn thành',icon:'i-flask',act:'toggleDone',data:{pid:pid}},
-  {label:'Lưu trữ',icon:'i-ok',act:'archive',data:{pid:pid}},
-  {label:'Lên',icon:'i-right',act:'moveUp',data:{pid:pid},disabled:i<=0},
-  {label:'Xuống',icon:'i-down',act:'moveDown',data:{pid:pid},disabled:i<0||i>=list.length-1},
+  {label:done?'Mở lại':'Đánh dấu hoàn thành',icon:done?'i-reset':'i-ok',act:'toggleDone',data:{pid:pid}},
+  {label:'Lưu trữ',icon:'i-archive',act:'archive',data:{pid:pid}},
+  {label:'Lên',icon:'i-up',act:'moveUp',data:{pid:pid},disabled:i<=0},
+  {label:'Xuống',icon:'i-arrow-down',act:'moveDown',data:{pid:pid},disabled:i<0||i>=list.length-1},
   {separator:true},
   {label:'Xóa dự án',icon:'i-trash',act:'delProject',data:{pid:pid},danger:true}]}
 function showTreeMenu(row:HTMLElement,x:number,y:number,opener:HTMLElement|null){var pid=row.dataset.pid;if(!pid)return;

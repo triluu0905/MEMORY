@@ -108,7 +108,7 @@ export function sampleDlg(id?: string): void {
     '<div class="an-dl">' + (list.map((a: any) => '<div class="an-dlr"><button type="button" class="btn sm" data-an="open" data-aid="' + esc(a.id) + '" data-an-keep><b>' + esc(typeLabel(a)) + '</b> ' + esc(a.title || 'Chưa đặt tên') + ' <small>' + esc(mine(a).map((l: any) => linkText(f.p, l).split(' · ').slice(-2).join(' · ')).join(', ')) + '</small></button>' +
       (can ? '<button type="button" class="x" data-an="smUnlink" data-aid="' + esc(a.id) + '" aria-label="Gỡ khỏi mẫu">×</button>' : '') + '</div>').join('') || '<div class="hint">Mẫu này chưa có kết quả.</div>') + '</div>' +
     (can ? '<div class="fs"><small>Gắn vào bước nào của quy trình?</small><div class="an-add"><select class="ipt" id="anSst">' + stepOptionsHtml(f.p, f.s) + '</select></div>' +
-      (free.length ? '<div class="an-add"><select class="ipt" id="anAtt">' + free.map((a: any) => opt(a.id, typeLabel(a) + ' · ' + (a.title || 'Chưa đặt tên'))).join('') + '</select><button type="button" class="btn sm" data-an="smAttach">Gắn kết quả đã có</button></div>' : '') + '</div>' : '') + '</div>' +
+      (free.length ? '<div class="an-add"><select class="ipt" id="anAtt">' + free.map((a: any) => opt(a.id, typeLabel(a) + ' · ' + (a.title || 'Chưa đặt tên'))).join('') + '</select><button type="button" class="btn sm" data-an="smAttach"><svg class="i"><use href="#i-plus"/></svg>Gắn kết quả đã có</button></div>' : '') + '</div>' : '') + '</div>' +
     '<div class="df"><button class="btn" data-act="close">Đóng</button>' + (can ? '<button class="btn pri" data-an="smNew"><svg class="i"><use href="#i-upload"/></svg>Tải kết quả mới</button>' : '') + '</div>');
 }
 export function sampleLink(aid: string, attach: boolean): void {

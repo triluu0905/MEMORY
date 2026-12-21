@@ -60,7 +60,7 @@ function fileRow(e: Entry, f: any, i: number, can: boolean): string {
   const spec = SPECTRUM_FILE.test(f.name);
   return '<div class="an-file">' + (isImage(f.name) ? '<img src="' + esc(fileUrl(f.id, true)) + '" alt="' + esc(f.name) + '" loading="lazy">' : '<span class="ex">' + esc((/\.([a-z0-9]+)$/i.exec(f.name) || [, 'file'])[1]!.slice(0, 5)) + '</span>') +
     '<a href="' + esc(fileUrl(f.id)) + '" title="Tải tệp">' + esc(f.name) + '</a><small>' + sizeText(f.size || 0) + '</small>' +
-    (spec ? '<button type="button" class="btn sm' + (AS.file === i ? ' on' : '') + '" data-an="spec" data-k="' + i + '"' + KEEP + '>Xem phổ</button>' : '') +
+    (spec ? '<button type="button" class="btn sm' + (AS.file === i ? ' on' : '') + '" data-an="spec" data-k="' + i + '"' + KEEP + '>' + ico('chart') + 'Xem phổ</button>' : '') +
     (can ? '<button type="button" class="x" data-an="rmFile" data-k="' + i + '" aria-label="Gỡ tệp">×</button>' : '') + '</div>';
 }
 
@@ -72,7 +72,7 @@ function detail(e: Entry): string {
   crumb(['Kết quả phân tích', a.title || 'Chưa đặt tên']);
   const fld = (label: string, key: string, tag = 'input', type = '') => '<label class="an-f"><span>' + label + '</span>' + (tag === 'textarea' ? '<textarea class="ta" data-an-f="' + key + '"' + d + ' maxlength="4000">' + esc((a as any)[key]) + '</textarea>' : '<input class="ipt" data-an-f="' + key + '"' + (type ? ' type="' + type + '"' : '') + ' value="' + esc((a as any)[key]) + '"' + d + ' maxlength="300">') + '</label>';
   const links = (a.links || []).map((l, i) => '<span class="an-link">' + esc(linkText(e.p, l)) + (can ? '<button type="button" data-an="unlink" data-k="' + i + '" aria-label="Gỡ liên kết">×</button>' : '') + '</span>').join('');
-  return '<div class="view an"><button type="button" class="btn sm an-back" data-an="back" data-an-keep>← Danh sách</button><div class="phead"><div class="phmain"><div class="tagm">' + esc(projectPath(e.p)) + '</div>' +
+  return '<div class="view an"><button type="button" class="btn sm an-back" data-an="back" data-an-keep>' + ico('left') + 'Danh sách</button><div class="phead"><div class="phmain"><div class="tagm">' + esc(projectPath(e.p)) + '</div>' +
     '<h1 class="pjh1"><input class="ptitle" data-an-f="title" value="' + esc(a.title) + '" aria-label="Tên kết quả"' + d + ' maxlength="300"></h1></div>' +
     (can ? '<div class="pact"><button type="button" class="btn dg" data-an="del">' + ico('trash') + 'Xóa kết quả</button></div>' : '') + '</div>' +
     (can ? '' : '<div class="hint">Bạn chỉ có quyền xem và tải xuống kết quả này.</div>') +

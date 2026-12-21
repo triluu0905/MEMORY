@@ -2,6 +2,8 @@ import { codeOf, condVal, finalYield, walk } from '../core/tree';
 import { emptyBlock, esc, fmt } from '../core/util';
 import { ago, outRows } from './output';
 import { S } from '../core/state';
+import { href } from '../core/route';
+import { trialProgress } from '../../lib/trial-progress';
 import { purposeBlock, ownersBlock, tasksBlock } from './task-ui';
 /* ---------- project tabs and overview ---------- */
 /* Overview blocks the user can hide. The choice is per browser and applies to every project. */
@@ -17,11 +19,11 @@ var PTABS=[['overview','Tổng quan','i-home','Tổng quan dự án'],['work','T
 function projTree(p){var a:any[]=[];walk([p],function(x){a.push(x)});return a}
 function ovBtn(){var hid=ovHidden();return '<button type="button" class="btn sm ovbtn" data-act="ovMenu" aria-haspopup="menu" title="Chọn khối hiện trên màn hình Tổng quan"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh'+(hid.length?' <small>('+hid.length+' ẩn)</small>':'')+'</button>'}
 function ptabsBar(p,tab){var ns=projTree(p).reduce(function(a,x){return a+x.samples.length},0);
- return '<div class="ptabrow"><nav class="ptabs" role="tablist" aria-label="Các phần của dự án">'+PTABS.map(function(t){var on=t[0]===tab;return '<a role="tab" aria-selected="'+on+'" class="ptab'+(on?' on':'')+'" title="'+t[3]+'" href="#/project/'+esc(p.id)+'/'+t[0]+'"><svg class="i"><use href="#'+t[2]+'"/></svg><span class="pl"><b>'+t[1]+'</b><small>'+t[3]+'</small></span>'+(t[0]==='work'?'<span class="cnt">'+ns+'</span>':t[0]==='process'?'<span class="cnt">'+p.processes.length+'</span>':t[0]==='flows'?'<span class="cnt">'+p.flows.length+'</span>':t[0]==='output'?'<span class="cnt">'+outRows(p).length+'</span>':'')+'</a>'}).join('')+'</nav>'+(tab==='overview'?ovBtn():'')+'</div>'}
+ return '<div class="ptabrow"><nav class="ptabs" role="tablist" aria-label="Các phần của dự án">'+PTABS.map(function(t){var on=t[0]===tab;return '<a role="tab" aria-selected="'+on+'" class="ptab'+(on?' on':'')+'" title="'+t[3]+'" href="'+esc(href('project',p.id,t[0]))+'"><svg class="i"><use href="#'+t[2]+'"/></svg><span class="pl"><b>'+t[1]+'</b><small>'+t[3]+'</small></span>'+(t[0]==='work'?'<span class="cnt">'+ns+'</span>':t[0]==='process'?'<span class="cnt">'+p.processes.length+'</span>':t[0]==='flows'?'<span class="cnt">'+p.flows.length+'</span>':t[0]==='output'?'<span class="cnt">'+outRows(p).length+'</span>':'')+'</a>'}).join('')+'</nav>'+(tab==='overview'?ovBtn():'')+'</div>'}
 function vOverview(p){
  var hid=ovHidden(),show=function(id:string){return hid.indexOf(id)<0};
  var tr=projTree(p),list:any[]=[],steps=0,done=0,yl:number[]=[],best:any=null;
- tr.forEach(function(x){x.samples.forEach(function(s){list.push({p:x,s:s});s.steps.forEach(function(st){if(st.skip)return;steps++;if(st.done)done++});var y=finalYield(s);if(y!=null){yl.push(y);if(!best||y>best.y)best={y:y,s:s}}})});
+ tr.forEach(function(x){x.samples.forEach(function(s){list.push({p:x,s:s});var sp=trialProgress([s]);steps+=sp.total;done+=sp.done;var y=finalYield(s);if(y!=null){yl.push(y);if(!best||y>best.y)best={y:y,s:s}}})});
  var avg=yl.length?yl.reduce(function(a,b){return a+b},0)/yl.length:null,pct=steps?Math.round(done/steps*100):0;
  var k=function(ic,v,lb,ft,bar,act?:string){return '<div class="ovk"'+(act?' data-ptab="'+act+'"':'')+'><span class="sym"><svg class="i"><use href="#'+ic+'"/></svg></span><div class="v">'+v+'</div><div class="lb">'+lb+'</div><div class="pb"><i style="width:'+bar+'%"></i></div><div class="ft">'+ft+'</div></div>'};
  var kp=(show('kpiSamples')?k('i-flask',list.length,'Mẫu (lần thử)','Trong '+tr.length+' dự án',100,'work'):'')+
@@ -34,9 +36,9 @@ function vOverview(p){
  var h=''+tkh+(nk?'<div class="ovgrid" style="--ovn:'+nk+'">'+kp+'</div>':'');
  var mx=Math.max.apply(null,yl.concat([1]));
  var multi=tr.length>1;
- var rows=list.map(function(o){var s=o.s,y=finalYield(s),T=condVal(s,'temp'),t=condVal(s,'time'),dn=s.steps.filter(function(st){return st.done&&!st.skip}).length,tn=s.steps.filter(function(st){return !st.skip}).length;
+ var rows=list.map(function(o){var s=o.s,y=finalYield(s),T=condVal(s,'temp'),t=condVal(s,'time'),sp=trialProgress([s]),dn=sp.done,tn=sp.total;
   return '<tr data-gosample="'+esc(s.id)+'" data-pp="'+esc(o.p.id)+'" tabindex="0"><td><b class="mono scode">'+esc(s.code)+'</b></td>'+(multi?'<td><span class="pnm">'+esc(o.p.name)+'</span></td>':'')+'<td class="c'+(tn&&dn===tn?' full':'')+'">'+dn+'/'+tn+'</td><td>'+(T!=null?'<span class="chp"><i>T</i>'+fmt(T,1)+' °C</span>':'')+(t!=null?'<span class="chp"><i>t</i>'+fmt(t,1)+' min</span>':'')+(T==null&&t==null?'<span class="onone">—</span>':'')+'</td><td><div class="ybar">'+(y==null?'<span class="onone">Chưa có</span>':'<div class="tr"><i style="width:'+(y/mx*100)+'%"></i></div><b>'+fmt(y,1)+' %</b>')+'</div></td></tr>'}).join('');
- var left='<section class="card ovc" aria-labelledby="ovh-samples"><div class="ch"><div><h2 id="ovh-samples">Mẫu thí nghiệm</h2><p>Bấm một mẫu để mở trong tab Thí nghiệm</p></div><a class="btn sm" href="#/project/'+esc(p.id)+'/work"><svg class="i"><use href="#i-flask"/></svg>Thí nghiệm</a></div>'+
+ var left='<section class="card ovc" aria-labelledby="ovh-samples"><div class="ch"><div><h2 id="ovh-samples">Mẫu thí nghiệm</h2><p>Bấm một mẫu để mở trong tab Thí nghiệm</p></div><a class="btn sm" href="'+esc(href('project',p.id,'work'))+'"><svg class="i"><use href="#i-flask"/></svg>Thí nghiệm</a></div>'+
   (list.length?'<div class="ovtw"><table class="ovt"><thead><tr><th>Mẫu</th>'+(multi?'<th>Dự án</th>':'')+'<th class="c">Lần thử xong</th><th>Điều kiện chính</th><th>Hiệu suất</th></tr></thead><tbody>'+rows+'</tbody></table></div>':emptyBlock('flask','Chưa có mẫu','Thêm mẫu đầu tiên để bắt đầu ghi số liệu.','<button class="btn pri" data-act="addSample"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button>'))+'</section>';
  var right='';
  if(show('subs')&&p.children.length)right+='<section class="card ovc" aria-labelledby="ovh-subs"><div class="ch"><div><h2 id="ovh-subs">Dự án con</h2><p>'+p.children.length+' nhánh thí nghiệm</p></div></div><div class="ovsub">'+p.children.map(function(c){var n=0;walk([c],function(x){n+=x.samples.length});return '<button data-goP="'+esc(c.id)+'"><i class="'+(c.status==='done'?'done':'')+'"></i><span class="mono pcode">'+codeOf(c)+'</span><span class="nm">'+esc(c.name)+'</span><span class="mt">'+n+' mẫu</span></button>'}).join('')+'</div></section>';

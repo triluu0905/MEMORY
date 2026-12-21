@@ -10,6 +10,7 @@ import { procById, procSamples } from '../../project/process';
 import { grpAllKeys, grpExpandAll, grpCollapseAll, isPin, outCfg, outCsv, pinDlg } from '../../project/output';
 import { csv, dl } from '../../export/export-io';
 import { grpCollapsed, grpSet } from '../../project/project';
+import { isPresent } from '../../../lib/trial-progress';
 
 register('pin', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
@@ -79,7 +80,7 @@ register('grpDone', (ctx) => {
    var gpr=p&&procById(p,b.dataset.proc),gk2=+b.dataset.k;
    if(!gpr||!(gk2>=0))return;
    var gst=procSamples(p,gpr).map(function(s){
-   return s.steps[gk2]}).filter(Boolean);
+   return s.steps[gk2]}).filter(isPresent);
    if(!gst.length)return;
    var gall=gst.every(function(x){
    return x.done}),gnow=Date.now();
@@ -98,7 +99,7 @@ register('wsMore', (ctx) => {
   if(p){
    var wmr=b.getBoundingClientRect(),wga=grpAllKeys(p),wgc=grpCollapsed(p.id).filter(function(k){
    return wga.indexOf(k)>-1}).length;
-   openContextMenu([{label:'Mở rộng',act:'grpExpandAll',disabled:!wgc},{label:'Thu nhỏ',act:'grpCollapseAll',disabled:wgc>=wga.length},
+   openContextMenu([{label:'Mở rộng',icon:'i-expand',act:'grpExpandAll',disabled:!wgc},{label:'Thu nhỏ',icon:'i-collapse',act:'grpCollapseAll',disabled:wgc>=wga.length},
      {separator:true},{label:'Xuất CSV',icon:'i-down',act:'csv'},{label:'Xuất Excel',icon:'i-down',act:'xlsx'}],wmr.right-160,wmr.bottom+4,{label:'Thêm',
      opener:b as HTMLElement})}
 });

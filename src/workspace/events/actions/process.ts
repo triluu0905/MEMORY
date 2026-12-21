@@ -318,7 +318,7 @@ register('procRmSrc', (ctx) => {
 
 register('wsToggle', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  S.open.wsp=!(S.open.wsp!==false);save();render();
+  S.open.wspPos=wsDock()==='hide'?'left':'hide';save();render();
 });
 
 register('procFile', (ctx) => {
@@ -386,7 +386,6 @@ register('wsZoom', (ctx) => {
 
 register('wsDockSet', (ctx) => {
   const d = ctx.b.dataset.dock;
-  S.open.wspDock = d === 'top' || d === 'right' || d === 'hide' ? d : 'left';
-  if (d !== 'hide') S.open.wsp = true;
+  S.open.wspPos = d === 'top' || d === 'right' || d === 'left' ? d : 'hide';
   save(); render();
 });

@@ -4,6 +4,7 @@ import { active, archived, codeOf, walk } from '../core/tree';
 import { $, emptyBlock, esc, fdate } from '../core/util';
 import { locale } from '../../lib/i18n';
 import { assigneesOf, taskStatus, todayLocal } from '../../lib/task-status';
+import { nextOpenStep, trialProgress } from '../../lib/trial-progress';
 import { PEOPLE, loadPeople } from '../project/process';
 /* ---------- MAIN MENU ---------- */
 var MOL='<svg class="mol" viewBox="0 0 420 240" fill="none" stroke="#fff" stroke-width="1.5"><g><polygon points="250,40 285,60 285,100 250,120 215,100 215,60"/><polygon points="285,100 320,120 320,160 285,180 250,160 250,120"/><line x1="222" y1="64" x2="222" y2="96"/><line x1="292" y1="124" x2="313" y2="136"/><line x1="285" y1="60" x2="320" y2="40"/><line x1="320" y1="40" x2="355" y2="60"/><line x1="320" y1="40" x2="320" y2="6"/><line x1="326" y1="40" x2="326" y2="8"/><line x1="320" y1="160" x2="355" y2="180"/><line x1="355" y1="180" x2="390" y2="160"/><circle cx="355" cy="60" r="4" fill="#fff"/><circle cx="390" cy="160" r="4" fill="#fff"/><circle cx="215" cy="60" r="3"/></g><text x="355" y="76" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">OH</text><text x="395" y="176" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">CH₃</text></svg>';
@@ -11,7 +12,7 @@ function vArchive(){crumb(['Không gian làm việc','Lưu trữ']);var q=(S.ope
  var list=ar.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>-1});
  var card=function(p){var ns=0,ch=-1;walk([p],function(x){ch++;ns+=x.samples.length});var dn=Math.max(0,Math.floor((Date.now()-new Date(p.archived).getTime())/864e5));
   var dt=new Date(p.archived).toLocaleDateString(locale(),{day:'2-digit',month:'2-digit',year:'numeric'});
-  return {dn:dn,t:new Date(p.archived).getTime(),h:'<div class="rrow ar"><span class="code">'+codeOf(p)+'</span><div class="anm"><b>'+esc(p.name)+'</b><span class="rs">Lưu trữ ngày '+dt+'</span></div><span class="rs">'+ns+' mẫu</span><span class="rs">'+ch+' dự án con</span><span class="rs rel">'+(dn?dn+' ngày trước':'Hôm nay')+'</span><div class="arb"><button class="btn sm" data-act="archOpen" data-pid="'+esc(p.id)+'">Mở xem</button><button class="btn sm pri" data-act="unarchive" data-pid="'+esc(p.id)+'"><svg class="i"><use href="#i-out"/></svg>Khôi phục</button></div></div>'}};
+  return {dn:dn,t:new Date(p.archived).getTime(),h:'<div class="rrow ar"><span class="code">'+codeOf(p)+'</span><div class="anm"><b>'+esc(p.name)+'</b><span class="rs">Lưu trữ ngày '+dt+'</span></div><span class="rs">'+ns+' mẫu</span><span class="rs">'+ch+' dự án con</span><span class="rs rel">'+(dn?dn+' ngày trước':'Hôm nay')+'</span><div class="arb"><button class="btn sm" data-act="archOpen" data-pid="'+esc(p.id)+'">Mở xem</button><button class="btn sm pri" data-act="unarchive" data-pid="'+esc(p.id)+'"><svg class="i"><use href="#i-unarchive"/></svg>Khôi phục</button></div></div>'}};
  var cards=list.map(card).sort(function(x:any,y:any){return y.t-x.t}),grp=function(t:string,f:(n:number)=>boolean){var g=cards.filter(function(c:any){return f(c.dn)});return g.length?'<div class="agh">'+t+'</div>'+g.map(function(c:any){return c.h}).join(''):''};
  var body=grp('Trong 30 ngày qua',function(n){return n<=30})+grp('Cũ hơn',function(n){return n>30});
  return '<div class="view"><div class="phead"><div><h1>Lưu trữ</h1><p>Dự án đã hoàn thành. Dữ liệu vẫn xem và xuất được, và có thể khôi phục.</p></div>'+(ar.length?'<input class="ipt" type="search" data-archq placeholder="Tìm dự án đã lưu trữ" value="'+esc(S.open.archQ||'')+'" aria-label="Tìm dự án đã lưu trữ">':'')+'</div>'+
@@ -35,7 +36,7 @@ function vMenu(){
  /* 80/20: the one thing a user does here is continue the latest unfinished trial. */
  var running=ps.filter(function(p){return p.status!=='done'}).sort(function(x,y){return String(y.updated||'').localeCompare(String(x.updated||''))});
  var pick:any=null;
- running.some(function(p){return p.samples.some(function(s){var i=s.steps.findIndex(function(st){return !st.done});if(i<0)return false;var pr=p.processes.filter(function(x){return x.id===s.processId})[0],stp=pr&&pr.steps[i];pick={p:p,s:s,i:i,title:(stp&&stp.title)||'Bước '+(i+1),done:s.steps.filter(function(st){return st.done}).length,total:s.steps.length};return true})});
+ running.some(function(p){return p.samples.some(function(s){var i=nextOpenStep(s);if(i<0)return false;var pr=p.processes.filter(function(x){return x.id===s.processId})[0],stp=pr&&pr.steps[i];pick={p:p,s:s,i:i,title:(stp&&stp.title)||'Bước '+(i+1),done:trialProgress([s]).done,total:trialProgress([s]).total};return true})});
  /* Totals: same strip as the project overview KPI row (.ovgrid/.ovk). */
  var el=function(v:number,lb:string){return '<div class="ovk"><div class="v">'+v+'</div><div class="lb">'+lb+'</div></div>'};
  loadPeople();
@@ -48,7 +49,7 @@ function vMenu(){
   /* One user with nothing due: no empty card, the page stays short. */
   if(!lab&&!soon.length)tasksHtml=''}
  var wk=S.weekly.reduce(function(a,b){return a+b},0);
- var plist=running.slice(0,6).map(function(p){var d=0,t=0;p.samples.forEach(function(sm){sm.steps.forEach(function(st){if(st.skip)return;t++;if(st.done)d++})});return '<button type="button" class="rrow pr" data-goP="'+esc(p.id)+'"><span class="code">'+codeOf(p)+'</span><b>'+esc(p.name)+'</b><span class="rs">'+(t?d+'/'+t+' lần thử xong':'Chưa có mẫu')+'</span><svg class="i"><use href="#i-right"/></svg></button>'}).join('');
+ var plist=running.slice(0,6).map(function(p){var pg=trialProgress(p.samples),d=pg.done,t=pg.total;return '<button type="button" class="rrow pr" data-goP="'+esc(p.id)+'"><span class="code">'+codeOf(p)+'</span><b>'+esc(p.name)+'</b><span class="rs">'+(t?d+'/'+t+' lần thử xong':'Chưa có mẫu')+'</span><svg class="i"><use href="#i-right"/></svg></button>'}).join('');
  var projCard=running.length>1?'<div class="card"><div class="ch"><div><h3>Dự án đang thực hiện</h3><p>Mới cập nhật xếp trước</p></div></div><div class="resume">'+plist+'</div></div>':'';
  var arrow='<svg class="i"><use href="#i-right"/></svg>';
  var goBody=pick?'<div class="gobody"><div class="gotxt"><div class="gop"><span class="code">'+codeOf(pick.p)+'</span><b>'+esc(pick.p.name)+'</b></div><div class="gonext"><small>Bước tiếp theo · mẫu '+esc(pick.s.code)+'</small><b>'+esc(pick.title)+'</b></div><div class="gopb"><div class="pb"><i style="width:'+(pick.total?Math.round(pick.done/pick.total*100):0)+'%;background:var(--g600)"></i></div><span class="rs">'+pick.done+'/'+pick.total+' lần thử xong</span></div></div><button type="button" class="btn pri golink" data-gosample="'+esc(pick.s.id)+'" data-pp="'+esc(pick.p.id)+'">Tiếp tục'+arrow+'</button></div>'

@@ -12,7 +12,7 @@ export function failureCopy(status: number): FailureCopy {
 /** Only same-origin paths are allowed as a return target. */
 export function safeReturn(value: string | null): string {
   if (value && /^\/(?![/\\])[\w\-./?=&%]*$/.test(value)) return value;
-  return '/app.html';
+  return '/me';
 }
 
 export function failureUrl(status: number, from: string): string {

@@ -1,4 +1,5 @@
 import { S } from './state';
+import { trialProgress } from '../../lib/trial-progress';
 import { paMine } from '../../access/project-access-ui';
 import { num, toAtm, toC, toMin, today } from './util';
 function findSample(id){var r=null;walk(S.projects,function(p){p.samples.forEach(function(sm){if(sm.id===id)r={p:p,s:sm}})});return r}
@@ -16,7 +17,7 @@ function codeOf(p){var path=pathOf(p.id),s='P';path.forEach(function(x,i){var si
 function findStep(id){var r=null;walk(S.projects,function(p){p.samples.forEach(function(s){s.steps.forEach(function(st){if(st.id===id)r={p:p,s:s,st:st}})})});return r}
 function finalYield(s){for(var i=s.steps.length-1;i>=0;i--){var y=num(s.steps[i].res&&s.steps[i].res.yield);if(y!=null)return y}return null}
 function condVal(s,k){for(var i=0;i<s.steps.length;i++){var c=s.steps[i].cond||{};if(k==='pH'){var v=num(c.pH);if(v!=null)return v}else if(c[k]&&num(c[k].v)!=null){var n=num(c[k].v);return k==='temp'?toC(n,c[k].u):k==='time'?toMin(n,c[k].u):k==='pres'?toAtm(n,c[k].u):n}}return null}
-function countSteps(){var n=0;walk(S.projects,function(p){p.samples.forEach(function(s){n+=s.steps.filter(function(t){return !t.skip}).length})});return n}
+function countSteps(){var n=0;walk(S.projects,function(p){n+=trialProgress(p.samples).total});return n}
 function touch(p){p.updated=today(0)}
 
 

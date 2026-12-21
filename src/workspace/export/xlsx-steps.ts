@@ -1,5 +1,6 @@
 import { codeOf } from '../core/tree';
 import { num } from '../core/util';
+import { isPresent } from '../../lib/trial-progress';
 /* -- per-step result sheets, laid out like the lab's sample workbook -- */
 function xesc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')}
 function colL(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
@@ -27,7 +28,7 @@ async function projectSheet(p,used,hasTime,hasHum){
    var tr=addRow(24,[cell(0,ttl,ST.title)].concat(cols.slice(1).map(function(_,k){return cell(k+1,'',ST.title)})));merges.push('A'+tr+':'+colL(last)+tr);
    var hr=addRow(30,cols.map(function(c,j){return cell(j,j>=iCond&&j<iRes?(j===iCond?'Điều kiện':''):c[0]==='Định lượng'?'Định lượng - Đơn vị':c[0]==='Nồng độ'?'Nồng độ - Đơn vị':(j===5||j===7)?'':c[0],ST.head)}));
    merges.push('E'+hr+':F'+hr,'G'+hr+':H'+hr,colL(iCond)+hr+':'+colL(iRes-1)+hr);
-   var shown=0;for(var si=0;si<sams.length;si++){var s=sams[si],st=s.steps[gi];if(!st||st.skip)continue;if(shown++)addRow(10,[]);var c=st.cond||{},r=st.res||{},ch=st.chems.length?st.chems:[null],n=ch.length;
+   var shown=0;for(var si=0;si<sams.length;si++){var s=sams[si],st=s.steps[gi];if(!isPresent(st))continue;if(shown++)addRow(10,[]);var c=st.cond||{},r=st.res||{},ch=st.chems.length?st.chems:[null],n=ch.length;
     var proc=st.procText+(st.procFile?(st.procText?'\n':'')+'Tệp: '+st.procFile.name:'');
     var cv=cond.map(function(k){return k==='pH'?(c.pH!==undefined&&c.pH!==''&&c.pH!=null?'pH '+c.pH:''):k==='stir'?(c.stir&&c.stir.v?c.stir.v+' rpm':''):k==='hum'?(c.hum&&c.hum.v?c.hum.v+' %':''):withUnit(c[k])});
     var res=[];if(r.m0&&r.m0.v)res.push('m0: '+r.m0.v+' '+r.m0.u);if(r.m1&&r.m1.v)res.push('m1: '+r.m1.v+' '+r.m1.u);if(r.yield)res.push('Hiệu suất: '+r.yield+' %');

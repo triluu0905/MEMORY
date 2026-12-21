@@ -30,15 +30,30 @@ export function validateSlug(input: unknown): SlugCheck {
   return { ok: true, slug };
 }
 
+/** Views of the workspace app that may follow a workspace address. The app maps `project` to the plural `projects`. */
+export const APP_VIEWS: ReadonlySet<string> = new Set(['projects', 'calc', 'chart', 'export', 'archive', 'members', 'workspace', 'analysis', 'trash']);
+const VIEW_PART = /^[A-Za-z0-9_-]{1,64}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** True when `rest` is a known app view with at most an id and a tab after it. */
+const isAppView = (rest: string[]): boolean => rest.length <= 3 && APP_VIEWS.has(rest[0]!) && rest.slice(1).every(part => VIEW_PART.test(part));
+
 /** Which built page serves a URL path, or null when the path is a plain file or unknown. Pure, shared by server and dev server.
- *  /<biz> business page, /<biz>/<workspace> app, /me app (own workspace), /me/members members page. */
+ *  Workspace bases: /me (own workspace), /w/<uuid> (another person's personal workspace), /<biz>/<workspace>.
+ *  A base may be followed by an app view, such as /me/projects/<id>/work. /me/members stays the members page. /<biz> is the business page. */
 export function pageForPath(pathname: string): string | null {
   const parts = pathname.replace(/\/$/, '').split('/').slice(1);
-  if (!parts.length || parts.length > 2 || parts.some(part => !part || part.includes('.'))) return null;
+  if (!parts.length || parts.length > 5 || parts.some(part => !part || part.includes('.'))) return null;
   const [first, second] = parts;
-  if (first === 'me') return !second ? '/app.html' : second === 'members' ? '/members.html' : null;
+  if (first === 'me') {
+    if (!second) return '/app.html';
+    if (second === 'members' && parts.length === 2) return '/members.html';
+    return isAppView(parts.slice(1)) ? '/app.html' : null;
+  }
+  if (first === 'w') return second && UUID.test(second) && (parts.length === 2 || isAppView(parts.slice(2))) ? '/app.html' : null;
   if (!validateSlug(first).ok) return null;
   if (!second) return '/business.html';
-  return WORKSPACE_FORMAT.test(second) ? '/app.html' : null;
+  if (!WORKSPACE_FORMAT.test(second)) return null;
+  return parts.length === 2 || isAppView(parts.slice(2)) ? '/app.html' : null;
 }
 const WORKSPACE_FORMAT = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;

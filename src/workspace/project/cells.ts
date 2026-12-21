@@ -10,7 +10,7 @@ function procCell(st,pst?:any){var f=st.procFile;
 function concSum(st,aligned?:boolean){var c=st.cond||{},conc=[];
  /* Full table: one editable row per chemical, same grid as the chemical column. An empty value means "no concentration"; it is never stored as 0. */
  if(aligned)return '<div class="chm cch">'+st.chems.map(function(ch,k){var x=c.conc&&c.conc[ch.id]||{},nm=ch.name||'Hóa chất '+(k+1),sa=esc(st.id),pa='cond.conc.'+esc(ch.id);
-  return '<div class="cmr ccr"><input value="'+esc(x.v||'')+'" placeholder=" " inputmode="decimal" autocomplete="off" data-step="'+sa+'" data-path="'+pa+'.v" aria-label="Nồng độ '+esc(nm)+'"><select class="cmu" data-step="'+sa+'" data-path="'+pa+'.u" aria-label="Đơn vị nồng độ">'+opts(U.conc,x.u||'M')+'</select></div>'}).join('')+'</div>';
+  return '<div class="cmr ccr"><input value="'+esc(x.v||'')+'" placeholder=" " inputmode="decimal" autocomplete="off" data-step="'+sa+'" data-path="'+pa+'.v" aria-label="Nồng độ '+esc(nm)+'"><select class="cmu" data-menu="1" data-step="'+sa+'" data-path="'+pa+'.u" aria-label="Đơn vị nồng độ">'+opts(U.conc,x.u||'M')+'</select></div>'}).join('')+'</div>';
  st.chems.forEach(function(ch,k){var x=c.conc&&c.conc[ch.id];if(x&&x.v!==''&&x.v!=null)conc.push([ch.name||'Hóa chất '+(k+1),x.v,x.u||'M'])});
  var btn='<button class="pbtn" data-act="cond" data-step="'+esc(st.id)+'" title="'+(conc.length?'Sửa nồng độ':'Thêm nồng độ')+'" aria-label="'+(conc.length?'Sửa nồng độ':'Thêm nồng độ')+'">'+(conc.length?'<svg class="i"><use href="#i-edit"/></svg>':'<svg class="i"><use href="#i-plus"/></svg>')+'</button>';
  if(!conc.length)return '<div class="pcard empty">'+btn+'</div>';

@@ -1,6 +1,7 @@
 // Trash (specs/trash): pure helpers, no DOM and no I/O. Compiled for unit tests (tests/trash.mjs) and bundled into the app.
 // A deleted sample, procedure, free flowchart or procedure step leaves its source array and goes into `project.trash`,
 // so search, export, tasks and counts never see it. Restore puts it back and refuses when it would duplicate or overwrite data.
+import { isPresent } from './trial-progress.js';
 
 export const TRASH_DAYS = 30;
 export const TRASH_MAX = 200;
@@ -88,7 +89,7 @@ export function restoreEntry(project: ProjectLike, entryId: string, options: Res
       const have = Array.isArray(sample.steps) ? sample.steps.length : 0;
       if (have > procedure.steps.length) return { ok: false, reason: 'steps-mismatch' };
       // A step added after the deletion is not one the sample was at (D-62). A sample with no step at all gets its first one.
-      while (sample.steps.length < procedure.steps.length) sample.steps.push(options.blankStep(sample.steps.some((x: any) => x && !x.skip)));
+      while (sample.steps.length < procedure.steps.length) sample.steps.push(options.blankStep(sample.steps.some((x: any) => isPresent(x))));
     }
     sample.code = code;
     project.samples.splice(clamp(index, project.samples.length), 0, sample);

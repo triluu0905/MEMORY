@@ -1,7 +1,7 @@
 import { CALCS } from './calc-catalog';
 import { S, save } from '../core/state';
 import { crumb } from '../shell/topbar';
-import { route } from '../core/route';
+import { href, route } from '../core/route';
 import { $, esc, fmt, num } from '../core/util';
 import { DIM, frB, parseF, sci, sciT, toB } from './calc-math';
 import { balPanel, balRun, mmPanel, mmRun, phPanel, phRun, unitPanel, unitRun } from './calc-panels';
@@ -13,11 +13,11 @@ function cval(c,k){var st=cst();st.v[c.id]=st.v[c.id]||{};var r=st.v[c.id][k];if
 function ctarget(c){return cst().t[c.id]||c.t}
 function vCalc(){crumb(['Không gian làm việc','Tính toán']);var cur=C_(route.id),grp=[];CALCS.forEach(function(c){if(grp.indexOf(c.g)<0)grp.push(c.g)});
  return '<div class="view"><div class="phead"><div><h1 style="margin:4.8px 0 0;font-family:var(--head);font-size:20.8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Tính toán</h1></div><div class="legendrow"><span>Chọn đại lượng cần tính, rồi nhập các giá trị còn lại.</span></div></div>'+
- '<div class="cwrap"><nav class="card clist" aria-label="Danh sách công thức">'+grp.map(function(g){return '<div class="cg"><small>'+g+'</small>'+CALCS.filter(function(c){return c.g===g}).map(function(c){return '<a href="#/calc/'+esc(c.id)+'" class="ci'+(c.id===cur.id?' on':'')+'"><span class="cs">'+c.sym+'</span>'+c.name+'</a>'}).join('')+'</div>'}).join('')+'</nav>'+
+ '<div class="cwrap"><nav class="card clist" aria-label="Danh sách công thức">'+grp.map(function(g){return '<div class="cg"><small>'+g+'</small>'+CALCS.filter(function(c){return c.g===g}).map(function(c){return '<a href="'+esc(href('calc',c.id))+'" class="ci'+(c.id===cur.id?' on':'')+'"><span class="cs">'+c.sym+'</span>'+c.name+'</a>'}).join('')+'</div>'}).join('')+'</nav>'+
  '<section class="card cpanel" id="cpanel">'+calcPanel(cur)+'</section>'+
  '<aside class="cside"><div class="card"><div class="ch"><div><h3>Lời giải</h3><p>Các bước thay số</p></div><span class="tagm">step</span></div><div class="steps" id="steps"></div></div>'+
  '<div class="card"><div class="ch"><div><h3>Hằng số</h3><p>Giá trị tham chiếu</p></div></div><dl class="consts"><dt>R</dt><dd>0.082057 L·atm·mol⁻¹·K⁻¹<br>8.3145 J·mol⁻¹·K⁻¹</dd><dt>N<sub>A</sub></dt><dd>6.02214×10²³ mol⁻¹</dd><dt>V<sub>m</sub></dt><dd>22.414 L/mol (0 °C, 1 atm)</dd><dt>K<sub>w</sub></dt><dd>1.0×10⁻¹⁴ (25 °C)</dd><dt>F</dt><dd>96 485 C/mol</dd></dl></div>'+
- '<div class="card"><div class="ch"><div><h3>Lịch sử</h3><p>Đã lưu</p></div>'+(cst().h.length?'<button class="btn sm" data-act="clrHist">Xóa</button>':'')+'</div><ul class="hist">'+(cst().h.length?cst().h.map(function(h){return '<li><a href="#/calc/'+esc(h.id)+'"><b>'+h.n+'</b><span>'+h.r+'</span></a></li>'}).join(''):'<li class="mt">Chưa có kết quả đã lưu.</li>')+'</ul></div></aside></div></div>'}
+ '<div class="card"><div class="ch"><div><h3>Lịch sử</h3><p>Đã lưu</p></div>'+(cst().h.length?'<button class="btn sm" data-act="clrHist"><svg class="i"><use href="#i-trash"/></svg>Xóa</button>':'')+'</div><ul class="hist">'+(cst().h.length?cst().h.map(function(h){return '<li><a href="'+esc(href('calc',h.id))+'"><b>'+h.n+'</b><span>'+h.r+'</span></a></li>'}).join(''):'<li class="mt">Chưa có kết quả đã lưu.</li>')+'</ul></div></aside></div></div>'}
 function unitSel(d,u,attrs){return '<select '+attrs+'>'+Object.keys(DIM[d].u).map(function(x){return '<option'+(x===u?' selected':'')+'>'+x+'</option>'}).join('')+'</select>'}
 function calcPanel(c){var h='<div class="cph"><span class="big">'+c.sym+'</span><div><span class="tagm">'+c.g+'</span><h2>'+c.name+'</h2><p>'+c.desc+'</p></div></div>';
  if(c.custom)return h+'<div class="cpb">'+({ph:phPanel,bal:balPanel,mmass:mmPanel,unit:unitPanel})[c.id]()+'</div>';
@@ -44,7 +44,7 @@ function runCalc(){if(route.v!=='calc'||!$('cres'))return;var c=C_(route.id);if(
  stp.innerHTML='<ol><li><span>Công thức</span><div class="m">'+c.eq+'</div></li><li><span>Biến đổi</span><div class="m">'+tv[2]+' = '+sym+'</div></li><li><span>Đổi về đơn vị chuẩn & thay số</span><div class="m">'+tv[2]+' = '+sub+'</div></li><li><span>Kết quả</span><div class="m hl">'+tv[2]+' = '+sci(y)+bu(t)+(ou&&ou!==DIM[tv[3]].b?' = '+sci(shown)+' '+ou:'')+'</div></li></ol>';
  var other=tv[3]!=='none'&&tv[3]!=='pct'?Object.keys(DIM[tv[3]].u).filter(function(u){return u!==ou}).slice(0,4).map(function(u){return '<span>'+sci(frB(y,tv[3],u))+' '+u+'</span>'}).join(''):'';
  var ext=c.extra?c.extra(x,t):'';x[t]=y;if(c.extra)ext=c.extra(x,t)||'';
- res.innerHTML='<div class="big-r"><span class="tagm">'+tv[1]+'</span><b>'+sci(shown)+'<em>'+(ou||(tv[3]==='pct'?'%':''))+'</em></b>'+(other?'<div class="alt">'+other+'</div>':'')+'</div>'+(ext?'<div class="hint">'+ext+'</div>':'')+'<button class="btn sm" data-act="saveHist">Lưu kết quả</button>';
+ res.innerHTML='<div class="big-r"><span class="tagm">'+tv[1]+'</span><b>'+sci(shown)+'<em>'+(ou||(tv[3]==='pct'?'%':''))+'</em></b>'+(other?'<div class="alt">'+other+'</div>':'')+'</div>'+(ext?'<div class="hint">'+ext+'</div>':'')+'<button class="btn sm" data-act="saveHist"><svg class="i"><use href="#i-save"/></svg>Lưu kết quả</button>';
  res.dataset.r=String(tv[2]).replace(/<[^>]+>/g,'')+' = '+sciT(shown)+' '+(ou||'')}
 
 function calcAll(){runCalc()}

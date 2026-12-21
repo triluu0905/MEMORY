@@ -15,6 +15,7 @@ import { grpExpandAll } from '../../project/output';
 import { csv } from '../../export/export-io';
 import { choose, newSample } from '../events-input';
 import { trashDelete } from '../../trash/trash-ops';
+import { isPresent, trialProgress } from '../../../lib/trial-progress';
 
 register('sampleMenu', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
@@ -171,7 +172,7 @@ register('applyY', (ctx) => {
 function setSkip(stepId: string, skip: boolean): boolean {
   const f = findStep(stepId);
   if (!f) return false;
-  if (skip && f.s.steps.filter((t: any) => !t.skip).length <= 1) { toast('Mẫu phải còn ít nhất một bước'); return false; }
+  if (skip && trialProgress([f.s]).total <= 1) { toast('Mẫu phải còn ít nhất một bước'); return false; }
   if (skip) f.st.skip = true; else delete f.st.skip;
   touch(f.p);
   logA((skip ? 'Bỏ mẫu <b>' : 'Đem mẫu <b>') + esc(f.s.code) + '</b>' + (skip ? ' khỏi bước ' : ' vào bước ') + (f.s.steps.indexOf(f.st) + 1), f.p.id);
@@ -196,7 +197,7 @@ register('stepRestore', (ctx) => {
   const { b, p } = ctx;
   const pr = p.processes.filter((x: any) => x.id === b.dataset.proc)[0];
   const k = Number(b.dataset.k);
-  const items = p.samples.filter((s: any) => s.processId === pr.id && s.steps[k] && s.steps[k].skip)
+  const items = p.samples.filter((s: any) => s.processId === pr.id && s.steps[k] && !isPresent(s.steps[k]))
     .map((s: any) => ({ label: 'Đem ' + s.code + ' vào bước này', icon: 'i-plus', act: 'unskipStep', data: { step: s.steps[k].id } }));
   const r = b.getBoundingClientRect();
   openContextMenu(items, r.left, r.bottom + 4, { opener: b as HTMLElement });

@@ -50,7 +50,7 @@ function taskSave(p:any){var box=document.querySelector('[data-tkproc]') as HTML
 var purposeEditing:string|null=null;
 function purposeKeyOf(p:any){return 'purpose:'+p.id}
 function purposeBlock(p:any){var owns=paOwns(p.id),t=(p.purpose||'').trim(),ed=owns&&purposeEditing===p.id;
- return '<section class="card ovc tk-blk" aria-labelledby="ovh-purpose"><div class="ch"><div><h2 id="ovh-purpose">Mục đích</h2></div>'+(owns&&!ed?'<button type="button" class="btn sm" data-act="purposeEdit">'+(t?'Sửa':'Ghi mục đích')+'</button>':'')+'</div>'+
+ return '<section class="card ovc tk-blk" aria-labelledby="ovh-purpose"><div class="ch"><div><h2 id="ovh-purpose">Mục đích</h2></div>'+(owns&&!ed?'<button type="button" class="btn sm" data-act="purposeEdit"><svg class="i"><use href="#i-edit"/></svg>'+(t?'Sửa':'Ghi mục đích')+'</button>':'')+'</div>'+
   (ed?'<div class="tk-pedit">'+inlineEditHtml({key:purposeKeyOf(p),value:p.purpose||'',max:PURPOSE_MAX,saveAct:'purposeSave',cancelAct:'purposeCancel',labelledBy:'ovh-purpose',placeholder:'Dự án này làm để làm gì?'})+'</div>'
   :'<p class="tk-purpose'+(t?'':' mt')+'">'+(t?esc(t):'Chưa ghi mục đích')+'</p>')+'</section>'}
 function ownersBlock(p:any){var n=paOwners(p.id);

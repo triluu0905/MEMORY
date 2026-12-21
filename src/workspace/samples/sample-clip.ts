@@ -9,6 +9,7 @@ import { pushUndo, toast } from '../core/feedback';
 import { newSample } from '../events/events-input';
 import { procSel } from '../project/process';
 import { copyText } from './sample-menu';
+import { isPresent } from '../../lib/trial-progress';
 /* ---------- copy and paste a whole sample (button, Ctrl/Cmd+C, Ctrl/Cmd+V) ----------
    The copy lives in memory, so it can be pasted into another project too.
    The sample code is also written to the system clipboard; a paste event whose text still equals
@@ -57,7 +58,7 @@ async function pasteSample(afterSid: string | null): Promise<void> {
   const pr = (at && p.processes.find((x: any) => x.id === at.s.processId)) || procSel(p);
   ns.processId = pr.id;
   ns.steps = pr.steps.map((_: any, i: number) => clip!.steps[i] ? cloneStep(clip!.steps[i]) : step({ chems: [chem('', '', 'g')], skip: true }));
-  if (ns.steps.length && ns.steps.every((x: any) => x.skip)) delete ns.steps[0].skip;
+  if (ns.steps.length && ns.steps.every((x: any) => !isPresent(x))) delete ns.steps[0].skip;
   const pos = at ? p.samples.indexOf(at.s) + 1 : p.samples.length;
   p.samples.splice(pos, 0, ns);
   touch(p);

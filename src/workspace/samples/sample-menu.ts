@@ -3,9 +3,10 @@ import type { MenuItem } from '../../ui/context-menu';
 import { findSample } from '../core/tree';
 import { route } from '../core/route';
 import { hasClip } from './sample-clip';
+import { trialProgress } from '../../lib/trial-progress';
 /* ---------- sample and step context menus (right-click or ⋯ button) ---------- */
 function rowStepId(tr:HTMLElement|null):string|undefined{var e=tr&&tr.querySelector<HTMLElement>('[data-step]');return e?e.dataset.step:undefined}
-function sampleMenuItems(sid,stepId?:string):MenuItem[]{var f=findSample(sid);if(!f)return [];var canSkip=!!stepId&&f.s.steps.filter(function(t:any){return !t.skip}).length>1;
+function sampleMenuItems(sid,stepId?:string):MenuItem[]{var f=findSample(sid);if(!f)return [];var canSkip=!!stepId&&trialProgress([f.s]).total>1;
  return [
   {label:'Lịch sử',icon:'i-history',act:'sampleHistory',data:{sample:sid}},
   {label:'Kết quả phân tích',icon:'i-atom',act:'sampleAnalysis',data:{sample:sid}},

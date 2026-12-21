@@ -4,6 +4,7 @@ import { STORE } from '../core/state';
 import { all, pathOf } from '../core/tree';
 import { esc, today, uid } from '../core/util';
 import { paCanEdit, paVisible } from '../../access/project-access-ui';
+import { isPresent } from '../../lib/trial-progress';
 
 export const ANALYSIS_TYPES = ['XRD', 'FTIR', 'SEM', 'TEM', 'EDX', 'Raman', 'UV-Vis', 'TGA', 'BET', 'Khác'];
 export type AnalysisFile = { id: string; name: string; size: number };
@@ -75,7 +76,7 @@ export function firstSample(p: any): any {
   return undefined;
 }
 export function stepOptionsHtml(p: any, sample: any): string {
-  return '<option value="" selected>Cả mẫu</option>' + ((sample && sample.steps) || []).map((st: any, i: number) => st.skip ? '' : '<option value="' + esc(st.id) + '">' + esc(stepName(p, sample, i)) + '</option>').join('');
+  return '<option value="" selected>Cả mẫu</option>' + ((sample && sample.steps) || []).map((st: any, i: number) => !isPresent(st) ? '' : '<option value="' + esc(st.id) + '">' + esc(stepName(p, sample, i)) + '</option>').join('');
 }
 
 /** Process, sample and step names for a link, for display. */
