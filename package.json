@@ -28,7 +28,9 @@
     "seed:chemicals": "node --env-file=.env dist-server/server/chemical-seed.js",
     "stats:chemical-units": "node --env-file=.env dist-server/server/chemical-unit-stats.js",
     "format": "prettier --write \"src/**/*.ts\"",
-    "format:check": "prettier --check \"src/**/*.ts\""
+    "format:check": "prettier --check \"src/**/*.ts\"",
+    "check": "node scripts/check.mjs",
+    "test:db": "npm run build && node --test --test-concurrency=1 tests/integration.mjs tests/chemicals-access.mjs tests/chemicals-seed.mjs tests/business-access.mjs tests/project-backfill.mjs tests/trash-api.mjs tests/project-merge.mjs tests/project-owners.mjs tests/project-grants.mjs tests/project-batches.mjs tests/email-verify.mjs tests/mail-retention.mjs tests/email-invite.mjs tests/project-access.mjs"
   },
   "dependencies": {
     "nodemailer": "^10.6.1",
