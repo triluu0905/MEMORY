@@ -17,7 +17,7 @@ const LEAVES = 'ends the session or leaves the page, so the rest of the run woul
 const PICKER = 'opens the system file picker; a script cannot choose a file';
 const NEEDS_FILE = 'needs a file attached first, which the file picker row above prevents';
 const VIA_MENU = 'clicked through its menu row (menuItem in click-smoke.js), not by name';
-const TODO = 'not covered yet: add a step to click-smoke.js, then delete this entry';
+const NO_SCREEN = 'its button is drawn only on the Flows tab, which ptab() in core/route.ts does not open; cover it when that tab can open';
 
 const KNOWN = {
   logout: LEAVES,
@@ -31,39 +31,10 @@ const KNOWN = {
   impApply: NEEDS_FILE,
   copyCode: VIA_MENU,
   delSample: VIA_MENU,
-  applyY: TODO,
-  archOpen: TODO,
-  confirmDelChart: TODO,
-  doExport: TODO,
-  flowDel: TODO,
-  flowFromSteps: TODO,
-  flowNew: TODO,
-  flowPick: TODO,
-  flowToSteps: TODO,
-  grpDone: TODO,
-  procRmSrc: TODO,
-  purposeCancel: TODO,
-  purposeEdit: TODO,
-  purposeSave: TODO,
-  renameTree: TODO,
-  saveSettings: TODO,
-  skipStep: TODO,
-  stepRestore: TODO,
-  taskEdit: TODO,
-  taskGo: TODO,
-  taskMine: TODO,
-  taskSave: TODO,
-  trashEmpty: TODO,
-  trashKind: TODO,
-  trashPurge: TODO,
-  trashRestore: TODO,
-  unskipStep: TODO,
-  wsCol: TODO,
-  wsDense: TODO,
-  wsTools: TODO,
-  wsZoom: TODO,
-  xfmt: TODO,
-  xlsx: TODO,
+  procRmSrc: NEEDS_FILE,
+  flowNew: NO_SCREEN,
+  flowPick: NO_SCREEN,
+  flowDel: NO_SCREEN,
 };
 
 async function sources(dir) {
@@ -86,13 +57,14 @@ async function registered() {
   return names;
 }
 
-/** Names the smoke clicks: act('x'), eff(group, 'x'), [data-act="x"]. */
+/** Names the smoke clicks: act('x'), eff(group, 'x'), [data-act="x"], el.dataset.act = 'x'. */
 async function clicked() {
   const smoke = await read('tests/click-smoke.js');
   const names = new Set();
   for (const m of smoke.matchAll(/\bact\(\s*'([A-Za-z0-9_]+)'/g)) names.add(m[1]);
   for (const m of smoke.matchAll(/\beff\(\s*'[^']*',\s*'([A-Za-z0-9_]+)'/g)) names.add(m[1]);
   for (const m of smoke.matchAll(/data-act="([A-Za-z0-9_]+)"/g)) names.add(m[1]);
+  for (const m of smoke.matchAll(/dataset\.act\s*=\s*'([A-Za-z0-9_]+)'/g)) names.add(m[1]);
   return names;
 }
 
