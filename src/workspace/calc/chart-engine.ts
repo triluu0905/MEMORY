@@ -98,7 +98,7 @@ function r2f(v: number) {
   return (+v).toFixed(4);
 }
 function sgn(v: number, d = 4) {
-  return (v < 0 ? ' − ' : ' + ') + fmt(Math.abs(v), d == null ? 4 : d);
+  return (fmt(v, d) !== '0' && v < 0 ? ' − ' : ' + ') + fmt(Math.abs(v), d);
 }
 function eqLin(L: { a: number; b: number }, xv = 'x', yv = 'y') {
   return (yv || 'y') + ' = ' + fmt(L.a, 4) + (xv || 'x') + sgn(L.b);

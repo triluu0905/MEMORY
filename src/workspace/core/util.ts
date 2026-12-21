@@ -23,8 +23,9 @@ function num(v: unknown): number | null {
 function fmt(n: number | null | undefined, d = 2): string {
   if (n == null || !isFinite(n)) return '—';
   d = d == null ? 2 : d;
-  var s = (+n).toFixed(d);
-  return s.replace(/\.?0+$/, '') || '0';
+  var s = (+n).toFixed(d).replace(/\.?0+$/, '') || '0';
+  // A tiny negative rounds to "-0"; show it as 0.
+  return s === '-0' ? '0' : s;
 }
 function today(o = 0) {
   var t = new Date();
