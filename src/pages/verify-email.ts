@@ -8,7 +8,12 @@ const intro = document.getElementById('intro')!;
 const message = document.getElementById('message')!;
 
 async function run(): Promise<void> {
-  if (!token) { intro.textContent = ''; message.className = 'message error'; message.textContent = 'Liên kết xác minh không hợp lệ.'; return; }
+  if (!token) {
+    intro.textContent = '';
+    message.className = 'message error';
+    message.textContent = 'Liên kết xác minh không hợp lệ.';
+    return;
+  }
   try {
     await auth.verifyEmail(token);
     intro.textContent = '';

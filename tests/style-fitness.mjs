@@ -8,8 +8,8 @@ const lines = text => text.split('\n').length;
 
 // Known debt, listed so the check fails on any new offender and on any exception that is no longer needed.
 const INLINE_STYLE_DEBT = ['forgot-password.html', 'index.html', 'login.html', 'reset-password.html', 'signup.html'];
-// Workspace files below were one function per line until prettier (2026-12-21) showed their real size. Split them, then lower these.
-const LARGE_FILE_DEBT = { 'src/flowchart/view.ts': 950, 'src/workspace/project/output.ts': 640, 'src/workspace/calc/chart-plot.ts': 690, 'src/workspace/calc/chart-engine.ts': 980 };
+// Files below were one function per line until prettier (2026-12-21) showed their real size. Split them, then lower these.
+const LARGE_FILE_DEBT = { 'src/flowchart/view.ts': 950, 'src/lib/paste-grid.ts': 650, 'src/workspace/project/output.ts': 640, 'src/workspace/calc/chart-plot.ts': 690, 'src/workspace/calc/chart-engine.ts': 980 };
 // Classes in markup with no CSS rule: JS hooks, or styles that live elsewhere (report window). A new name here usually means a
 // class copied from another project or a beta file, which renders as unstyled HTML (the Trash table bug, 2026-12-13).
 const UNSTYLED_CLASS_DEBT = ['cch', 'chem-form', 'chem-hidden', 'chem-list', 'muted', 'pa-grant', 'pa-inh', 'pa-members', 'res', 'savedText'];

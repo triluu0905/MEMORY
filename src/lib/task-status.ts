@@ -3,9 +3,18 @@
 import { trialProgress, type SampleLike } from './trial-progress.js';
 
 export type TaskState = 'chua' | 'dang' | 'xong';
-export interface TaskStatus { x: number; y: number; state: TaskState; overdue: boolean }
+export interface TaskStatus {
+  x: number;
+  y: number;
+  state: TaskState;
+  overdue: boolean;
+}
 
-export const STATE_LABEL: Record<TaskState, string> = { chua: 'Chưa bắt đầu', dang: 'Đang làm', xong: 'Hoàn thành' };
+export const STATE_LABEL: Record<TaskState, string> = {
+  chua: 'Chưa bắt đầu',
+  dang: 'Đang làm',
+  xong: 'Hoàn thành',
+};
 
 /** Today as YYYY-MM-DD in the viewer's local time. */
 export function todayLocal(now: Date = new Date()): string {
@@ -14,7 +23,13 @@ export function todayLocal(now: Date = new Date()): string {
 }
 
 /** x trials done out of y trials of step `index`, counted over the samples of the process. */
-export function taskStatus(samples: SampleLike[], processId: string, index: number, due: string | null | undefined, today: string): TaskStatus {
+export function taskStatus(
+  samples: SampleLike[],
+  processId: string,
+  index: number,
+  due: string | null | undefined,
+  today: string,
+): TaskStatus {
   const { done: x, total: y } = trialProgress(samples, { processId, step: index });
   const state: TaskState = x === 0 ? 'chua' : x === y && y >= 1 ? 'xong' : 'dang';
   const overdue = typeof due === 'string' && due !== '' && due < today && state !== 'xong';
@@ -23,7 +38,9 @@ export function taskStatus(samples: SampleLike[], processId: string, index: numb
 
 /** Assignee ids of a step; the old single `ownerId` counts until the workspace is saved once. */
 export function assigneesOf(step: { assigneeIds?: unknown; ownerId?: unknown }): string[] {
-  const ids = Array.isArray(step.assigneeIds) ? step.assigneeIds.filter((id): id is string => typeof id === 'string' && id !== '') : [];
+  const ids = Array.isArray(step.assigneeIds)
+    ? step.assigneeIds.filter((id): id is string => typeof id === 'string' && id !== '')
+    : [];
   if (!ids.length && typeof step.ownerId === 'string' && step.ownerId) ids.push(step.ownerId);
   return [...new Set(ids)];
 }
@@ -31,5 +48,7 @@ export function assigneesOf(step: { assigneeIds?: unknown; ownerId?: unknown }):
 /** Up to three names, then "+n". */
 export function namesLabel(names: string[]): string {
   if (!names.length) return 'Chưa giao';
-  return names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} +${names.length - 3}`;
+  return names.length <= 3
+    ? names.join(', ')
+    : `${names.slice(0, 3).join(', ')} +${names.length - 3}`;
 }

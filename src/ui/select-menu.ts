@@ -14,15 +14,26 @@ function cleanLabel(text: string): string {
 
 function paint(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
   const opt = sel.selectedOptions[0];
-  const dot = sel.dataset.menu === 'dot' && opt ? '<i class="sm-dot sm-dot-' + opt.value + '"></i>' : '';
+  const dot =
+    sel.dataset.menu === 'dot' && opt ? '<i class="sm-dot sm-dot-' + opt.value + '"></i>' : '';
   btn.innerHTML = dot + '<span class="sm-txt"></span>';
-  (btn.querySelector('.sm-txt') as HTMLElement).textContent = opt ? cleanLabel(opt.textContent || '') : '';
+  (btn.querySelector('.sm-txt') as HTMLElement).textContent = opt
+    ? cleanLabel(opt.textContent || '')
+    : '';
 }
 
 function open(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
-  const items = Array.from(sel.options).map((o) => ({ label: cleanLabel(o.textContent || ''), data: { 'sm-val': o.value }, disabled: o.disabled }));
+  const items = Array.from(sel.options).map((o) => ({
+    label: cleanLabel(o.textContent || ''),
+    data: { 'sm-val': o.value },
+    disabled: o.disabled,
+  }));
   const r = btn.getBoundingClientRect();
-  openContextMenu(items, r.left, r.bottom + 4, { label: sel.getAttribute('aria-label') || undefined, opener: btn, onClose: () => btn.setAttribute('aria-expanded', 'false') });
+  openContextMenu(items, r.left, r.bottom + 4, {
+    label: sel.getAttribute('aria-label') || undefined,
+    opener: btn,
+    onClose: () => btn.setAttribute('aria-expanded', 'false'),
+  });
   btn.setAttribute('aria-expanded', 'true');
   const menu = document.querySelector<HTMLElement>('.ctxmenu');
   if (!menu) return;
@@ -49,7 +60,11 @@ function open(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
     paint(btn, sel);
     sel.dispatchEvent(new Event('change', { bubbles: true }));
     // The menu closes first; then put focus back, on the new button if the view re-rendered.
-    setTimeout(() => (document.contains(btn) ? btn : btn.id ? document.getElementById(btn.id) : null)?.focus(), 0);
+    setTimeout(
+      () =>
+        (document.contains(btn) ? btn : btn.id ? document.getElementById(btn.id) : null)?.focus(),
+      0,
+    );
   });
 }
 
@@ -67,7 +82,10 @@ function enhance(sel: HTMLSelectElement): void {
   paint(btn, sel);
   btn.addEventListener('click', () => open(btn, sel));
   btn.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(btn, sel); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      open(btn, sel);
+    }
   });
   sel.addEventListener('change', () => paint(btn, sel));
   sel.style.display = 'none';

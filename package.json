@@ -27,8 +27,8 @@
     "backfill:projects": "node --env-file=.env dist-server/server/backfill-projects.js",
     "seed:chemicals": "node --env-file=.env dist-server/server/chemical-seed.js",
     "stats:chemical-units": "node --env-file=.env dist-server/server/chemical-unit-stats.js",
-    "format": "prettier --write \"src/workspace/**/*.ts\"",
-    "format:check": "prettier --check \"src/workspace/**/*.ts\""
+    "format": "prettier --write \"src/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\""
   },
   "dependencies": {
     "nodemailer": "^10.6.1",

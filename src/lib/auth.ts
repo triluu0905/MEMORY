@@ -4,33 +4,73 @@ let current: Account | null = null;
 export const auth = {
   session: () => current,
   async restore(): Promise<Account | null> {
-    try { current = (await request<{ user: Account }>('/me')).user; }
-    catch (error) { if (error instanceof ApiError && error.status === 401) current = null; else throw error; }
+    try {
+      current = (await request<{ user: Account }>('/me')).user;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) current = null;
+      else throw error;
+    }
     return current;
   },
-  async register(input: { name: string; email: string; username?: string; pass: string }): Promise<Account> {
-    const result = await request<{ user: Account }>('/register', json('POST', { name: input.name, email: input.email, username: input.username || undefined, password: input.pass }));
+  async register(input: {
+    name: string;
+    email: string;
+    username?: string;
+    pass: string;
+  }): Promise<Account> {
+    const result = await request<{ user: Account }>(
+      '/register',
+      json('POST', {
+        name: input.name,
+        email: input.email,
+        username: input.username || undefined,
+        password: input.pass,
+      }),
+    );
     current = result.user;
     return current;
   },
   async login(identifier: string, password: string, remember: boolean): Promise<Account> {
-    const result = await request<{ user: Account }>('/login', json('POST', { identifier, password, remember }));
+    const result = await request<{ user: Account }>(
+      '/login',
+      json('POST', { identifier, password, remember }),
+    );
     current = result.user;
     return current;
   },
-  async requestPasswordReset(email: string): Promise<void> { await request('/forgot-password', json('POST', { email })); },
-  async resetPassword(token: string, password: string): Promise<void> { await request('/reset-password', json('POST', { token, password })); },
-  async verifyEmail(token: string): Promise<void> { await request('/verify-email', json('POST', { token })); },
+  async requestPasswordReset(email: string): Promise<void> {
+    await request('/forgot-password', json('POST', { email }));
+  },
+  async resetPassword(token: string, password: string): Promise<void> {
+    await request('/reset-password', json('POST', { token, password }));
+  },
+  async verifyEmail(token: string): Promise<void> {
+    await request('/verify-email', json('POST', { token }));
+  },
   async resendVerification(): Promise<{ alreadyVerified: boolean }> {
-    const result = await request<{ alreadyVerified?: boolean }>('/resend-verification', json('POST', {}));
+    const result = await request<{ alreadyVerified?: boolean }>(
+      '/resend-verification',
+      json('POST', {}),
+    );
     if (result.alreadyVerified && current) current = { ...current, emailVerified: true };
     return { alreadyVerified: !!result.alreadyVerified };
   },
-  async update(changes: { name: string; lab: string; language?: 'vi' | 'en'; username?: string }): Promise<Account> {
+  async update(changes: {
+    name: string;
+    lab: string;
+    language?: 'vi' | 'en';
+    username?: string;
+  }): Promise<Account> {
     const result = await request<{ user: Account }>('/me', json('PATCH', changes));
     current = result.user;
     return current;
   },
-  async logout(): Promise<void> { await request('/logout', { method: 'POST' }); current = null; },
-  async logoutAll(): Promise<void> { await request('/logout-all', { method: 'POST' }); current = null; }
+  async logout(): Promise<void> {
+    await request('/logout', { method: 'POST' });
+    current = null;
+  },
+  async logoutAll(): Promise<void> {
+    await request('/logout-all', { method: 'POST' });
+    current = null;
+  },
 };

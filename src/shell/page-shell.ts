@@ -46,9 +46,23 @@ export function mountPageShell(): HTMLElement {
   bindSidebarToggle();
   bindThemeToggle();
   document.getElementById('pageLogout')!.addEventListener('click', () => {
-    void auth.logout().catch(() => undefined).finally(() => { location.href = '/login.html?out=1'; });
+    void auth
+      .logout()
+      .catch(() => undefined)
+      .finally(() => {
+        location.href = '/login.html?out=1';
+      });
   });
-  void auth.restore().then(user => { if (user) document.getElementById('topName')!.textContent = user.name; mountVerifyBanner(user); }).catch(() => undefined);
-  void renderBusinessNav(document.querySelector<HTMLAnchorElement>('#membersLink'), new URLSearchParams(location.search).get('workspace'));
+  void auth
+    .restore()
+    .then((user) => {
+      if (user) document.getElementById('topName')!.textContent = user.name;
+      mountVerifyBanner(user);
+    })
+    .catch(() => undefined);
+  void renderBusinessNav(
+    document.querySelector<HTMLAnchorElement>('#membersLink'),
+    new URLSearchParams(location.search).get('workspace'),
+  );
   return document.getElementById('view')!;
 }

@@ -32,15 +32,17 @@ export type InlineEditOptions = {
 const drafts: Record<string, string> = {};
 let bound = false;
 
-
 function esc(s: string): string {
-  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+  return s.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
+  );
 }
 
 function ensure(): void {
   if (bound) return;
   bound = true;
-  document.addEventListener('input', e => {
+  document.addEventListener('input', (e) => {
     const ta = e.target as HTMLTextAreaElement;
     if (!ta?.classList?.contains('ie-ta')) return;
     const box = ta.closest('.ie') as HTMLElement | null;
@@ -49,22 +51,30 @@ function ensure(): void {
     const max = Number(box.dataset.ieMax) || Infinity;
     const over = ta.value.length > max;
     const cnt = box.querySelector('.ie-cnt');
-    if (cnt) { cnt.textContent = ta.value.length + '/' + max; cnt.classList.toggle('bad', over); }
+    if (cnt) {
+      cnt.textContent = ta.value.length + '/' + max;
+      cnt.classList.toggle('bad', over);
+    }
     const save = box.querySelector('[data-ie="save"]') as HTMLButtonElement | null;
     if (save) save.disabled = over;
   });
-  document.addEventListener('keydown', e => {
-    const ta = e.target as HTMLElement;
-    if (!ta?.classList?.contains('ie-ta')) return;
-    const box = ta.closest('.ie');
-    let btn: HTMLButtonElement | null = null;
-    if (e.key === 'Escape') btn = box?.querySelector('[data-ie="cancel"]') ?? null;
-    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) btn = box?.querySelector('[data-ie="save"]') ?? null;
-    if (!btn || btn.disabled) return;
-    e.preventDefault();
-    e.stopPropagation();
-    btn.click();
-  }, true);
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      const ta = e.target as HTMLElement;
+      if (!ta?.classList?.contains('ie-ta')) return;
+      const box = ta.closest('.ie');
+      let btn: HTMLButtonElement | null = null;
+      if (e.key === 'Escape') btn = box?.querySelector('[data-ie="cancel"]') ?? null;
+      else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey))
+        btn = box?.querySelector('[data-ie="save"]') ?? null;
+      if (!btn || btn.disabled) return;
+      e.preventDefault();
+      e.stopPropagation();
+      btn.click();
+    },
+    true,
+  );
 }
 
 export function inlineEditHtml(o: InlineEditOptions): string {
@@ -72,14 +82,44 @@ export function inlineEditHtml(o: InlineEditOptions): string {
   const v = inlineDraft(o.key, o.value);
   const over = v.length > o.max;
   const a = o.attrs ? ' ' + o.attrs : '';
-  return '<div class="ie" data-ie-key="' + esc(o.key) + '" data-ie-max="' + o.max + '">' +
-    '<textarea class="ta ie-ta" rows="' + (o.rows ?? 4) + '"' +
+  return (
+    '<div class="ie" data-ie-key="' +
+    esc(o.key) +
+    '" data-ie-max="' +
+    o.max +
+    '">' +
+    '<textarea class="ta ie-ta" rows="' +
+    (o.rows ?? 4) +
+    '"' +
     (o.labelledBy ? ' aria-labelledby="' + esc(o.labelledBy) + '"' : '') +
-    (o.placeholder ? ' placeholder="' + esc(o.placeholder) + '"' : '') + '>' + esc(v) + '</textarea>' +
-    '<div class="ie-foot"><span class="ie-cnt' + (over ? ' bad' : '') + '" aria-live="polite">' + v.length + '/' + o.max + '</span>' +
-    '<button type="button" class="btn sm" data-ie="cancel" data-act="' + esc(o.cancelAct) + '"' + a + '>' + esc(o.cancelLabel ?? 'Hủy') + '</button>' +
-    '<button type="button" class="btn sm pri" data-ie="save" data-act="' + esc(o.saveAct) + '"' + a + (over ? ' disabled' : '') + '>' + esc(o.saveLabel ?? 'Lưu') + '</button>' +
-    '</div></div>';
+    (o.placeholder ? ' placeholder="' + esc(o.placeholder) + '"' : '') +
+    '>' +
+    esc(v) +
+    '</textarea>' +
+    '<div class="ie-foot"><span class="ie-cnt' +
+    (over ? ' bad' : '') +
+    '" aria-live="polite">' +
+    v.length +
+    '/' +
+    o.max +
+    '</span>' +
+    '<button type="button" class="btn sm" data-ie="cancel" data-act="' +
+    esc(o.cancelAct) +
+    '"' +
+    a +
+    '>' +
+    esc(o.cancelLabel ?? 'Hủy') +
+    '</button>' +
+    '<button type="button" class="btn sm pri" data-ie="save" data-act="' +
+    esc(o.saveAct) +
+    '"' +
+    a +
+    (over ? ' disabled' : '') +
+    '>' +
+    esc(o.saveLabel ?? 'Lưu') +
+    '</button>' +
+    '</div></div>'
+  );
 }
 
 /** The draft for `key`, or `fallback` when the user has not typed yet. */
@@ -96,5 +136,8 @@ export function clearInlineDraft(key: string): void {
 export function focusInlineEdit(key: string): void {
   const box = document.querySelector('.ie[data-ie-key="' + CSS.escape(key) + '"]');
   const ta = box?.querySelector('.ie-ta') as HTMLTextAreaElement | null;
-  if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  if (ta) {
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
 }

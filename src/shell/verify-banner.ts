@@ -3,7 +3,8 @@ import { ApiError, type Account } from '../lib/api';
 
 const SENT_NOTICE_MS = 5000;
 const RESEND_COOLDOWN_S = 60;
-const PROMPT_TEXT = 'Email của bạn chưa được xác minh. Hãy xác minh để tạo doanh nghiệp và mời thành viên.';
+const PROMPT_TEXT =
+  'Email của bạn chưa được xác minh. Hãy xác minh để tạo doanh nghiệp và mời thành viên.';
 const RESEND_LABEL = 'Gửi lại email xác minh';
 
 let focusHooked = false;
@@ -14,7 +15,13 @@ function hookFocusRecheck(): void {
   focusHooked = true;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !document.getElementById('verifyBanner')) return;
-    auth.restore().then(user => { if (!user || user.emailVerified !== false || user.emailVerificationRequired === false) document.getElementById('verifyBanner')?.remove(); }).catch(() => undefined);
+    auth
+      .restore()
+      .then((user) => {
+        if (!user || user.emailVerified !== false || user.emailVerificationRequired === false)
+          document.getElementById('verifyBanner')?.remove();
+      })
+      .catch(() => undefined);
   });
 }
 
@@ -40,13 +47,24 @@ export function mountVerifyBanner(user: Account | null): void {
     button.disabled = true;
     try {
       const result = await auth.resendVerification();
-      if (result.alreadyVerified) { banner.remove(); return; }
-      text.textContent = 'Đã yêu cầu gửi email xác minh. Email sẽ đến trong ít phút, hãy kiểm tra hộp thư của bạn.';
+      if (result.alreadyVerified) {
+        banner.remove();
+        return;
+      }
+      text.textContent =
+        'Đã yêu cầu gửi email xác minh. Email sẽ đến trong ít phút, hãy kiểm tra hộp thư của bạn.';
       // Keep the button locked for a cooldown so the link cannot be spammed.
-      window.setTimeout(() => { if (banner.isConnected) button.disabled = false; }, RESEND_COOLDOWN_S * 1000);
-      window.setTimeout(() => { if (banner.isConnected) text.textContent = PROMPT_TEXT; }, SENT_NOTICE_MS);
+      window.setTimeout(() => {
+        if (banner.isConnected) button.disabled = false;
+      }, RESEND_COOLDOWN_S * 1000);
+      window.setTimeout(() => {
+        if (banner.isConnected) text.textContent = PROMPT_TEXT;
+      }, SENT_NOTICE_MS);
     } catch (error) {
-      text.textContent = error instanceof ApiError && error.status === 429 ? 'Bạn thử quá nhiều lần. Hãy đợi một lúc rồi thử lại.' : 'Không thể gửi email xác minh.';
+      text.textContent =
+        error instanceof ApiError && error.status === 429
+          ? 'Bạn thử quá nhiều lần. Hãy đợi một lúc rồi thử lại.'
+          : 'Không thể gửi email xác minh.';
       button.disabled = false;
     }
   });

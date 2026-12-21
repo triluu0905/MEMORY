@@ -13,7 +13,8 @@ const VI = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềế
 
 const map = JSON.parse(await readFile(new URL('lib/language-map.json', root), 'utf8'));
 const i18n = await readFile(new URL('lib/i18n.ts', root), 'utf8');
-const patterns = [...i18n.matchAll(/^\s*\['((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)'\]/gm)].map(m => m[1]);
+// A pair may span lines once the formatter wraps it: ['vi',\n 'en'] or ['vi', 'en',].
+const patterns = [...i18n.matchAll(/^\s*\[\s*'((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)',?\s*\]/gm)].map(m => m[1]);
 const fragments = patterns.flatMap(p => p.split(/\{[^}]*\}/).map(x => x.trim()).filter(Boolean));
 // Each pattern fragment with the slots beside it. A piece joined to a value with + or ${} must meet a slot on that
 // side, because the screen shows the whole sentence ("Đã xóa hóa chất 3"), and a map key matches whole text only.
