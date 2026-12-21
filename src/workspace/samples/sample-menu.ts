@@ -9,7 +9,7 @@ function rowStepId(tr: HTMLElement | null): string | undefined {
   var e = tr && tr.querySelector<HTMLElement>('[data-step]');
   return e ? e.dataset.step : undefined;
 }
-function sampleMenuItems(sid, stepId?: string): MenuItem[] {
+function sampleMenuItems(sid: string, stepId?: string): MenuItem[] {
   var f = findSample(sid);
   if (!f) return [];
   var canSkip = !!stepId && trialProgress([f.s]).total > 1;
@@ -21,7 +21,7 @@ function sampleMenuItems(sid, stepId?: string): MenuItem[] {
       ? [{ label: 'Dán bên dưới', icon: 'i-paste', act: 'pasteSample', data: { sample: sid } }]
       : []),
     { separator: true },
-    ...(canSkip
+    ...(canSkip && stepId
       ? [{ label: 'Bỏ mẫu khỏi bước này', icon: 'i-x', act: 'skipStep', data: { step: stepId } }]
       : []),
     {
@@ -95,7 +95,7 @@ document.addEventListener('contextmenu', function (e) {
   if (!tr) return;
   if (t.closest('input,textarea,select,button,a,label'))
     return; /* keep the native menu for text fields */
-  var sid = tr.dataset.sid;
+  var sid = tr.dataset.sid!; /* the selector above requires data-sid */
   if (t.closest('td.no')) {
     e.preventDefault();
     showRowMenu(

@@ -42,7 +42,7 @@ function refreshList(): void {
 }
 /** Save now and only then schedule the removal of files, as the rest of the app does. */
 async function saveThenRemove(files: Array<{ id: string }>): Promise<void> {
-  clearTimeout(saveT);
+  if (saveT) clearTimeout(saveT);
   STORE.save(S);
   render();
   if (await STORE.flush()) files.forEach((f) => commitFileRemove(f.id));
@@ -83,7 +83,8 @@ function deleteAnalysis(): void {
   pushUndo('Đã xóa kết quả ' + (a.title || ''), () => {
     const p = findP(pid);
     if (!p || !a.files.every((f) => restoreFile(f))) return false;
-    p.analyses.splice(Math.min(at, p.analyses.length), 0, a);
+    const back = p.analyses || (p.analyses = []);
+    back.splice(Math.min(at, back.length), 0, a);
     touch(p);
     return true;
   });

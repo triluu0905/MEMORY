@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
-const STRICT_FOLDERS = ['src/workspace/core/'];
+const STRICT_FOLDERS = ['src/workspace/core/', 'src/workspace/samples/', 'src/workspace/analysis/'];
 
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
 const run = spawnSync(process.execPath, [tsc, '--noEmit', '-p', 'tsconfig.strict.json'], {

@@ -8,7 +8,8 @@ var U = {
   pres: ['atm', 'bar', 'kPa', 'Pa', 'mmHg'],
   mass: ['g', 'mg', 'µg', 'kg', 'L', 'mL', 'µL'],
 };
-var COND = [
+// Each row: key, label, unit group (null for pH), symbol.
+var COND: [string, string, string | null, string][] = [
   ['pH', 'pH', null, 'pH'],
   ['temp', 'Nhiệt độ', 'temp', 'T'],
   ['time', 'Thời gian', 'time', 't'],

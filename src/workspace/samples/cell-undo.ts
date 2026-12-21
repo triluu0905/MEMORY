@@ -22,8 +22,9 @@ function fieldName(path: string): string {
   if (/^cond\.conc\..+\.u$/.test(path)) return 'Đơn vị nồng độ';
   if (/^cond\.conc\./.test(path)) return 'Nồng độ';
   if ((m = /^cond\.(\w+)/.exec(path))) {
-    const c = COND.find((x: any) => x[0] === m![1]);
-    return c ? c[1] : m[1];
+    const key = m[1];
+    const c = COND.find((x: any) => x[0] === key);
+    return c ? c[1] : key;
   }
   if ((m = /^res\.(\w+)/.exec(path))) return RESULT[m[1]] || 'Kết quả';
   if (path === 'note') return 'Ghi chú';
