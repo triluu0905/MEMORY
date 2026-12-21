@@ -11,6 +11,11 @@
  * Behavior-preserving refactors of events-click.ts must keep failed at 0. */
 window.__smoke = (async () => {
   const rows = [];
+  /* An action that throws inside a click handler does not reach the caller; collect it here instead. */
+  const errors = [];
+  const onError = (e) => errors.push(String(e.message || e.reason || e));
+  addEventListener('error', onError);
+  addEventListener('unhandledrejection', onError);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const record = (group, action, ok, detail = '') => rows.push({ group, action, ok: !!ok, detail });
@@ -20,7 +25,10 @@ window.__smoke = (async () => {
   const projectId = () => (here().match(/#\/project\/([^/]+)/) || [])[1] || '';
   const cnt = (tab) => { const el = document.querySelector(`a.ptab[href$="/${tab}"] .cnt`); return el ? Number(el.textContent) : NaN; };
   const dialogOpen = () => document.getElementById('scrim')?.classList.contains('on');
-  const confirmText = () => (document.body.innerText.includes('Khôi phục để chỉnh sửa') ? 'asked' : 'silent');
+  /* Labels the checks look for, in the language the page shows (src/lib/language-map.json). */
+  const EN = { 'Sao chép mẫu': 'Copy sample', 'Xóa': 'Delete', 'Giữ nguyên': 'Keep as is', 'Khôi phục để chỉnh sửa': 'Restore it to edit' };
+  const t = (vi) => (document.documentElement.lang === 'en' ? EN[vi] : vi);
+  const confirmText = () => (document.body.innerText.includes(t('Khôi phục để chỉnh sửa')) ? 'asked' : 'silent');
   /* Click the first real element for an action; else add a synthetic button inside #view. */
   async function act(action, data = {}, scope = document) {
     const sel = `[data-act="${action}"]` + Object.entries(data).map(([k, v]) => `[data-${k}="${v}"]`).join('');
@@ -93,7 +101,7 @@ window.__smoke = (async () => {
     record('sample', 'stepDone has button', !!sd, '');
     await act('sampleMenu');
     record('sample', 'sampleMenu', $$('.ctxmenu').length === 1, `menus ${$$('.ctxmenu').length}`);
-    const copy = menuItem('Sao chép mẫu');
+    const copy = menuItem(t('Sao chép mẫu'));
     if (copy) { copy.click(); await wait(250); }
     record('sample', 'copySample', !!copy && document.body.classList.contains('has-clip'), copy ? 'has-clip ' + document.body.classList.contains('has-clip') : 'menu item missing');
     await closeMenu();
@@ -101,7 +109,7 @@ window.__smoke = (async () => {
     await act('pasteSample');
     check('sample', 'pasteSample', samples(), s1 + 1);
     await act('sampleMenu');
-    const del = menuItem('Xóa');
+    const del = menuItem(t('Xóa'));
     if (del) { del.click(); await wait(300); }
     record('sample', 'delSample via menu', !!del && samples() === s1, del ? `rows ${samples()}, want ${s1}` : 'menu item missing');
     await closeMenu();
@@ -146,7 +154,7 @@ window.__smoke = (async () => {
     const s2 = samples();
     await act('addSample');
     record('tree', 'archive guard asks before an edit', confirmText() === 'asked' && samples() === s2, `${confirmText()}, rows ${samples()}`);
-    const keep = $$('button').find((b) => b.textContent.trim() === 'Giữ nguyên');
+    const keep = $$('button').find((b) => b.textContent.trim() === t('Giữ nguyên'));
     if (keep) { keep.click(); await wait(250); }
     record('tree', 'archive guard keep', !!keep && samples() === s2, `rows ${samples()}`);
     await act('unarchive', { pid });
@@ -336,8 +344,9 @@ window.__smoke = (async () => {
 
     /* calc and chart */
     await go('#/calc');
-    await act('phMode', { k: 'strong' });
-    record('calc', 'phMode renders', !!document.getElementById('view')?.children.length, '');
+    const phErr = errors.length;
+    await act('phMode', { k: 'sb' });
+    record('calc', 'phMode renders without an error', !!document.getElementById('view')?.children.length && errors.length === phErr, errors.slice(phErr).join(' | '));
 
     await eff('calc', 'target', {}, 'target');
     await go('#/calc/bal');
@@ -404,6 +413,9 @@ window.__smoke = (async () => {
       record('tree', 'delProject + confirmDel (cleanup)', !document.querySelector(`.tn[data-pid="${pid}"]`), `node present: ${!!document.querySelector(`.tn[data-pid="${pid}"]`)}`);
     }
   }
+  removeEventListener('error', onError);
+  removeEventListener('unhandledrejection', onError);
+  record('app', 'no uncaught errors in the whole run', errors.length === 0, errors.slice(0, 3).join(' | '));
   const failed = rows.filter((r) => !r.ok);
   return { passed: rows.length - failed.length, failed: failed.length, failures: failed, rows };
 })();

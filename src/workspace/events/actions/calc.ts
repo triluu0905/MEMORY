@@ -1,5 +1,5 @@
 import { register } from '.';
-import { C_, cst, ctarget, cval } from '../../calc/calc';
+import { C_, balState, cst, ctarget, cval, phState, ucState } from '../../calc/calc';
 import { CALCS } from '../../calc/calc-catalog';
 import { DIM } from '../../calc/calc-math';
 import { route } from '../../core/route';
@@ -31,18 +31,18 @@ register('preset', ({ b }) => {
   render();
 });
 register('phMode', ({ b }) => {
-  cst().ph.mode = b.dataset.k;
+  phState().mode = b.dataset.k;
   save();
   render();
 });
 register('balEx', ({ b }) => {
-  cst().bal.eq = b.dataset.e;
+  balState().eq = b.dataset.e;
   save();
   render();
 });
 register('ucDim', ({ b }) => {
-  cst().uc.d = b.dataset.k;
-  cst().uc.f = DIM[b.dataset.k as string].b;
+  ucState().d = b.dataset.k;
+  ucState().f = DIM[b.dataset.k as string].b;
   save();
   render();
 });

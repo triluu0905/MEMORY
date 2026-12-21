@@ -31,6 +31,19 @@ function cst() {
   S.calc.h = S.calc.h || [];
   return S.calc;
 }
+/* Panel inputs, created with defaults on first use: an action or input may run before its panel draws. */
+function phState() {
+  var st = cst();
+  return st.ph || (st.ph = { mode: 'sa', C: '0.01', Cu: 'M', n: '1', K: '1.8e-5', kt: 'Ka' });
+}
+function balState() {
+  var st = cst();
+  return st.bal || (st.bal = { eq: 'C6H12O6 + O2 -> CO2 + H2O' });
+}
+function ucState() {
+  var st = cst();
+  return st.uc || (st.uc = { d: 'conc', v: '250', f: 'mM' });
+}
 function cval(c, k) {
   var st = cst();
   st.v[c.id] = st.v[c.id] || {};
@@ -381,15 +394,15 @@ function calcEvents(e) {
     return true;
   }
   if (t.dataset.ph) {
-    cst().ph[t.dataset.ph] = t.value;
-    if (t.dataset.ph === 'pH') cst().ph.H = '';
-    if (t.dataset.ph === 'H') cst().ph.pH = '';
+    phState()[t.dataset.ph] = t.value;
+    if (t.dataset.ph === 'pH') phState().H = '';
+    if (t.dataset.ph === 'H') phState().pH = '';
     save();
     runCalc();
     return true;
   }
   if (t.dataset.bal !== undefined) {
-    cst().bal.eq = t.value;
+    balState().eq = t.value;
     save();
     runCalc();
     return true;
@@ -401,7 +414,7 @@ function calcEvents(e) {
     return true;
   }
   if (t.dataset.uc) {
-    cst().uc[t.dataset.uc] = t.value;
+    ucState()[t.dataset.uc] = t.value;
     save();
     runCalc();
     return true;
@@ -409,4 +422,4 @@ function calcEvents(e) {
   return false;
 }
 
-export { C_, cst, cval, ctarget, vCalc, unitSel, runCalc, calcEvents };
+export { C_, cst, phState, balState, ucState, cval, ctarget, vCalc, unitSel, runCalc, calcEvents };
