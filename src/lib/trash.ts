@@ -1,6 +1,7 @@
 // Trash (specs/trash): pure helpers, no DOM and no I/O. Compiled for unit tests (tests/trash.mjs) and bundled into the app.
 // A deleted sample, procedure, free flowchart or procedure step leaves its source array and goes into `project.trash`,
 // so search, export, tasks and counts never see it. Restore puts it back and refuses when it would duplicate or overwrite data.
+import { isPresent } from './trial-progress.js';
 
 export const TRASH_DAYS = 30;
 export const TRASH_MAX = 200;
@@ -30,8 +31,8 @@ export interface RestoreOptions {
   usedCodes?: ReadonlySet<string>;
   /** Replacement code chosen by the user when the old one is taken. */
   newCode?: string;
-  /** Makes an empty trial step. */
-  blankStep: () => any;
+  /** Makes an empty trial step. `absent` marks a step the sample is not at (D-61, D-62): its trial carries `skip: true`. */
+  blankStep: (absent: boolean) => any;
 }
 
 export function trashOf(project: ProjectLike): TrashEntry[] {
@@ -87,7 +88,8 @@ export function restoreEntry(project: ProjectLike, entryId: string, options: Res
     if (procedure) {
       const have = Array.isArray(sample.steps) ? sample.steps.length : 0;
       if (have > procedure.steps.length) return { ok: false, reason: 'steps-mismatch' };
-      while (sample.steps.length < procedure.steps.length) sample.steps.push(options.blankStep());
+      // A step added after the deletion is not one the sample was at (D-62). A sample with no step at all gets its first one.
+      while (sample.steps.length < procedure.steps.length) sample.steps.push(options.blankStep(sample.steps.some((x: any) => isPresent(x))));
     }
     sample.code = code;
     project.samples.splice(clamp(index, project.samples.length), 0, sample);
@@ -106,7 +108,8 @@ export function restoreEntry(project: ProjectLike, entryId: string, options: Res
     const saved = new Map((entry.perSample || []).map(x => [x.sampleId, x.step]));
     for (const sample of project.samples) {
       if (sample.processId !== procedure.id || !Array.isArray(sample.steps)) continue;
-      sample.steps.splice(clamp(position, sample.steps.length), 0, saved.get(sample.id) ?? options.blankStep());
+      // A sample made after the deletion, or itself in the trash then, was never at this step (D-62).
+      sample.steps.splice(clamp(position, sample.steps.length), 0, saved.get(sample.id) ?? options.blankStep(true));
     }
   }
   trash.splice(at, 1);

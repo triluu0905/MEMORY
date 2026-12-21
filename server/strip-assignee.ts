@@ -31,9 +31,16 @@ export async function stripAssignee(
         const within = inside || id === projectId;
         if (within && !holds && Array.isArray(project.processes)) {
           const before = removed;
-          for (const process of project.processes) {
-            if (!plain(process) || !Array.isArray(process.steps)) continue;
-            for (const step of process.steps) {
+          // Steps inside the project's trash count too, so a restore never brings back a person without rights (trash item 16).
+          const trashed = (Array.isArray(project.trash) ? project.trash : []).filter(plain);
+          const lists = [
+            ...project.processes.filter(plain).map(process => process.steps),
+            ...trashed.filter(entry => entry.kind === 'procedure' && plain(entry.item)).map(entry => (entry.item as Json).steps),
+            trashed.filter(entry => entry.kind === 'pstep').map(entry => entry.item),
+          ];
+          for (const steps of lists) {
+            if (!Array.isArray(steps)) continue;
+            for (const step of steps) {
               if (!plain(step)) continue;
               const ids = stepAssignees(step);
               if (!ids.includes(userId)) continue;

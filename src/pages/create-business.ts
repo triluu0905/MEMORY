@@ -13,7 +13,7 @@ async function start(): Promise<void> {
   const user = await auth.restore();
   if (!user) { location.replace('login.html?next=/create-business.html'); return; }
   setLanguage(user.language);
-  main.innerHTML = `<header><a href="app.html">${t('← Quay lại')}</a><h1>${t('Tạo business')}</h1><p>${t('Business là một phòng lab có nhiều thành viên và nhiều workspace. Workspace cá nhân của bạn giữ nguyên.')}</p></header>
+  main.innerHTML = `<header><a href="/me">${t('← Quay lại')}</a><h1>${t('Tạo business')}</h1><p>${t('Business là một phòng lab có nhiều thành viên và nhiều workspace. Workspace cá nhân của bạn giữ nguyên.')}</p></header>
     <section><form id="f"><input name="name" placeholder="${t('Tên phòng lab')}" maxlength="120" required><input name="slug" placeholder="slug-cua-lab" maxlength="40" required><button>${t('Tạo')}</button></form><p id="hint"></p></section>`;
   const form = document.querySelector<HTMLFormElement>('#f')!;
   const name = form.elements.namedItem('name') as HTMLInputElement, slug = form.elements.namedItem('slug') as HTMLInputElement;

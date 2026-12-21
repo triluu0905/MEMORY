@@ -8,10 +8,11 @@ const lines = text => text.split('\n').length;
 
 // Known debt, listed so the check fails on any new offender and on any exception that is no longer needed.
 const INLINE_STYLE_DEBT = ['forgot-password.html', 'index.html', 'login.html', 'reset-password.html', 'signup.html'];
-const LARGE_FILE_DEBT = { 'src/flowchart/view.ts': 950 };
+// Workspace files below were one function per line until prettier (2026-12-21) showed their real size. Split them, then lower these.
+const LARGE_FILE_DEBT = { 'src/flowchart/view.ts': 950, 'src/workspace/project/output.ts': 640, 'src/workspace/calc/chart-plot.ts': 690, 'src/workspace/calc/chart-engine.ts': 980 };
 // Classes in markup with no CSS rule: JS hooks, or styles that live elsewhere (report window). A new name here usually means a
 // class copied from another project or a beta file, which renders as unstyled HTML (the Trash table bug, 2026-12-13).
-const UNSTYLED_CLASS_DEBT = ['cch', 'chem-form', 'chem-hidden', 'chem-list', 'im', 'muted', 'pa-grant', 'pa-inh', 'pa-members', 'res', 'rp-bars', 'rp-c', 'rp-cr', 'rp-d', 'rp-e', 'rp-f', 'rp-h', 'rp-t', 'rp-tb', 'savedText', 'val'];
+const UNSTYLED_CLASS_DEBT = ['cch', 'chem-form', 'chem-hidden', 'chem-list', 'muted', 'pa-grant', 'pa-inh', 'pa-members', 'res', 'savedText'];
 
 test('tokens are defined once, in tokens.css', async () => {
   for (const file of await readdir(new URL('src/styles/', root))) {
@@ -66,7 +67,9 @@ test('every class used in markup has a CSS rule', async () => {
   const missing = new Set();
   for (const file of files.filter(f => f.endsWith('.ts'))) {
     for (const [, list] of (await read(file)).matchAll(/class="([^"]+)"/g)) {
-      for (const name of list.split(/\s+/)) if (/^[a-zA-Z][\w-]*$/.test(name) && !defined.has(name)) missing.add(name);
+      // Drop a value joined into the string ('a ' + (on ? 'b' : '') + '"'): its variable names are not classes, whatever the spacing.
+      const joined = list.replace(/'\s*\+[\s\S]*?\+\s*'/g, "'+'");
+      for (const name of joined.split(/\s+/)) if (/^[a-zA-Z][\w-]*$/.test(name) && !defined.has(name)) missing.add(name);
     }
   }
   assert.deepEqual([...missing].sort(), UNSTYLED_CLASS_DEBT, 'class with no CSS rule: reuse an app class (see app.html and src/styles), or shrink the debt list');

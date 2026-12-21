@@ -34,7 +34,7 @@ async function load(): Promise<void> {
   let org: Overview;
   try { org = await request<Overview>(`/orgs/${slug}`); }
   catch (error) {
-    main.innerHTML = `<header><h1>${t('Không tìm thấy business')}</h1><p>${t('Địa chỉ không tồn tại hoặc bạn chưa là thành viên.')}</p><a href="app.html">${t('Về workspace cá nhân')}</a></header>`;
+    main.innerHTML = `<header><h1>${t('Không tìm thấy business')}</h1><p>${t('Địa chỉ không tồn tại hoặc bạn chưa là thành viên.')}</p><a href="/me">${t('Về workspace cá nhân')}</a></header>`;
     if (!(error instanceof ApiError)) throw error;
     return;
   }
@@ -48,7 +48,7 @@ async function load(): Promise<void> {
   const openRequest = slugRequests?.requests.find(item => item.status === 'pending' || item.status === 'approved');
   const planText = org.plan.code ? `${esc(org.plan.code)} · ${org.plan.active ? t('còn hạn đến') : t('đã hết hạn')} ${org.plan.expiresAt ? date(org.plan.expiresAt) : ''}` : t('Chưa có gói');
   const chem = await chemicalsSection(slug, admin, org.status === 'suspended');
-  main.innerHTML = `<header><a href="app.html">${t('← Workspace cá nhân')}</a><h1>${esc(org.name)}</h1><p>/${esc(org.slug)} · ${admin ? t('Bạn là admin') : t('Bạn là thành viên')}${org.status === 'suspended' ? ` · <b class="err">${t('Đang bị tạm khóa, chỉ đọc')}</b>` : ''}</p>${admin ? `<p>${t('Gói')}: ${planText}</p>` : ''}</header>
+  main.innerHTML = `<header><a href="/me">${t('← Workspace cá nhân')}</a><h1>${esc(org.name)}</h1><p>/${esc(org.slug)} · ${admin ? t('Bạn là admin') : t('Bạn là thành viên')}${org.status === 'suspended' ? ` · <b class="err">${t('Đang bị tạm khóa, chỉ đọc')}</b>` : ''}</p>${admin ? `<p>${t('Gói')}: ${planText}</p>` : ''}</header>
     <section><h2>Workspace</h2><ul>${org.workspaces.map(w => `<li><span><a href="${businessWorkspacePath({ ...w, org_slug: slug })}">${esc(w.name)}</a> <span class="tag">${roleName(w.role)}</span></span>${admin ? `<span><button data-rename="${w.id}">${t('Đổi tên')}</button> <button class="icon-btn" data-delete="${w.id}" data-name="${esc(w.name)}" title="${t('Xóa workspace')}" aria-label="${t('Xóa workspace')}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></span>` : ''}</li>`).join('') || `<li>${t('Chưa có workspace nào bạn được truy cập.')}</li>`}</ul>
       ${admin ? `<form id="ws"><input name="name" placeholder="${t('Tên workspace mới')}" required><button>${t('Thêm workspace')}</button></form>` : ''}</section>
     ${chem.html}

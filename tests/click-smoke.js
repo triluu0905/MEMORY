@@ -1,5 +1,5 @@
 /* Click smoke test: one safe click per action group of events-click.ts.
- * Run it like layout-audit.js: open the app signed in (http://127.0.0.1:5191/app.html).
+ * Run it like layout-audit.js: open the app signed in (http://127.0.0.1:5191/me).
  * The page CSP blocks eval, so load it as a script: copy the file to dist/, then in the console run
  *   const s=document.createElement('script');s.src='/click-smoke.js';document.head.append(s);
  *   await new Promise(r=>s.onload=r); await window.__smoke
@@ -17,7 +17,7 @@ window.__smoke = (async () => {
   const check = (group, action, got, want) => record(group, action, got === want, `got ${got}, want ${want}`);
   const samples = () => $$('table.lab tr[data-sid]').length;
   const chems = () => $$('[data-act="delChem"]').length;
-  const projectId = () => (location.hash.match(/#\/project\/([^/]+)/) || [])[1] || '';
+  const projectId = () => (here().match(/#\/project\/([^/]+)/) || [])[1] || '';
   const cnt = (tab) => { const el = document.querySelector(`a.ptab[href$="/${tab}"] .cnt`); return el ? Number(el.textContent) : NaN; };
   const dialogOpen = () => document.getElementById('scrim')?.classList.contains('on');
   const confirmText = () => (document.body.innerText.includes('Khôi phục để chỉnh sửa') ? 'asked' : 'silent');
@@ -54,6 +54,8 @@ window.__smoke = (async () => {
   }
   const dl0 = () => downloads.length;
   const go = async (hash) => { location.hash = hash; await wait(450); };
+  // The view now lives in the path (/me/projects/<id>/work). `here()` gives it back in the old #/project/<id>/work form for the checks below.
+  const here = () => '#/' + location.pathname.split('/').filter(Boolean).slice(location.pathname.startsWith('/me') ? 1 : 2).join('/').replace(/^projects\/([^/-]+)[^/]*/, 'project/$1').replace(/\/experiments$/, '/work');
   const menuItem = (text) => $$('.ctxmenu .ctx-item').find((b) => b.textContent.trim().startsWith(text));
   const closeMenu = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(100); };
 
@@ -139,7 +141,7 @@ window.__smoke = (async () => {
     /* archive and guard */
     await go(`#/project/${pid}/overview`);
     await act('archive');
-    record('tree', 'archive', location.hash === '#/archive', location.hash);
+    record('tree', 'archive', here() === '#/archive', here());
     await go(`#/project/${pid}/work`);
     const s2 = samples();
     await act('addSample');
@@ -148,7 +150,7 @@ window.__smoke = (async () => {
     if (keep) { keep.click(); await wait(250); }
     record('tree', 'archive guard keep', !!keep && samples() === s2, `rows ${samples()}`);
     await act('unarchive', { pid });
-    record('tree', 'unarchive', !!document.querySelector('[data-act="archive"]'), location.hash);
+    record('tree', 'unarchive', !!document.querySelector('[data-act="archive"]'), here());
 
 
     /* ---- more checks (step 1 of the events split) ---- */
@@ -190,7 +192,7 @@ window.__smoke = (async () => {
     record('tree', 'toggleDone twice', stMid !== stBefore, 'status text changed after first click');
     await go('#/menu');
     await act('openFirst');
-    record('tree', 'openFirst opens a project', /#\/project\//.test(location.hash), location.hash);
+    record('tree', 'openFirst opens a project', /#\/project\//.test(here()), here());
 
     /* sample: dialogs and history */
     await go(`#/project/${pid}/work`);
@@ -355,7 +357,7 @@ window.__smoke = (async () => {
     const chartBtn = document.querySelector('[data-act="newChart"]');
     if (chartBtn) {
       await act('newChart', { k: chartBtn.dataset.k });
-      record('chart', 'newChart', /#\/chart\/[^/]+/.test(location.hash), location.hash);
+      record('chart', 'newChart', /#\/chart\/[^/]+/.test(here()), here());
 
       const sheet0 = () => document.getElementById('sheets')?.innerHTML || '';
       const sh0 = sheet0();
@@ -387,7 +389,7 @@ window.__smoke = (async () => {
       await act('fromProj');
       await act('delChart');
       await act('confirmDel' + 'Chart');
-      record('chart', 'delChart + confirmDelChart (cleanup)', location.hash === '#/chart', location.hash);
+      record('chart', 'delChart + confirmDelChart (cleanup)', here() === '#/chart', here());
     } else record('chart', 'newChart', false, 'no newChart button on #/chart');
   } catch (err) {
     record('harness', 'exception', false, String(err && err.message || err));

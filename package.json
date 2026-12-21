@@ -4,12 +4,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.ui.json",
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.ui.json && node scripts/strict-folders.mjs",
     "build": "npm run typecheck && vite build && tsc -p tsconfig.server.json",
     "test:integration": "npm run build && node --test tests/integration.mjs",
     "start": "node --env-file=.env dist-server/server/server.js",
-    "test:unit": "tsc -p tsconfig.server.json && node --test tests/business-units.mjs tests/security-units.mjs tests/mailer-units.mjs tests/rate-limit-units.mjs tests/seo-units.mjs tests/project-access-ui.mjs tests/style-fitness.mjs tests/i18n-coverage.mjs tests/i18n-literals.mjs tests/i18n-terms.mjs tests/chemicals-units.mjs tests/analysis-units.mjs tests/chemical-unit-stats.mjs tests/task-status.mjs tests/assignee-check.mjs tests/trash.mjs tests/paste-grid.mjs tests/files-units.mjs",
+    "test:unit": "tsc -p tsconfig.server.json && node --test tests/business-units.mjs tests/security-units.mjs tests/mailer-units.mjs tests/rate-limit-units.mjs tests/seo-units.mjs tests/project-access-ui.mjs tests/style-fitness.mjs tests/icon-coverage.mjs tests/i18n-coverage.mjs tests/i18n-literals.mjs tests/i18n-terms.mjs tests/chemicals-units.mjs tests/analysis-units.mjs tests/chemical-unit-stats.mjs tests/task-status.mjs tests/trial-progress.mjs tests/assignee-check.mjs tests/trash.mjs tests/paste-grid.mjs tests/files-units.mjs tests/density-static.mjs",
     "check:i18n": "node --test tests/i18n-coverage.mjs tests/i18n-literals.mjs tests/i18n-terms.mjs",
+    "check:density": "node tests/ui-density.mjs",
     "test:chemicals": "tsc -p tsconfig.server.json && node --test --test-concurrency=1 tests/chemicals-access.mjs tests/chemicals-seed.mjs",
     "test:access": "npm run build && node --test tests/business-access.mjs",
     "test:projects": "tsc -p tsconfig.server.json && node --test --test-concurrency=1 tests/project-backfill.mjs",
@@ -24,7 +26,9 @@
     "test:project-access": "npm run build && node --test --test-concurrency=1 tests/project-access.mjs",
     "backfill:projects": "node --env-file=.env dist-server/server/backfill-projects.js",
     "seed:chemicals": "node --env-file=.env dist-server/server/chemical-seed.js",
-    "stats:chemical-units": "node --env-file=.env dist-server/server/chemical-unit-stats.js"
+    "stats:chemical-units": "node --env-file=.env dist-server/server/chemical-unit-stats.js",
+    "format": "prettier --write \"src/workspace/**/*.ts\"",
+    "format:check": "prettier --check \"src/workspace/**/*.ts\""
   },
   "dependencies": {
     "nodemailer": "^10.6.1",
@@ -33,6 +37,7 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
+    "prettier": "3.8.1",
     "typescript": "^5.7.0",
     "vite": "^6.0.0"
   }

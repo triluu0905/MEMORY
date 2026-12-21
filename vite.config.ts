@@ -18,6 +18,7 @@ export default defineConfig({
         resetPassword: resolve(import.meta.dirname, 'reset-password.html'),
         verifyEmail: resolve(import.meta.dirname, 'verify-email.html'),
         cookiePolicy: resolve(import.meta.dirname, 'cookie-policy.html'),
+        privacy: resolve(import.meta.dirname, 'privacy.html'),
         app: resolve(import.meta.dirname, 'app.html'),
         members: resolve(import.meta.dirname, 'members.html'),
         business: resolve(import.meta.dirname, 'business.html'),

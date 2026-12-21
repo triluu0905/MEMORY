@@ -4,7 +4,7 @@ import { moveToTrash, restoreEntry, removeEntry, purgeExpired, expired, daysLeft
 
 const DAY = 86_400_000;
 const actor = { id: 'u1', name: 'An' };
-const blank = () => ({ id: 'blank', note: '' });
+const blank = (absent) => ({ id: 'blank', note: '', ...(absent ? { skip: true } : {}) });
 const mk = () => ({
   id: 'p1', trash: [],
   samples: [
@@ -56,6 +56,15 @@ test('sample restore pads missing steps with blank steps', () => {
   p.processes[0].steps.push({ id: 'x4' });
   assert.ok(restoreEntry(p, 't1', { blankStep: blank }).ok);
   assert.equal(p.samples[0].steps.length, 4);
+  assert.equal(p.samples[0].steps[3].skip, true, 'a step added after the deletion is not one the sample was at (D-62)');
+});
+
+test('sample restore: a sample with no step gets its first step present', () => {
+  const p = mk();
+  p.samples[0].steps = [];
+  moveToTrash(p, { kind: 'sample', id: 's1' }, actor, 1, 't1');
+  assert.ok(restoreEntry(p, 't1', { blankStep: blank }).ok);
+  assert.deepEqual(p.samples[0].steps.map(s => !!s.skip), [false, true, true]);
 });
 
 test('procedure step delete and restore keep each sample trial step', () => {
@@ -75,6 +84,8 @@ test('procedure step restore: new sample gets blank step, procedure gone is bloc
   p.samples.push({ id: 's3', processId: 'pr1', steps: [{ id: 'g' }, { id: 'h' }] });
   assert.ok(restoreEntry(p, 't1', { blankStep: blank }).ok);
   assert.equal(p.samples[2].steps.length, 3);
+  assert.equal(p.samples[2].steps[1].skip, true, 'a sample made after the deletion was never at the restored step (D-62)');
+  assert.equal(p.samples[0].steps[1].skip, undefined, 'a sample that had the step gets its own data back');
   const q = mk();
   moveToTrash(q, { kind: 'pstep', id: 'x2', procId: 'pr1' }, actor, 1, 't1');
   q.processes.length = 0;
@@ -152,4 +163,12 @@ test('validateWorkspace checks trash of nested projects', () => {
   assert.equal(validateWorkspace({ projects: [{ id: 'r', children: [p] }] }).ok, true);
   p.trash[0].kind = 'zzz';
   assert.equal(validateWorkspace({ projects: [{ id: 'r', children: [p] }] }).ok, false);
+});
+
+test('T14 a trash change alone is not reported as a details change', async () => {
+  const { changedParts } = await import('../dist-server/server/project-changes.js');
+  const before = { id: 'p1', name: 'A', samples: [{ id: 's1', code: 'A1' }], trash: [] };
+  const after = { id: 'p1', name: 'A', samples: [], trash: [{ id: 't1', kind: 'sample', item: { id: 's1' } }] };
+  assert.equal(changedParts(before, after).includes('details'), false);
+  assert.equal(changedParts(before, after).includes('samples'), true);
 });

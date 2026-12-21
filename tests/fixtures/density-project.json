@@ -1,0 +1,300 @@
+{
+ "id": "densfix",
+ "name": "Dự án kiểm tra độ gọn",
+ "flows": [],
+ "outCfg": {
+  "cols": {
+   "img": 0,
+   "res": 0,
+   "cond": 0,
+   "note": 1,
+   "chems": 0
+  },
+  "mode": "pin"
+ },
+ "status": "running",
+ "purpose": "",
+ "samples": [
+  {
+   "id": "u8q6mly",
+   "code": "B1",
+   "date": "2026-12-02",
+   "steps": [
+    {
+     "id": "2jfbif6",
+     "res": {
+      "m0": {
+       "u": "kg",
+       "v": "6"
+      },
+      "m1": {
+       "u": "µg",
+       "v": "77"
+      },
+      "yield": "80"
+     },
+     "cond": {
+      "pH": "7",
+      "hum": {
+       "v": "80"
+      },
+      "conc": {
+       "0quk3ug": {
+        "u": "% v/v",
+        "v": ""
+       },
+       "xxzxp7f": {
+        "u": "M",
+        "v": ""
+       }
+      },
+      "pres": {
+       "u": "atm",
+       "v": "12"
+      },
+      "stir": {
+       "u": "rpm",
+       "v": "21"
+      },
+      "temp": {
+       "u": "°C",
+       "v": ""
+      },
+      "time": {
+       "u": "min",
+       "v": "12"
+      }
+     },
+     "done": 0,
+     "note": "",
+     "chems": [
+      {
+       "id": "xxzxp7f",
+       "name": "",
+       "unit": "g",
+       "amount": ""
+      },
+      {
+       "id": "0quk3ug",
+       "name": "Ethanol",
+       "unit": "g",
+       "amount": ""
+      },
+      {
+       "id": "ai809qi",
+       "name": "s",
+       "unit": "g",
+       "amount": ""
+      }
+     ],
+     "images": [],
+     "procFile": null,
+     "procText": ""
+    },
+    {
+     "id": "ppt0yyt",
+     "res": {},
+     "cond": {
+      "conc": {}
+     },
+     "done": 0,
+     "note": "",
+     "chems": [
+      {
+       "id": "gq0f5cv",
+       "name": "",
+       "unit": "g",
+       "amount": ""
+      },
+      {
+       "id": "pc6g7hz",
+       "name": "",
+       "unit": "g",
+       "amount": ""
+      },
+      {
+       "id": "o7ipqdg",
+       "name": "",
+       "unit": "mmol",
+       "amount": ""
+      }
+     ],
+     "images": [],
+     "procFile": null,
+     "procText": ""
+    },
+    {
+     "id": "slijkac",
+     "res": {},
+     "cond": {
+      "pH": "7",
+      "conc": {}
+     },
+     "done": 0,
+     "note": "",
+     "chems": [
+      {
+       "id": "uw2a4gm",
+       "name": "",
+       "unit": "g",
+       "amount": ""
+      }
+     ],
+     "images": [],
+     "procFile": null,
+     "procText": ""
+    }
+   ],
+   "processId": "97enoma"
+  },
+  {
+   "id": "y9kvx4b",
+   "code": "B2",
+   "date": "2026-12-05",
+   "steps": [
+    {
+     "id": "ujgudag",
+     "res": {},
+     "cond": {
+      "conc": {}
+     },
+     "done": 0,
+     "note": "",
+     "chems": [
+      {
+       "id": "o3haose",
+       "name": "",
+       "unit": "g",
+       "amount": ""
+      }
+     ],
+     "images": [],
+     "procFile": null,
+     "procText": "s213"
+    },
+    {
+     "id": "01pshut",
+     "res": {},
+     "cond": {},
+     "done": 0,
+     "note": "",
+     "chems": [
+      {
+       "id": "3awigd9",
+       "name": "",
+       "unit": "g",
+       "amount": ""
+      }
+     ],
+     "images": [],
+     "procFile": null,
+     "procText": ""
+    },
+    {
+     "id": "pp8vfhg",
+     "res": {},
+     "cond": {},
+     "done": 0,
+     "note": "",
+     "chems": [
+      {
+       "id": "njiifd4",
+       "name": "",
+       "unit": "g",
+       "amount": ""
+      }
+     ],
+     "images": [],
+     "procFile": null,
+     "procText": ""
+    }
+   ],
+   "processId": "97enoma"
+  }
+ ],
+ "children": [],
+ "processes": [
+  {
+   "id": "97enoma",
+   "flow": {
+    "v": 1,
+    "edges": [
+     {
+      "id": "e1",
+      "toId": "n2",
+      "label": "",
+      "fromId": "n1"
+     },
+     {
+      "id": "e2",
+      "toId": "n3",
+      "label": "",
+      "fromId": "n2"
+     }
+    ],
+    "nodes": [
+     {
+      "x": 0,
+      "y": 0,
+      "id": "n1",
+      "type": "step",
+      "equip": "",
+      "title": "Pha loãng mẫu thử nghiệm dài để kiểm tra chữ",
+      "params": "",
+      "stepId": "z8ieurt"
+     },
+     {
+      "x": 0,
+      "y": 130,
+      "id": "n2",
+      "type": "step",
+      "equip": "",
+      "title": "Khuấy",
+      "params": "",
+      "stepId": "69lgor1"
+     },
+     {
+      "x": 0,
+      "y": 260,
+      "id": "n3",
+      "type": "step",
+      "equip": "",
+      "title": "Lọc",
+      "params": "",
+      "stepId": "3pjfzqd"
+     }
+    ]
+   },
+   "name": "Quy trình chung",
+   "steps": [
+    {
+     "id": "z8ieurt",
+     "due": null,
+     "color": "",
+     "title": "Pha loãng mẫu thử nghiệm dài để kiểm tra chữ",
+     "detail": "",
+     "taskNote": "",
+     "assigneeIds": []
+    },
+    {
+     "id": "69lgor1",
+     "due": null,
+     "color": "",
+     "title": "Khuấy",
+     "detail": "",
+     "taskNote": "",
+     "assigneeIds": []
+    },
+    {
+     "id": "3pjfzqd",
+     "due": null,
+     "color": "#B5446E",
+     "title": "Lọc",
+     "detail": "",
+     "taskNote": "",
+     "assigneeIds": []
+    }
+   ]
+  }
+ ]
+}

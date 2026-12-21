@@ -19,7 +19,7 @@ async function load(): Promise<void> {
   if (!user) { location.replace('login.html?next=/admin.html'); return; }
   setLanguage(user.language);
   const ok = await request('/admin/me').then(() => true, () => false);
-  if (!ok) { main.innerHTML = `<header><h1>404</h1><a href="app.html">${t('Về ứng dụng')}</a></header>`; return; }
+  if (!ok) { main.innerHTML = `<header><h1>404</h1><a href="/me">${t('Về ứng dụng')}</a></header>`; return; }
   const [requests, orgs, audit, failedMail] = await Promise.all([
     request<{ requests: Req[] }>('/admin/slug-requests?status=pending'),
     request<{ organizations: Org[] }>(`/admin/orgs?q=${encodeURIComponent(query)}`),

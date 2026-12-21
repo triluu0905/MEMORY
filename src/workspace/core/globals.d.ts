@@ -1,9 +1,22 @@
 declare global {
-  interface Element { readonly dataset: DOMStringMap }
+  interface Element {
+    readonly dataset: DOMStringMap;
+  }
   interface Window {
     MemoryAuth: {
-      session(): { id: string; email: string; name: string; lab: string; language: 'vi' | 'en' } | null;
-      update(changes: { name: string; lab: string; language?: 'vi' | 'en'; username?: string }): Promise<{ name: string; lab: string; language: 'vi' | 'en'; username?: string | null }>;
+      session(): {
+        id: string;
+        email: string;
+        name: string;
+        lab: string;
+        language: 'vi' | 'en';
+      } | null;
+      update(changes: {
+        name: string;
+        lab: string;
+        language?: 'vi' | 'en';
+        username?: string;
+      }): Promise<{ name: string; lab: string; language: 'vi' | 'en'; username?: string | null }>;
       logout(): Promise<void>;
       logoutAll(): Promise<void>;
     };
@@ -20,7 +33,17 @@ declare global {
       remove(id: string): Promise<void>;
       url(id: string): string;
       people(): Promise<{ people: { id: string; name: string }[]; canAssign: boolean; me: string }>;
-      sampleHistory(id: string): Promise<{ id: string; sample_code: string; actor_id: string | null; actor_name: string; type: 'created' | 'edited' | 'deleted'; changes: { field: string; before: string; after: string }[]; created_at: string }[]>;
+      sampleHistory(id: string): Promise<
+        {
+          id: string;
+          sample_code: string;
+          actor_id: string | null;
+          actor_name: string;
+          type: 'created' | 'edited' | 'deleted';
+          changes: { field: string; before: string; after: string }[];
+          created_at: string;
+        }[]
+      >;
     };
   }
 }

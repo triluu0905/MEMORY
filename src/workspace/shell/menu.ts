@@ -4,71 +4,476 @@ import { active, archived, codeOf, walk } from '../core/tree';
 import { $, emptyBlock, esc, fdate } from '../core/util';
 import { locale } from '../../lib/i18n';
 import { assigneesOf, taskStatus, todayLocal } from '../../lib/task-status';
+import { nextOpenStep, trialProgress } from '../../lib/trial-progress';
 import { PEOPLE, loadPeople } from '../project/process';
 /* ---------- MAIN MENU ---------- */
-var MOL='<svg class="mol" viewBox="0 0 420 240" fill="none" stroke="#fff" stroke-width="1.5"><g><polygon points="250,40 285,60 285,100 250,120 215,100 215,60"/><polygon points="285,100 320,120 320,160 285,180 250,160 250,120"/><line x1="222" y1="64" x2="222" y2="96"/><line x1="292" y1="124" x2="313" y2="136"/><line x1="285" y1="60" x2="320" y2="40"/><line x1="320" y1="40" x2="355" y2="60"/><line x1="320" y1="40" x2="320" y2="6"/><line x1="326" y1="40" x2="326" y2="8"/><line x1="320" y1="160" x2="355" y2="180"/><line x1="355" y1="180" x2="390" y2="160"/><circle cx="355" cy="60" r="4" fill="#fff"/><circle cx="390" cy="160" r="4" fill="#fff"/><circle cx="215" cy="60" r="3"/></g><text x="355" y="76" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">OH</text><text x="395" y="176" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">CH₃</text></svg>';
-function vArchive(){crumb(['Không gian làm việc','Lưu trữ']);var q=(S.open.archQ||'').toLowerCase(),ar=archived();
- var list=ar.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>-1});
- var card=function(p){var ns=0,nst=0,ch=-1;walk([p],function(x){ch++;ns+=x.samples.length;x.samples.forEach(function(sm){nst+=sm.steps.filter(function(t){return !t.skip}).length})});
-  return '<article class="arc"><div class="arh"><span class="code">'+codeOf(p)+'</span><b>'+esc(p.name)+'</b></div><div class="ars"><div><b>'+ns+'</b>mẫu</div><div><b>'+nst+'</b>lần thử</div><div><b>'+ch+'</b>dự án con</div></div><div class="ard">Lưu trữ ngày '+new Date(p.archived).toLocaleDateString(locale(),{day:'2-digit',month:'2-digit',year:'numeric'})+'</div><div class="arb"><button class="btn sm" data-act="archOpen" data-pid="'+esc(p.id)+'">Mở xem</button><button class="btn sm pri" data-act="unarchive" data-pid="'+esc(p.id)+'"><svg class="i"><use href="#i-out"/></svg>Khôi phục</button></div></article>'};
- return '<div class="view"><div class="phead"><div><h1>Lưu trữ</h1><p>Dự án đã hoàn thành. Dữ liệu vẫn xem và xuất được, và có thể khôi phục.</p></div>'+(ar.length?'<input class="ipt" type="search" data-archq placeholder="Tìm dự án đã lưu trữ" value="'+esc(S.open.archQ||'')+'" aria-label="Tìm dự án đã lưu trữ">':'')+'</div>'+
-  (list.length?'<div class="arg">'+list.map(card).join('')+'</div>':'<div class="card">'+(ar.length?emptyBlock('search','Không có dự án khớp','Thử từ khóa khác.',''):emptyBlock('archive','Chưa có dự án nào được lưu trữ','Dự án đã lưu trữ sẽ xuất hiện ở đây. Lưu trữ từ màn hình dự án.',''))+'</div>')+'</div>'}
-/* Open tasks (a task is one process step, status derived). Used by "Việc của tôi" and "Sắp đến hạn". */
-function openTasks(ps:any[]){var today=todayLocal(),a:any[]=[];
- ps.forEach(function(p){if(p.status==='done')return;p.processes.forEach(function(pr:any){pr.steps.forEach(function(st:any,i:number){var s=taskStatus(p.samples,pr.id,i,st.due,today);if(s.y<1||s.state==='xong')return;
-  var days=st.due?Math.round((new Date(st.due+'T00:00').getTime()-new Date(today+'T00:00').getTime())/864e5):null;
-  a.push({p:p,title:st.title||'Bước '+(i+1),due:st.due||null,days:days,x:s.x,y:s.y,who:assigneesOf(st)})})})});
- return a}
-function dueChip(days:number|null){if(days==null)return '<span class="dchip none">Chưa có hạn</span>';
- return days<0?'<span class="dchip late">Quá hạn '+(-days)+' ngày</span>':days===0?'<span class="dchip soon">Hôm nay</span>':days===1?'<span class="dchip soon">Ngày mai</span>':'<span class="dchip">Còn '+days+' ngày</span>'}
-function taskRow(t:any,showWho:boolean){var names=showWho?t.who.map(function(id:string){var q=PEOPLE.people.filter(function(x){return x.id===id})[0];return q?q.name:''}).filter(Boolean).join(', '):'';
- return '<button type="button" class="trow" data-gotab="work" data-pp="'+esc(t.p.id)+'"><span class="code">'+codeOf(t.p)+'</span><span class="tt"><b>'+esc(t.title)+'</b><small>'+esc(t.p.name)+(names?' · '+esc(names):'')+'</small></span><span class="rs">'+t.x+'/'+t.y+' lần thử xong</span>'+dueChip(t.days)+'</button>'}
-function taskCard(title:string,sub:string,rows:any[],showWho:boolean,empty:string){var MAX=5;
- if(!rows.length)return '<div class="card mmtask mmempty"><h3>'+title+'</h3><p class="mt">'+empty+'</p></div>';
- return '<div class="card mmtask"><div class="ch"><div><h3>'+title+'</h3><p>'+sub+'</p></div>'+'<span class="tagm">'+rows.length+'</span></div><div class="trows">'+rows.slice(0,MAX).map(function(t){return taskRow(t,showWho)}).join('')+'</div>'+(rows.length>MAX?'<p class="tmore">+ '+(rows.length-MAX)+' việc nữa</p>':'')+'</div>'}
-function vMenu(){
- crumb(['Không gian làm việc','Tổng quan']);
- var ps=active(),done=ps.filter(function(p){return p.status==='done'}).length,run=ps.length-done;
- /* 80/20: the one thing a user does here is continue the latest unfinished trial. */
- var running=ps.filter(function(p){return p.status!=='done'}).sort(function(x,y){return String(y.updated||'').localeCompare(String(x.updated||''))});
- var pick:any=null;
- running.some(function(p){return p.samples.some(function(s){var i=s.steps.findIndex(function(st){return !st.done});if(i<0)return false;var pr=p.processes.filter(function(x){return x.id===s.processId})[0],stp=pr&&pr.steps[i];pick={p:p,s:s,i:i,title:(stp&&stp.title)||'Bước '+(i+1),done:s.steps.filter(function(st){return st.done}).length,total:s.steps.length};return true})});
- var el=function(sym,v,lb,c,c2){return '<div class="st"><span class="sym" style="background:'+c2+';color:'+c+'">'+sym+'</span><div><b>'+v+'</b><small>'+lb+'</small></div></div>'};
- loadPeople();
- var tasksHtml='';
- if(PEOPLE.me){var lab=PEOPLE.people.length>1,all=openTasks(ps),rank=function(x:any,y:any){return (x.days==null?1e9:x.days)-(y.days==null?1e9:y.days)};
-  var mine=all.filter(function(t){return t.who.indexOf(PEOPLE.me)>-1}).sort(rank);
-  var soon=all.filter(function(t){return t.days!=null&&t.days<=7&&(!lab||t.who.indexOf(PEOPLE.me)<0)}).sort(rank);
-  tasksHtml='<div class="mmtasks'+(lab?'':' one')+'">'+(lab?taskCard('Việc của tôi','Bước được giao cho bạn, trễ hạn xếp trước',mine,false,'Bạn chưa được giao bước nào.'):'')+
-   taskCard('Sắp đến hạn',lab?'Việc của người khác trong 7 ngày tới':'Trong 7 ngày tới, gồm cả việc đã trễ',soon,lab,'Không có bước nào đến hạn trong 7 ngày tới. Đặt hạn ở thẻ Tổng quan.')+'</div>'}
- var wk=S.weekly.reduce(function(a,b){return a+b},0);
- var plist=running.slice(0,6).map(function(p){var d=0,t=0;p.samples.forEach(function(sm){sm.steps.forEach(function(st){if(st.skip)return;t++;if(st.done)d++})});return '<button type="button" class="rrow pr" data-goP="'+esc(p.id)+'"><span class="code">'+codeOf(p)+'</span><b>'+esc(p.name)+'</b><span class="rs">'+d+'/'+t+' lần thử xong</span><svg class="i"><use href="#i-right"/></svg></button>'}).join('');
- var projCard=running.length>1?'<div class="card"><div class="ch"><div><h3>Dự án đang thực hiện</h3><p>Bấm một dự án để mở</p></div><span class="tagm">'+running.length+'</span></div><div class="resume">'+plist+'</div></div>':'';
- var arrow='<svg class="i"><use href="#i-right"/></svg>';
- var goBody=pick?'<div class="gobody"><div class="gotxt"><div class="gop"><span class="code">'+codeOf(pick.p)+'</span><b>'+esc(pick.p.name)+'</b></div><div class="gonext"><small>Bước tiếp theo · mẫu '+esc(pick.s.code)+'</small><b>'+esc(pick.title)+'</b></div><div class="gopb"><div class="pb"><i style="width:'+(pick.total?Math.round(pick.done/pick.total*100):0)+'%;background:var(--g600)"></i></div><span class="rs">'+pick.done+'/'+pick.total+' lần thử xong</span></div></div><button type="button" class="btn pri golink" data-gosample="'+esc(pick.s.id)+'" data-pp="'+esc(pick.p.id)+'">Tiếp tục'+arrow+'</button></div>'
-  :running.length?'<div class="gobody"><div class="gotxt"><div class="gop"><span class="code">'+codeOf(running[0])+'</span><b>'+esc(running[0].name)+'</b></div><div class="gonext"><small>Chưa có mẫu cần làm tiếp</small><b>Thêm mẫu để bắt đầu ghi số liệu</b></div></div><button type="button" class="btn pri golink" data-goP="'+esc(running[0].id)+'">Mở dự án'+arrow+'</button></div>'
-  :emptyBlock('flask','Chưa có dự án đang thực hiện','Tạo dự án đầu tiên để bắt đầu ghi số liệu.','<button class="btn pri" data-act="openFirst"><svg class="i"><use href="#i-plus"/></svg>Tạo dự án</button>');
- return '<div class="view"><div class="mm two"><div class="mmL">'+
- '<div class="card mmgo"><div class="ch"><div><h3>Làm tiếp</h3><p>Thí nghiệm gần nhất chưa xong</p></div><span class="tagm">'+new Date().toLocaleDateString(locale(),{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})+'</span></div>'+goBody+'</div>'+tasksHtml+projCard+'</div><div class="mmR">'+
- '<div class="card mmstat">'+el('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/></svg>',ps.length,'Dự án','var(--g700)','var(--g100)')+
-  el('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/><path d="M12 7.5V12l3 2"/></svg>',run,'Đang thực hiện','var(--amber)','var(--amber2)')+
-  el('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>',done,'Đã hoàn thành','var(--ok-c)','var(--ok2)')+'</div>'+
- '<div class="card"><div class="ch"><div><h3>Hoạt động thí nghiệm</h3><p>Bước mỗi tuần · 12 tuần</p></div><span class="tagm">n = '+wk+'</span></div>'+(wk?'<div class="chart" id="cAct"><svg id="actSvg" height="230"></svg><div class="tip" id="actTip"></div></div>':'<p class="mt">Chưa có hoạt động trong 12 tuần qua. Hoàn thành một bước để thấy biểu đồ.</p>')+'</div>'+
- '</div></div></div>';
+var MOL =
+  '<svg class="mol" viewBox="0 0 420 240" fill="none" stroke="#fff" stroke-width="1.5"><g><polygon points="250,40 285,60 285,100 250,120 215,100 215,60"/><polygon points="285,100 320,120 320,160 285,180 250,160 250,120"/><line x1="222" y1="64" x2="222" y2="96"/><line x1="292" y1="124" x2="313" y2="136"/><line x1="285" y1="60" x2="320" y2="40"/><line x1="320" y1="40" x2="355" y2="60"/><line x1="320" y1="40" x2="320" y2="6"/><line x1="326" y1="40" x2="326" y2="8"/><line x1="320" y1="160" x2="355" y2="180"/><line x1="355" y1="180" x2="390" y2="160"/><circle cx="355" cy="60" r="4" fill="#fff"/><circle cx="390" cy="160" r="4" fill="#fff"/><circle cx="215" cy="60" r="3"/></g><text x="355" y="76" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">OH</text><text x="395" y="176" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">CH₃</text></svg>';
+function vArchive() {
+  crumb(['Không gian làm việc', 'Lưu trữ']);
+  var q = (S.open.archQ || '').toLowerCase(),
+    ar = archived();
+  var list = ar.filter(function (p) {
+    return !q || p.name.toLowerCase().indexOf(q) > -1;
+  });
+  var card = function (p) {
+    var ns = 0,
+      ch = -1;
+    walk([p], function (x) {
+      ch++;
+      ns += x.samples.length;
+    });
+    var dn = Math.max(0, Math.floor((Date.now() - new Date(p.archived).getTime()) / 864e5));
+    var dt = new Date(p.archived).toLocaleDateString(locale(), {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+    return {
+      dn: dn,
+      t: new Date(p.archived).getTime(),
+      h:
+        '<div class="rrow ar"><span class="code">' +
+        codeOf(p) +
+        '</span><div class="anm"><b>' +
+        esc(p.name) +
+        '</b><span class="rs">Lưu trữ ngày ' +
+        dt +
+        '</span></div><span class="rs">' +
+        ns +
+        ' mẫu</span><span class="rs">' +
+        ch +
+        ' dự án con</span><span class="rs rel">' +
+        (dn ? dn + ' ngày trước' : 'Hôm nay') +
+        '</span><div class="arb"><button class="btn sm" data-act="archOpen" data-pid="' +
+        esc(p.id) +
+        '">Mở xem</button><button class="btn sm pri" data-act="unarchive" data-pid="' +
+        esc(p.id) +
+        '"><svg class="i"><use href="#i-unarchive"/></svg>Khôi phục</button></div></div>',
+    };
+  };
+  var cards = list.map(card).sort(function (x: any, y: any) {
+      return y.t - x.t;
+    }),
+    grp = function (t: string, f: (n: number) => boolean) {
+      var g = cards.filter(function (c: any) {
+        return f(c.dn);
+      });
+      return g.length
+        ? '<div class="agh">' +
+            t +
+            '</div>' +
+            g
+              .map(function (c: any) {
+                return c.h;
+              })
+              .join('')
+        : '';
+    };
+  var body =
+    grp('Trong 30 ngày qua', function (n) {
+      return n <= 30;
+    }) +
+    grp('Cũ hơn', function (n) {
+      return n > 30;
+    });
+  return (
+    '<div class="view"><div class="phead"><div><h1>Lưu trữ</h1><p>Dự án đã hoàn thành. Dữ liệu vẫn xem và xuất được, và có thể khôi phục.</p></div>' +
+    (ar.length
+      ? '<input class="ipt" type="search" data-archq placeholder="Tìm dự án đã lưu trữ" value="' +
+        esc(S.open.archQ || '') +
+        '" aria-label="Tìm dự án đã lưu trữ">'
+      : '') +
+    '</div>' +
+    (list.length
+      ? '<div class="card"><div class="ch"><div><h3>Các dự án lưu trữ</h3></div></div><div class="resume">' +
+        body +
+        '</div></div>'
+      : '<div class="card">' +
+        (ar.length
+          ? emptyBlock('search', 'Không có dự án khớp', 'Thử từ khóa khác.', '')
+          : emptyBlock(
+              'archive',
+              'Chưa có dự án nào được lưu trữ',
+              'Dự án đã lưu trữ sẽ xuất hiện ở đây. Lưu trữ từ màn hình dự án.',
+              '',
+            )) +
+        '</div>') +
+    '</div>'
+  );
 }
-function drawAct(){var svg=$('actSvg');if(!svg)return;var W=svg.clientWidth||600,H=230,L=30,R=12,T=14,B=26,d=S.weekly.slice();d[d.length-1]=Math.max(d[d.length-1],0);
- var mx=Math.ceil(Math.max.apply(null,d)/4)*4+4,x=function(i){return L+i*(W-L-R)/(d.length-1)},y=function(v){return T+(H-T-B)*(1-v/mx)};
- var g='<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1FB5BD" stop-opacity=".28"/><stop offset="1" stop-color="#1FB5BD" stop-opacity="0"/></linearGradient></defs>';
- for(var v=0;v<=mx;v+=mx/4)g+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="'+(L-8)+'" y="'+(y(v)+3)+'" text-anchor="end">'+v+'</text>';
- d.forEach(function(v,i){if(i%2===0||i===d.length-1)g+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+(i===d.length-1?'nay':'T-'+(d.length-1-i))+'</text>'});
- var p='M'+x(0)+','+y(d[0]);for(var i=1;i<d.length;i++){var mxp=(x(i-1)+x(i))/2;p+=' C'+mxp+','+y(d[i-1])+' '+mxp+','+y(d[i])+' '+x(i)+','+y(d[i])}
- g+='<path d="'+esc(p)+' L'+x(d.length-1)+','+y(0)+' L'+x(0)+','+y(0)+'Z" fill="url(#ag)"/><path d="'+esc(p)+'" fill="none" stroke="#2E5C57" stroke-width="2.5" stroke-dasharray="2000" stroke-dashoffset="2000"><animate attributeName="stroke-dashoffset" to="0" dur="1.4s" fill="freeze" calcMode="spline" keySplines=".4 0 .2 1"/></path>';
- d.forEach(function(v,i){g+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(i===d.length-1?5:3)+'" fill="'+(i===d.length-1?'#1FB5BD':'#fff')+'" stroke="#2E5C57" stroke-width="2"/>'});
- g+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent" id="actHit"/>';
- svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=g;
- svg.onmousemove=function(e){var r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,i=Math.max(0,Math.min(d.length-1,Math.round((px-L)/((W-L-R)/(d.length-1)))));var t=$('actTip');t.innerHTML=(i===d.length-1?'Tuần này':'Tuần T-'+(d.length-1-i))+'<br>'+d[i]+' bước';t.style.left=(6+x(i)*r.width/W)+'px';t.style.top=(4+y(d[i])*r.height/H)+'px';t.classList.add('on')};
- svg.onmouseleave=function(){$('actTip').classList.remove('on')}}
-
-
+/* Open tasks (a task is one process step, status derived). Used by "Việc của tôi" and "Sắp đến hạn". */
+function openTasks(ps: any[]) {
+  var today = todayLocal(),
+    a: any[] = [];
+  ps.forEach(function (p) {
+    if (p.status === 'done') return;
+    p.processes.forEach(function (pr: any) {
+      pr.steps.forEach(function (st: any, i: number) {
+        var s = taskStatus(p.samples, pr.id, i, st.due, today);
+        if (s.y < 1 || s.state === 'xong') return;
+        var days = st.due
+          ? Math.round(
+              (new Date(st.due + 'T00:00').getTime() - new Date(today + 'T00:00').getTime()) /
+                864e5,
+            )
+          : null;
+        a.push({
+          p: p,
+          title: st.title || 'Bước ' + (i + 1),
+          due: st.due || null,
+          days: days,
+          x: s.x,
+          y: s.y,
+          who: assigneesOf(st),
+        });
+      });
+    });
+  });
+  return a;
+}
+function dueChip(days: number | null) {
+  if (days == null) return '<span class="dchip none">Chưa có hạn</span>';
+  return days < 0
+    ? '<span class="dchip late">Quá hạn ' + -days + ' ngày</span>'
+    : days === 0
+      ? '<span class="dchip soon">Hôm nay</span>'
+      : days === 1
+        ? '<span class="dchip soon">Ngày mai</span>'
+        : '<span class="dchip">Còn ' + days + ' ngày</span>';
+}
+function taskRow(t: any, showWho: boolean) {
+  var names = showWho
+    ? t.who
+        .map(function (id: string) {
+          var q = PEOPLE.people.filter(function (x) {
+            return x.id === id;
+          })[0];
+          return q ? q.name : '';
+        })
+        .filter(Boolean)
+        .join(', ')
+    : '';
+  return (
+    '<button type="button" class="trow" data-gotab="work" data-pp="' +
+    esc(t.p.id) +
+    '"><span class="code">' +
+    codeOf(t.p) +
+    '</span><span class="tt"><b>' +
+    esc(t.title) +
+    '</b><small>' +
+    esc(t.p.name) +
+    (names ? ' · ' + esc(names) : '') +
+    '</small></span><span class="rs">' +
+    t.x +
+    '/' +
+    t.y +
+    ' lần thử xong</span>' +
+    dueChip(t.days) +
+    '</button>'
+  );
+}
+function taskCard(title: string, sub: string, rows: any[], showWho: boolean, empty: string) {
+  var MAX = 5;
+  if (!rows.length)
+    return (
+      '<div class="card mmtask"><div class="ch"><div><h3>' +
+      title +
+      '</h3><p>' +
+      sub +
+      '</p></div></div><p class="mt">' +
+      empty +
+      '</p></div>'
+    );
+  return (
+    '<div class="card mmtask"><div class="ch"><div><h3>' +
+    title +
+    '</h3><p>' +
+    sub +
+    '</p></div>' +
+    '<span class="tagm">' +
+    rows.length +
+    '</span></div><div class="trows">' +
+    rows
+      .slice(0, MAX)
+      .map(function (t) {
+        return taskRow(t, showWho);
+      })
+      .join('') +
+    '</div>' +
+    (rows.length > MAX ? '<p class="tmore">+ ' + (rows.length - MAX) + ' việc nữa</p>' : '') +
+    '</div>'
+  );
+}
+function vMenu() {
+  crumb(['Không gian làm việc', 'Tổng quan']);
+  var ps = active(),
+    done = ps.filter(function (p) {
+      return p.status === 'done';
+    }).length,
+    run = ps.length - done;
+  /* 80/20: the one thing a user does here is continue the latest unfinished trial. */
+  var running = ps
+    .filter(function (p) {
+      return p.status !== 'done';
+    })
+    .sort(function (x, y) {
+      return String(y.updated || '').localeCompare(String(x.updated || ''));
+    });
+  var pick: any = null;
+  running.some(function (p) {
+    return p.samples.some(function (s) {
+      var i = nextOpenStep(s);
+      if (i < 0) return false;
+      var pr = p.processes.filter(function (x) {
+          return x.id === s.processId;
+        })[0],
+        stp = pr && pr.steps[i];
+      pick = {
+        p: p,
+        s: s,
+        i: i,
+        title: (stp && stp.title) || 'Bước ' + (i + 1),
+        done: trialProgress([s]).done,
+        total: trialProgress([s]).total,
+      };
+      return true;
+    });
+  });
+  /* Totals: same strip as the project overview KPI row (.ovgrid/.ovk). */
+  var el = function (v: number, lb: string) {
+    return '<div class="ovk"><div class="v">' + v + '</div><div class="lb">' + lb + '</div></div>';
+  };
+  loadPeople();
+  var tasksHtml = '';
+  if (PEOPLE.me) {
+    var lab = PEOPLE.people.length > 1,
+      all = openTasks(ps),
+      rank = function (x: any, y: any) {
+        return (x.days == null ? 1e9 : x.days) - (y.days == null ? 1e9 : y.days);
+      };
+    var mine = all
+      .filter(function (t) {
+        return t.who.indexOf(PEOPLE.me) > -1;
+      })
+      .sort(rank);
+    var soon = all
+      .filter(function (t) {
+        return t.days != null && t.days <= 7 && (!lab || t.who.indexOf(PEOPLE.me) < 0);
+      })
+      .sort(rank);
+    tasksHtml =
+      '<div class="mmtasks' +
+      (lab ? '' : ' one') +
+      '">' +
+      (lab
+        ? taskCard(
+            'Việc của tôi',
+            'Bước được giao cho bạn, trễ hạn xếp trước',
+            mine,
+            false,
+            'Bạn chưa được giao bước nào.',
+          )
+        : '') +
+      taskCard(
+        'Sắp đến hạn',
+        lab ? 'Việc của người khác trong 7 ngày tới' : 'Trong 7 ngày tới, gồm cả việc đã trễ',
+        soon,
+        lab,
+        'Không có bước nào đến hạn trong 7 ngày tới. Đặt hạn ở thẻ Tổng quan.',
+      ) +
+      '</div>';
+    /* One user with nothing due: no empty card, the page stays short. */
+    if (!lab && !soon.length) tasksHtml = '';
+  }
+  var wk = S.weekly.reduce(function (a, b) {
+    return a + b;
+  }, 0);
+  var plist = running
+    .slice(0, 6)
+    .map(function (p) {
+      var pg = trialProgress(p.samples),
+        d = pg.done,
+        t = pg.total;
+      return (
+        '<button type="button" class="rrow pr" data-goP="' +
+        esc(p.id) +
+        '"><span class="code">' +
+        codeOf(p) +
+        '</span><b>' +
+        esc(p.name) +
+        '</b><span class="rs">' +
+        (t ? d + '/' + t + ' lần thử xong' : 'Chưa có mẫu') +
+        '</span><svg class="i"><use href="#i-right"/></svg></button>'
+      );
+    })
+    .join('');
+  var projCard =
+    running.length > 1
+      ? '<div class="card"><div class="ch"><div><h3>Dự án đang thực hiện</h3><p>Mới cập nhật xếp trước</p></div></div><div class="resume">' +
+        plist +
+        '</div></div>'
+      : '';
+  var arrow = '<svg class="i"><use href="#i-right"/></svg>';
+  var goBody = pick
+    ? '<div class="gobody"><div class="gotxt"><div class="gop"><span class="code">' +
+      codeOf(pick.p) +
+      '</span><b>' +
+      esc(pick.p.name) +
+      '</b></div><div class="gonext"><small>Bước tiếp theo · mẫu ' +
+      esc(pick.s.code) +
+      '</small><b>' +
+      esc(pick.title) +
+      '</b></div><div class="gopb"><div class="pb"><i style="width:' +
+      (pick.total ? Math.round((pick.done / pick.total) * 100) : 0) +
+      '%;background:var(--g600)"></i></div><span class="rs">' +
+      pick.done +
+      '/' +
+      pick.total +
+      ' lần thử xong</span></div></div><button type="button" class="btn pri golink" data-gosample="' +
+      esc(pick.s.id) +
+      '" data-pp="' +
+      esc(pick.p.id) +
+      '">Tiếp tục' +
+      arrow +
+      '</button></div>'
+    : running.length
+      ? '<div class="gobody"><div class="gotxt"><div class="gop"><span class="code">' +
+        codeOf(running[0]) +
+        '</span><b>' +
+        esc(running[0].name) +
+        '</b></div><div class="gonext"><small>Chưa có mẫu cần làm tiếp</small><b>Thêm mẫu để bắt đầu ghi số liệu</b></div></div><button type="button" class="btn pri golink" data-goP="' +
+        esc(running[0].id) +
+        '">Mở dự án' +
+        arrow +
+        '</button></div>'
+      : emptyBlock(
+          'flask',
+          'Chưa có dự án đang thực hiện',
+          'Tạo dự án đầu tiên để bắt đầu ghi số liệu.',
+          '<button class="btn pri" data-act="openFirst"><svg class="i"><use href="#i-plus"/></svg>Tạo dự án</button>',
+        );
+  return (
+    '<div class="view"><div class="ovgrid" style="--ovn:3">' +
+    el(ps.length, 'Dự án') +
+    el(run, 'Đang thực hiện') +
+    el(done, 'Đã hoàn thành') +
+    '</div><div class="mm two"><div class="mmL">' +
+    '<div class="card mmgo"><div class="ch"><div><h3>Làm tiếp</h3><p>Thí nghiệm gần nhất chưa xong</p></div></div>' +
+    goBody +
+    '</div>' +
+    tasksHtml +
+    projCard +
+    '</div><div class="mmR">' +
+    '<div class="card"><div class="ch"><div><h3>Hoạt động thí nghiệm</h3><p>Bước mỗi tuần · 12 tuần</p></div>' +
+    (wk ? '<span class="tagm">n = ' + wk + '</span>' : '') +
+    '</div>' +
+    (wk
+      ? '<div class="chart" id="cAct"><svg id="actSvg" height="230"></svg><div class="tip" id="actTip"></div></div>'
+      : '<p class="mt">Chưa có hoạt động trong 12 tuần qua. Hoàn thành một bước để thấy biểu đồ.</p>') +
+    '</div>' +
+    '</div></div></div>'
+  );
+}
+function drawAct() {
+  var svg = $('actSvg');
+  if (!svg) return;
+  var W = svg.clientWidth || 600,
+    H = 230,
+    L = 30,
+    R = 12,
+    T = 14,
+    B = 26,
+    d = S.weekly.slice();
+  d[d.length - 1] = Math.max(d[d.length - 1], 0);
+  var mx = Math.ceil(Math.max.apply(null, d) / 4) * 4 + 4,
+    x = function (i) {
+      return L + (i * (W - L - R)) / (d.length - 1);
+    },
+    y = function (v) {
+      return T + (H - T - B) * (1 - v / mx);
+    };
+  var g =
+    '<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1FB5BD" stop-opacity=".28"/><stop offset="1" stop-color="#1FB5BD" stop-opacity="0"/></linearGradient></defs>';
+  for (var v = 0; v <= mx; v += mx / 4)
+    g +=
+      '<line class="gl" x1="' +
+      L +
+      '" x2="' +
+      (W - R) +
+      '" y1="' +
+      y(v) +
+      '" y2="' +
+      y(v) +
+      '"/><text x="' +
+      (L - 8) +
+      '" y="' +
+      (y(v) + 3) +
+      '" text-anchor="end">' +
+      v +
+      '</text>';
+  d.forEach(function (v, i) {
+    if (i % 2 === 0 || i === d.length - 1)
+      g +=
+        '<text x="' +
+        x(i) +
+        '" y="' +
+        (H - 6) +
+        '" text-anchor="middle">' +
+        (i === d.length - 1 ? 'nay' : 'T-' + (d.length - 1 - i)) +
+        '</text>';
+  });
+  var p = 'M' + x(0) + ',' + y(d[0]);
+  for (var i = 1; i < d.length; i++) {
+    var mxp = (x(i - 1) + x(i)) / 2;
+    p += ' C' + mxp + ',' + y(d[i - 1]) + ' ' + mxp + ',' + y(d[i]) + ' ' + x(i) + ',' + y(d[i]);
+  }
+  g +=
+    '<path d="' +
+    esc(p) +
+    ' L' +
+    x(d.length - 1) +
+    ',' +
+    y(0) +
+    ' L' +
+    x(0) +
+    ',' +
+    y(0) +
+    'Z" fill="url(#ag)"/><path d="' +
+    esc(p) +
+    '" fill="none" stroke="#2E5C57" stroke-width="2.5" stroke-dasharray="2000" stroke-dashoffset="2000"><animate attributeName="stroke-dashoffset" to="0" dur="1.4s" fill="freeze" calcMode="spline" keySplines=".4 0 .2 1"/></path>';
+  d.forEach(function (v, i) {
+    g +=
+      '<circle cx="' +
+      x(i) +
+      '" cy="' +
+      y(v) +
+      '" r="' +
+      (i === d.length - 1 ? 5 : 3) +
+      '" fill="' +
+      (i === d.length - 1 ? '#1FB5BD' : '#fff') +
+      '" stroke="#2E5C57" stroke-width="2"/>';
+  });
+  g += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent" id="actHit"/>';
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.innerHTML = g;
+  svg.onmousemove = function (e) {
+    var r = svg.getBoundingClientRect(),
+      px = ((e.clientX - r.left) * W) / r.width,
+      i = Math.max(
+        0,
+        Math.min(d.length - 1, Math.round((px - L) / ((W - L - R) / (d.length - 1)))),
+      );
+    var t = $('actTip');
+    t.innerHTML =
+      (i === d.length - 1 ? 'Tuần này' : 'Tuần T-' + (d.length - 1 - i)) + '<br>' + d[i] + ' bước';
+    t.style.left = 6 + (x(i) * r.width) / W + 'px';
+    t.style.top = 4 + (y(d[i]) * r.height) / H + 'px';
+    t.classList.add('on');
+  };
+  svg.onmouseleave = function () {
+    $('actTip').classList.remove('on');
+  };
+}
 
 export { vArchive, vMenu, drawAct };

@@ -4,7 +4,7 @@ import { fail } from '../lib/fail';
 import { setLanguage, translateText as t } from '../lib/i18n';
 import { workspace } from '../lib/workspace';
 import { mountMembers } from '../access/members';
-import { personalAppPath, workspaceIdFromLocation } from '../lib/urls';
+import { legacyViewSuffix, personalAppPath, workspaceBase, workspaceIdFromLocation } from '../lib/urls';
 import { mountAppShell } from '../shell/app-shell';
 import { renderBusinessNav } from '../shell/business-nav';
 
@@ -25,12 +25,12 @@ function showInviteCard(info: InviteInfo | null): Promise<'join' | 'declined' | 
     const button = (label: string, onClick: () => void) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'min-height:44px;padding:0 16px;margin:4px 8px 0 0;font-size:16px'; b.onclick = onClick; box.append(b); };
     if (!info) {
       p(t('Lời mời không dùng được'), true); p(t('Lời mời đã hết hạn, bị thu hồi hoặc đã được dùng. Hãy nhờ chủ workspace gửi lại.'));
-      button(t('Về workspace của tôi'), () => location.replace('/app.html'));
+      button(t('Về workspace của tôi'), () => location.replace('/me'));
       resolve('stay');
     } else if (!info.emailMatches) {
       p(t('Sai tài khoản'), true); p(`${t('Lời mời này gửi cho')} ${info.invitedEmailMasked ?? ''}. ${t('Bạn đang đăng nhập bằng')} ${info.signedInEmail ?? ''}.`);
       button(t('Đăng xuất và đổi tài khoản'), () => { void auth.logout().then(() => location.replace(`/login.html?next=${encodeURIComponent(location.pathname + location.search)}`)); });
-      button(t('Về workspace của tôi'), () => location.replace('/app.html'));
+      button(t('Về workspace của tôi'), () => location.replace('/me'));
       resolve('stay');
     } else {
       p(t('Lời mời tham gia workspace'), true);
@@ -53,13 +53,15 @@ async function boot(): Promise<void> {
     const invite = params.get('invite');
     const located = await workspaceIdFromLocation();
     if (located.redirected) return;
+    // The bare old address /app.html is the signed-in user's own workspace: show /me, keeping an old #/view.
+    if (location.pathname === '/app.html' && !invite && !params.has('workspace')) history.replaceState(null, '', '/me' + legacyViewSuffix());
     let workspaceId = located.id;
     if (invite) {
       const post = (path: string) => fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: invite }) });
       const previewResponse = await post('/api/invitations/preview');
       const info = await previewResponse.json() as { ownerName?: string; inviterName?: string; role?: string; invitedEmailMasked?: string; emailMatches?: boolean; signedInEmail?: string; error?: string };
       const decided = await showInviteCard(previewResponse.ok ? info : null);
-      if (decided === 'declined') { await post('/api/invitations/decline'); location.replace('/app.html'); return; }
+      if (decided === 'declined') { await post('/api/invitations/decline'); location.replace('/me'); return; }
       if (decided !== 'join') return;
       const response = await post('/api/invitations/accept');
       const accepted = await response.json() as { workspaceId?: string; error?: string };
@@ -74,9 +76,10 @@ async function boot(): Promise<void> {
     window.MemoryWorkspace = workspace;
     const membersLink = document.querySelector<HTMLAnchorElement>('#membersLink');
     // Personal workspaces show members inside the shell. Business workspaces link to the business page (set below).
-    if (membersLink && workspace.workspaceId) { membersLink.href = '#/members'; membersLink.dataset.go = 'members'; }
+    if (membersLink && workspace.workspaceId) { membersLink.href = workspaceBase() + '/members'; membersLink.dataset.go = 'members'; }
     (window as unknown as { MemoryMountMembers: (host: HTMLElement) => Promise<void> }).MemoryMountMembers = host => mountMembers(host, workspace.workspaceId!, user.id);
-    if (location.search.includes('workspace=') && workspace.workspaceId && !invite) history.replaceState(null, '', personalAppPath(workspace.workspaceId, user.id));
+    // Own workspace leaves the old ?workspace= address here. Any other is replaced by renderBusinessNav, which knows if it is a business.
+    if (params.has('workspace') && workspace.workspaceId === user.id && !invite) history.replaceState(null, '', '/me' + legacyViewSuffix());
     void renderBusinessNav(membersLink, workspace.workspaceId);
     window.addEventListener('online', () => { void workspace.flush(); });
     const loadUi = import.meta.glob('../workspace/entry.ts')['../workspace/entry.ts'];

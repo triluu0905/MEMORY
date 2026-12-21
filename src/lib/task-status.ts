@@ -1,10 +1,9 @@
 // project-tasks: pure task status. A task is one process step; its status is derived, never stored (PRODUCT.md, "Trạng thái task").
 // Compiled for unit tests (tests/task-status.mjs) and bundled into the app. No DOM.
+import { trialProgress, type SampleLike } from './trial-progress.js';
 
 export type TaskState = 'chua' | 'dang' | 'xong';
 export interface TaskStatus { x: number; y: number; state: TaskState; overdue: boolean }
-interface TrialLike { done?: unknown; skip?: unknown }
-interface SampleLike { processId?: string; steps?: TrialLike[] }
 
 export const STATE_LABEL: Record<TaskState, string> = { chua: 'Chưa bắt đầu', dang: 'Đang làm', xong: 'Hoàn thành' };
 
@@ -16,14 +15,7 @@ export function todayLocal(now: Date = new Date()): string {
 
 /** x trials done out of y trials of step `index`, counted over the samples of the process. */
 export function taskStatus(samples: SampleLike[], processId: string, index: number, due: string | null | undefined, today: string): TaskStatus {
-  let x = 0, y = 0;
-  for (const sample of samples) {
-    if (sample.processId !== processId) continue;
-    const trial = sample.steps?.[index];
-    if (!trial || trial.skip) continue;
-    y++;
-    if (trial.done) x++;
-  }
+  const { done: x, total: y } = trialProgress(samples, { processId, step: index });
   const state: TaskState = x === 0 ? 'chua' : x === y && y >= 1 ? 'xong' : 'dang';
   const overdue = typeof due === 'string' && due !== '' && due < today && state !== 'xong';
   return { x, y, state, overdue };

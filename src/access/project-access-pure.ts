@@ -133,7 +133,7 @@ export function workspacePageHtml(model: Model, nodes: Node[], filter: Filter): 
 export function readOnlyBannerHtml(model: Model, nodes: Node[], id: string): string {
   if (canEdit(model, nodes, id)) return '';
   const owner = ownerName(model, nodes, id), followed = model.follows.includes(id), asked = model.requested.includes(id);
-  return `<div class="pa-banner" role="status"><span>Bạn đang xem dự án${owner ? ' của <b>' + esc(owner) + '</b>' : ''} ở chế độ chỉ xem.</span><span class="pa-acts">`
+  return `<div class="pa-banner" role="status"><span>${owner ? 'Bạn đang xem dự án của <b>' + esc(owner) + '</b> ở chế độ chỉ xem.' : 'Bạn đang xem dự án ở chế độ chỉ xem.'}</span><span class="pa-acts">`
     + `<button class="btn sm" data-pa="follow" data-id="${esc(id)}" aria-pressed="${followed}">${followed ? 'Bỏ theo dõi' : 'Theo dõi'}</button>`
     + (model.wsRole !== 'viewer' ? `<button class="btn sm pri" data-pa="ask" data-id="${esc(id)}"${asked ? ' disabled' : ''}>${asked ? 'Đã xin quyền' : 'Xin quyền sửa'}</button>` : '') + '</span></div>';
 }

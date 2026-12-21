@@ -139,6 +139,17 @@ test('several owners and task clean-up', async () => {
     assert.equal(find(after.projects, 'pa').name, 'renamed during revoke', 'concurrent edit kept');
     assert.deepEqual(await assignees('pa', 's2'), [], 'assignee removed');
 
+    // Trash item 16: a step in the trash loses a person whose rights are revoked, so restoring it later does not fail the save.
+    assert.equal((await setRole(P.alice, 'pa', P.bob, 'editor')).status, 200);
+    assert.equal((await save(P.alice, d => { find(d.projects, 'pa').trash = [
+      { id: 'tp1', kind: 'pstep', label: 'x', deletedAt: 1, deletedBy: { id: 'u', name: '' }, at: { index: 0, procId: 'none' }, item: step('t1', [P.bob.id]) },
+      { id: 'tp2', kind: 'procedure', label: 'y', deletedAt: 1, deletedBy: { id: 'u', name: '' }, at: { index: 0 }, item: { id: 'trp', name: 'y', steps: [step('t2', [P.bob.id])] } },
+    ]; })).status, 200);
+    assert.equal((await setRole(P.alice, 'pa', P.bob, 'none')).status, 200);
+    const trashed = find((await stored()).projects, 'pa').trash;
+    assert.deepEqual(trashed[0].item.assigneeIds, [], 'pstep in trash stripped');
+    assert.deepEqual(trashed[1].item.steps[0].assigneeIds, [], 'procedure in trash stripped');
+
     // AC-23 / R6: an owner leaves, another owner remains: project unchanged. Then the last owner leaves: admin takes over.
     assert.equal((await setRole(P.alice, 'pa', P.bob, 'owner')).status, 200);
     assert.deepEqual(await owners('pa'), [P.alice.id, P.bob.id].sort());

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Block a commit that leaves Vietnamese UI text without English (UI check M6).
+# Tests the staged files, not the working tree, so unstaged edits cannot hide or cause a failure.
+# Skip once in an emergency: git commit --no-verify
+git diff --cached --name-only --diff-filter=ACMR | grep -qE '^(src/|tests/i18n)' || exit 0
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+git checkout-index --prefix="$tmp/" -- $(git ls-files -- src tests/i18n-coverage.mjs tests/i18n-literals.mjs tests/i18n-literals-baseline.json tests/i18n-terms.mjs) || exit 1
+if ! (cd "$tmp" && node --test tests/i18n-coverage.mjs tests/i18n-literals.mjs tests/i18n-terms.mjs >"$tmp/out.txt" 2>&1); then
+  grep -E "^\s+[0-9]+: '|error:" "$tmp/out.txt" | head -30
+  echo "pre-commit: English text is missing (npm run check:i18n). Add it to src/lib/language-map.json or a pattern in src/lib/i18n.ts."
+  exit 1
+fi
