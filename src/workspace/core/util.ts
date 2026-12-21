@@ -81,7 +81,15 @@ function toAtm(v: number | null, u: string | undefined): number | null {
           ? v / 760
           : v;
 }
-var MASSF = { kg: 1000, g: 1, mg: 1e-3, µg: 1e-6, L: 1000, mL: 1, µL: 1e-3 };
+var MASSF: Record<string, number> = {
+  kg: 1000,
+  g: 1,
+  mg: 1e-3,
+  µg: 1e-6,
+  L: 1000,
+  mL: 1,
+  µL: 1e-3,
+};
 var isVol = function (u: string): boolean {
   return /L$/.test(u);
 };

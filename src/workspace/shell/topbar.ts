@@ -7,10 +7,12 @@ import { go } from '../core/route';
 import { grpExpandAll } from '../project/output';
 import { hideToast, undoLast } from '../core/feedback';
 import { closeDlg } from '../dialogs/dialogs';
+/** One row in the search popup: kind, title, subtitle, project id, optional sample id. */
+type SearchHit = { ty: string; t: string; s: string; p: string; sid?: string };
 /* ---------- topbar ---------- */
-function crumb(parts) {
+function crumb(parts: string[]) {
   $('crumb').innerHTML = parts
-    .map(function (p, i) {
+    .map(function (p: string, i: number) {
       return (
         (i ? '<svg class="i"><use href="#i-right"/></svg>' : '') +
         (i === parts.length - 1 ? '<b>' + esc(p) + '</b>' : '<span>' + esc(p) + '</span>')
@@ -27,7 +29,7 @@ function renderUser() {
 }
 function notifs() {
   var n = 0,
-    first = null;
+    first: string | null = null;
   active().forEach(function (p) {
     p.samples.forEach(function (s) {
       if (
@@ -105,7 +107,7 @@ if (STORE.workspaceId)
       }
     })
     .catch(function () {});
-$('bell').onclick = function (e) {
+$('bell').onclick = function (e: MouseEvent) {
   e.stopPropagation();
   renderBell();
   $('npop').classList.toggle('on');
@@ -117,7 +119,7 @@ $('bell').onclick = function (e) {
       $('bn').style.display = n ? '' : 'none';
     });
 };
-$('npop').addEventListener('click', function (e) {
+$('npop').addEventListener('click', function (e: MouseEvent) {
   if ((e.target as HTMLElement).closest('[data-pa]')) return;
   var d = (e.target as HTMLInputElement).closest('[data-goP]');
   if (d) {
@@ -125,7 +127,7 @@ $('npop').addEventListener('click', function (e) {
     $('npop').classList.remove('on');
   }
 });
-$('avBtn').onclick = function (e) {
+$('avBtn').onclick = function (e: MouseEvent) {
   e.stopPropagation();
   $('upop').classList.toggle('on');
   $('npop').classList.remove('on');
@@ -137,9 +139,9 @@ document.addEventListener('click', function (e) {
 });
 
 /* search */
-var hits = [],
+var hits: SearchHit[] = [],
   hi = 0;
-$('q').addEventListener('input', function () {
+$('q').addEventListener('input', function (this: HTMLInputElement) {
   var q = this.value.trim().toLowerCase();
   if (!q) {
     $('sres').classList.remove('on');
@@ -200,21 +202,22 @@ function drawHits() {
         .join('')
     : '<div class="none">Không tìm thấy kết quả.</div>';
 }
-function pickHit(h) {
+function pickHit(h: { p: string; sid?: string }) {
   grpExpandAll(h.p);
   $('sres').classList.remove('on');
   $('q').value = '';
   go('project', h.p, h.sid ? 'work' : null);
-  if (h.sid)
+  const sid = h.sid;
+  if (sid)
     setTimeout(function () {
-      showRow(h.sid);
+      showRow(sid);
     }, 80);
 }
-$('sres').addEventListener('click', function (e) {
+$('sres').addEventListener('click', function (e: MouseEvent) {
   var b = (e.target as HTMLInputElement).closest('button');
-  if (b) pickHit(hits[+b.dataset.i]);
+  if (b) pickHit(hits[Number(b.dataset.i)]);
 });
-$('q').addEventListener('keydown', function (e) {
+$('q').addEventListener('keydown', function (this: HTMLInputElement, e: KeyboardEvent) {
   if (!hits.length) return;
   if (e.key === 'ArrowDown') {
     hi = (hi + 1) % hits.length;
@@ -246,7 +249,7 @@ addEventListener('keydown', function (e) {
     closeDlg();
     return;
   }
-  var tag = document.activeElement.tagName;
+  var tag = document.activeElement ? document.activeElement.tagName : '';
   if (
     /INPUT|TEXTAREA|SELECT/.test(tag) ||
     (document.activeElement as HTMLElement).isContentEditable

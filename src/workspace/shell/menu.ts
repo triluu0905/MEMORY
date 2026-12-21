@@ -6,6 +6,7 @@ import { locale } from '../../lib/i18n';
 import { assigneesOf, taskStatus, todayLocal } from '../../lib/task-status';
 import { nextOpenStep, trialProgress } from '../../lib/trial-progress';
 import { PEOPLE, loadPeople } from '../project/process';
+import type { Project } from '../../lib/workspace-types';
 /* ---------- MAIN MENU ---------- */
 var MOL =
   '<svg class="mol" viewBox="0 0 420 240" fill="none" stroke="#fff" stroke-width="1.5"><g><polygon points="250,40 285,60 285,100 250,120 215,100 215,60"/><polygon points="285,100 320,120 320,160 285,180 250,160 250,120"/><line x1="222" y1="64" x2="222" y2="96"/><line x1="292" y1="124" x2="313" y2="136"/><line x1="285" y1="60" x2="320" y2="40"/><line x1="320" y1="40" x2="355" y2="60"/><line x1="320" y1="40" x2="320" y2="6"/><line x1="326" y1="40" x2="326" y2="8"/><line x1="320" y1="160" x2="355" y2="180"/><line x1="355" y1="180" x2="390" y2="160"/><circle cx="355" cy="60" r="4" fill="#fff"/><circle cx="390" cy="160" r="4" fill="#fff"/><circle cx="215" cy="60" r="3"/></g><text x="355" y="76" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">OH</text><text x="395" y="176" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">CH₃</text></svg>';
@@ -16,22 +17,22 @@ function vArchive() {
   var list = ar.filter(function (p) {
     return !q || p.name.toLowerCase().indexOf(q) > -1;
   });
-  var card = function (p) {
+  var card = function (p: Project) {
     var ns = 0,
       ch = -1;
     walk([p], function (x) {
       ch++;
       ns += x.samples.length;
     });
-    var dn = Math.max(0, Math.floor((Date.now() - new Date(p.archived).getTime()) / 864e5));
-    var dt = new Date(p.archived).toLocaleDateString(locale(), {
+    var dn = Math.max(0, Math.floor((Date.now() - new Date(p.archived || 0).getTime()) / 864e5));
+    var dt = new Date(p.archived || 0).toLocaleDateString(locale(), {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
     });
     return {
       dn: dn,
-      t: new Date(p.archived).getTime(),
+      t: new Date(p.archived || 0).getTime(),
       h:
         '<div class="rrow ar"><span class="code">' +
         codeOf(p) +
@@ -387,10 +388,10 @@ function drawAct() {
     d = S.weekly.slice();
   d[d.length - 1] = Math.max(d[d.length - 1], 0);
   var mx = Math.ceil(Math.max.apply(null, d) / 4) * 4 + 4,
-    x = function (i) {
+    x = function (i: number) {
       return L + (i * (W - L - R)) / (d.length - 1);
     },
-    y = function (v) {
+    y = function (v: number) {
       return T + (H - T - B) * (1 - v / mx);
     };
   var g =
@@ -457,7 +458,7 @@ function drawAct() {
   g += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent" id="actHit"/>';
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   svg.innerHTML = g;
-  svg.onmousemove = function (e) {
+  svg.onmousemove = function (e: MouseEvent) {
     var r = svg.getBoundingClientRect(),
       px = ((e.clientX - r.left) * W) / r.width,
       i = Math.max(

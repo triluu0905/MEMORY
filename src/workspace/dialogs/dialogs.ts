@@ -3,9 +3,10 @@ import { all, countSteps, findStep, touch } from '../core/tree';
 import { U } from '../core/constants';
 import { S, save } from '../core/state';
 import { render } from '../core/render';
+import type { TrialStep } from '../../lib/workspace-types';
 /* ---------- dialogs ---------- */
-var dlgClose = null;
-function openDlg(html, onClose: (() => void) | null = null) {
+var dlgClose: (() => void) | null = null;
+function openDlg(html: string, onClose: (() => void) | null = null) {
   $('dlg').innerHTML = html;
   $('scrim').classList.add('on');
   dlgClose = onClose || null;
@@ -21,10 +22,10 @@ function closeDlg() {
   dlgClose = null;
   if (c) c();
 }
-$('scrim').addEventListener('mousedown', function (e) {
+$('scrim').addEventListener('mousedown', function (e: MouseEvent) {
   if ((e.target as HTMLInputElement) === $('scrim')) closeDlg();
 });
-function dhead(tag, title) {
+function dhead(tag: string, title: string): string {
   return (
     '<div class="dh"><div><span class="tagm">' +
     tag +
@@ -33,7 +34,7 @@ function dhead(tag, title) {
     '</h3></div><button class="x" data-act="close" aria-label="Đóng"><svg class="i"><use href="#i-x"/></svg></button></div>'
   );
 }
-function qf(stId, path, v, u, list, ph = '0') {
+function qf(stId: string, path: string, v: unknown, u: string, list: string[], ph = '0'): string {
   return (
     '<div class="qr"><input data-step="' +
     esc(stId) +
@@ -56,8 +57,8 @@ function qf(stId, path, v, u, list, ph = '0') {
     '</div>'
   );
 }
-function condDlg(id) {
-  var f = findStep(id);
+function condDlg(id: string) {
+  const f = findStep(id);
   if (!f) return;
   var st = f.st,
     c = (st.cond = st.cond || {});
@@ -98,8 +99,8 @@ function condDlg(id) {
     },
   );
 }
-function resDlg(id) {
-  var f = findStep(id);
+function resDlg(id: string) {
+  const f = findStep(id);
   if (!f) return;
   var st = f.st,
     r = (st.res = st.res || {});
@@ -134,7 +135,7 @@ function resDlg(id) {
   );
   sugY(id);
 }
-function calcY(st) {
+function calcY(st: TrialStep): number | null {
   var r = st.res || {};
   var a = num(r.m0 && r.m0.v),
     b = num(r.m1 && r.m1.v);
@@ -144,11 +145,11 @@ function calcY(st) {
   if (isVol(ua) !== isVol(ub)) return null;
   return ((b * MASSF[ub]) / (a * MASSF[ua])) * 100;
 }
-function sugY(id) {
+function sugY(id: string) {
   var el = $('ySug');
   if (!el) return;
   var f = findStep(id),
-    y = calcY(f.st);
+    y = f ? calcY(f.st) : null;
   el.textContent =
     y == null
       ? 'Nhập m₀ và m₁ cùng loại đơn vị (khối lượng hoặc thể tích).'

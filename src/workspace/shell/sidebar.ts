@@ -8,9 +8,10 @@ import { render } from '../core/render';
 import { closeSide } from './topbar';
 import { openContextMenu } from '../../ui/context-menu';
 import type { MenuItem } from '../../ui/context-menu';
+import type { Project } from '../../lib/workspace-types';
 /* ---------- sidebar ---------- */
 function renderTree() {
-  function node(p) {
+  function node(p: Project): string {
     if (p.archived || !paVisible(p.id)) return '';
     var ed = paCanEdit(p.id);
     var on = route.v === 'project' && route.id === p.id;
@@ -53,8 +54,8 @@ function renderTree() {
   $('trashN').textContent = String(allTrash(S.projects).length);
   $('nvWs').style.display = paSolo() && route.v !== 'workspace' ? 'none' : '';
 }
-function startRename(pid, el) {
-  var p = findP(pid);
+function startRename(pid: string | undefined, el: Element) {
+  const p = findP(pid);
   if (!p) return;
   var nm = el.querySelector('.nm');
   if (!nm) return;
@@ -63,7 +64,7 @@ function startRename(pid, el) {
   nm.replaceWith(inp);
   inp.focus();
   inp.select();
-  var done = function (ok) {
+  var done = function (ok: boolean) {
     if (ok && inp.value.trim()) {
       p.name = inp.value.trim();
       touch(p);
@@ -80,7 +81,7 @@ function startRename(pid, el) {
     done(true);
   });
 }
-$('tree').addEventListener('click', function (e) {
+$('tree').addEventListener('click', function (e: MouseEvent) {
   var b = (e.target as HTMLInputElement).closest('[data-act]');
   if (b) return;
   var n = (e.target as HTMLInputElement).closest('.tn');
@@ -89,17 +90,17 @@ $('tree').addEventListener('click', function (e) {
     closeSide();
   }
 });
-$('tree').addEventListener('dblclick', function (e) {
+$('tree').addEventListener('dblclick', function (e: MouseEvent) {
   var n = (e.target as HTMLInputElement).closest('.tn');
   if (n) startRename(n.dataset.pid, n);
 });
 
 /* ---------- project context menu (right-click, long-press, ⋯ button) ---------- */
-function siblingsOf(id) {
+function siblingsOf(id: string): Project[] {
   var par = parentOf(id);
   return par ? par.children : S.projects;
 }
-function treeMenuItems(pid): MenuItem[] {
+function treeMenuItems(pid: string): MenuItem[] {
   var p = findP(pid);
   if (!p) return [];
   var list = siblingsOf(pid),
@@ -140,7 +141,7 @@ function showTreeMenu(row: HTMLElement, x: number, y: number, opener: HTMLElemen
     },
   });
 }
-$('tree').addEventListener('contextmenu', function (e) {
+$('tree').addEventListener('contextmenu', function (e: MouseEvent) {
   var row = (e.target as HTMLElement).closest<HTMLElement>('.tn');
   if (!row || (e.target as HTMLElement).closest('input')) return;
   e.preventDefault();
@@ -155,8 +156,8 @@ function lpCancel() {
 }
 $('tree').addEventListener(
   'touchstart',
-  function (e) {
-    var row = (e.target as HTMLElement).closest<HTMLElement>('.tn');
+  function (e: TouchEvent) {
+    const row = (e.target as HTMLElement).closest<HTMLElement>('.tn');
     if (!row || (e.target as HTMLElement).closest('input,button')) return;
     lpFired = false;
     var t = e.touches[0],
@@ -176,7 +177,7 @@ $('tree').addEventListener(
 /* Swallow the click that follows a long-press so the row does not navigate. */
 $('tree').addEventListener(
   'click',
-  function (e) {
+  function (e: MouseEvent) {
     if (lpFired) {
       lpFired = false;
       e.stopPropagation();
