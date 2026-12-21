@@ -4,7 +4,7 @@ import { render } from './render';
 import { renderTree } from '../shell/sidebar';
 import { language, translateText } from '../../lib/i18n';
 var toastTimer: ReturnType<typeof setTimeout>;
-function toast(m) {
+function toast(m: string): void {
   var t = $('toast');
   t.textContent = m;
   t.classList.remove('act');
@@ -23,7 +23,7 @@ function hideToast() {
   clearTimeout(toastTimer);
   t.classList.remove('on', 'act');
 }
-function toastUndo(m) {
+function toastUndo(m: string): void {
   var t = $('toast');
   t.textContent = '';
   var a = document.createElement('span');
@@ -51,10 +51,10 @@ function toastUndo(m) {
 }
 // Hooks for cell-undo: flush a pending cell edit before undoing, and rebase it after another action pushes its own entry.
 var hooks: { beforeUndo?: () => void; afterPush?: () => void } = {};
-function onUndo(h) {
+function onUndo(h: typeof hooks): void {
   hooks = h;
 }
-function pushUndo(label, fn) {
+function pushUndo(label: string, fn: () => boolean | string | void): void {
   undoStack.push({ label: label, fn: fn });
   if (undoStack.length > 20) undoStack.shift();
   if (hooks.afterPush) hooks.afterPush();
@@ -83,17 +83,17 @@ function undoLast() {
 }
 // "Đã xóa hóa chất 3" becomes "Đã hoàn tác: xóa hóa chất 3". Without its leading "Đã" the label matches no pattern,
 // so in English translate the whole label first: "Undone: Chemical 3 deleted".
-function undoText(done, label) {
+function undoText(done: boolean, label: string): string {
   var en = language() === 'en';
   return en
     ? (done ? 'Undone: ' : 'Cannot undo: ') + translateText(label)
     : (done ? 'Đã hoàn tác: ' : 'Không thể hoàn tác: ') + label.replace(/^Đã /, '');
 }
-function removeFileLater(f) {
+function removeFileLater(f: { id?: string } | null | undefined): void {
   if (!f || !f.id) return;
   delFiles[f.id] = 'wait';
 }
-function commitFileRemove(id) {
+function commitFileRemove(id: string): void {
   if (delFiles[id] !== 'wait') return;
   delFiles[id] = setTimeout(function () {
     delete delFiles[id];
@@ -102,7 +102,7 @@ function commitFileRemove(id) {
     });
   }, 30000);
 }
-function restoreFile(f) {
+function restoreFile(f: { id: string }): boolean {
   var h = delFiles[f.id];
   if (h === undefined) return false;
   if (h !== 'wait') clearTimeout(h);

@@ -47,6 +47,8 @@ export interface ProcessStep {
   due: ISODate | null;
   taskNote: string;
   color?: string;
+  /** Old data only: one owner, read as the one assignee and then removed on load (D-51). */
+  ownerId?: string;
 }
 
 export interface Process {

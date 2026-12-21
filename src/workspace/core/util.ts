@@ -6,16 +6,21 @@ var $ = function (id: string): any {
 var uid = function () {
   return Math.random().toString(36).slice(2, 9);
 };
-function esc(s) {
+function esc(s: unknown): string {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    return (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<
+        string,
+        string
+      >
+    )[c];
   });
 }
-function num(v) {
+function num(v: unknown): number | null {
   var n = parseFloat(String(v).replace(',', '.'));
   return isFinite(n) ? n : null;
 }
-function fmt(n, d = 2) {
+function fmt(n: number | null | undefined, d = 2): string {
   if (n == null || !isFinite(n)) return '—';
   d = d == null ? 2 : d;
   var s = (+n).toFixed(d);
@@ -26,13 +31,13 @@ function today(o = 0) {
   t.setDate(t.getDate() - o);
   return t.toISOString().slice(0, 10);
 }
-function fdate(s) {
+function fdate(s: string | null | undefined): string {
   if (!s) return '';
   var t = new Date(s + 'T00:00');
   return t.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-function setPath(o, p, v) {
+function setPath(o: Record<string, any>, p: string, v: unknown): void {
   var k = p.split('.');
   for (var i = 0; i < k.length - 1; i++) {
     if (o[k[i]] == null || typeof o[k[i]] !== 'object') o[k[i]] = {};
@@ -40,31 +45,31 @@ function setPath(o, p, v) {
   }
   o[k[k.length - 1]] = v;
 }
-function getPath(o, p) {
-  return p.split('.').reduce(function (a, k) {
+function getPath(o: unknown, p: string): any {
+  return p.split('.').reduce(function (a: any, k: string) {
     return a == null ? a : a[k];
   }, o);
 }
-function opts(list, sel) {
+function opts(list: string[], sel: string | null | undefined): string {
   return list
-    .map(function (u) {
+    .map(function (u: string) {
       return '<option' + (u === sel ? ' selected' : '') + '>' + esc(u) + '</option>';
     })
     .join('');
 }
-function ext(n) {
+function ext(n: string | null | undefined): string {
   var m = /\.([a-z0-9]+)$/i.exec(n || '');
   return m ? m[1].slice(0, 4) : 'file';
 }
-function toC(v, u) {
+function toC(v: number | null, u: string | undefined): number | null {
   if (v == null) return null;
   return u === 'K' ? v - 273.15 : u === '°F' ? ((v - 32) * 5) / 9 : v;
 }
-function toMin(v, u) {
+function toMin(v: number | null, u: string | undefined): number | null {
   if (v == null) return null;
   return u === 's' ? v / 60 : u === 'h' ? v * 60 : u === 'ngày' ? v * 1440 : v;
 }
-function toAtm(v, u) {
+function toAtm(v: number | null, u: string | undefined): number | null {
   if (v == null) return null;
   return u === 'bar'
     ? v / 1.01325
@@ -77,12 +82,12 @@ function toAtm(v, u) {
           : v;
 }
 var MASSF = { kg: 1000, g: 1, mg: 1e-3, µg: 1e-6, L: 1000, mL: 1, µL: 1e-3 };
-var isVol = function (u) {
+var isVol = function (u: string): boolean {
   return /L$/.test(u);
 };
 
 /* Page or section level empty state: icon, title, one line, optional action. Widget level uses a plain <p class="mt">. */
-var EMPTY_ICON = {
+var EMPTY_ICON: Record<string, string> = {
   flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>',
   archive:
     '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4"/>',

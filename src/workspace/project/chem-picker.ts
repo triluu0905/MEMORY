@@ -4,7 +4,7 @@ import { request } from '../../lib/api';
 import { chemicalLabel, searchChemicals, type Chemical } from '../../chemicals/chemicals';
 import { STORE, save } from '../core/state';
 import { findStep, touch } from '../core/tree';
-import type { ChemicalUse } from '../../lib/workspace-types';
+import type { ChemicalUse, Project } from '../../lib/workspace-types';
 
 const LIST_ID = 'chemlist';
 let list: Chemical[] | null = null;
@@ -35,7 +35,7 @@ function ensureList(): Promise<void> {
   return loading;
 }
 
-function trialChem(input: HTMLInputElement): { chem: ChemicalUse; project: unknown } | null {
+function trialChem(input: HTMLInputElement): { chem: ChemicalUse; project: Project } | null {
   const m = /^chems\.(\d+)\.name$/.exec(input.dataset.path || '');
   const found = m && input.dataset.step ? findStep(input.dataset.step) : null;
   const chem = found && found.st.chems[Number(m![1])];

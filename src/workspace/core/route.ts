@@ -4,6 +4,7 @@
  * the address is rewritten to the current name when the project opens. The `work` tab is `experiments` in the address.
  * Old #/view/id/tab addresses and old /projects/<id>/work paths are moved to the new form, so saved links keep working.
  * Every change of view fires `routechange` on window (push, back, forward, old hash). */
+import type { Project } from '../../lib/workspace-types';
 var route: { v: string; id: string | null; tab?: string } = { v: 'menu', id: null };
 var ptabMem: Record<string, string> = {};
 var VIEWS = [
@@ -112,13 +113,13 @@ function parse() {
   };
   if (VIEWS.indexOf(route.v) < 0) route.v = 'menu';
 }
-function go(v, id: string | null = null, tab: string | null = null) {
+function go(v: string, id: string | null = null, tab: string | null = null) {
   var next = href(v, id, tab);
   if (next === location.pathname + location.search + location.hash) return;
   history.pushState(null, '', next);
   fire();
 }
-function ptab(p) {
+function ptab(p: Project): string {
   var t = route.tab;
   if (t !== 'overview' && t !== 'work' && t !== 'process' && t !== 'output')
     t = ptabMem[p.id] || 'overview';
@@ -130,7 +131,7 @@ function ptab(p) {
     history.replaceState(null, '', now);
   return t;
 }
-function setTab(p, t) {
+function setTab(p: Project, t: string): void {
   ptabMem[p.id] = t;
   route.tab = t;
   history.replaceState(null, '', href('project', p.id, t));

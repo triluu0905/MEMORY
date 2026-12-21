@@ -88,7 +88,7 @@ function render() {
   if (route.v === 'chart') drawChart();
   if (route.v === 'export') $('xinfo').textContent = xList().length + ' dự án · A4';
 }
-var rz;
+var rz: ReturnType<typeof setTimeout> | undefined;
 addEventListener('resize', function () {
   clearTimeout(rz);
   rz = setTimeout(function () {

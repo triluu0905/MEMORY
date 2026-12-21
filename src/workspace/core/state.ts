@@ -1,4 +1,4 @@
-import type { WorkspaceData } from '../../lib/workspace-types';
+import type { ChemicalUse, Project, WorkspaceData } from '../../lib/workspace-types';
 import { $, today, uid } from './util';
 import { walk } from './tree';
 import { fileIds, purgeExpired } from '../../lib/trash';
@@ -22,7 +22,7 @@ function step(o: any = {}) {
     o,
   );
 }
-function chem(n, a, u) {
+function chem(n: string, a: string, u: string): ChemicalUse {
   return { id: uid(), name: n, amount: a, unit: u };
 }
 var S: WorkspaceData = (STORE.initial as WorkspaceData) || {
@@ -50,7 +50,8 @@ S.open = S.open && typeof S.open === 'object' ? S.open : {};
 S.open.wsTools = false;
 S.log = Array.isArray(S.log) ? S.log : [];
 S.weekly = Array.isArray(S.weekly) && S.weekly.length === 12 ? S.weekly : Array(12).fill(0);
-function normalizeProject(p) {
+// Fills defaults on stored data, which may be old or partial; the checks below do not trust the type.
+function normalizeProject(p: Project): void {
   p.name = typeof p.name === 'string' ? p.name : 'Dự án';
   p.status = p.status || 'running';
   p.purpose = typeof p.purpose === 'string' ? p.purpose.slice(0, 2000) : '';
@@ -144,7 +145,7 @@ walk(S.projects, function (p) {
     });
   });
 });
-var saveT;
+var saveT: ReturnType<typeof setTimeout> | null | undefined;
 var saveState = { msg: 'Đã lưu', failed: false };
 function saveLabel() {
   return saveState.msg;
@@ -193,7 +194,7 @@ document.addEventListener('click', function (e) {
   if (t.closest('.saved.err')) void STORE.flush();
 });
 function save() {
-  clearTimeout(saveT);
+  if (saveT) clearTimeout(saveT);
   saveT = setTimeout(function () {
     saveT = null;
     STORE.save(S);
@@ -206,7 +207,7 @@ function flushPendingSave() {
     STORE.save(S);
   }
 }
-function logA(m, p) {
+function logA(m: string, p?: string | null): void {
   S.log.unshift({ t: Date.now(), m: m, p: p });
   S.log = S.log.slice(0, 30);
 }

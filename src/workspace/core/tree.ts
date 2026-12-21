@@ -55,10 +55,10 @@ function archived(): Project[] {
     });
   })(S.projects);
   return a.sort(function (x, y) {
-    return y.archived - x.archived;
+    return (y.archived || 0) - (x.archived || 0);
   });
 }
-function inArchive(p) {
+function inArchive(p: Project | null | undefined): boolean {
   return (
     !!p &&
     pathOf(p.id).some(function (x) {
@@ -82,7 +82,7 @@ function parentOf(id: string): Project | null {
 }
 function pathOf(id: string): Project[] {
   var r: Project[] = [];
-  (function f(list, acc) {
+  (function f(list: Project[], acc: Project[]) {
     (list || []).forEach(function (p) {
       var a = acc.concat(p);
       if (p.id === id) r = a;
@@ -91,7 +91,7 @@ function pathOf(id: string): Project[] {
   })(S.projects, []);
   return r;
 }
-function codeOf(p) {
+function codeOf(p: Project): string {
   var path = pathOf(p.id),
     s = 'P';
   path.forEach(function (x, i) {
@@ -112,14 +112,14 @@ function findStep(id: string): { p: Project; s: Sample; st: TrialStep } | null {
   });
   return r;
 }
-function finalYield(s) {
+function finalYield(s: Sample): number | null {
   for (var i = s.steps.length - 1; i >= 0; i--) {
     var y = num(s.steps[i].res && s.steps[i].res.yield);
     if (y != null) return y;
   }
   return null;
 }
-function condVal(s, k) {
+function condVal(s: Sample, k: string): number | null {
   for (var i = 0; i < s.steps.length; i++) {
     var c = s.steps[i].cond || {};
     if (k === 'pH') {
@@ -145,7 +145,7 @@ function countSteps() {
   });
   return n;
 }
-function touch(p) {
+function touch(p: Project): void {
   p.updated = today(0);
 }
 
