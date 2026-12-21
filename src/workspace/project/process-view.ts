@@ -8,31 +8,261 @@ import { flowBox, hasFlow, procView, wsFlowOpen } from './flows';
 import { crumb } from '../shell/topbar';
 /* Where the Quy trình panel sits on the Thí nghiệm tab: hidden (default, so the table gets the full width), left, top or right.
    The key is new so every user starts hidden once; the panel opens from Tùy chỉnh > Vị trí quy trình. */
-function wsDock(){var d=S.open.wspPos;return d==='left'||d==='top'||d==='right'?d as string:'hide'}
-function procPanel(p){
- var pr=procSel(p),bare=pr.steps.every(function(x){return !x.title&&!detailLines(x.detail).length});
- var h='<aside class="wsp card"><div class="wsh"><div><h3>Quy trình</h3></div><div class="wsb"><button type="button" class="btn sm icon" data-ptab="process" title="Mở tab Quy trình: thêm, xóa, đổi thứ tự bước, giao người phụ trách" aria-label="Mở tab Quy trình"><svg class="i"><use href="#i-edit"/></svg></button><button type="button" class="btn sm icon" data-act="wsDock" aria-haspopup="menu" title="Đổi vị trí quy trình" aria-label="Đổi vị trí quy trình"><svg class="i"><use href="#i-dots"/></svg></button><button type="button" class="btn sm icon" data-act="wsDockSet" data-dock="hide" title="Ẩn quy trình" aria-label="Ẩn quy trình"><svg class="i" style="transform:rotate(180deg)"><use href="#i-right"/></svg></button></div></div>';
- h+='<ol class="wst">'+pr.steps.map(function(x,i){var L=detailLines(x.detail);return '<li><button type="button" class="wsn" style="'+stStyle(pr,i)+'" data-act="stColor" data-proc="'+esc(pr.id)+'" data-k="'+i+'" title="Đổi màu bước '+(i+1)+'" aria-label="Đổi màu bước '+(i+1)+'">'+(i+1)+'</button><div class="wsc"><input class="wsti" value="'+esc(x.title)+'" placeholder="Bước '+(i+1)+'" data-ptitle="'+esc(x.id)+'" data-proc="'+esc(pr.id)+'" aria-label="Tên bước '+(i+1)+'">'+(L.length?'<ol>'+L.map(function(l){return '<li>'+esc(l)+'</li>'}).join('')+'</ol>':'')+'</div></li>'}).join('')+'</ol>'+(pr.srcName?'<div class="fchip"><span class="ex">'+esc(pr.srcName.split('.').pop().slice(0,4).toUpperCase())+'</span><span title="'+esc(pr.srcName)+'">'+esc(pr.srcName)+'</span><button type="button" data-act="procRmSrc" data-proc="'+esc(pr.id)+'" aria-label="Gỡ tên tệp nguồn">×</button></div>':'')+(bare?'<button type="button" class="wsnone" data-ptab="process"><b>Chưa mô tả quy trình</b><span>Gõ tên bước ở trên, hoặc mở tab Quy trình để nhập từ file hay dán văn bản.</span></button>':'')+(hasFlow(pr)?'<details class="wsflow"'+(wsFlowOpen?' open':'')+'><summary>Sơ đồ quy trình</summary><div id="flowMountRO" class="flowro"></div></details>':'')+'<div class="wsl">Ghi chú chung</div><textarea class="ta wsnote" data-pnote="'+esc(pr.id)+'" placeholder="Nguyên tắc chung, lưu ý an toàn, điều cần nhớ cho cả quy trình…" aria-label="Ghi chú chung của quy trình">'+esc(pr.note||'')+'</textarea>'+'<div class="wsrz" data-wsrz role="separator" aria-orientation="vertical" aria-label="Kéo để đổi độ rộng" tabindex="0"></div></aside>';
- return h}
-function vProcess(p){
- var pr=procSel(p),pv=procView[p.id],sm=procSamples(p,pr),pid=esc(pr.id);
- var h='<div class="card pcard"><div class="pchips" role="tablist" aria-label="Quy trình của dự án">'+p.processes.map(function(x){var on=x.id===pr.id;return '<button type="button" role="tab" aria-selected="'+on+'" class="pchip'+(on?' on':'')+'" data-act="procPick" data-proc="'+esc(x.id)+'">'+esc(x.name)+'<small>'+x.steps.length+' bước</small></button>'}).join('')+
-  '<button type="button" class="btn" data-act="procClone"><svg class="i"><use href="#i-plus"/></svg>Thêm quy trình</button></div>'+
-  '<div class="prow"><input class="pin pname" value="'+esc(pr.name)+'" data-pname="'+pid+'" aria-label="Tên quy trình">'+
-  '<button type="button" class="btn dg" data-act="procDel" data-proc="'+pid+'" title="Xóa quy trình" aria-label="Xóa quy trình"'+(p.processes.length<2?' disabled':'')+'><svg class="i"><use href="#i-trash"/></svg></button></div>'+
-  '<p class="phint">'+(soloP(p)?'Thêm, xóa và đổi thứ tự bước ở đây. Bảng Thí nghiệm tự cập nhật theo. Đặt hạn chót ở thẻ Tổng quan.':'Thêm, xóa và đổi thứ tự bước ở đây. Bảng Thí nghiệm tự cập nhật theo. Giao bước và đặt hạn ở thẻ Tổng quan.')+'</p>'+'<div class="pchips" role="tablist" aria-label="Kiểu xem"><button type="button" role="tab" aria-selected="'+(pv!=='flow')+'" class="pchip'+(pv!=='flow'?' on':'')+'" data-act="procView" data-v="table">Bảng</button><button type="button" role="tab" aria-selected="'+(pv==='flow')+'" class="pchip'+(pv==='flow'?' on':'')+'" data-act="procView" data-v="flow">Sơ đồ</button></div>';
- if(pv==='flow')return h+flowBox(pr)+'</div>';
- h+='<div class="pwrap"><table class="pstbl"><thead><tr><th>#</th><th>Tên bước</th>'+'<th>'+(soloP(p)?'Hạn chót':'Phụ trách và hạn')+'</th>'+'<th>Lần thử</th><th><span class="sr">Thao tác</span></th></tr></thead><tbody>';
- pr.steps.forEach(function(x,i){var pg=trialProgress(sm,{step:i}),done=pg.done,here=pg.total,data=presentTrials(sm,{step:i}).filter(function(x){return stepHasData(x.trial)}).length;
-  var own=taskCell(p,pr,i);
-  h+='<tr data-pi="'+i+'"><td class="pn"><span class="pnw"><button type="button" class="pgrip" data-proc="'+pid+'" data-k="'+i+'" aria-label="Kéo để đổi thứ tự bước '+(i+1)+'" title="Kéo để đổi thứ tự"'+(pr.steps.length<2?' disabled':'')+'>⋮⋮</button><button type="button" class="wsn" style="'+stStyle(pr,i)+'" data-act="stColor" data-proc="'+pid+'" data-k="'+i+'" title="Đổi màu bước '+(i+1)+'" aria-label="Đổi màu bước '+(i+1)+'">'+(i+1)+'</button></span></td><td><input class="pin" value="'+esc(x.title)+'" placeholder="Tên bước '+(i+1)+'" data-ptitle="'+esc(x.id)+'" data-proc="'+pid+'" aria-label="Tên bước '+(i+1)+'"><textarea class="pin pdet" rows="3" placeholder="Cách thực hiện, mỗi dòng một thao tác" data-pdetail="'+esc(x.id)+'" data-proc="'+pid+'" aria-label="Cách thực hiện bước '+(i+1)+'">'+esc(x.detail||'')+'</textarea></td>'+own+
-   '<td class="pc"><div class="pc-n"><b>'+done+'/'+here+'</b> <span>xong</span></div><div class="pc-bar" aria-hidden="true"><i style="width:'+(here?Math.round(done/here*100):0)+'%"></i></div><small>'+data+' có số liệu</small></td><td class="pa">'+
-   '<button type="button" class="x" data-act="pstepUp" data-proc="'+pid+'" data-ps="'+esc(x.id)+'" aria-label="Đưa bước '+(i+1)+' lên"'+(i<1?' disabled':'')+'><svg class="i" style="transform:rotate(-90deg)"><use href="#i-right"/></svg></button>'+
-   '<button type="button" class="x" data-act="pstepDown" data-proc="'+pid+'" data-ps="'+esc(x.id)+'" aria-label="Đưa bước '+(i+1)+' xuống"'+(i>=pr.steps.length-1?' disabled':'')+'><svg class="i" style="transform:rotate(90deg)"><use href="#i-right"/></svg></button>'+
-   '<button type="button" class="x dg" data-act="pstepDel" data-proc="'+pid+'" data-ps="'+esc(x.id)+'" aria-label="Xóa bước '+(i+1)+'"'+(pr.steps.length<2?' disabled':'')+'><svg class="i"><use href="#i-trash"/></svg></button></td></tr>';
-  if(procAsk&&procAsk.proc===pr.id&&procAsk.ps===x.id)h+='<tr class="pask"><td colspan="'+5+'" role="alert"><b>Xóa bước '+(i+1)+(x.title?' · '+esc(x.title):'')+'?</b> '+(data?data+' trong '+sm.length+' lần thử đã có số liệu và sẽ bị xóa. Có thể hoàn tác ngay sau đó.':'Chưa có lần thử nào có số liệu. Có thể hoàn tác ngay sau đó.')+' <button type="button" class="btn dg" data-act="pstepDelOk" data-proc="'+pid+'" data-ps="'+esc(x.id)+'">Xóa bước</button> <button type="button" class="btn" data-act="pstepDelNo">Hủy</button></td></tr>'});
- h+='</tbody></table></div><div class="prow"><button type="button" class="btn pri" data-act="pstepAdd" data-proc="'+pid+'"><svg class="i"><use href="#i-plus"/></svg>Thêm bước</button><button type="button" class="btn" data-act="impFile" data-proc="'+pid+'"><svg class="i"><use href="#i-upload"/></svg>Nhập từ file</button><button type="button" class="btn" data-act="impPaste" data-proc="'+pid+'"><svg class="i"><use href="#i-paste"/></svg>Dán văn bản</button><input type="file" hidden data-impfile accept=".docx,.txt,.md,.csv,.text"></div></div>';
- return h}
-function vWorkspaceCrumb(){crumb(['Workspace'])}
+function wsDock() {
+  var d = S.open.wspPos;
+  return d === 'left' || d === 'top' || d === 'right' ? (d as string) : 'hide';
+}
+function procPanel(p) {
+  var pr = procSel(p),
+    bare = pr.steps.every(function (x) {
+      return !x.title && !detailLines(x.detail).length;
+    });
+  var h =
+    '<aside class="wsp card"><div class="wsh"><div><h3>Quy trình</h3></div><div class="wsb"><button type="button" class="btn sm icon" data-ptab="process" title="Mở tab Quy trình: thêm, xóa, đổi thứ tự bước, giao người phụ trách" aria-label="Mở tab Quy trình"><svg class="i"><use href="#i-edit"/></svg></button><button type="button" class="btn sm icon" data-act="wsDock" aria-haspopup="menu" title="Đổi vị trí quy trình" aria-label="Đổi vị trí quy trình"><svg class="i"><use href="#i-dots"/></svg></button><button type="button" class="btn sm icon" data-act="wsDockSet" data-dock="hide" title="Ẩn quy trình" aria-label="Ẩn quy trình"><svg class="i" style="transform:rotate(180deg)"><use href="#i-right"/></svg></button></div></div>';
+  h +=
+    '<ol class="wst">' +
+    pr.steps
+      .map(function (x, i) {
+        var L = detailLines(x.detail);
+        return (
+          '<li><button type="button" class="wsn" style="' +
+          stStyle(pr, i) +
+          '" data-act="stColor" data-proc="' +
+          esc(pr.id) +
+          '" data-k="' +
+          i +
+          '" title="Đổi màu bước ' +
+          (i + 1) +
+          '" aria-label="Đổi màu bước ' +
+          (i + 1) +
+          '">' +
+          (i + 1) +
+          '</button><div class="wsc"><input class="wsti" value="' +
+          esc(x.title) +
+          '" placeholder="Bước ' +
+          (i + 1) +
+          '" data-ptitle="' +
+          esc(x.id) +
+          '" data-proc="' +
+          esc(pr.id) +
+          '" aria-label="Tên bước ' +
+          (i + 1) +
+          '">' +
+          (L.length
+            ? '<ol>' +
+              L.map(function (l) {
+                return '<li>' + esc(l) + '</li>';
+              }).join('') +
+              '</ol>'
+            : '') +
+          '</div></li>'
+        );
+      })
+      .join('') +
+    '</ol>' +
+    (pr.srcName
+      ? '<div class="fchip"><span class="ex">' +
+        esc(pr.srcName.split('.').pop().slice(0, 4).toUpperCase()) +
+        '</span><span title="' +
+        esc(pr.srcName) +
+        '">' +
+        esc(pr.srcName) +
+        '</span><button type="button" data-act="procRmSrc" data-proc="' +
+        esc(pr.id) +
+        '" aria-label="Gỡ tên tệp nguồn">×</button></div>'
+      : '') +
+    (bare
+      ? '<button type="button" class="wsnone" data-ptab="process"><b>Chưa mô tả quy trình</b><span>Gõ tên bước ở trên, hoặc mở tab Quy trình để nhập từ file hay dán văn bản.</span></button>'
+      : '') +
+    (hasFlow(pr)
+      ? '<details class="wsflow"' +
+        (wsFlowOpen ? ' open' : '') +
+        '><summary>Sơ đồ quy trình</summary><div id="flowMountRO" class="flowro"></div></details>'
+      : '') +
+    '<div class="wsl">Ghi chú chung</div><textarea class="ta wsnote" data-pnote="' +
+    esc(pr.id) +
+    '" placeholder="Nguyên tắc chung, lưu ý an toàn, điều cần nhớ cho cả quy trình…" aria-label="Ghi chú chung của quy trình">' +
+    esc(pr.note || '') +
+    '</textarea>' +
+    '<div class="wsrz" data-wsrz role="separator" aria-orientation="vertical" aria-label="Kéo để đổi độ rộng" tabindex="0"></div></aside>';
+  return h;
+}
+function vProcess(p) {
+  var pr = procSel(p),
+    pv = procView[p.id],
+    sm = procSamples(p, pr),
+    pid = esc(pr.id);
+  var h =
+    '<div class="card pcard"><div class="pchips" role="tablist" aria-label="Quy trình của dự án">' +
+    p.processes
+      .map(function (x) {
+        var on = x.id === pr.id;
+        return (
+          '<button type="button" role="tab" aria-selected="' +
+          on +
+          '" class="pchip' +
+          (on ? ' on' : '') +
+          '" data-act="procPick" data-proc="' +
+          esc(x.id) +
+          '">' +
+          esc(x.name) +
+          '<small>' +
+          x.steps.length +
+          ' bước</small></button>'
+        );
+      })
+      .join('') +
+    '<button type="button" class="btn" data-act="procClone"><svg class="i"><use href="#i-plus"/></svg>Thêm quy trình</button></div>' +
+    '<div class="prow"><input class="pin pname" value="' +
+    esc(pr.name) +
+    '" data-pname="' +
+    pid +
+    '" aria-label="Tên quy trình">' +
+    '<button type="button" class="btn dg" data-act="procDel" data-proc="' +
+    pid +
+    '" title="Xóa quy trình" aria-label="Xóa quy trình"' +
+    (p.processes.length < 2 ? ' disabled' : '') +
+    '><svg class="i"><use href="#i-trash"/></svg></button></div>' +
+    '<p class="phint">' +
+    (soloP(p)
+      ? 'Thêm, xóa và đổi thứ tự bước ở đây. Bảng Thí nghiệm tự cập nhật theo. Đặt hạn chót ở thẻ Tổng quan.'
+      : 'Thêm, xóa và đổi thứ tự bước ở đây. Bảng Thí nghiệm tự cập nhật theo. Giao bước và đặt hạn ở thẻ Tổng quan.') +
+    '</p>' +
+    '<div class="pchips" role="tablist" aria-label="Kiểu xem"><button type="button" role="tab" aria-selected="' +
+    (pv !== 'flow') +
+    '" class="pchip' +
+    (pv !== 'flow' ? ' on' : '') +
+    '" data-act="procView" data-v="table">Bảng</button><button type="button" role="tab" aria-selected="' +
+    (pv === 'flow') +
+    '" class="pchip' +
+    (pv === 'flow' ? ' on' : '') +
+    '" data-act="procView" data-v="flow">Sơ đồ</button></div>';
+  if (pv === 'flow') return h + flowBox(pr) + '</div>';
+  h +=
+    '<div class="pwrap"><table class="pstbl"><thead><tr><th>#</th><th>Tên bước</th>' +
+    '<th>' +
+    (soloP(p) ? 'Hạn chót' : 'Phụ trách và hạn') +
+    '</th>' +
+    '<th>Lần thử</th><th><span class="sr">Thao tác</span></th></tr></thead><tbody>';
+  pr.steps.forEach(function (x, i) {
+    var pg = trialProgress(sm, { step: i }),
+      done = pg.done,
+      here = pg.total,
+      data = presentTrials(sm, { step: i }).filter(function (x) {
+        return stepHasData(x.trial);
+      }).length;
+    var own = taskCell(p, pr, i);
+    h +=
+      '<tr data-pi="' +
+      i +
+      '"><td class="pn"><span class="pnw"><button type="button" class="pgrip" data-proc="' +
+      pid +
+      '" data-k="' +
+      i +
+      '" aria-label="Kéo để đổi thứ tự bước ' +
+      (i + 1) +
+      '" title="Kéo để đổi thứ tự"' +
+      (pr.steps.length < 2 ? ' disabled' : '') +
+      '>⋮⋮</button><button type="button" class="wsn" style="' +
+      stStyle(pr, i) +
+      '" data-act="stColor" data-proc="' +
+      pid +
+      '" data-k="' +
+      i +
+      '" title="Đổi màu bước ' +
+      (i + 1) +
+      '" aria-label="Đổi màu bước ' +
+      (i + 1) +
+      '">' +
+      (i + 1) +
+      '</button></span></td><td><input class="pin" value="' +
+      esc(x.title) +
+      '" placeholder="Tên bước ' +
+      (i + 1) +
+      '" data-ptitle="' +
+      esc(x.id) +
+      '" data-proc="' +
+      pid +
+      '" aria-label="Tên bước ' +
+      (i + 1) +
+      '"><textarea class="pin pdet" rows="3" placeholder="Cách thực hiện, mỗi dòng một thao tác" data-pdetail="' +
+      esc(x.id) +
+      '" data-proc="' +
+      pid +
+      '" aria-label="Cách thực hiện bước ' +
+      (i + 1) +
+      '">' +
+      esc(x.detail || '') +
+      '</textarea></td>' +
+      own +
+      '<td class="pc"><div class="pc-n"><b>' +
+      done +
+      '/' +
+      here +
+      '</b> <span>xong</span></div><div class="pc-bar" aria-hidden="true"><i style="width:' +
+      (here ? Math.round((done / here) * 100) : 0) +
+      '%"></i></div><small>' +
+      data +
+      ' có số liệu</small></td><td class="pa">' +
+      '<button type="button" class="x" data-act="pstepUp" data-proc="' +
+      pid +
+      '" data-ps="' +
+      esc(x.id) +
+      '" aria-label="Đưa bước ' +
+      (i + 1) +
+      ' lên"' +
+      (i < 1 ? ' disabled' : '') +
+      '><svg class="i" style="transform:rotate(-90deg)"><use href="#i-right"/></svg></button>' +
+      '<button type="button" class="x" data-act="pstepDown" data-proc="' +
+      pid +
+      '" data-ps="' +
+      esc(x.id) +
+      '" aria-label="Đưa bước ' +
+      (i + 1) +
+      ' xuống"' +
+      (i >= pr.steps.length - 1 ? ' disabled' : '') +
+      '><svg class="i" style="transform:rotate(90deg)"><use href="#i-right"/></svg></button>' +
+      '<button type="button" class="x dg" data-act="pstepDel" data-proc="' +
+      pid +
+      '" data-ps="' +
+      esc(x.id) +
+      '" aria-label="Xóa bước ' +
+      (i + 1) +
+      '"' +
+      (pr.steps.length < 2 ? ' disabled' : '') +
+      '><svg class="i"><use href="#i-trash"/></svg></button></td></tr>';
+    if (procAsk && procAsk.proc === pr.id && procAsk.ps === x.id)
+      h +=
+        '<tr class="pask"><td colspan="' +
+        5 +
+        '" role="alert"><b>Xóa bước ' +
+        (i + 1) +
+        (x.title ? ' · ' + esc(x.title) : '') +
+        '?</b> ' +
+        (data
+          ? data +
+            ' trong ' +
+            sm.length +
+            ' lần thử đã có số liệu và sẽ bị xóa. Có thể hoàn tác ngay sau đó.'
+          : 'Chưa có lần thử nào có số liệu. Có thể hoàn tác ngay sau đó.') +
+        ' <button type="button" class="btn dg" data-act="pstepDelOk" data-proc="' +
+        pid +
+        '" data-ps="' +
+        esc(x.id) +
+        '">Xóa bước</button> <button type="button" class="btn" data-act="pstepDelNo">Hủy</button></td></tr>';
+  });
+  h +=
+    '</tbody></table></div><div class="prow"><button type="button" class="btn pri" data-act="pstepAdd" data-proc="' +
+    pid +
+    '"><svg class="i"><use href="#i-plus"/></svg>Thêm bước</button><button type="button" class="btn" data-act="impFile" data-proc="' +
+    pid +
+    '"><svg class="i"><use href="#i-upload"/></svg>Nhập từ file</button><button type="button" class="btn" data-act="impPaste" data-proc="' +
+    pid +
+    '"><svg class="i"><use href="#i-paste"/></svg>Dán văn bản</button><input type="file" hidden data-impfile accept=".docx,.txt,.md,.csv,.text"></div></div>';
+  return h;
+}
+function vWorkspaceCrumb() {
+  crumb(['Workspace']);
+}
 
 export { wsDock, procPanel, vProcess, vWorkspaceCrumb };

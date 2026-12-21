@@ -9,16 +9,22 @@ import { touch, findP, pathOf } from '../core/tree';
 import { esc } from '../core/util';
 
 /** Actions that change a project. Reading, exporting and navigation stay free in an archived project. */
-const EDIT_ACTS = /^(toggleDone|moveUp|moveDown|procClone|procDel|flowNew|flowDel|flowFromSteps|flowToSteps|imp[A-Z]\w*|pstep\w*|grpDone|procRmSrc|wsToggle|addSample|delSample|stepDone|addChem|delChem|procFile|rmProcFile|addImg|rmImg|cond|res|clearCond|clearRes|applyY|stColor|stColorSet|saveHist|clrHist|balEx|ucDim|pin\w*|addRow|delRow|clrSheet|addSer|delSer)$/;
+const EDIT_ACTS =
+  /^(toggleDone|moveUp|moveDown|procClone|procDel|flowNew|flowDel|flowFromSteps|flowToSteps|imp[A-Z]\w*|pstep\w*|grpDone|procRmSrc|wsToggle|addSample|delSample|stepDone|addChem|delChem|procFile|rmProcFile|addImg|rmImg|cond|res|clearCond|clearRes|applyY|stColor|stColorSet|saveHist|clrHist|balEx|ucDim|pin\w*|addRow|delRow|clrSheet|addSer|delSer)$/;
 
 /** Bring a project back from the archive. Shared by the Restore button and the edit prompt. */
 export function unarchiveProject(id: string, stay = false): void {
   const project = findP(id);
   if (!project || !project.archived) return;
-  delete project.archived; project.status = 'running'; touch(project);
+  delete project.archived;
+  project.status = 'running';
+  touch(project);
   logA('Khôi phục <b>' + esc(project.name) + '</b> từ lưu trữ', project.id);
-  save(); S.open.tree = true;
-  if (stay) render(); else go('project', project.id, 'overview'); /* from the edit prompt, stay on the tab being edited */
+  save();
+  S.open.tree = true;
+  if (stay) render();
+  else
+    go('project', project.id, 'overview'); /* from the edit prompt, stay on the tab being edited */
   toast(`${t('Đã khôi phục')} “${project.name}”`);
 }
 
@@ -33,10 +39,17 @@ export async function askRestore(id: string): Promise<boolean> {
   if (asking) return false;
   asking = true;
   try {
-    const ok = await confirmAction({ title: t('Dự án đã lưu trữ'), message: t('Dự án này đang ở Lưu trữ. Khôi phục để chỉnh sửa?'), submit: t('Khôi phục và sửa'), cancel: t('Giữ nguyên') });
+    const ok = await confirmAction({
+      title: t('Dự án đã lưu trữ'),
+      message: t('Dự án này đang ở Lưu trữ. Khôi phục để chỉnh sửa?'),
+      submit: t('Khôi phục và sửa'),
+      cancel: t('Giữ nguyên'),
+    });
     if (ok) unarchiveProject(id, true);
     return !!ok;
-  } finally { asking = false; }
+  } finally {
+    asking = false;
+  }
 }
 
 function archivedTarget(event: Event): { id: string; el: HTMLElement } | null {
@@ -58,8 +71,14 @@ export function installArchiveGuard(): void {
   const stop = (event: Event) => {
     const hit = archivedTarget(event);
     if (!hit) return;
-    event.preventDefault(); event.stopImmediatePropagation();
-    if (hit.el instanceof HTMLInputElement || hit.el instanceof HTMLTextAreaElement || hit.el instanceof HTMLSelectElement) hit.el.blur();
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (
+      hit.el instanceof HTMLInputElement ||
+      hit.el instanceof HTMLTextAreaElement ||
+      hit.el instanceof HTMLSelectElement
+    )
+      hit.el.blur();
     void askRestore(hit.id);
   };
   document.addEventListener('click', stop, true);

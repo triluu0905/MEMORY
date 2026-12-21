@@ -6,15 +6,56 @@ import { installTranslations, locale, setLanguage } from '../../lib/i18n';
 import { installProjectAccess } from '../../access/project-access-ui';
 import { toast } from './feedback';
 import { openDlg } from '../dialogs/dialogs';
-addEventListener('routechange',function(){closeHistory();parse();render()});
+addEventListener('routechange', function () {
+  closeHistory();
+  parse();
+  render();
+});
 
 /* boot */
-addEventListener('beforeunload',function(e){if(saveT||STORE.hasPending()){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload', function (e) {
+  if (saveT || STORE.hasPending()) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
 parse();
-document.querySelector('.brand')?.setAttribute('href',href('menu'));
-addEventListener('routechange',function(){if(route.v==='project'&&route.id){S.lastP=route.id}});
-setLanguage(SESS.language||'vi');installTranslations();
+document.querySelector('.brand')?.setAttribute('href', href('menu'));
+addEventListener('routechange', function () {
+  if (route.v === 'project' && route.id) {
+    S.lastP = route.id;
+  }
+});
+setLanguage(SESS.language || 'vi');
+installTranslations();
 render();
-installProjectAccess({projects:function(){return S.projects},workspaceId:function(){return STORE.workspaceId},wsRole:function(){return STORE.role},me:function(){return SESS.id},go:function(v,id){go(v,id||null)},toast:toast,openDlg:function(h){openDlg(h)},rerender:function(){render()},locale:locale,people:function(){return STORE.people()}});
+installProjectAccess({
+  projects: function () {
+    return S.projects;
+  },
+  workspaceId: function () {
+    return STORE.workspaceId;
+  },
+  wsRole: function () {
+    return STORE.role;
+  },
+  me: function () {
+    return SESS.id;
+  },
+  go: function (v, id) {
+    go(v, id || null);
+  },
+  toast: toast,
+  openDlg: function (h) {
+    openDlg(h);
+  },
+  rerender: function () {
+    render();
+  },
+  locale: locale,
+  people: function () {
+    return STORE.people();
+  },
+});
 
 export {};
