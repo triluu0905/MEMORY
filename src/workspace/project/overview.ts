@@ -1,3 +1,4 @@
+import type { Project } from '../../lib/workspace-types';
 import { codeOf, condVal, finalYield, walk } from '../core/tree';
 import { emptyBlock, esc, fmt } from '../core/util';
 import { ago, outRows } from './output';
@@ -83,8 +84,8 @@ var PTABS = [
   ['output', 'Output', 'i-pin', 'Kết quả đã ghim để so sánh'],
   ['process', 'Quy trình', 'i-sub', 'Bước và người phụ trách'],
 ];
-function projTree(p) {
-  var a: any[] = [];
+function projTree(p: Project): Project[] {
+  var a: Project[] = [];
   walk([p], function (x) {
     a.push(x);
   });
@@ -98,7 +99,7 @@ function ovBtn() {
     '</button>'
   );
 }
-function ptabsBar(p, tab) {
+function ptabsBar(p: Project, tab: string) {
   var ns = projTree(p).reduce(function (a, x) {
     return a + x.samples.length;
   }, 0);
@@ -139,7 +140,7 @@ function ptabsBar(p, tab) {
     '</div>'
   );
 }
-function vOverview(p) {
+function vOverview(p: Project) {
   var hid = ovHidden(),
     show = function (id: string) {
       return hid.indexOf(id) < 0;
@@ -169,7 +170,14 @@ function vOverview(p) {
         }, 0) / yl.length
       : null,
     pct = steps ? Math.round((done / steps) * 100) : 0;
-  var k = function (ic, v, lb, ft, bar, act?: string) {
+  var k = function (
+    ic: string,
+    v: string | number,
+    lb: string,
+    ft: string,
+    bar: number,
+    act?: string,
+  ) {
     return (
       '<div class="ovk"' +
       (act ? ' data-ptab="' + act + '"' : '') +
@@ -317,7 +325,7 @@ function vOverview(p) {
     }),
     lg = S.log
       .filter(function (l) {
-        return ids.indexOf(l.p) > -1;
+        return !!l.p && ids.indexOf(l.p) > -1;
       })
       .slice(0, 6);
   if (show('feed'))

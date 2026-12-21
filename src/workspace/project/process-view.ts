@@ -1,3 +1,4 @@
+import type { Project, TrialStep } from '../../lib/workspace-types';
 import { S } from '../core/state';
 import { soloP, taskCell } from './task-ui';
 import { PEOPLE, procAsk, procSamples, procSel, stStyle, stepHasData } from './process';
@@ -12,7 +13,7 @@ function wsDock() {
   var d = S.open.wspPos;
   return d === 'left' || d === 'top' || d === 'right' ? (d as string) : 'hide';
 }
-function procPanel(p) {
+function procPanel(p: Project) {
   var pr = procSel(p),
     bare = pr.steps.every(function (x) {
       return !x.title && !detailLines(x.detail).length;
@@ -62,7 +63,7 @@ function procPanel(p) {
     '</ol>' +
     (pr.srcName
       ? '<div class="fchip"><span class="ex">' +
-        esc(pr.srcName.split('.').pop().slice(0, 4).toUpperCase()) +
+        esc((pr.srcName.split('.').pop() || '').slice(0, 4).toUpperCase()) +
         '</span><span title="' +
         esc(pr.srcName) +
         '">' +
@@ -87,7 +88,7 @@ function procPanel(p) {
     '<div class="wsrz" data-wsrz role="separator" aria-orientation="vertical" aria-label="Kéo để đổi độ rộng" tabindex="0"></div></aside>';
   return h;
 }
-function vProcess(p) {
+function vProcess(p: Project) {
   var pr = procSel(p),
     pv = procView[p.id],
     sm = procSamples(p, pr),
@@ -149,7 +150,7 @@ function vProcess(p) {
       done = pg.done,
       here = pg.total,
       data = presentTrials(sm, { step: i }).filter(function (x) {
-        return stepHasData(x.trial);
+        return stepHasData(x.trial as TrialStep);
       }).length;
     var own = taskCell(p, pr, i);
     h +=

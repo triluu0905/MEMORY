@@ -41,7 +41,7 @@ register('sampleHistory', (ctx) => {
   var hbtn = document.querySelector<HTMLElement>(
     'button[data-act="sampleMenu"][data-sample="' + b.dataset.sample + '"]',
   );
-  if (hbtn) void openHistory(b.dataset.sample, hbtn);
+  if (hbtn) void openHistory(b.dataset.sample as string, hbtn);
 });
 
 register('copyCode', (ctx) => {

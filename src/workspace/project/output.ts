@@ -1,3 +1,4 @@
+import type { OutputConfig, Project, Sample, TrialStep } from '../../lib/workspace-types';
 import { condTxt, resTxt } from '../export/report';
 import { S } from '../core/state';
 import { projTree } from './overview';
@@ -16,19 +17,19 @@ var OCOLS = [
   ['img', 'Hình ảnh'],
   ['note', 'Ghi chú'],
 ];
-function isPin(st) {
+function isPin(st: TrialStep) {
   return !!(st.out && st.out.on);
 }
-function hasRes(st) {
+function hasRes(st: TrialStep) {
   return resTxt(st).length > 0;
 }
-function outCfg(p) {
-  var c = (p.outCfg = p.outCfg && typeof p.outCfg === 'object' ? p.outCfg : {});
+function outCfg(p: Project) {
+  var c = (p.outCfg = p.outCfg && typeof p.outCfg === 'object' ? p.outCfg : ({} as OutputConfig));
   if (c.mode !== 'pin') c.mode = 'all';
   c.cols = c.cols || { res: 1, cond: 1, chems: 1, img: 1, note: 0 };
   return c;
 }
-function outSel(p) {
+function outSel(p: Project) {
   var m = S.open.outSel || {},
     v = m[p.id];
   if (
@@ -41,11 +42,11 @@ function outSel(p) {
     return 'all';
   return v;
 }
-function outScope(p) {
+function outScope(p: Project) {
   var v = outSel(p);
-  return v === 'all' ? projTree(p) : projTree(findP(v));
+  return projTree((v !== 'all' && findP(v)) || p);
 }
-function outRows(p) {
+function outRows(p: Project) {
   var c = outCfg(p),
     rows: any[] = [];
   outScope(p).forEach(function (x) {
@@ -60,7 +61,7 @@ function outRows(p) {
   });
   return rows;
 }
-function pinRows(p) {
+function pinRows(p: Project) {
   var rows: any[] = [];
   outScope(p).forEach(function (x) {
     x.samples.forEach(function (sm) {
@@ -73,7 +74,7 @@ function pinRows(p) {
     return (b.st.out.t || 0) - (a.st.out.t || 0);
   });
 }
-function ochips(a) {
+function ochips(a: string[]) {
   return a.length
     ? '<div class="ochips">' +
         a
@@ -84,7 +85,7 @@ function ochips(a) {
         '</div>'
     : '';
 }
-function chemTxt(st) {
+function chemTxt(st: TrialStep) {
   return st.chems
     .filter(function (c) {
       return c.name;
@@ -93,10 +94,10 @@ function chemTxt(st) {
       return c.name + (c.amount ? ' ' + c.amount + ' ' + (c.unit || '') : '');
     });
 }
-function stepLbl(sm, i) {
+function stepLbl(sm: Sample, i: number) {
   return sm.code + ' · bước ' + (i + 1);
 }
-function outCell(k, st) {
+function outCell(k: string, st: TrialStep) {
   return k === 'res'
     ? ochips(resTxt(st))
     : k === 'cond'
@@ -111,10 +112,10 @@ function outCell(k, st) {
             ? '<span class="otx">' + esc(st.note) + '</span>'
             : '';
 }
-function outScopeBar(p) {
+function outScopeBar(p: Project) {
   if (!p.children.length) return '';
   var v = outSel(p),
-    cnt = function (list) {
+    cnt = function (list: Project[]) {
       var n = 0;
       list.forEach(function (x) {
         n += x.samples.length;
@@ -131,7 +132,7 @@ function outScopeBar(p) {
       )
       .map(function (id) {
         var on = v === id,
-          c = id === 'all' ? p : findP(id);
+          c = (id === 'all' ? p : findP(id)) || p;
         return (
           '<button type="button" class="pchip' +
           (on ? ' on' : '') +
@@ -148,7 +149,7 @@ function outScopeBar(p) {
     '</div></div>'
   );
 }
-function vOutput(p) {
+function vOutput(p: Project) {
   var cfg = outCfg(p),
     rows = outRows(p),
     pins = pinRows(p),
@@ -295,10 +296,10 @@ function vOutput(p) {
   }
   return h;
 }
-function outCsv(p) {
+function outCsv(p: Project) {
   var C = outCfg(p).cols,
-    q = function (v) {
-      v = String(v == null ? '' : v);
+    q = function (raw: unknown) {
+      var v = String(raw == null ? '' : raw);
       return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
     },
     hd = ['Dự án', 'Mẫu', 'Bước', 'Ngày', 'Ghim', 'Ghi chú nhắc'];
@@ -331,7 +332,7 @@ function outCsv(p) {
     })
     .join('\n');
 }
-function pinDlg(id) {
+function pinDlg(id: string) {
   var f = findStep(id);
   if (!f) return;
   var o: Partial<NonNullable<typeof f.st.out>> = f.st.out || {},
@@ -384,7 +385,7 @@ var WCOLS = [
   ['9', 'Ghi chú'],
 ];
 function wsHidden(): string[] {
-  var h = S.open.wsHide;
+  const h = S.open.wsHide;
   return Array.isArray(h)
     ? WCOLS.map(function (c) {
         return c[0];
@@ -496,7 +497,7 @@ function wsTray(): string {
     '</div></div>'
   );
 }
-function wsToolbar(p) {
+function wsToolbar(p: Project) {
   var wm = S.open.wsView === 'sum' ? 'sum' : 'full',
     prog = trialProgress(p.samples, { processId: procSel(p).id }),
     tot = prog.total,
@@ -547,7 +548,7 @@ function wsToolbar(p) {
     '</b> mẫu thử hoàn thành</span><button type="button" class="btn sm" data-act="wsMore" aria-haspopup="menu" title="Mở rộng, thu nhỏ, xuất dữ liệu"><svg class="i"><use href="#i-dots"/></svg>Thêm</button></div>'
   );
 }
-function sumRow(s, st, i, sty?: string) {
+function sumRow(s: Sample, st: TrialStep, i: number, sty?: string) {
   var ch = st.chems
       .filter(function (c) {
         return c.name || c.amount;
@@ -584,10 +585,10 @@ function sumRow(s, st, i, sty?: string) {
     '</td></tr>'
   );
 }
-function grpExpandAll(pid) {
+function grpExpandAll(pid: string) {
   grpSet(pid, []);
 }
-function grpAllKeys(p): number[] {
+function grpAllKeys(p: Project): number[] {
   var out: number[] = [];
   p.processes.forEach(function (pr, pi) {
     var mx = 0;
@@ -598,10 +599,10 @@ function grpAllKeys(p): number[] {
   });
   return out;
 }
-function grpCollapseAll(p) {
+function grpCollapseAll(p: Project) {
   grpSet(p.id, grpAllKeys(p));
 }
-function ago(t) {
+function ago(t: number | undefined) {
   if (!t) return '';
   var d = (Date.now() - t) / 6e4;
   if (d < 1) return 'vừa xong';

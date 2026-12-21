@@ -23,7 +23,7 @@ import { isPresent } from '../../../lib/trial-progress';
 
 register('pin', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  if (f) pinDlg(sid);
+  if (f) pinDlg(sid as string);
 });
 
 register('pinQuick', (ctx) => {

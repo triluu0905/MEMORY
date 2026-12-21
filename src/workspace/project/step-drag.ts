@@ -5,15 +5,23 @@ import { esc } from '../core/util';
 import { pushUndo } from '../core/feedback';
 import { render } from '../core/render';
 import { route } from '../core/route';
-function stepMove(pid, proc, from, to) {
+function stepMove(pid: string | null, proc: string, from: number, to: number) {
   var p = findP(pid),
     pm = p && procById(p, proc);
-  if (!pm || from === to || from < 0 || to < 0 || from >= pm.steps.length || to >= pm.steps.length)
+  if (
+    !p ||
+    !pm ||
+    from === to ||
+    from < 0 ||
+    to < 0 ||
+    from >= pm.steps.length ||
+    to >= pm.steps.length
+  )
     return;
   var snap = procSnap(p, pm),
     px = p.id,
     mid = pm.id;
-  var mv = function (arr) {
+  var mv = function (arr: unknown[]) {
     if (arr.length > Math.max(from, to)) arr.splice(to, 0, arr.splice(from, 1)[0]);
   };
   mv(pm.steps);
@@ -30,15 +38,16 @@ function stepMove(pid, proc, from, to) {
 }
 /* Drag a step row by its grip (pointer events: mouse, pen and touch). The row under the pointer is the drop target. */
 document.addEventListener('pointerdown', function (e) {
-  var g = (e.target as HTMLElement).closest<HTMLElement>('.pgrip');
+  const g = (e.target as HTMLElement).closest<HTMLElement>('.pgrip');
   if (!g || (g as HTMLButtonElement).disabled || STORE.role === 'viewer') return;
+  const grip: HTMLElement = g; // the nested handlers below need the non-null grip
   e.preventDefault();
   var rows = Array.prototype.slice.call(
-      g.closest('tbody').querySelectorAll('tr[data-pi]'),
+      g.closest('tbody')!.querySelectorAll('tr[data-pi]'),
     ) as HTMLElement[],
-    from = +g.dataset.k,
+    from = Number(g.dataset.k),
     to = from,
-    row = g.closest('tr');
+    row = g.closest('tr')!;
   row.classList.add('pdrag');
   g.setPointerCapture(e.pointerId);
   function mark() {
@@ -59,13 +68,13 @@ document.addEventListener('pointerdown', function (e) {
     mark();
   }
   function end(ev: PointerEvent, ok: boolean) {
-    g.removeEventListener('pointermove', mv);
-    g.removeEventListener('pointerup', up);
-    g.removeEventListener('pointercancel', cancel);
+    grip.removeEventListener('pointermove', mv);
+    grip.removeEventListener('pointerup', up);
+    grip.removeEventListener('pointercancel', cancel);
     rows.forEach(function (r) {
       r.classList.remove('pdrag', 'pdrop-up', 'pdrop-down');
     });
-    if (ok && to !== from) stepMove(route.id, g.dataset.proc, from, to);
+    if (ok && to !== from) stepMove(route.id, grip.dataset.proc as string, from, to);
   }
   function up(ev: PointerEvent) {
     end(ev, true);

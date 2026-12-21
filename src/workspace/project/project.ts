@@ -375,10 +375,10 @@ function vProject() {
   }
   return h + '</div></div></div>';
 }
-function grpKey(pid) {
+function grpKey(pid: string) {
   return 'memory.grp.' + pid;
 }
-function grpCollapsed(pid): number[] {
+function grpCollapsed(pid: string): number[] {
   try {
     var v = JSON.parse(localStorage.getItem(grpKey(pid)) || '[]');
     return Array.isArray(v)
@@ -390,7 +390,7 @@ function grpCollapsed(pid): number[] {
     return [];
   }
 }
-function grpSet(pid, list: number[]) {
+function grpSet(pid: string, list: number[]) {
   try {
     if (list.length) localStorage.setItem(grpKey(pid), JSON.stringify(list));
     else localStorage.removeItem(grpKey(pid));

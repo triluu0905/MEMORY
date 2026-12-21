@@ -56,11 +56,22 @@ export interface Process {
   name: string;
   steps: ProcessStep[];
   flow?: any;
+  /** General note for the whole process. */
+  note?: string;
+  /** File name of the document the steps were imported from. */
+  srcName?: string;
 }
 
 export interface FreeFlow {
   id: string;
   name: string;
+  flow?: any;
+}
+
+/** Output tab settings: every step or only pinned ones, and which columns show (1 or 0). */
+export interface OutputConfig {
+  mode: 'all' | 'pin';
+  cols: Record<string, number>;
 }
 
 export interface Project {
@@ -77,6 +88,7 @@ export interface Project {
   flows: FreeFlow[];
   analyses?: any[];
   trash?: any[];
+  outCfg?: OutputConfig;
 }
 
 export interface WorkspaceUser {

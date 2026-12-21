@@ -1,3 +1,4 @@
+import type { Process, Project } from '../../lib/workspace-types';
 import { language } from '../../lib/i18n';
 import { $, esc } from '../core/util';
 import { closeFlowView, openFlowView } from '../../flowchart/view';
@@ -96,7 +97,7 @@ function flowText() {
 var procView: any = {},
   wsFlowOpen = false,
   flowSelMem: Record<string, string> = {};
-function flowSel(p) {
+function flowSel(p: Project) {
   return (
     p.flows.filter(function (x) {
       return x.id === flowSelMem[p.id];
@@ -105,7 +106,7 @@ function flowSel(p) {
     null
   );
 }
-function vFlows(p) {
+function vFlows(p: Project) {
   var f = flowSel(p),
     h =
       '<div class="card pcard"><div class="pchips" role="tablist" aria-label="Sơ đồ của dự án">' +
@@ -142,7 +143,7 @@ function vFlows(p) {
     '"><svg class="i"><use href="#i-trash"/></svg>Xóa sơ đồ</button></div><p class="phint">Sơ đồ tự do. Không gắn với quy trình và không đổi các bước.</p></div><div id="flowMountFree" class="flowmount"></div>'
   );
 }
-function mountFree(p) {
+function mountFree(p: Project) {
   var f = flowSel(p),
     m = document.getElementById('flowMountFree');
   if (!f || !m) return;
@@ -176,12 +177,12 @@ function mountFree(p) {
           },
   });
 }
-function hasFlow(pr) {
+function hasFlow(pr: Process) {
   return !!(pr.flow && Array.isArray(pr.flow.nodes) && pr.flow.nodes.length);
 }
 function mountFlow() {
   if (route.v !== 'project') return;
-  var p = findP(route.id);
+  const p = findP(route.id);
   if (!p) return;
   if (document.getElementById('flowMountFree')) {
     mountFree(p);
@@ -260,7 +261,7 @@ document.addEventListener(
   },
   true,
 );
-function flowBox(pr) {
+function flowBox(pr: Process) {
   var en = language() === 'en';
   return (
     '<div class="prow"><button type="button" class="btn" data-act="flowFromSteps" data-proc="' +
@@ -277,7 +278,7 @@ document.addEventListener('click', function (e) {
   var trigger = target.closest<HTMLElement>('[data-history]');
   var trigger = target.closest<HTMLElement>('[data-history]');
   if (trigger) {
-    void openHistory(trigger.dataset.history, trigger);
+    void openHistory(trigger.dataset.history as string, trigger);
     return;
   }
   if (target.closest('[data-close-history]') || target === $('historyShade')) closeHistory();
