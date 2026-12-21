@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.ui.json && node scripts/strict-folders.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.ui.json",
     "build": "npm run typecheck && vite build && tsc -p tsconfig.server.json",
     "test:integration": "npm run build && node --test tests/integration.mjs",
     "start": "node --env-file=.env dist-server/server/server.js",

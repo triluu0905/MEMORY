@@ -1,4 +1,5 @@
 import { CALCS } from './calc-catalog';
+import type { CalcDef, Vals } from './calc-catalog';
 import { S, save } from '../core/state';
 import { crumb } from '../shell/topbar';
 import { href, route } from '../core/route';
@@ -16,20 +17,21 @@ import {
 } from './calc-panels';
 import { language, translateText } from '../../lib/i18n';
 import { ATOM } from '../core/constants';
-function C_(id) {
+import type { CalcState } from '../../lib/workspace-types';
+function C_(id: string | null | undefined) {
   return (
     CALCS.find(function (c) {
       return c.id === id;
     }) || CALCS[0]
   );
 }
-function cst() {
-  S.calc = S.calc || ({} as typeof S.calc);
-  S.calc.t = S.calc.t || {};
-  S.calc.v = S.calc.v || {};
-  S.calc.ou = S.calc.ou || {};
-  S.calc.h = S.calc.h || [];
-  return S.calc;
+function cst(): CalcState {
+  var c = (S.calc = S.calc || ({} as CalcState));
+  c.t = c.t || {};
+  c.v = c.v || {};
+  c.ou = c.ou || {};
+  c.h = c.h || [];
+  return c;
 }
 /* Panel inputs, created with defaults on first use: an action or input may run before its panel draws. */
 function phState() {
@@ -44,25 +46,25 @@ function ucState() {
   var st = cst();
   return st.uc || (st.uc = { d: 'conc', v: '250', f: 'mM' });
 }
-function cval(c, k) {
+function cval(c: CalcDef, k: string) {
   var st = cst();
   st.v[c.id] = st.v[c.id] || {};
   var r = st.v[c.id][k];
   if (!r) {
-    var d = c.v.find(function (x) {
+    var d = c.v!.find(function (x) {
       return x[0] === k;
-    });
+    })!;
     r = st.v[c.id][k] = { v: d[5], u: d[4] };
   }
   return r;
 }
-function ctarget(c) {
+function ctarget(c: CalcDef): string {
   return cst().t[c.id] || c.t;
 }
 function vCalc() {
   crumb(['Không gian làm việc', 'Tính toán']);
   var cur = C_(route.id),
-    grp = [];
+    grp: string[] = [];
   CALCS.forEach(function (c) {
     if (grp.indexOf(c.g) < 0) grp.push(c.g);
   });
@@ -125,7 +127,7 @@ function vCalc() {
     '</ul></div></aside></div></div>'
   );
 }
-function unitSel(d, u, attrs) {
+function unitSel(d: string, u: string, attrs: string) {
   return (
     '<select ' +
     attrs +
@@ -138,7 +140,7 @@ function unitSel(d, u, attrs) {
     '</select>'
   );
 }
-function calcPanel(c) {
+function calcPanel(c: CalcDef) {
   var h =
     '<div class="cph"><span class="big">' +
     c.sym +
@@ -153,10 +155,16 @@ function calcPanel(c) {
     return (
       h +
       '<div class="cpb">' +
-      { ph: phPanel, bal: balPanel, mmass: mmPanel, unit: unitPanel }[c.id]() +
+      (<Record<string, () => string>>{
+        ph: phPanel,
+        bal: balPanel,
+        mmass: mmPanel,
+        unit: unitPanel,
+      })[c.id]() +
       '</div>'
     );
-  var t = ctarget(c);
+  var t = ctarget(c),
+    vs = c.v!;
   h += '<div class="cpb"><div class="eq big">' + c.eq + '</div>';
   if (c.presets)
     h +=
@@ -169,7 +177,7 @@ function calcPanel(c) {
       '</div>';
   h +=
     '<div class="solve"><small>Tìm</small>' +
-    c.v
+    vs
       .filter(function (v) {
         return !v[6];
       })
@@ -188,7 +196,7 @@ function calcPanel(c) {
       })
       .join('') +
     '</div><div class="vars">';
-  c.v.forEach(function (v) {
+  vs.forEach(function (v) {
     var k = v[0],
       r = cval(c, k),
       isT = k === t;
@@ -236,22 +244,24 @@ function runCalc() {
   if (route.v !== 'calc' || !$('cres')) return;
   var c = C_(route.id);
   if (c.custom) {
-    ({ ph: phRun, bal: balRun, mmass: mmRun, unit: unitRun })[c.id]();
+    (<Record<string, () => void>>{ ph: phRun, bal: balRun, mmass: mmRun, unit: unitRun })[c.id]();
     return;
   }
   var t = ctarget(c),
-    x = {},
-    miss = [];
-  c.v.forEach(function (v) {
+    vs = c.v!,
+    sv = c.s!,
+    x: Vals = {},
+    miss: string[] = [];
+  vs.forEach(function (v) {
     if (v[0] === t) return;
     var r = cval(c, v[0]),
       n = num(r.v);
     if (n == null) miss.push(v[2]);
     else x[v[0]] = v[3] === 'none' || v[3] === 'pct' ? n : toB(n, v[3], r.u);
   });
-  var tv = c.v.find(function (v) {
+  var tv = vs.find(function (v) {
       return v[0] === t;
-    }),
+    })!,
     out = $('cOut'),
     res = $('cres'),
     stp = $('steps');
@@ -265,7 +275,7 @@ function runCalc() {
     stp.innerHTML = '<p class="mt">Nhập đủ dữ kiện để xem lời giải.</p>';
     return;
   }
-  var y = c.s[t][1](x);
+  var y = sv[t][1](x);
   if (
     !isFinite(y) ||
     (tv[3] !== 'none' && tv[3] !== 'temp' && y < 0) ||
@@ -280,17 +290,17 @@ function runCalc() {
   var ou = tv[3] === 'none' || tv[3] === 'pct' ? '' : cst().ou[c.id + t] || cval(c, t).u,
     shown = ou ? frB(y, tv[3], ou) : y;
   out.innerHTML = sci(shown);
-  var bu = function (k) {
-    var d = c.v.find(function (v) {
+  var bu = function (k: string) {
+    var d = vs.find(function (v) {
       return v[0] === k;
-    })[3];
+    })![3];
     return d === 'none' || d === 'pct' ? '' : ' ' + DIM[d].b;
   };
-  var ex = c.s[t][0],
+  var ex = sv[t][0],
     sym = ex.replace(/\{(\w+)\}/g, function (m, k) {
-      return c.v.find(function (v) {
+      return vs.find(function (v) {
         return v[0] === k;
-      })[2];
+      })![2];
     }),
     sub = ex
       .replace(/\{(\w+)\}/g, function (m, k) {
@@ -348,7 +358,7 @@ function runCalc() {
 function calcAll() {
   runCalc();
 }
-function calcEvents(e) {
+function calcEvents(e: Event) {
   var t = e.target as HTMLInputElement,
     c = C_(route.id);
   if (!document.body.contains(t)) return true;

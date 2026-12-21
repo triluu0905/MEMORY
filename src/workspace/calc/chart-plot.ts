@@ -1,10 +1,11 @@
 import { ENG, PAL, TPL } from './chart-engine';
 import { esc, fmt, num, uid } from '../core/util';
 import { S } from '../core/state';
-function E(ch) {
+import type { Chart, PlotOut } from './chart-types';
+function E(ch: Chart) {
   return ENG[TPL[ch.tpl].eng];
 }
-function defSet(tpl) {
+function defSet(tpl: string) {
   return {
     title: '',
     sub: '',
@@ -30,7 +31,7 @@ function defSet(tpl) {
     marker: 'circle',
   };
 }
-function newChart(tpl, pid: string | null = null) {
+function newChart(tpl: string, pid: string | null = null) {
   var t = TPL[tpl],
     e = ENG[t.eng],
     ch = {
@@ -60,14 +61,14 @@ function charts() {
   }
   return S.charts;
 }
-function findC(id) {
+function findC(id: string | null | undefined) {
   return charts().find(function (c) {
     return c.id === id;
   });
 }
 
 /* --- SVG plot renderer --- */
-function nice(lo, hi, n) {
+function nice(lo: number, hi: number, n: number) {
   if (lo === hi) {
     lo -= 1;
     hi += 1;
@@ -80,7 +81,7 @@ function nice(lo, hi, n) {
   else if (er <= 0.75) st *= 2;
   return { lo: Math.floor(lo / st + 1e-9) * st, hi: Math.ceil(hi / st - 1e-9) * st, st: st };
 }
-function mk(m, x, y, r, c, fill) {
+function mk(m: string, x: number, y: number, r: number, c: string, fill: string) {
   if (m === 'square')
     return (
       '<rect x="' +
@@ -155,7 +156,7 @@ function mk(m, x, y, r, c, fill) {
     '" stroke-width="2"/>'
   );
 }
-function plotSVG(ch, o, W, H, mini) {
+function plotSVG(ch: Chart, o: PlotOut, W: number, H: number, mini: boolean) {
   var s = ch.set,
     fs = mini ? 0 : +s.font || 13,
     F = 'font-family="Be Vietnam Pro, Arial, sans-serif"',
@@ -167,9 +168,10 @@ function plotSVG(ch, o, W, H, mini) {
     B = mini ? 8 : 58,
     pw = W - L - R,
     ph = H - T - B,
-    bar = !!o.cats;
-  var xs = [],
-    ys = [];
+    bar = !!o.cats,
+    cats = o.cats || [];
+  var xs: number[] = [],
+    ys: number[] = [];
   o.series.forEach(function (se) {
     se.pts.forEach(function (p) {
       xs.push(p.x);
@@ -191,7 +193,7 @@ function plotSVG(ch, o, W, H, mini) {
     x1 = Math.max.apply(null, xs);
   if (bar) {
     x0 = -0.5;
-    x1 = o.cats.length - 0.5;
+    x1 = cats.length - 0.5;
     ys.push(0);
   } else {
     var pad = (x1 - x0) * 0.06 || 1;
@@ -212,30 +214,20 @@ function plotSVG(ch, o, W, H, mini) {
   y0 -= yp;
   y1 += yp;
   if (Math.min.apply(null, ys) >= 0 && y0 < 0) y0 = 0;
-  var nx = bar
-      ? null
-      : nice(
-          num(s.xmin) != null ? num(s.xmin) : x0,
-          num(s.xmax) != null ? num(s.xmax) : x1,
-          mini ? 3 : 6,
-        ),
-    ny = nice(
-      num(s.ymin) != null ? num(s.ymin) : y0,
-      num(s.ymax) != null ? num(s.ymax) : y1,
-      mini ? 3 : 6,
-    );
+  var nx = bar ? null : nice(num(s.xmin) ?? x0, num(s.xmax) ?? x1, mini ? 3 : 6),
+    ny = nice(num(s.ymin) ?? y0, num(s.ymax) ?? y1, mini ? 3 : 6);
   if (!bar) {
-    x0 = num(s.xmin) != null ? num(s.xmin) : nx.lo;
-    x1 = num(s.xmax) != null ? num(s.xmax) : nx.hi;
+    x0 = num(s.xmin) ?? nx!.lo;
+    x1 = num(s.xmax) ?? nx!.hi;
   }
-  y0 = num(s.ymin) != null ? num(s.ymin) : ny.lo;
-  y1 = num(s.ymax) != null ? num(s.ymax) : ny.hi;
+  y0 = num(s.ymin) ?? ny.lo;
+  y1 = num(s.ymax) ?? ny.hi;
   if (x1 <= x0) x1 = x0 + 1;
   if (y1 <= y0) y1 = y0 + 1;
-  var X = function (v) {
+  var X = function (v: number) {
       return L + ((v - x0) / (x1 - x0)) * pw;
     },
-    Y = function (v) {
+    Y = function (v: number) {
       return T + (1 - (v - y0) / (y1 - y0)) * ph;
     },
     cid = 'cp' + ch.id + (mini ? 'm' : '');
@@ -315,7 +307,7 @@ function plotSVG(ch, o, W, H, mini) {
         '</text>';
     }
     if (bar)
-      o.cats.forEach(function (c, i) {
+      cats.forEach(function (c, i) {
         g +=
           '<text x="' +
           X(i) +
@@ -330,7 +322,7 @@ function plotSVG(ch, o, W, H, mini) {
           '</text>';
       });
     else
-      for (v = nx.lo; v <= x1 + 1e-9; v += nx.st) {
+      for (v = nx!.lo; v <= x1 + 1e-9; v += nx!.st) {
         if (v < x0 - 1e-9) continue;
         g +=
           (s.grid
@@ -421,12 +413,12 @@ function plotSVG(ch, o, W, H, mini) {
           esc(h.lab) +
           '</text>');
   });
-  var col = function (i, se: any = null) {
+  var col = function (i: number, se: { ci?: number } | null = null): string {
     return s.colors[se && se.ci != null ? se.ci : i] || PAL[i % 8];
   };
   if (bar) {
     var ns = o.series.length,
-      bw = Math.min(46, ((pw / o.cats.length) * 0.75) / ns);
+      bw = Math.min(46, ((pw / cats.length) * 0.75) / ns);
     o.series.forEach(function (se, i) {
       se.pts.forEach(function (p) {
         var x = X(p.x) - (bw * ns) / 2 + i * bw;
@@ -610,7 +602,7 @@ function plotSVG(ch, o, W, H, mini) {
         .join('');
   }
   if (!mini && s.legend) {
-    var items = o.series
+    var items: string[][] = o.series
       .map(function (se, i) {
         return [
           se.name,
@@ -676,7 +668,7 @@ function plotSVG(ch, o, W, H, mini) {
   }
   return g + '</svg>';
 }
-function chartSVG(ch, W, H, mini = false) {
+function chartSVG(ch: Chart, W: number, H: number, mini = false) {
   var o = E(ch).run(ch, TPL[ch.tpl]);
   return { svg: plotSVG(ch, o, W || 800, H || 500, mini), o: o };
 }

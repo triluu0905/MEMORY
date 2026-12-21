@@ -13,7 +13,7 @@ import { TPL } from '../../calc/chart-engine';
 
 register('newChart', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  var nc = newChart(b.dataset.k, S.lastP && findP(S.lastP) ? S.lastP : null);
+  var nc = newChart(b.dataset.k as string, S.lastP && findP(S.lastP) ? S.lastP : null);
   charts().unshift(nc);
   save();
   go('chart', nc.id);

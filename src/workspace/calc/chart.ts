@@ -2,6 +2,7 @@ import { go, href, route } from '../core/route';
 import { E, chartSVG, charts, findC } from './chart-plot';
 import { crumb } from '../shell/topbar';
 import { PAL, TPL } from './chart-engine';
+import type { Chart } from './chart-types';
 import { all, codeOf, findP } from '../core/tree';
 import { $, emptyBlock, esc } from '../core/util';
 import { save } from '../core/state';
@@ -16,7 +17,7 @@ function vChart() {
 }
 function vChartLib() {
   crumb(['Không gian làm việc', 'Biểu đồ']);
-  var grp = [];
+  var grp: string[] = [];
   Object.keys(TPL).forEach(function (k) {
     if (grp.indexOf(TPL[k].grp) < 0) grp.push(TPL[k].grp);
   });
@@ -79,7 +80,7 @@ function vChartLib() {
     '</div>'
   );
 }
-function sheetHTML(ch) {
+function sheetHTML(ch: Chart) {
   var e = E(ch);
   return (
     e
@@ -159,12 +160,12 @@ function sheetHTML(ch) {
     '<p class="mt">Mẹo: sao chép vùng dữ liệu từ Excel rồi dán (Ctrl+V) vào một ô bất kỳ. Enter để xuống dòng.</p>'
   );
 }
-function setHTML(ch) {
+function setHTML(ch: Chart) {
   var s = ch.set,
     e = E(ch),
     t = TPL[ch.tpl],
     o = E(ch).run(ch, t);
-  var f = function (k, l, ph) {
+  var f = function (k: string, l: string, ph?: string) {
       return (
         '<label class="sf"><span>' +
         l +
@@ -177,7 +178,7 @@ function setHTML(ch) {
         '"></label>'
       );
     },
-    cb = function (k, l) {
+    cb = function (k: string, l: string) {
       return (
         '<label class="sw2"><input type="checkbox" data-set="' +
         k +
@@ -188,7 +189,7 @@ function setHTML(ch) {
         '</span></label>'
       );
     };
-  var sel = function (k, l, op) {
+  var sel = function (k: string, l: string, op: string[][]) {
     return (
       '<label class="sf"><span>' +
       l +
@@ -325,7 +326,7 @@ function setHTML(ch) {
     '<button class="btn" data-act="resetSet" style="width:100%"><svg class="i"><use href="#i-reset"/></svg>Khôi phục mặc định</button>'
   );
 }
-function vChartEd(ch) {
+function vChartEd(ch: Chart) {
   var t = TPL[ch.tpl],
     ps = all();
   crumb(['Biểu đồ', ch.name]);
@@ -378,7 +379,7 @@ function drawChart() {
   $('plot').innerHTML = r.svg;
   $('cres2').innerHTML = r.o.res || '';
 }
-var dct;
+var dct: ReturnType<typeof setTimeout> | undefined;
 function redraw(full = false) {
   clearTimeout(dct);
   dct = setTimeout(function () {
@@ -393,18 +394,19 @@ function redraw(full = false) {
     }
   }, 90);
 }
-function svgPng(svg, name, scale) {
+function svgPng(svg: string, name: string, scale?: number) {
   var img = new Image(),
     url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   img.onload = function () {
     var c = document.createElement('canvas');
     c.width = img.width * (scale || 2);
     c.height = img.height * (scale || 2);
-    var x = c.getContext('2d');
+    var x = c.getContext('2d')!;
     x.scale(scale || 2, scale || 2);
     x.drawImage(img, 0, 0);
     URL.revokeObjectURL(url);
     c.toBlob(function (b) {
+      if (!b) return;
       var a = document.createElement('a');
       a.href = URL.createObjectURL(b);
       a.download = name;
@@ -417,7 +419,7 @@ function svgPng(svg, name, scale) {
   };
   img.src = url;
 }
-function chartEvents(e) {
+function chartEvents(e: Event) {
   var t = e.target as HTMLInputElement,
     ch = findC(route.id);
   if (!ch) return false;

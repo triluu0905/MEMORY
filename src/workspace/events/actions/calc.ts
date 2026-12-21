@@ -14,14 +14,14 @@ register('target', ({ b }) => {
 });
 register('preset', ({ b }) => {
   const cc = C_(route.id),
-    pr = cc.presets[+(b.dataset.i as string)][1];
+    pr = cc.presets![+(b.dataset.i as string)][1];
   Object.keys(pr).forEach(function (k) {
     const r = cval(cc, k);
     r.v = String(pr[k]);
     if (
-      cc.v.find(function (v: any) {
+      cc.v!.find(function (v) {
         return v[0] === k;
-      })[3] === 'mm'
+      })![3] === 'mm'
     )
       r.u = 'g/mol';
     if (k === 'd') r.u = 'g/mL';

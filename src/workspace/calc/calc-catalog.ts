@@ -1,5 +1,26 @@
 import { R_, sci } from './calc-math';
-var CALCS = [
+/** Input values by variable key, already in base units. */
+export type Vals = Record<string, number>;
+/** One input row: key, label, symbol, unit family, unit, sample; a trailing 1 hides it from the
+ * target choice. */
+export type CalcVar = [string, string, string, string, string, string, number?];
+/** One calculator: `v` lists its inputs; `s` maps each
+ * solvable key to [formula text, solver]. `custom` panels draw their own form. */
+export interface CalcDef {
+  id: string;
+  g: string;
+  sym: string;
+  name: string;
+  desc: string;
+  eq?: string;
+  v?: CalcVar[];
+  s?: Record<string, [string, (x: Vals) => number]>;
+  t?: string;
+  extra?: (x: Vals, t: string) => string | undefined;
+  presets?: [string, Vals][];
+  custom?: boolean;
+}
+var CALCS: CalcDef[] = [
   {
     id: 'mol_m',
     g: 'Mol & khối lượng',
