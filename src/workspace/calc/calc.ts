@@ -24,7 +24,7 @@ function C_(id) {
   );
 }
 function cst() {
-  S.calc = S.calc || {};
+  S.calc = S.calc || ({} as typeof S.calc);
   S.calc.t = S.calc.t || {};
   S.calc.v = S.calc.v || {};
   S.calc.ou = S.calc.ou || {};

@@ -1,3 +1,4 @@
+import type { WorkspaceData } from '../../lib/workspace-types';
 import { $, today, uid } from './util';
 import { walk } from './tree';
 import { fileIds, purgeExpired } from '../../lib/trash';
@@ -24,7 +25,7 @@ function step(o: any = {}) {
 function chem(n, a, u) {
   return { id: uid(), name: n, amount: a, unit: u };
 }
-var S: any = STORE.initial || {
+var S: WorkspaceData = (STORE.initial as WorkspaceData) || {
   user: {
     name: SESS.name,
     email: SESS.email,

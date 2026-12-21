@@ -10,7 +10,7 @@ App là Vite multi-page: thư mục này là `root` của Vite nên các file HT
 |---|---|
 | `*.html` ở gốc (13 file) | Mỗi file là một trang và một entry của `vite.config.ts` (`index`, `login`, `signup`, `app`, `members`, `admin`…). Thêm trang mới thì thêm vào `rollupOptions.input`. |
 | `src/pages/` | Entry của từng trang, cùng tên file HTML (`pages/login.ts` cho `login.html`). Chỉ nối trang với module, không chứa logic dùng chung. |
-| `src/lib/` | Module dùng chung không dính DOM của một trang: `api`, `auth`, `i18n`, `workspace`, `task-status`, `trial-progress` (đếm lần thử, D-66; không tự đọc `.skip` hay đếm `.done`), `trash`, `paste-grid`, `language-map.json`. |
+| `src/lib/` | Module dùng chung không dính DOM của một trang: `api`, `auth`, `i18n`, `workspace`, `task-status`, `trial-progress` (đếm lần thử, D-66; không tự đọc `.skip` hay đếm `.done`), `workspace-types` (kiểu của tài liệu không gian làm việc, gắn cho `S`; thêm trường mới thì khai ở đây), `trash`, `paste-grid`, `language-map.json`. |
 | `src/ui/` | Thành phần giao diện dùng lại: `dialog` (hộp thoại nhiều trường, xác nhận), `inline-edit` (sửa một ô chữ ngay tại chỗ, giữ bản nháp khi vẽ lại), `context-menu`, `select-menu`, `cookie-banner`. Xem ở đây trước khi viết một ô nhập, hộp thoại hay menu mới; thành phần mới dùng lại được thì đặt vào đây. |
 | `src/chemicals/`, `src/access/` | Nhóm theo tính năng: hóa chất (danh mục, hóa chất của lab) và quyền truy cập (thành viên, quyền dự án). |
 | `src/workspace/` | Trình dựng workspace; `entry.ts` là cửa vào, được `pages/app.ts` nạp bằng `import.meta.glob`. Có `tsconfig.ui.json` riêng (không strict). Chia theo tính năng: `core/` (state, tree, route, render), `shell/`, `project/`, `samples/`, `trash/`, `dialogs/`, `analysis/`, `calc/` (máy tính và biểu đồ), `export/`, `events/` (có `actions/`). |
@@ -28,4 +28,4 @@ Ngoài `app/` (trong thư mục `memory/` của vault) còn có `ops/docker-comp
 
 ## Tìm mã giao diện nhanh
 
-Chạy `grep -rn "<chuỗi tiếng Việt đang hiện>" src/` rồi đọc đúng khoảng dòng tìm thấy. Nhiều file trong `src/workspace/` viết mỗi hàm trên một dòng rất dài, nên không in cả file. Chuỗi hiển thị tiếng Anh nằm ở `src/lib/language-map.json`; đổi chuỗi tiếng Việt thì đổi key ở đó.
+Chạy `grep -rn "<chuỗi tiếng Việt đang hiện>" src/` rồi đọc đúng khoảng dòng tìm thấy. File trong `src/workspace/` đã định dạng bằng `prettier` (`npm run format`); vẫn chỉ đọc khoảng dòng cần. Chuỗi hiển thị tiếng Anh nằm ở `src/lib/language-map.json`; đổi chuỗi tiếng Việt thì đổi key ở đó.

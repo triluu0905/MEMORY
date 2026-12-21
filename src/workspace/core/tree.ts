@@ -1,8 +1,9 @@
 import { S } from './state';
+import type { Project, Sample, TrialStep } from '../../lib/workspace-types';
 import { trialProgress } from '../../lib/trial-progress';
 import { paMine } from '../../access/project-access-ui';
 import { num, toAtm, toC, toMin, today } from './util';
-function findSample(id) {
+function findSample(id: string): { p: Project; s: Sample } | null {
   var r = null;
   walk(S.projects, function (p) {
     p.samples.forEach(function (sm) {
@@ -14,25 +15,25 @@ function findSample(id) {
 
 /* ---------- tree helpers ---------- */
 function walk(
-  list: any[],
-  fn: (p: any, depth: number, parent?: any) => void,
+  list: Project[],
+  fn: (p: Project, depth: number, parent?: Project) => void,
   depth = 0,
-  parent?: any,
+  parent?: Project,
 ) {
   (list || []).forEach(function (p) {
     fn(p, depth, parent);
     walk(p.children, fn, depth + 1, p);
   });
 }
-function all() {
-  var a = [];
+function all(): Project[] {
+  var a: Project[] = [];
   walk(S.projects, function (p) {
     a.push(p);
   });
   return a;
 }
-function active() {
-  var a: any[] = [];
+function active(): Project[] {
+  var a: Project[] = [];
   (function w(l) {
     (l || []).forEach(function (p) {
       if (p.archived) return;
@@ -42,8 +43,8 @@ function active() {
   })(S.projects);
   return a;
 }
-function archived() {
-  var a: any[] = [];
+function archived(): Project[] {
+  var a: Project[] = [];
   (function w(l) {
     (l || []).forEach(function (p) {
       if (p.archived) {
@@ -65,22 +66,22 @@ function inArchive(p) {
     })
   );
 }
-function findP(id) {
+function findP(id: string | null | undefined): Project | null {
   var r = null;
   walk(S.projects, function (p) {
     if (p.id === id) r = p;
   });
   return r;
 }
-function parentOf(id) {
+function parentOf(id: string): Project | null {
   var r = null;
   walk(S.projects, function (p, d, par) {
     if (p.id === id) r = par;
   });
   return r;
 }
-function pathOf(id) {
-  var r = [];
+function pathOf(id: string): Project[] {
+  var r: Project[] = [];
   (function f(list, acc) {
     (list || []).forEach(function (p) {
       var a = acc.concat(p);
@@ -100,7 +101,7 @@ function codeOf(p) {
   });
   return s;
 }
-function findStep(id) {
+function findStep(id: string): { p: Project; s: Sample; st: TrialStep } | null {
   var r = null;
   walk(S.projects, function (p) {
     p.samples.forEach(function (s) {

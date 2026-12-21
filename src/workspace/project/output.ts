@@ -334,7 +334,7 @@ function outCsv(p) {
 function pinDlg(id) {
   var f = findStep(id);
   if (!f) return;
-  var o = f.st.out || {},
+  var o: Partial<NonNullable<typeof f.st.out>> = f.st.out || {},
     fd = o.f || { res: 1, cond: 1, chems: 1, img: 1, note: 1, proc: 0 },
     idx = f.s.steps.indexOf(f.st) + 1;
   var F = [

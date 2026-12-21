@@ -108,9 +108,12 @@ register('addRoot', (ctx) => {
     id: uid(),
     name: 'Dự án mới ' + (S.projects.length + 1),
     status: 'running',
+    purpose: '',
     updated: today(0),
     children: [],
     samples: [],
+    processes: [],
+    flows: [],
   };
   normalizeProject(np);
   paAdopt(np.id);
@@ -132,9 +135,12 @@ register('addChild', (ctx) => {
     id: uid(),
     name: par.name + ' – ' + String.fromCharCode(97 + par.children.length),
     status: 'running',
+    purpose: '',
     updated: today(0),
     children: [],
     samples: [],
+    processes: [],
+    flows: [],
   };
   normalizeProject(c);
   paAdopt(c.id);
