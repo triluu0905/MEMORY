@@ -157,6 +157,8 @@ test('readable paths pick the right page', () => {
 });
 test('a workspace address may carry an app view', () => {
   assert.equal(pageForPath('/me/projects/348x94d/work'), '/app.html');
+  assert.equal(pageForPath('/me/projects/348x94d-mau-be-tong-da-nang/experiments'), '/app.html');
+  assert.equal(pageForPath('/phong-lab/may-1/projects/348x94d-' + 'a'.repeat(40) + '/experiments'), '/app.html');
   assert.equal(pageForPath('/me/projects/348x94d'), '/app.html');
   assert.equal(pageForPath('/me/calc/bal'), '/app.html');
   assert.equal(pageForPath('/me/chart'), '/app.html');

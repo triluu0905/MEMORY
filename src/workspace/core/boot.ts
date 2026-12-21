@@ -1,5 +1,6 @@
 import { closeHistory } from '../project/history';
-import { go, href, parse, route } from './route';
+import { go, href, parse, route, setNamer } from './route';
+import { findP } from './tree';
 import { render } from './render';
 import { S, SESS, STORE, saveT } from './state';
 import { installTranslations, locale, setLanguage } from '../../lib/i18n';
@@ -18,6 +19,10 @@ addEventListener('beforeunload', function (e) {
     e.preventDefault();
     e.returnValue = '';
   }
+});
+setNamer(function (id) {
+  var p = findP(id);
+  return p ? p.name || '' : undefined;
 });
 parse();
 document.querySelector('.brand')?.setAttribute('href', href('menu'));

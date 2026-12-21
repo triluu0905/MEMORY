@@ -1,6 +1,8 @@
 /* ---------- routing ----------
- * The view lives in the path after the workspace base: /me/projects/<id>/work, /<biz>/<ws>/calc/bal, /w/<uuid>/chart.
- * Old #/view/id/tab addresses are moved to the path on load and on hashchange, so saved links keep working.
+ * The view lives in the path after the workspace base: /me/projects/<id>-<name>/experiments, /<biz>/<ws>/calc/bal, /w/<uuid>/chart.
+ * A project segment is its id, a dash, and its name without accents. Only the id finds the project, so a rename never breaks a link;
+ * the address is rewritten to the current name when the project opens. The `work` tab is `experiments` in the address.
+ * Old #/view/id/tab addresses and old /projects/<id>/work paths are moved to the new form, so saved links keep working.
  * Every change of view fires `routechange` on window (push, back, forward, old hash). */
 var route: { v: string; id: string | null; tab?: string } = { v: 'menu', id: null };
 var ptabMem: Record<string, string> = {};
@@ -22,6 +24,41 @@ var toPath = function (v: string) {
 var fromPath = function (v: string) {
   return v === 'projects' ? 'project' : v;
 };
+var toTab = function (t: string) {
+  return t === 'work' ? 'experiments' : t;
+};
+var fromTab = function (t: string) {
+  return t === 'experiments' ? 'work' : t;
+};
+/** Project name for an id; undefined when no such project is loaded. Set by boot, which owns the tree. */
+var nameOf: (id: string) => string | null | undefined = function () {
+  return undefined;
+};
+function setNamer(fn: (id: string) => string | null | undefined) {
+  nameOf = fn;
+}
+/** "Mẫu bê tông Đà Nẵng" becomes "mau-be-tong-da-nang"; at most 40 characters, may be empty. */
+function slugify(name: string) {
+  return String(name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/, '');
+}
+/** Path segment for a view id: a project gets its name after the id. */
+function idPart(v: string, id: string) {
+  var slug = v === 'project' ? slugify(nameOf(id) || '') : '';
+  return encodeURIComponent(id) + (slug ? '-' + slug : '');
+}
+/** Project id from a path segment: the whole segment when it is a known id, else the part before the first dash. */
+function idFrom(v: string, seg: string) {
+  if (v !== 'project' || nameOf(seg) !== undefined) return seg;
+  return seg.split('-')[0];
+}
 
 /** Workspace address the views hang under: /me, /w/<uuid>, /<biz>/<ws>, or the old /app.html. */
 function base() {
@@ -44,8 +81,8 @@ function href(v: string, id: string | null = null, tab: string | null = null) {
     b +
     '/' +
     toPath(v) +
-    (id ? '/' + encodeURIComponent(id) : '') +
-    (id && tab ? '/' + encodeURIComponent(tab) : '') +
+    (id ? '/' + idPart(v, id) : '') +
+    (id && tab ? '/' + encodeURIComponent(v === 'project' ? toTab(tab) : tab) : '') +
     location.search
   );
 }
@@ -67,7 +104,12 @@ function fromHash() {
 function parse() {
   fromHash();
   var p = legacy() ? location.hash.replace(/^#\/?/, '').split('/') : viewParts();
-  route = { v: p[0] ? fromPath(p[0]) : 'menu', id: p[1] || null, tab: p[2] || '' };
+  var v = p[0] ? fromPath(p[0]) : 'menu';
+  route = {
+    v: v,
+    id: p[1] ? idFrom(v, p[1]) : null,
+    tab: p[2] ? (v === 'project' ? fromTab(p[2]) : p[2]) : '',
+  };
   if (VIEWS.indexOf(route.v) < 0) route.v = 'menu';
 }
 function go(v, id: string | null = null, tab: string | null = null) {
@@ -82,6 +124,10 @@ function ptab(p) {
     t = ptabMem[p.id] || 'overview';
   ptabMem[p.id] = t;
   route.tab = t;
+  /* old /work links, a bare id, or a renamed project: show the current address without a new history entry */
+  var now = href('project', p.id, t);
+  if (!legacy() && now !== location.pathname + location.search + location.hash)
+    history.replaceState(null, '', now);
   return t;
 }
 function setTab(p, t) {
@@ -114,4 +160,4 @@ document.addEventListener('click', function (e) {
   }
 });
 
-export { route, parse, go, ptab, setTab, href };
+export { route, parse, go, ptab, setTab, href, setNamer, slugify };

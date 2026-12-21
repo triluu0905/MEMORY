@@ -55,7 +55,7 @@ window.__smoke = (async () => {
   const dl0 = () => downloads.length;
   const go = async (hash) => { location.hash = hash; await wait(450); };
   // The view now lives in the path (/me/projects/<id>/work). `here()` gives it back in the old #/project/<id>/work form for the checks below.
-  const here = () => '#/' + location.pathname.split('/').filter(Boolean).slice(location.pathname.startsWith('/me') ? 1 : 2).join('/').replace(/^projects\b/, 'project');
+  const here = () => '#/' + location.pathname.split('/').filter(Boolean).slice(location.pathname.startsWith('/me') ? 1 : 2).join('/').replace(/^projects\/([^/-]+)[^/]*/, 'project/$1').replace(/\/experiments$/, '/work');
   const menuItem = (text) => $$('.ctxmenu .ctx-item').find((b) => b.textContent.trim().startsWith(text));
   const closeMenu = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(100); };
 
