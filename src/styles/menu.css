@@ -98,7 +98,7 @@
 .dchip{font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--line2);color:var(--muted);white-space:nowrap}
 .dchip.late{background:#FBE4E1;color:#B42318}
 .dchip.soon{background:var(--amber2);color:var(--amber)}
-.dchip.none{font-weight:500}
+
 .tmore{margin:0;padding:0 16px 12px;font-size:10px;color:var(--soft)}
 @media(max-width:900px){.mmtasks{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.trow{grid-template-columns:auto minmax(0,1fr) auto}.trow .rs{display:none}}

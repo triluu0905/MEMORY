@@ -50,13 +50,16 @@ function who(p: any, st: any) {
 function statusOf(p: any, pr: any, i: number) {
   return taskStatus(p.samples, pr.id, i, pr.steps[i].due, todayLocal());
 }
-function badge(s: any, noCount?: boolean) {
+function badge(s: any) {
   return (
     '<span class="tk-st tk-' +
     s.state +
     '">' +
     STATE_LABEL[s.state as 'chua'] +
-    (noCount ? '' : ' ' + s.x + '/' + s.y) +
+    ' ' +
+    s.x +
+    '/' +
+    s.y +
     '</span>' +
     (s.overdue ? '<span class="tk-st tk-late">Quá hạn</span>' : '')
   );
@@ -84,7 +87,7 @@ function taskCell(p: any, pr: any, i: number) {
         '</div>') +
     '<div class="tk-row">' +
     due +
-    badge(s, true) +
+    (s.overdue ? '<span class="tk-st tk-late">Quá hạn</span>' : '') +
     '</div>' +
     (st.taskNote ? '<div class="tk-note">' + esc(st.taskNote) + '</div>' : '') +
     '</td>'
@@ -319,6 +322,17 @@ function taskRow(t: any, one: boolean, owns: boolean) {
     '</span></button></li>'
   );
 }
+/* A zero count says nothing. Each part is its own element so it translates alone. */
+function countLine(counts: [string, number][]) {
+  var parts = counts
+    .filter(function (x) {
+      return x[1] > 0;
+    })
+    .map(function (x) {
+      return '<span>' + x[0] + ' ' + x[1] + '</span>';
+    });
+  return parts.length ? '<p>' + parts.join(' · ') + '</p>' : '';
+}
 function tasksBlock(p: any) {
   var all = tasksOf(p),
     c = { chua: 0, dang: 0, xong: 0, late: 0 };
@@ -338,15 +352,14 @@ function tasksBlock(p: any) {
   return (
     '<section class="card ovc tk-blk" aria-labelledby="ovh-tasks"><div class="ch"><div><h2 id="ovh-tasks">' +
     (one ? 'Hạn chót và tiến độ' : 'Phụ trách bước') +
-    '</h2><p>Chưa bắt đầu ' +
-    c.chua +
-    ' · Đang làm ' +
-    c.dang +
-    ' · Hoàn thành ' +
-    c.xong +
-    ' · Quá hạn ' +
-    c.late +
-    '</p></div>' +
+    '</h2>' +
+    countLine([
+      ['Chưa bắt đầu', c.chua],
+      ['Đang làm', c.dang],
+      ['Hoàn thành', c.xong],
+      ['Quá hạn', c.late],
+    ]) +
+    '</div>' +
     (one
       ? ''
       : '<div class="tk-flt" role="group" aria-label="Lọc theo người phụ trách"><button type="button" class="btn sm" data-act="taskMine" data-v="0" aria-pressed="' +

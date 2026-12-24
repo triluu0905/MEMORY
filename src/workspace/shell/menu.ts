@@ -134,7 +134,7 @@ function openTasks(ps: any[]) {
   return a;
 }
 function dueChip(days: number | null) {
-  if (days == null) return '<span class="dchip none">Chưa có hạn</span>';
+  if (days == null) return ''; // no column header here, so an empty deadline says nothing
   return days < 0
     ? '<span class="dchip late">Quá hạn ' + -days + ' ngày</span>'
     : days === 0
