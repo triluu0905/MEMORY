@@ -10,6 +10,13 @@ let currentLanguage: Language = 'vi';
 // Sentences that embed numbers or user data. Each pair is [Vietnamese, English].
 // `{0}` captures text as-is (names, numbers); `{t0}` captures text and translates it as well.
 const patternPairs: Array<[string, string]> = [
+  // Export report
+  ['Mẫu {0} có hiệu suất cao nhất, hơn mẫu thấp nhất ({1}) {2} điểm phần trăm.', 'Sample {0} has the highest yield, {2} percentage points above the lowest ({1}).'],
+  ['Chưa hoàn thành mẫu {0}. Kết quả có thể còn thay đổi.', 'Not finished: {0}. Results may still change.'],
+  ['{t0} (bước {#1})', '{t0} (step {#1})'],
+  ['Trang {#0} / {#1}', 'Page {#0} / {#1}'],
+  ['1 trang A4', '1 A4 page'],
+  ['{#0} trang A4', '{#0} A4 pages'],
   // Text built from several pieces: one pattern per whole text node. They sit first so a general pattern below cannot shadow them.
   // Undo and status toasts: the label joins a name or number, so the whole sentence needs a pattern (2026-12-19).
   ['Đã xóa hóa chất {0}', 'Chemical {0} deleted'],

@@ -1,55 +1,135 @@
-/* ============ EXPORT REPORT (also inlined into PNG and PDF export) ============ */
-.paper{box-sizing:border-box;width:100%;max-width:794px;margin:0 auto;padding:44px 48px;background:#fff;color:#13292A;font-family:"Be Vietnam Pro",Arial,sans-serif;font-size:11.5px;line-height:1.5;box-shadow:0 20px 50px rgba(19,41,42,.14);border-radius:4px}
+/* ============ EXPORT REPORT (also inlined into PDF, PNG and HTML export) ============
+   Print document: always light, own fonts, px sizes measured on an A4 sheet 794px wide. */
+.paper{--rk:#1E2A3F;--r2:#4A5568;--r3:#69727F;--rl:#D8D2C2;--rh:#F6F2E8;--rb:#24497A;--rm:#B9473D;--rg:#2F5D3A;--ra:#8A5A0F;
+ position:relative;box-sizing:border-box;width:794px;margin:0 auto;padding:52px 56px 0 84px;background:#fff;color:var(--rk);font:400 12px/1.55 "Report Serif",Georgia,"Times New Roman",serif;text-align:left}
+.paper.sheets{box-shadow:0 1px 2px rgba(0,0,0,.12),0 12px 32px rgba(0,0,0,.14);
+ background:repeating-linear-gradient(#fff 0 1121px,#C9CDCB 1121px 1123px)}
 .paper *{box-sizing:border-box}
-.rp-h{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:2px solid #2E5C57}
-.rp-h img{width:40px;height:40px;border-radius:6px}
-.rp-h b{display:block;font-size:17px;letter-spacing:.08em;color:#2E5C57}
-.rp-h small{font-family:"Be Vietnam Pro",Arial,sans-serif;font-size:9px;letter-spacing:.12em;color:#7D918C}
-.rp-d{margin-left:auto;text-align:right;font-family:"Be Vietnam Pro",Arial,sans-serif;font-size:10px;color:#55706A}
-.rp-t{margin:22px 0 14px}
-.rp-t span{font-family:"Be Vietnam Pro",Arial,sans-serif;font-size:10px;padding:2px 8px;border-radius:5px;background:#2E5C57;color:#fff}
-.rp-t h1{margin:8px 0 0;font-size:24px;font-family:"Be Vietnam Pro",Arial,sans-serif}
-.rp-k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
-.rp-k div{padding:9px 10px;border:1px solid #DDE8E4;border-radius:8px;background:#F6FAF8}
-.rp-k small{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#7D918C}
-.rp-k b{font-size:13px}
-.paper h2{margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid #DDE8E4;font-size:14px;color:#1B3F3B}
-.paper h2 em{font-style:normal;font-weight:500;font-size:10px;color:#7D918C;margin-left:6px}
-.rp-bars{display:flex;flex-direction:column;gap:5px}
-.rp-bars div{display:grid;grid-template-columns:110px 1fr 54px;gap:8px;align-items:center}
-.rp-bars em{font-style:normal;font-family:"Be Vietnam Pro",Arial,sans-serif;font-size:9px;color:#7D918C}
-.rp-bars i{height:9px;border-radius:5px;background:#EBF1EF;overflow:hidden}
-.rp-bars i b{display:block;height:100%;background:linear-gradient(90deg,#5E9C8F,#2E5C57)}
-.rp-bars strong{font-family:"Be Vietnam Pro",Arial,sans-serif;text-align:right;font-weight:500}
-.rp-tb{width:100%;border-collapse:collapse;font-size:10.5px}
-.rp-tb th{background:#1B3F3B;color:#fff;font-weight:600;text-align:left;padding:6px}
-.rp-tb td{border:1px solid #DDE8E4;padding:6px;vertical-align:top}
-.rp-tb td.no{font-family:"Be Vietnam Pro",Arial,sans-serif;font-weight:600;color:#2E5C57;text-align:center;vertical-align:middle;background:#F6FAF8}
-.rp-tb td.c{text-align:center}
-.rp-tb .f{margin-top:4px;color:#117C83}
-.rp-tb tr.im td{background:#FAFCFB}
-.rp-tb tr.sp td{border:0;padding:0;height:14px;background:#fff}
-.rp-tb tr.im div{display:flex;flex-wrap:wrap;gap:8px}
-.rp-tb figure{margin:0;width:110px}
-.rp-tb figure img{width:110px;height:80px;object-fit:cover;border-radius:5px;display:block}
-.rp-tb figcaption{font-size:9px;color:#7D918C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rp-tx{font-size:11.5px;line-height:1.6}
-.paper h3.rp-p{margin:16px 0 8px;font-size:12px;color:#1B3F3B}
-.rp-cm th:nth-child(n+2),.rp-sm th{text-align:center}
-.rp-sg{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:28px;text-align:center}
-.rp-sg div{display:flex;flex-direction:column;align-items:center;min-height:110px}
-.rp-sg span{font-size:9.5px;color:#7D918C}
-.rp-sg em{margin-top:auto;font-style:normal;font-weight:600}
-.rp-e{color:#7D918C}
-.rp-c{margin-bottom:16px;border:1px solid #DDE8E4;border-radius:8px;padding:10px;break-inside:avoid}
-.rp-c svg{width:100%;height:auto;display:block}
-.rp-cr{font-size:10.5px}
-.rp-cr .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
-.rp-cr .kpis div{padding:6px 8px;border-radius:6px;background:#F6FAF8}
-.rp-cr .kpis span{display:block;font-size:9px;color:#7D918C}
+.paper p,.paper dl,.paper dd,.paper ul,.paper figure{margin:0;padding:0}
+.paper sub{font-size:.72em;line-height:0}
+.paper td,.paper h1,.paper dd,.paper p{overflow-wrap:break-word}
+.rp-mono,.paper td.n,.rp-fig b,.rp-h dd,.rp-pf{font-family:"Report Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+
+.rp-h{display:flex;align-items:center;gap:11px;padding-bottom:12px;border-bottom:1.5px solid var(--rk)}
+.rp-h img{width:34px;height:34px;border-radius:5px}
+.rp-h b{display:block;font-size:14px;line-height:1.25;letter-spacing:.03em}
+.rp-h small{font-size:11.5px;color:var(--r2)}
+.rp-h dl{margin-left:auto;text-align:right;line-height:1.35}
+.rp-h dt{font-size:10.5px;color:var(--r3)}
+.rp-h dd{font-size:12px;font-weight:500}
+.paper h1{margin:30px 0 16px;font-size:29px;line-height:1.22;font-weight:600;letter-spacing:-.01em;color:var(--rk);text-wrap:balance}
+.rp-m{display:flex;flex-wrap:wrap;gap:10px 32px;padding-bottom:4px}
+.rp-m dt{font-size:10.5px;color:var(--r3)}
+.rp-m dd{font-weight:500}
+
+.paper h2{position:relative;margin:30px 0 10px;padding:0;border:0;font-size:17px;line-height:1.3;font-weight:600;color:var(--rk)}
+.paper h2 i{position:absolute;left:-40px;width:26px;text-align:right;font:500 13px/22px "Report Mono",Consolas,monospace;color:var(--rm)}
+.paper h3{margin:14px 0 7px;font-size:13px;font-weight:600;color:var(--rk)}
+.paper h2+h3{margin-top:0}
+.rp-tx{max-width:580px}
+.rp-tx p+p{margin-top:6px}
+
+.rp-fig{display:grid;grid-template-columns:repeat(4,1fr);border:solid var(--rl);border-width:1px 0}
+.rp-fig div{padding:10px 12px 11px}
+.rp-fig div+div{border-left:1px solid var(--rl)}
+.rp-fig div:first-child{padding-left:0}
+.rp-fig small{display:block;font-size:10.5px;color:var(--r3)}
+.rp-fig b{display:block;font-size:24px;letter-spacing:-.04em;line-height:1.3;font-weight:500}
+.rp-fig b i{margin-left:4px;font-size:14px;font-style:normal;font-weight:400;color:var(--r2)}
+.rp-fig span{font-size:11px;color:var(--r2)}
+.paper .rp-say{margin-top:11px;padding-left:16px}
+.rp-say li{margin-top:2px}
+
+.rp-tb{width:100%;border-collapse:collapse;font-size:11px;line-height:1.5}
+.rp-tb th{padding:5px 8px;border:1px solid var(--rl);background:var(--rh);font-weight:600;font-size:10.5px;text-align:left;vertical-align:bottom;color:var(--r2)}
+.rp-tb td{padding:5px 8px;border:1px solid var(--rl);vertical-align:top}
+.rp-tb .n{text-align:right;white-space:nowrap}
+.rp-tb th.n{white-space:normal}
+.rp-tb td.rp-mono{white-space:nowrap;font-size:10.5px}
+.rp-tb td.n{font-size:10.5px}
+.rp-tb td.rp-best{font-weight:500;color:var(--rb)}
+.rp-tb tr.rp-sp>td{padding:0;border:0;background:none}
+.rp-tb .rp-barh{width:92px}
+.rp-barc i{display:block;height:8px;margin-top:4px;background:#E9EDF2}
+.rp-barc b{display:block;height:100%;background:var(--rb)}
+.rp-ok,.rp-wait{font-weight:600;white-space:nowrap;color:var(--rg)}
+.rp-wait{color:var(--ra)}
+
+.rp-an{padding-top:10px;border-top:1px solid var(--rl)}
+.rp-an+.rp-an{margin-top:16px}
+.paper .rp-an h3{margin-top:0}
+.rp-tag{display:inline-block;margin-right:8px;padding:0 6px;border:1px solid var(--rk);font:500 11px/17px "Report Mono",Consolas,monospace}
+.rp-an dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 20px;font-size:11.5px}
+.rp-an dt{font-size:10.5px;color:var(--r3)}
+.rp-spec{margin-top:10px;min-height:20px}
+.rp-spec svg,.rp-c svg{display:block;width:100%;height:auto}
+.rp-note{margin-top:8px;font-style:italic;color:var(--rb)}
+.rp-imgs{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.rp-imgs figure{width:211px}
+.rp-imgs .rp-sp{width:100%}
+.rp-imgs img{display:block;width:211px;height:150px;object-fit:contain;border:1px solid var(--rl);background:#fff}
+.rp-imgs figcaption{margin-top:3px;font-size:10.5px;color:var(--r2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.rp-c{margin-bottom:14px;padding:10px;border:1px solid var(--rl)}
+.rp-cr{font-size:11px}
+.rp-cr .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}
+.rp-cr .kpis span{display:block;font-size:10.5px;color:var(--r3)}
 .rp-cr table{width:100%;border-collapse:collapse}
-.rp-cr th,.rp-cr td{border-bottom:1px solid #EBF1EF;padding:4px 6px;text-align:left}
-.rp-cr .need,.rp-cr .mt,.rp-cr .badge2{font-size:9.5px;color:#7D918C}
-.rp-cr i.sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
-.rp-f{margin-top:26px;padding-top:10px;border-top:1px solid #DDE8E4;font-family:"Be Vietnam Pro",Arial,sans-serif;font-size:9px;color:#7D918C;text-align:center}
-.paper h2.rp-ap{margin-top:28px}
+.rp-cr th,.rp-cr td{padding:4px 6px;border-bottom:1px solid var(--rl);text-align:left}
+.rp-cr .need,.rp-cr .mt,.rp-cr .badge2{font-size:10.5px;color:var(--r3)}
+.rp-cr i.sw{display:inline-block;width:8px;height:8px;margin-right:4px}
+
+.rp-steps{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rl);font-size:11px;color:var(--r2)}
+.rp-steps+.rp-steps{border-top:0}
+.rp-steps>div{padding:9px 12px 10px;border-right:1px solid var(--rl)}
+.rp-steps>div:nth-child(3){border-right:0}
+.rp-steps b{display:block;margin-bottom:3px;font-size:12px;font-weight:600;color:var(--rk)}
+.rp-steps b i{margin-right:7px;font-family:"Report Mono",Consolas,monospace;font-style:normal;font-weight:500;color:var(--rb)}
+.rp-steps p+p{margin-top:2px}
+
+.rp-sg{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:36px}
+.rp-sg div{display:flex;flex-direction:column;height:122px;padding-top:7px;border-top:1px solid var(--rk)}
+.rp-sg span{font-size:10.5px;color:var(--r3)}
+.rp-sg em{margin-top:auto;font-style:normal;font-weight:500}
+
+.paper h2.rp-ap{margin-top:38px;padding-top:12px;border-top:1.5px solid var(--rk)}
+.rp-en{margin-top:18px}
+.rp-eh{display:flex;align-items:baseline;gap:10px;margin-bottom:7px}
+.rp-eh b{padding:0 7px;border:1.5px solid var(--rk);font:500 12px/18px "Report Mono",Consolas,monospace}
+.rp-eh span{font-weight:600}
+.rp-eh em{margin-right:auto;font:400 10.5px/1.4 "Report Mono",Consolas,monospace;color:var(--r3)}
+.rp-eh strong{font:500 13px/1.4 "Report Mono",Consolas,monospace;color:var(--rb)}
+.rp-et{table-layout:fixed}
+.rp-et th:nth-child(1){width:42px}.rp-et th:nth-child(3){width:180px}.rp-et th:nth-child(4){width:84px}.rp-et th:nth-child(5){width:96px}.rp-et th:nth-child(6){width:76px}
+.rp-et td b{font-weight:600}
+.rp-ch{display:flex;justify-content:space-between;gap:8px}
+.rp-ch span:last-child{flex:none;font:400 10.5px/16.5px "Report Mono",Consolas,monospace}
+.rp-ch em{font-style:normal;color:var(--r3)}
+.rp-file{color:var(--rb)}
+.rp-obs{margin-top:7px;font-style:italic;color:var(--rb)}
+.rp-obs>div{display:flex;gap:8px}
+.rp-obs b{font:500 10.5px/18.6px "Report Mono",Consolas,monospace}
+
+.rp-none{margin-top:28px;padding:16px 0;border:solid var(--rl);border-width:1px 0;color:var(--r2)}
+.rp-none b{display:block;font-size:14px;color:var(--rk)}
+.rp-spec .rp-none{margin:0;padding:6px 0}
+.rp-pf{position:absolute;left:84px;right:56px;display:flex;justify-content:space-between;font-size:10px;line-height:14px;color:var(--r3)}
+
+/* The HTML file: scrolls on screen, and the browser cuts the pages when it is printed. */
+body:has(>.alone){margin:0;background:#E9E7E1}
+.paper.alone{width:auto;max-width:794px;margin:24px auto;padding-bottom:56px}
+@media screen and (max-width:700px){
+ .paper.alone{margin:0;padding:24px 16px 40px}
+ .alone h2{display:flex;gap:8px}.alone h2 i{position:static;width:auto}
+ .alone .rp-fig,.alone .rp-an dl{grid-template-columns:1fr 1fr}.alone .rp-steps{grid-template-columns:1fr}
+ .alone .rp-fig div:nth-child(3){padding-left:0;border-left:0}
+ .alone .rp-tb{display:block;overflow-x:auto}.alone .rp-tb td:nth-child(n+3){min-width:84px}.alone .rp-et td:nth-child(2),.alone .rp-et td:nth-child(3){min-width:170px}
+ .alone .rp-eh{flex-wrap:wrap}.alone .rp-eh strong{white-space:nowrap}
+}
+@media print{
+ @page{size:A4;margin:15mm 0}
+ body:has(>.alone){background:#fff}
+ .paper.alone{max-width:none;margin:0;padding-top:0;padding-bottom:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .alone h2,.alone h3,.alone .rp-eh{break-after:avoid}
+ .alone tr,.alone figure,.alone .rp-c,.alone .rp-fig,.alone .rp-steps,.alone .rp-spec,.alone .rp-sg{break-inside:avoid}
+}

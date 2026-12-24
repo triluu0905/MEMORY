@@ -2,10 +2,10 @@ import { register } from '.';
 import { toast } from '../../core/feedback';
 import { S } from '../../core/state';
 import { fmt } from '../../core/util';
-import { render } from '../../core/render';
 import { csv, dl } from '../../export/export-io';
 import { languageMapping } from '../../../lib/i18n';
 import { XO } from '../../export/report';
+import { syncFormat } from '../../export/export-view';
 import { doExport } from '../../export/export-run';
 import { exportXlsx } from '../../export/zip-xlsx';
 
@@ -45,7 +45,7 @@ register('csv', (ctx) => {
 register('xfmt', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   XO.fmt = b.dataset.k;
-  render();
+  syncFormat();
 });
 
 register('doExport', (ctx) => {

@@ -23,7 +23,7 @@ let ticket = 0;
 let last: { svg: string; peaks: Peak[]; xLabel: string; yLabel: string; name: string } | null =
   null;
 
-const LABELS: Record<string, [string, string, boolean]> = {
+export const LABELS: Record<string, [string, string, boolean]> = {
   XRD: ['2θ (°)', 'Cường độ (counts)', false],
   FTIR: ['Số sóng (cm⁻¹)', 'Cường độ', true],
   Raman: ['Raman shift (cm⁻¹)', 'Cường độ', false],
@@ -31,7 +31,7 @@ const LABELS: Record<string, [string, string, boolean]> = {
   TGA: ['Nhiệt độ (°C)', 'Khối lượng (%)', false],
 };
 
-async function load(fileId: string, name: string): Promise<Spec> {
+export async function loadSpec(fileId: string, name: string): Promise<Spec> {
   const hit = cache.get(fileId);
   if (hit) return hit;
   const res = await fetch(fileUrl(fileId), { credentials: 'same-origin' });
@@ -76,11 +76,11 @@ export async function drawSpec(): Promise<void> {
   const mine = ++ticket;
   host.innerHTML = '<div class="hint">Đang đọc tệp…</div>';
   try {
-    const main = await load(file.id, file.name);
+    const main = await loadSpec(file.id, file.name);
     const extra: Series[] = [];
     for (const c of candidates(entry.a.id, entry.a.type).filter((c) => AS.overlay.includes(c.id))) {
       try {
-        extra.push({ name: c.label, color: '', spec: await load(c.id, c.name) });
+        extra.push({ name: c.label, color: '', spec: await loadSpec(c.id, c.name) });
       } catch {
         /* a bad comparison file is skipped */
       }

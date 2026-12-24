@@ -17,7 +17,7 @@ App là Vite multi-page: thư mục này là `root` của Vite nên các file HT
 | `src/shell/`, `src/flowchart/`, `src/styles/` | Khung điều hướng, sơ đồ quy trình, CSS. |
 | `server/` | API Node.js: `routes/`, `repositories/`, `schema.sql`. Schema chạy lại khi server khởi động. |
 | `tests/`, `specs/` | Test chạy bằng `npm run test:*`; `specs/` là spec từng tính năng. `npm run check:density` chạy quy tắc độ gọn và ảnh đối chiếu cho bảng Thí nghiệm (cần máy chủ đang chạy; xem M14 trong Memory UI Checks). |
-| `assets/` | Logo và hình tĩnh (hiện chỉ `index.html` tham chiếu). |
+| `assets/` | Logo và hình tĩnh (`index.html` tham chiếu). `assets/fonts/` là font của báo cáo xuất (Literata, IBM Plex Mono, giấy phép OFL); `export/report-pages.ts` nhúng chúng vào tệp xuất. |
 | `demo/` | Bản demo chạy trình duyệt, dữ liệu trong `localStorage`, đăng lên GitHub Pages. Tách riêng khỏi app thật; không dùng chung code với `src/`. |
 | `ops/` | Script và systemd unit để sao lưu, xóa bản cũ, thử khôi phục trên server. |
 | `backups/`, `uploads/` | Dữ liệu cục bộ, bị gitignore. Không commit. |

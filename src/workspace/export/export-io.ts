@@ -1,6 +1,7 @@
 import { COND } from '../core/constants';
-import { XO, concTxt, reportHTML, xList, xLoad, xSave } from './report';
-import { $, fdate } from '../core/util';
+import { XO, concTxt, xLoad, xSave } from './report';
+import { paint } from './report-pages';
+import { fdate } from '../core/util';
 import { isPresent } from '../../lib/trial-progress';
 function dl(name, data, type = 'application/octet-stream') {
   var a = document.createElement('a');
@@ -97,15 +98,12 @@ function xEvents(e) {
     XO[t.dataset.xt] = t.value;
     xSave();
     clearTimeout(xTimer);
-    xTimer = setTimeout(function () {
-      $('paper').innerHTML = reportHTML();
-    }, 250);
+    xTimer = setTimeout(paint, 250);
     return true;
   }
   if (t.dataset.xo) {
     XO[t.dataset.xo] = t.checked;
-    $('paper').innerHTML = reportHTML();
-    $('xinfo').textContent = xList().length + ' dự án · A4';
+    paint();
     return true;
   }
   if (t.id === 'xp') {
@@ -114,8 +112,7 @@ function xEvents(e) {
     document.querySelectorAll<HTMLTextAreaElement>('[data-xt]').forEach(function (a) {
       a.value = XO[a.dataset.xt];
     });
-    $('paper').innerHTML = reportHTML();
-    $('xinfo').textContent = xList().length + ' dự án · A4';
+    paint();
     return true;
   }
   return false;

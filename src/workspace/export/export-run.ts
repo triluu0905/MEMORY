@@ -1,6 +1,8 @@
 import { codeOf, findP } from '../core/tree';
-import { RP_CSS, XO } from './report';
-import { $ } from '../core/util';
+import { XO } from './report';
+import { PAGE_H, PAGE_W, inlineImages, painted, standaloneCss } from './report-pages';
+import { $, esc } from '../core/util';
+import { language } from '../../lib/i18n';
 import { toast } from '../core/feedback';
 import { exportXlsx } from './zip-xlsx';
 import { dl } from './export-io';
@@ -21,62 +23,82 @@ function fname(ext) {
     ext
   );
 }
-/* -- render report to canvas via SVG foreignObject -- */
-function reportCanvas(cb) {
-  var src = $('paper'),
-    W = 794,
-    clone = src.cloneNode(true);
-  clone.style.cssText = 'width:794px;max-width:none;box-shadow:none;border-radius:0;margin:0';
-  var hold = document.createElement('div');
-  hold.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px';
-  hold.appendChild(clone);
-  document.body.appendChild(hold);
-  var H = Math.ceil(clone.getBoundingClientRect().height),
-    top0 = clone.getBoundingClientRect().top,
-    brk = [];
-  clone.querySelectorAll('.rp-tb tr,.rp-c,.rp-bars div,.rp-k,.rp-h,h2').forEach(function (e) {
-    var r = e.getBoundingClientRect();
-    brk.push(Math.round((e.tagName === 'H2' ? r.top : r.bottom) - top0));
-  });
-  clone.querySelectorAll('svg').forEach(function (s) {
-    s.setAttribute('width', '100%');
-    s.removeAttribute('height');
-  });
-  var xml = new XMLSerializer().serializeToString(clone);
-  hold.remove();
-  var svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="' +
-    W +
-    '" height="' +
-    H +
-    '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>' +
-    RP_CSS +
-    '</style>' +
-    xml +
-    '</div></foreignObject></svg>';
-  var img = new Image();
-  img.onload = function () {
-    var sc = 2,
-      c = document.createElement('canvas');
-    c.width = W * sc;
-    c.height = H * sc;
+/** The painted report as a detached copy that needs nothing from the app: pictures inside, preview-only styles gone. */
+async function reportCopy(): Promise<HTMLElement> {
+  await painted();
+  var copy = $('paper').cloneNode(true) as HTMLElement;
+  copy.classList.remove('sheets');
+  copy.style.zoom = '';
+  await inlineImages(copy);
+  return copy;
+}
+/** Draws the report through an SVG image. `sheet(i)` returns one A4 page, `whole()` all of them on one canvas. */
+async function reportCanvas() {
+  var copy = await reportCopy(),
+    H = parseFloat(copy.style.height),
+    n = Math.round(H / PAGE_H),
+    svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+      PAGE_W +
+      '" height="' +
+      H +
+      '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>' +
+      (await standaloneCss()) +
+      '</style>' +
+      new XMLSerializer().serializeToString(copy) +
+      '</div></foreignObject></svg>',
+    img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  function draw(top, h) {
+    var c = document.createElement('canvas');
+    c.width = PAGE_W * 2;
+    c.height = h * 2;
     var x = c.getContext('2d');
     x.fillStyle = '#fff';
     x.fillRect(0, 0, c.width, c.height);
-    x.scale(sc, sc);
-    x.drawImage(img, 0, 0);
-    try {
-      c.toDataURL();
-      c['brk'] = brk;
-      cb(c);
-    } catch (e) {
-      cb(null, e);
-    }
+    x.scale(2, 2);
+    x.drawImage(img, 0, -top);
+    return c;
+  }
+  // An SVG image loads its embedded fonts after decode() and gives no signal, so redraw until the page stops changing.
+  for (var last = '', same = 0, i = 0; i < 25 && (same < 3 || i < 6); i++) {
+    var now = draw(0, PAGE_H).toDataURL('image/jpeg', 0.5);
+    same = now === last ? same + 1 : 0;
+    last = now;
+    await new Promise(function (ok) {
+      setTimeout(ok, 120);
+    });
+  }
+  return {
+    pages: n,
+    sheet: function (i) {
+      return draw(i * PAGE_H, PAGE_H);
+    },
+    whole: function () {
+      return draw(0, H);
+    },
   };
-  img.onerror = function (e) {
-    cb(null, e);
-  };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+/** One HTML file that opens offline and prints to A4 with real, selectable text. */
+async function reportFile(): Promise<string> {
+  var copy = await reportCopy();
+  copy.querySelectorAll('.rp-sp,.rp-pf').forEach(function (e) {
+    e.remove(); // the browser makes its own pages when this file is printed
+  });
+  copy.style.height = '';
+  copy.classList.add('alone');
+  return (
+    '<!DOCTYPE html><html lang="' +
+    language() +
+    '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
+    esc('MEMORY · ' + findP(XO.pid).name) +
+    '</title><style>' +
+    (await standaloneCss()) +
+    '</style></head><body>' +
+    copy.outerHTML +
+    '</body></html>'
+  );
 }
 function b64bin(d) {
   var s = atob(d.split(',')[1]),
@@ -84,37 +106,13 @@ function b64bin(d) {
   for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   return u;
 }
-function pdfFromCanvas(c) {
+function pdfFromSheets(sheets) {
   var pw = 595.28,
     ph = 841.89,
-    pxPage = Math.floor((c.width * ph) / pw),
     pages = [],
     enc = new TextEncoder();
-  var brk = (c['brk'] || []).map(function (v) {
-      return v * 2;
-    }),
-    y = 0;
-  while (y < c.height) {
-    var lim = y + pxPage,
-      end = lim;
-    if (lim < c.height) {
-      var best = 0;
-      brk.forEach(function (v) {
-        if (v <= lim && v > y + pxPage * 0.4 && v > best) best = v;
-      });
-      if (best) end = best;
-    } else end = c.height;
-    var h = end - y,
-      pc = document.createElement('canvas');
-    pc.width = c.width;
-    pc.height = pxPage;
-    var x = pc.getContext('2d');
-    x.fillStyle = '#fff';
-    x.fillRect(0, 0, pc.width, pc.height);
-    x.drawImage(c, 0, y, c.width, h, 0, 0, c.width, h);
-    pages.push(b64bin(pc.toDataURL('image/jpeg', 0.9)));
-    y = end;
-  }
+  for (var k = 0; k < sheets.pages; k++)
+    pages.push(b64bin(sheets.sheet(k).toDataURL('image/jpeg', 0.92)));
   var objs = [],
     n = pages.length;
   objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
@@ -170,9 +168,9 @@ function pdfFromCanvas(c) {
     put(cid, '<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream');
     put(iid, [
       '<< /Type /XObject /Subtype /Image /Width ' +
-        c.width +
+        PAGE_W * 2 +
         ' /Height ' +
-        pxPage +
+        PAGE_H * 2 +
         ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' +
         jpg.length +
         ' >>\nstream\n',
@@ -187,46 +185,39 @@ function pdfFromCanvas(c) {
   add('trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xo + '\n%%EOF');
   return { blob: new Blob(chunks, { type: 'application/pdf' }), pages: n };
 }
-function doExport() {
-  var b = $('xbtn');
-  if (!XO.pid) return;
+async function doExport() {
+  var b = $('xbtn'),
+    t = $('xbtnt');
+  if (!XO.pid || !b) return;
   b.disabled = true;
-  var old = b.innerHTML;
-  b.innerHTML = 'Đang tạo tệp…';
-  var done = function (m?: string) {
-    b.disabled = false;
-    b.innerHTML = old;
-    if (m) toast(m);
-  };
-  if (XO.fmt === 'xlsx') {
-    exportXlsx().then(
-      function () {
-        done();
-      },
-      function () {
-        done('Không xuất được Excel');
-      },
+  var old = t.textContent;
+  t.textContent = 'Đang tạo tệp…';
+  try {
+    if (XO.fmt === 'xlsx') await exportXlsx();
+    else if (XO.fmt === 'html') dl(fname('html'), await reportFile(), 'text/html');
+    else {
+      var sheets = await reportCanvas();
+      if (XO.fmt === 'png') {
+        var c = sheets.whole(),
+          bl = await new Promise<Blob | null>(function (ok) {
+            c.toBlob(ok, 'image/png');
+          });
+        if (bl) dl(fname('png'), bl);
+        else toast('Báo cáo quá dài cho một ảnh. Hãy xuất PDF.');
+      } else {
+        dl(fname('pdf'), pdfFromSheets(sheets).blob);
+        toast('Đã xuất PDF · ' + sheets.pages + ' trang');
+      }
+    }
+  } catch (e) {
+    toast(
+      XO.fmt === 'xlsx'
+        ? 'Không xuất được Excel'
+        : 'Không tạo được tệp. Hãy thử lại, hoặc xuất HTML rồi in từ trình duyệt.',
     );
-    return;
   }
-  reportCanvas(function (c, err) {
-    if (!c) {
-      done(
-        'Trình duyệt chặn kết xuất ảnh. Hãy dùng Chrome hoặc Edge, hoặc in trang (Ctrl+P → Lưu PDF).',
-      );
-      return;
-    }
-    if (XO.fmt === 'png') {
-      c.toBlob(function (bl) {
-        dl(fname('png'), bl);
-        done();
-      }, 'image/png');
-    } else {
-      var r = pdfFromCanvas(c);
-      dl(fname('pdf'), r.blob);
-      done('Đã xuất PDF · ' + r.pages + ' trang');
-    }
-  });
+  b.disabled = false;
+  t.textContent = old;
 }
 
 export { fname, doExport };
