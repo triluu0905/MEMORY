@@ -1,3 +1,4 @@
+import { trialProgress } from '../../lib/trial-progress';
 import { paEditors, paOwners, paOwns } from '../../access/project-access-ui';
 import {
   STATE_LABEL,
@@ -288,6 +289,36 @@ function tasksOf(p: any) {
   });
   return out;
 }
+/* A row states only what differs from the default: no "not started" badge, no "no deadline". */
+function taskRow(t: any, one: boolean, owns: boolean) {
+  var who = one
+    ? t.st.due
+      ? esc(fdate ? fdate(t.st.due) : t.st.due)
+      : ''
+    : esc(namesLabel(namesOfStep(t.st)));
+  var state =
+    t.s.state === 'chua'
+      ? (t.s.y ? '<span class="tk-n">' + t.s.x + '/' + t.s.y + '</span>' : '') +
+        (t.s.overdue ? '<span class="tk-st tk-late">Quá hạn</span>' : '')
+      : badge(t.s);
+  return (
+    '<li><button type="button" class="tk-it" data-act="' +
+    (owns ? 'taskEdit' : 'taskGo') +
+    '" data-proc="' +
+    esc(t.pr.id) +
+    '" data-ps="' +
+    esc(t.st.id) +
+    '"><b>' +
+    (t.i + 1) +
+    '</b><span class="tk-t">' +
+    esc(t.st.title || 'Bước ' + (t.i + 1)) +
+    '</span><span class="tk-w">' +
+    who +
+    '</span><span class="tk-bg">' +
+    state +
+    '</span></button></li>'
+  );
+}
 function tasksBlock(p: any) {
   var all = tasksOf(p),
     c = { chua: 0, dang: 0, xong: 0, late: 0 };
@@ -325,34 +356,31 @@ function tasksBlock(p: any) {
         '">Của tôi</button></div>') +
     '</div>' +
     (list.length
-      ? '<ul class="tk-list">' +
-        list
-          .map(function (t) {
+      ? p.processes
+          .map(function (pr: any) {
+            var rows = list.filter(function (t) {
+              return t.pr === pr;
+            });
+            if (!rows.length) return '';
+            var n = trialProgress(p.samples, { processId: pr.id });
             return (
-              '<li><button type="button" class="tk-it" data-act="' +
-              (owns ? 'taskEdit' : 'taskGo') +
-              '" data-proc="' +
-              esc(t.pr.id) +
-              '" data-ps="' +
-              esc(t.st.id) +
-              '"><b>' +
-              (t.i + 1) +
-              '</b><span class="tk-t">' +
-              esc(t.st.title || 'Bước ' + (t.i + 1)) +
-              (multi ? ' <small>' + esc(t.pr.name) + '</small>' : '') +
-              '</span><span class="tk-w">' +
-              (one
-                ? t.st.due
-                  ? esc(fdate ? fdate(t.st.due) : t.st.due)
-                  : 'Chưa có hạn'
-                : esc(namesLabel(namesOfStep(t.st)))) +
-              '</span><span class="tk-bg">' +
-              badge(t.s) +
-              '</span></button></li>'
+              (multi
+                ? '<h3 class="tk-gh"><span>' +
+                  esc(pr.name) +
+                  '</span>' +
+                  (n.total ? '<span class="tk-n">' + n.done + '/' + n.total + '</span>' : '') +
+                  '</h3>'
+                : '') +
+              '<ul class="tk-list">' +
+              rows
+                .map(function (t) {
+                  return taskRow(t, one, owns);
+                })
+                .join('') +
+              '</ul>'
             );
           })
-          .join('') +
-        '</ul>'
+          .join('')
       : '<p class="mt tk-purpose">' +
         (all.length && !one ? 'Bạn chưa phụ trách bước nào.' : 'Chưa có bước nào.') +
         '</p>') +
