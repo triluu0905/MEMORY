@@ -137,32 +137,25 @@ register('delChem', (ctx) => {
 
 register('addImg', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  choose('image/*,.pdf,.csv,.xlsx,.txt', true, async function (fs: File[]) {
+  choose('image/*', true, async function (fs: File[]) {
     var results = await Promise.allSettled(
       fs.map(function (file: File) {
         return STORE.upload(file);
       }),
     );
-    var records = results
-      .filter(function (r) {
-        return r.status === 'fulfilled';
-      })
-      .map(function (r) {
-        return r.value;
+    var records: any[] = [],
+      failed: string[] = [];
+    results.forEach(function (r, i) {
+      if (r.status === 'fulfilled') records.push(r.value);
+      else failed.push(fs[i].name);
+    });
+    if (failed.length) {
+      var big = fs.some(function (file: File) {
+        return file.size > 20 * 1024 * 1024;
       });
-    if (
-      results.some(function (r) {
-        return r.status === 'rejected';
-      })
-    ) {
-      await Promise.all(
-        records.map(function (r) {
-          return STORE.remove(r.id).catch(function () {});
-        }),
-      );
-      toast('Một hoặc nhiều tệp tải lên thất bại');
-      return;
+      toast('Không tải được ' + failed.join(', ') + (big ? ' · tối đa 20 MB mỗi ảnh' : ''));
     }
+    if (!records.length) return;
     f.st.images.push.apply(f.st.images, records);
     touch(f.p);
     logA('Tải ' + records.length + ' tệp cho mẫu <b>' + esc(f.s.code) + '</b>', f.p.id);
@@ -199,10 +192,41 @@ register('rmImg', (ctx) => {
 
 register('view', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  var im = f.st.images[Number(b.dataset.k)];
+  var list = f.st.images,
+    k = Number(b.dataset.k),
+    im = list[k],
+    dir = b.dataset.nav;
+  var nav = function (d: number, label: string, icon: string) {
+    return (
+      '<button type="button" class="btn sm icon" data-act="view" data-nav="' +
+      d +
+      '" data-step="' +
+      esc(f.st.id) +
+      '" data-k="' +
+      ((k + d + list.length) % list.length) +
+      '" aria-label="' +
+      label +
+      '" title="' +
+      label +
+      '"><svg class="i"><use href="#i-' +
+      icon +
+      '"/></svg></button>'
+    );
+  };
   openDlg(
     dhead(esc(f.s.code) + ' · Hình ảnh', esc(im.name)) +
       '<div class="db">' +
+      (list.length > 1
+        ? '<div class="lb-nav">' +
+          nav(-1, 'Ảnh trước', 'left') +
+          '<span>' +
+          (k + 1) +
+          '/' +
+          list.length +
+          '</span>' +
+          nav(1, 'Ảnh sau', 'right') +
+          '</div>'
+        : '') +
       (im.src
         ? '<img src="' +
           esc(im.src) +
@@ -211,6 +235,19 @@ register('view', (ctx) => {
       '</div>',
   );
   $('dlg').parentNode.classList.add('lightbox');
+  // openDlg has nothing to focus here; keep the keyboard on the button that was used.
+  if (dir) ($('dlg').querySelector('[data-nav="' + dir + '"]') as HTMLElement).focus();
+});
+
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (!$('scrim').classList.contains('on') || !$('scrim').classList.contains('lightbox')) return;
+  var go = $('dlg').querySelector(
+    '[data-nav="' + (e.key === 'ArrowLeft' ? -1 : 1) + '"]',
+  ) as HTMLElement | null;
+  if (!go) return;
+  e.preventDefault();
+  go.click();
 });
 
 register('cond', (ctx) => {

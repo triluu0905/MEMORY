@@ -5,7 +5,7 @@ const TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 const ID_KEYS = new Set(['id', 'project', 'tpl', 'status', 'sid', 'pid']);
 const MAX_DEPTH = 24;
 const MAX_NODES = 400_000;
-const SAFE_SRC = /^(data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]*|\/api\/files\/[A-Za-z0-9_-]{1,64})$/;
+const SAFE_SRC = /^(data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]*|\/api\/files\/[A-Za-z0-9_-]{1,64}(\?view=1)?)$/;
 
 export type ValidationResult = { ok: true } | { ok: false; reason: string };
 

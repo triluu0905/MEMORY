@@ -201,6 +201,8 @@ const patternPairs: Array<[string, string]> = [
   ['So sánh với {0} khác', 'Compare with other {0}'],
   ['Kết quả phân tích · {0} / bước {1}', 'Analysis results · {0} / step {1}'],
   ['Đã gỡ tệp {0}', 'Removed file {0}'],
+  ['Không tải được {0} · tối đa 20 MB mỗi ảnh', 'Could not upload {0} · 20 MB maximum per image'],
+  ['Không tải được {0}', 'Could not upload {0}'],
   ['Đã xóa kết quả {0}', 'Deleted result {0}'],
   ['Kết quả phân tích · {0} · {1}', 'Analysis results · {0} · {1}'],
   ['Kết quả phân tích · {0}', 'Analysis results · {0}'],

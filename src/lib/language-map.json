@@ -1,4 +1,6 @@
 {
+  "Ảnh sau": "Next image",
+  "Ảnh trước": "Previous image",
   "Dự án": "Project",
   "Không gian làm việc": "Workspace",
   "Tổng quan": "Overview",
@@ -233,7 +235,6 @@
   "Công thức chưa hợp lệ.": "The formula is invalid.",
   "Không xuất được Excel": "Could not export Excel",
   "Không đăng xuất được. Hãy thử lại.": "Could not sign out. Please try again.",
-  "Một hoặc nhiều tệp tải lên thất bại": "One or more files failed to upload",
   "Chưa lưu được dữ liệu, hãy thử lại sau.": "Data could not be saved. Please try again later.",
   "Các công cụ mới sẽ sớm có mặt": "More tools will be available soon",
   "Nhập giá trị cần đổi.": "Enter a value to convert.",

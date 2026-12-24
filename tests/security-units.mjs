@@ -16,6 +16,9 @@ test('N31 image sources allow only data images and own files', () => {
   const doc = src => ({ projects: [], charts: [{ images: [{ src }] }] });
   assert.equal(validateWorkspace(doc('data:image/jpeg;base64,AAAA')).ok, true);
   assert.equal(validateWorkspace(doc('')).ok, true);
+  // The upload client stores images as /api/files/<id>?view=1; refusing it blocks every later save.
+  assert.equal(validateWorkspace(doc('/api/files/abc_1?view=1')).ok, true);
+  assert.equal(validateWorkspace(doc('/api/files/abc_1?view=1&x=<y>')).ok, false);
   for (const bad of ['javascript:alert(1)', 'data:text/html;base64,AAAA', 'https://evil.test/x.png', 'data:image/svg+xml;base64,AAAA']) {
     assert.equal(validateWorkspace(doc(bad)).ok, false, bad);
   }

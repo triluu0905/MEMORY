@@ -27,6 +27,7 @@
 .calcy b{font-family:var(--head);font-size:20.8px;color:var(--gt)}
 .df{display:flex;justify-content:flex-end;gap:6.4px;padding:11.2px 16px;border-top:1px solid var(--line2)}
 .lightbox .dlg{width:min(688px,100%)}
+.lb-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px;font-variant-numeric:tabular-nums}
 .lightbox img{max-width:100%;max-height:70vh;display:block;margin:0 auto;border-radius:8px}
 /* Paste from Excel (specs/paste-grid) */
 .pgwide .dlg{width:min(880px,100%)}
