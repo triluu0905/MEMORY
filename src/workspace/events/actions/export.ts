@@ -6,6 +6,7 @@ import { csv, dl } from '../../export/export-io';
 import { languageMapping } from '../../../lib/i18n';
 import { XO } from '../../export/report';
 import { syncFormat } from '../../export/export-view';
+import { toggleZoom, turn } from '../../export/report-pages';
 import { doExport } from '../../export/export-run';
 import { exportXlsx } from '../../export/zip-xlsx';
 
@@ -47,6 +48,10 @@ register('xfmt', (ctx) => {
   XO.fmt = b.dataset.k;
   syncFormat();
 });
+
+register('xpage', (ctx) => turn(Number(ctx.b.dataset.k)));
+
+register('xzoom', () => toggleZoom());
 
 register('doExport', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;

@@ -15,6 +15,8 @@ const patternPairs: Array<[string, string]> = [
   ['Chưa hoàn thành mẫu {0}. Kết quả có thể còn thay đổi.', 'Not finished: {0}. Results may still change.'],
   ['{t0} (bước {#1})', '{t0} (step {#1})'],
   ['Trang {#0} / {#1}', 'Page {#0} / {#1}'],
+  ['{#0} trang tính', '{#0} sheets'],
+  ['{#0} dòng', '{#0} rows'],
   ['1 trang A4', '1 A4 page'],
   ['{#0} trang A4', '{#0} A4 pages'],
   // Text built from several pieces: one pattern per whole text node. They sit first so a general pattern below cannot shadow them.

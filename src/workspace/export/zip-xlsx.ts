@@ -289,7 +289,8 @@ function xlsx(sheets) {
   });
   return zip(files);
 }
-async function exportXlsx() {
+/** Every sheet of the workbook, also read by the Excel preview. */
+async function xlsxSheets() {
   var list = xList(),
     root = list[0],
     sh = await stepSheets(list);
@@ -437,7 +438,10 @@ async function exportXlsx() {
       }
       sh.push({ name: 'BĐ' + (i + 1) + ' ' + c.name, rows: rows });
     });
-  dl(fname('xlsx'), xlsx(sh));
+  return sh;
+}
+async function exportXlsx() {
+  dl(fname('xlsx'), xlsx(await xlsxSheets()));
 }
 
-export { exportXlsx };
+export { exportXlsx, xlsxSheets };

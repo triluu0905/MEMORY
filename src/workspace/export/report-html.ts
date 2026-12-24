@@ -120,8 +120,7 @@ function resultTable(p, g) {
       })
       .join('') +
     (mass ? '<th class="n">Khối lượng sản phẩm</th>' : '') +
-    (hasY ? '<th class="n">Hiệu suất</th>' : '') +
-    (hasY && XO.yield ? '<th class="rp-barh"></th>' : '') +
+    (hasY ? '<th' + (XO.yield ? ' colspan="2"' : ' class="n"') + '>Hiệu suất</th>' : '') +
     '<th>Trạng thái</th></tr></thead><tbody>' +
     ss
       .map(function (s, i) {

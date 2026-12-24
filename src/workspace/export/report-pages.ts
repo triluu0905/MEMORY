@@ -169,6 +169,43 @@ function paginate(paper: HTMLElement): number {
     );
   return n;
 }
+var pages = 1,
+  real = false;
+/** Names the sheet in view and keeps the page buttons in step with it. */
+function where(): void {
+  var paper = $('paper') as HTMLElement | null;
+  if (!paper || !paper.offsetParent) return;
+  var host = paper.parentElement!,
+    at = Math.min(
+      pages,
+      Math.max(1, Math.floor((host.scrollTop + host.clientHeight / 2) / sheet()) + 1),
+    );
+  if (host.scrollHeight <= host.clientHeight + 1) at = 0; // the whole report is on screen, as on a phone
+  $('xinfo').textContent = at ? 'Trang ' + at + ' / ' + pages : pages + ' trang A4';
+  document.querySelectorAll<HTMLButtonElement>('[data-act="xpage"]').forEach(function (b) {
+    b.hidden = !at || pages < 2;
+    b.setAttribute('aria-disabled', String(b.dataset.k === '1' ? at === pages : at === 1));
+  });
+}
+/** Height of one sheet at the current zoom. */
+function sheet(): number {
+  return PAGE_H * (parseFloat(($('paper') as HTMLElement).style.zoom) || 1);
+}
+function turn(by: number): void {
+  var host = $('xscroll') as HTMLElement,
+    h = sheet(),
+    now = Math.floor((host.scrollTop + host.clientHeight / 2) / h),
+    to = Math.min(pages - 1, Math.max(0, now + by));
+  host.scrollTo({
+    top: to * h,
+    behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth',
+  });
+}
+/** Switches between the whole sheet and its real size, for reading on a narrow screen. */
+function toggleZoom(): void {
+  real = !real;
+  fit();
+}
 /** Shrinks the sheet to the space beside the options, never above its real size. */
 function fit(): void {
   var paper = $('paper') as HTMLElement | null;
@@ -176,7 +213,13 @@ function fit(): void {
   var host = paper.parentElement!,
     cs = getComputedStyle(host),
     room = host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  paper.style.zoom = String(Math.min(1, room / PAGE_W));
+  if (!room) return;
+  paper.style.zoom = String(real ? 1 : Math.min(1, room / PAGE_W));
+  var z = $('xzoom');
+  z.hidden = room >= PAGE_W;
+  z.setAttribute('aria-pressed', String(real));
+  host.onscroll = where;
+  where();
 }
 
 async function spectra(paper: HTMLElement): Promise<void> {
@@ -190,7 +233,8 @@ async function spectra(paper: HTMLElement): Promise<void> {
           yLabel: l[1],
           reverseX: l[2],
           normalize: false,
-          peaks: findPeaks(spec),
+          // FTIR bands are dips in transmittance; findPeaks reads maxima, so its labels would be wrong here.
+          peaks: host.dataset.type === 'FTIR' ? [] : findPeaks(spec),
           width: 760,
           height: 250,
         });
@@ -210,9 +254,8 @@ function paint(): void {
   var mine = ++ticket,
     cut = function () {
       if (mine !== ticket || !paper.isConnected || !xList().length) return;
-      var n = paginate(paper);
+      pages = paginate(paper);
       fit();
-      $('xinfo').textContent = n + ' trang A4';
     };
   paper.innerHTML = reportHTML();
   painting = (async function () {
@@ -250,4 +293,4 @@ document.head.insertAdjacentHTML(
     '</style>',
 );
 
-export { PAGE_W, PAGE_H, paint, painted, standaloneCss, inlineImages };
+export { PAGE_W, PAGE_H, paint, turn, toggleZoom, painted, standaloneCss, inlineImages };

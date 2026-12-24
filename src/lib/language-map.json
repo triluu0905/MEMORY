@@ -1379,7 +1379,6 @@
   "Chưa có dự án để xuất": "No project to export yet",
   "Tạo dự án và thêm mẫu trước, rồi quay lại đây để xuất báo cáo.": "Create a project and add samples first, then come back here to export a report.",
   "Định dạng": "Format",
-  "Tệp Excel luôn chứa toàn bộ số liệu của dự án. Các mục chọn bên dưới chỉ áp dụng cho báo cáo.": "The Excel file always contains all the project data. The options below apply only to the report.",
   "Nội dung báo cáo": "Report contents",
   "Chưa xong": "Not done",
   "Khối lượng sản phẩm": "Product mass",
@@ -1397,5 +1396,12 @@
   "Kết quả theo mẫu": "Results by sample",
   "Lần thử hoàn thành": "Trials completed",
   "Tóm tắt kết quả": "Results summary",
-  "Tất cả lần thử đã hoàn thành.": "All trials are complete."
+  "Tất cả lần thử đã hoàn thành.": "All trials are complete.",
+  "Trang trước": "Previous page",
+  "Trang sau": "Next page",
+  "Cỡ thật": "Actual size",
+  "Tự lưu trên trình duyệt này.": "Saved automatically in this browser.",
+  "Tệp Excel luôn chứa toàn bộ số liệu của dự án.": "The Excel file always holds all of the project's data.",
+  "Bảng trình bày đầy đủ từng bước, từng mẫu, kèm ảnh nếu có.": "Formatted table of every step and sample, with any pictures.",
+  "Không xem trước được tệp Excel.": "Couldn't preview the Excel file."
 }

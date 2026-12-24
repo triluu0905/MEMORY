@@ -1,6 +1,7 @@
 import { COND } from '../core/constants';
 import { XO, concTxt, xLoad, xSave } from './report';
 import { paint } from './report-pages';
+import { refresh } from './export-view';
 import { fdate } from '../core/util';
 import { isPresent } from '../../lib/trial-progress';
 function dl(name, data, type = 'application/octet-stream') {
@@ -103,7 +104,7 @@ function xEvents(e) {
   }
   if (t.dataset.xo) {
     XO[t.dataset.xo] = t.checked;
-    paint();
+    refresh();
     return true;
   }
   if (t.id === 'xp') {
@@ -112,7 +113,7 @@ function xEvents(e) {
     document.querySelectorAll<HTMLTextAreaElement>('[data-xt]').forEach(function (a) {
       a.value = XO[a.dataset.xt];
     });
-    paint();
+    refresh();
     return true;
   }
   return false;

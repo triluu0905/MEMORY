@@ -64,14 +64,17 @@ function finalMass(s) {
   }
   return '';
 }
+/** A procedure is printed only when at least one step says something. */
+function written(pr) {
+  return pr.steps.some(function (st) {
+    return st.title || st.detail;
+  });
+}
 function procedures(list) {
   var h = '';
   list.forEach(function (p) {
     (p.processes || []).forEach(function (pr) {
-      var written = pr.steps.some(function (st) {
-        return st.title || st.detail;
-      });
-      if (!written) return;
+      if (!written(pr)) return;
       h += '<h3>' + (list.length > 1 ? codeOf(p) + ' · ' : '') + tx(pr.name) + '</h3>';
       // One grid per row of three, so a page break can fall between rows.
       for (var i = 0; i < pr.steps.length; i += 3)
@@ -172,9 +175,13 @@ function analysisBlock(p, a) {
       return r[1];
     });
   return (
-    '<div class="rp-an"><h3><span class="rp-tag">' +
-    esc(typeLabel(a)) +
-    '</span>' +
+    '<div class="rp-an"><h3>' +
+    // Titles often start with the method already ("XRD mẫu A1"); the tag would only repeat it.
+    (String(a.title || '')
+      .toLowerCase()
+      .startsWith(typeLabel(a).toLowerCase())
+      ? ''
+      : '<span class="rp-tag">' + esc(typeLabel(a)) + '</span>') +
     (tx(a.title) || 'Chưa đặt tên') +
     '</h3><dl>' +
     rows
@@ -271,8 +278,8 @@ function entry(p, s) {
     '</span><em>' +
     fdate(s.date) +
     '</em>' +
-    (m ? '<strong>' + m + '</strong>' : '') +
-    (y != null ? '<strong>' + dec(fmt(y, 1)) + ' %</strong>' : '') +
+    (m ? '<strong><small>Khối lượng sản phẩm</small> ' + m + '</strong>' : '') +
+    (y != null ? '<strong><small>Hiệu suất</small> ' + dec(fmt(y, 1)) + ' %</strong>' : '') +
     '</div><table class="rp-tb rp-et"><thead><tr><th>Bước</th><th>Cách thực hiện</th><th>Hóa chất</th><th>Điều kiện</th><th>Kết quả</th><th>Trạng thái</th></tr></thead><tbody>' +
     rows +
     '</tbody></table>' +
@@ -290,6 +297,7 @@ export {
   amount,
   finalMass,
   procedures,
+  written,
   chemicals,
   analysisBlock,
   entry,
