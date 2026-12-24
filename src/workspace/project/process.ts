@@ -112,29 +112,6 @@ function stepHasData(st: TrialStep) {
     has(st.res)
   );
 }
-function procSnap(p: Project, pr: Process) {
-  var st: Record<string, TrialStep[]> = {};
-  procSamples(p, pr).forEach(function (s) {
-    st[s.id] = s.steps;
-  });
-  return JSON.parse(JSON.stringify({ def: pr.steps, steps: st }));
-}
-function procRestore(
-  px: string,
-  prid: string,
-  snap: { def: ProcessStep[]; steps: Record<string, TrialStep[]> },
-) {
-  var q = findP(px);
-  if (!q) return false;
-  var pr = procById(q, prid);
-  if (!pr) return false;
-  pr.steps = snap.def;
-  q.samples.forEach(function (s) {
-    if (snap.steps[s.id]) s.steps = snap.steps[s.id];
-  });
-  touch(q);
-  return true;
-}
 function bkHead(l: string): string | null {
   var m;
   if ((m = /^#{1,4}\s*(.+)$/.exec(l))) return m[1];
@@ -252,7 +229,5 @@ export {
   procSamples,
   newProc,
   stepHasData,
-  procSnap,
-  procRestore,
   breakdown,
 };

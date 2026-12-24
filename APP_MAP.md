@@ -29,3 +29,7 @@ Ngoài `app/` (trong thư mục `memory/` của vault) còn có `ops/docker-comp
 ## Tìm mã giao diện nhanh
 
 Chạy `grep -rn "<chuỗi tiếng Việt đang hiện>" src/` rồi đọc đúng khoảng dòng tìm thấy. Mọi file `.ts` trong `src/` đã định dạng bằng `prettier` (`npm run format`); vẫn chỉ đọc khoảng dòng cần. Bước kiểm khi commit (`.githooks/pre-commit`) chặn file `.ts` chưa định dạng, thiếu bản dịch, hoặc lỗi kiểu; nó kiểm bản đã stage, mất khoảng 5 giây. `npm run check` chạy mọi bước không cần cơ sở dữ liệu (định dạng, kiểu, bản dịch, test đơn vị, build; khoảng 12 giây) và liệt kê bước nào lỗi, không dừng ở lỗi đầu. `TEST_DATABASE_URL=… npm run test:db` build một lần rồi chạy cả 14 file test cần PostgreSQL (khoảng 40 giây); dùng cơ sở dữ liệu thử trên cổng 55432, không bao giờ dùng `DATABASE_URL`. Chuỗi hiển thị tiếng Anh nằm ở `src/lib/language-map.json`; đổi chuỗi tiếng Việt thì đổi key ở đó.
+
+## Hoàn tác và làm lại
+
+Last verified: 2026-12-24 (chạy thử trên trình duyệt). `core/state.ts` (`onBeforeSave`) → `core/feedback.ts` (ghi bước, khóa, phím tắt trong ô) → `src/lib/undo-history.ts` (so sánh và áp dụng). Phím tắt chung ở `shell/topbar.ts`; lưu đồ có lịch sử riêng. Màn hình không được ghi giá trị mặc định khi vẽ; thay đổi do app tự làm dùng `unrecorded`. Kiểm: `tests/undo-history.mjs`.

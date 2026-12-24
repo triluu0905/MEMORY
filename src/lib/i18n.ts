@@ -131,6 +131,7 @@ const patternPairs: Array<[string, string]> = [
   ['Đã xóa dự án “{0}”', 'Project “{0}” deleted'],
   ['Đã xuất PDF · {0} trang', 'PDF exported · {0} pages'],
   ['Đã hoàn tác: {0}', 'Undone: {0}'],
+  ['Đã làm lại: {0}', 'Redone: {0}'],
   ['Không thể hoàn tác: {0}', 'Cannot undo: {0}'],
   ['Upload thất bại: {0}', 'Upload failed: {0}'],
   [

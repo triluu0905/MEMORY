@@ -1,5 +1,5 @@
 import { findP, touch } from '../core/tree';
-import { procById, procRestore, procSamples, procSnap } from './process';
+import { procById, procSamples } from './process';
 import { STORE, logA, save } from '../core/state';
 import { esc } from '../core/util';
 import { pushUndo } from '../core/feedback';
@@ -18,9 +18,7 @@ function stepMove(pid: string | null, proc: string, from: number, to: number) {
     to >= pm.steps.length
   )
     return;
-  var snap = procSnap(p, pm),
-    px = p.id,
-    mid = pm.id;
+
   var mv = function (arr: unknown[]) {
     if (arr.length > Math.max(from, to)) arr.splice(to, 0, arr.splice(from, 1)[0]);
   };
@@ -30,9 +28,7 @@ function stepMove(pid: string | null, proc: string, from: number, to: number) {
   });
   touch(p);
   logA('Đổi thứ tự bước trong quy trình <b>' + esc(pm.name) + '</b>', p.id);
-  pushUndo('Đã đổi thứ tự bước', function () {
-    return procRestore(px, mid, snap);
-  });
+  pushUndo('Đã đổi thứ tự bước');
   save();
   render();
 }

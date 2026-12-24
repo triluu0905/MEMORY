@@ -97,7 +97,7 @@ register('outSel', (ctx) => {
 register('outMode', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   if (p) {
-    outCfg(p).mode = b.dataset.k === 'pin' ? 'pin' : 'all';
+    p.outCfg = { ...outCfg(p), mode: b.dataset.k === 'pin' ? 'pin' : 'all' };
     save();
     render();
   }
@@ -106,10 +106,12 @@ register('outMode', (ctx) => {
 register('outCol', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   if (p) {
-    var occ = outCfg(p).cols,
+    var cfg = outCfg(p),
+      occ = cfg.cols,
       ok = b.dataset.k as string;
     if (ok in occ) {
       occ[ok] = occ[ok] ? 0 : 1;
+      p.outCfg = cfg;
       save();
       render();
     }

@@ -8,25 +8,16 @@ import {
   breakdown,
   newProc,
   procById,
-  procRestore,
   procSamples,
   procSel,
   procSelMem,
-  procSnap,
   stColClose,
   stColorOf,
   stCtx,
 } from '../../project/process';
-import { findP, findStep, touch } from '../../core/tree';
+import { findP, touch } from '../../core/tree';
 import { openContextMenu } from '../../../ui/context-menu';
-import {
-  commitFileRemove,
-  delFiles,
-  pushUndo,
-  removeFileLater,
-  restoreFile,
-  toast,
-} from '../../core/feedback';
+import { commitFileRemove, delFiles, pushUndo, removeFileLater, toast } from '../../core/feedback';
 import { S, STORE, chem, logA, save, saveT, step } from '../../core/state';
 import { $, esc, uid } from '../../core/util';
 import { render } from '../../core/render';
@@ -156,19 +147,8 @@ register('procClone', (ctx) => {
     procSelMem[p.id] = cn.id;
     touch(p);
     logA('Nhân bản quy trình <b>' + esc(cs0.name) + '</b>', p.id);
-    var cpx = p.id,
-      cid = cn.id;
-    pushUndo('Đã nhân bản quy trình', function () {
-      var q = findP(cpx);
-      if (!q) return false;
-      var k = q.processes.findIndex(function (x) {
-        return x.id === cid;
-      });
-      if (k < 0) return false;
-      q.processes.splice(k, 1);
-      delete procSelMem[q.id];
-      return true;
-    });
+
+    pushUndo('Đã nhân bản quy trình');
     save();
     render();
     return;
@@ -220,15 +200,8 @@ register('flowNew', (ctx) => {
     flowSelMem[p.id] = nf.id;
     touch(p);
     logA('Thêm sơ đồ <b>' + esc(nf.name) + '</b>', p.id);
-    var nfp = p.id;
-    pushUndo('Đã thêm sơ đồ ' + nf.name, function () {
-      var q = findP(nfp);
-      if (!q) return false;
-      q.flows = q.flows.filter(function (x) {
-        return x.id !== nf.id;
-      });
-      return true;
-    });
+
+    pushUndo('Đã thêm sơ đồ ' + nf.name);
     save();
     render();
     return;
@@ -267,21 +240,11 @@ register('flowFromSteps', (ctx) => {
   {
     var fpr = procById(p, b.dataset.proc);
     if (!fpr) return;
-    var oldF = fpr.flow ? JSON.parse(JSON.stringify(fpr.flow)) : null,
-      fpx = p.id,
-      fprid = fpr.id;
+
     fpr.flow = flowFromSteps(fpr.steps);
     touch(p);
     logA('Tạo sơ đồ từ các bước của quy trình <b>' + esc(fpr.name) + '</b>', p.id);
-    pushUndo('Đã tạo sơ đồ từ các bước', function () {
-      var q = findP(fpx),
-        r = q && procById(q, fprid);
-      if (!q || !r) return false;
-      if (oldF) r.flow = oldF;
-      else delete r.flow;
-      touch(q);
-      return true;
-    });
+    pushUndo('Đã tạo sơ đồ từ các bước');
     save();
     render();
     return;
@@ -380,18 +343,14 @@ register('pstepAdd', (ctx) => {
   {
     var pa = p && procById(p, b.dataset.proc);
     if (!pa) return;
-    var asn = procSnap(p, pa),
-      apx = p.id,
-      aid = pa.id;
+
     pa.steps.push({ id: uid(), title: '', assigneeIds: [], due: null, taskNote: '' });
     procSamples(p, pa).forEach(function (sm: Sample) {
       sm.steps.push(step({ chems: [chem('', '', 'g')], skip: true }));
     });
     touch(p);
     logA('Thêm bước ' + pa.steps.length + ' vào quy trình <b>' + esc(pa.name) + '</b>', p.id);
-    pushUndo('Đã thêm bước ' + pa.steps.length, function () {
-      return procRestore(apx, aid, asn);
-    });
+    pushUndo('Đã thêm bước ' + pa.steps.length);
     save();
     render();
     return;
@@ -408,9 +367,7 @@ register(['pstepUp', 'pstepDown'], (ctx) => {
       }),
       mj = a === 'pstepUp' ? mi - 1 : mi + 1;
     if (mi < 0 || mj < 0 || mj >= pm.steps.length) return;
-    var msn = procSnap(p, pm),
-      mpx = p.id,
-      mid = pm.id;
+
     var swap = function (arr: unknown[]) {
       var t = arr[mi];
       arr[mi] = arr[mj];
@@ -422,9 +379,7 @@ register(['pstepUp', 'pstepDown'], (ctx) => {
     });
     touch(p);
     logA('Đổi thứ tự bước trong quy trình <b>' + esc(pm.name) + '</b>', p.id);
-    pushUndo('Đã đổi thứ tự bước', function () {
-      return procRestore(mpx, mid, msn);
-    });
+    pushUndo('Đã đổi thứ tự bước');
     save();
     render();
     return;
@@ -504,18 +459,10 @@ register('procFile', (ctx) => {
 register('rmProcFile', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   (async function () {
-    var old = f.st.procFile,
-      psid = f.st.id;
+    var old = f.st.procFile;
     f.st.procFile = null;
     removeFileLater(old);
-    if (old && old.id)
-      pushUndo('Đã gỡ tệp quy trình ' + (old.name || ''), function () {
-        var fs3 = findStep(psid);
-        if (!fs3 || !restoreFile(old)) return false;
-        fs3.st.procFile = old;
-        touch(fs3.p);
-        return true;
-      });
+    if (old && old.id) pushUndo('Đã gỡ tệp quy trình ' + (old.name || ''));
     if (saveT) clearTimeout(saveT);
     STORE.save(S);
     render();

@@ -93,13 +93,7 @@ register('confirmDelChart', (ctx) => {
   save();
   closeDlg();
   go('chart');
-  if (cdel)
-    pushUndo('Đã xóa biểu đồ “' + cdel.name + '”', function () {
-      var l3 = charts();
-      l3.splice(Math.min(cdi, l3.length), 0, cdel);
-      S.charts = l3;
-      return true;
-    });
+  if (cdel) pushUndo('Đã xóa biểu đồ “' + cdel.name + '”');
 });
 
 register('chartPng', (ctx) => {

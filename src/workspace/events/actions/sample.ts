@@ -1,18 +1,11 @@
 import { register } from '.';
 import { openContextMenu } from '../../../ui/context-menu';
 import { ptab, setTab } from '../../core/route';
-import { findP, findStep, touch, walk } from '../../core/tree';
+import { findStep, touch, walk } from '../../core/tree';
 import { rowStepId, sampleMenuItems, showRowMenu } from '../../samples/sample-menu';
 import { copySample } from '../../samples/sample-clip';
 import { openHistory } from '../../project/history';
-import {
-  commitFileRemove,
-  delFiles,
-  pushUndo,
-  removeFileLater,
-  restoreFile,
-  toast,
-} from '../../core/feedback';
+import { commitFileRemove, delFiles, pushUndo, removeFileLater, toast } from '../../core/feedback';
 import { S, STORE, chem, logA, save, saveT, step } from '../../core/state';
 import { $, esc, showRow } from '../../core/util';
 import { render } from '../../core/render';
@@ -115,22 +108,9 @@ register('addChem', (ctx) => {
 register('delChem', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   var ck = Number(b.dataset.k),
-    rm = f.st.chems.splice(ck, 1)[0],
-    cvv = f.st.cond && f.st.cond.conc ? f.st.cond.conc[rm.id] : undefined,
-    csid = f.st.id;
+    rm = f.st.chems.splice(ck, 1)[0];
   if (f.st.cond && f.st.cond.conc) delete f.st.cond.conc[rm.id];
-  pushUndo('Đã xóa hóa chất ' + (rm.name || ck + 1), function () {
-    var fs2 = findStep(csid);
-    if (!fs2) return false;
-    fs2.st.chems.splice(Math.min(ck, fs2.st.chems.length), 0, rm);
-    if (cvv !== undefined) {
-      fs2.st.cond = fs2.st.cond || {};
-      fs2.st.cond.conc = fs2.st.cond.conc || {};
-      fs2.st.cond.conc[rm.id] = cvv;
-    }
-    touch(fs2.p);
-    return true;
-  });
+  pushUndo('Đã xóa hóa chất ' + (rm.name || ck + 1));
   save();
   render();
 });
@@ -169,17 +149,9 @@ register('rmImg', (ctx) => {
   e.stopPropagation();
   (async function () {
     var ik = Number(b.dataset.k),
-      old = f.st.images.splice(ik, 1)[0],
-      isid = f.st.id;
+      old = f.st.images.splice(ik, 1)[0];
     removeFileLater(old);
-    if (old && old.id)
-      pushUndo('Đã gỡ tệp ' + (old.name || ''), function () {
-        var fs4 = findStep(isid);
-        if (!fs4 || !restoreFile(old)) return false;
-        fs4.st.images.splice(Math.min(ik, fs4.st.images.length), 0, old);
-        touch(fs4.p);
-        return true;
-      });
+    if (old && old.id) pushUndo('Đã gỡ tệp ' + (old.name || ''));
     if (saveT) clearTimeout(saveT);
     STORE.save(S);
     render();
@@ -310,10 +282,8 @@ register('skipStep', (ctx) => {
   const { b } = ctx;
   const f = findStep(b.dataset.step as string);
   if (!f || !setSkip(b.dataset.step as string, true)) return;
-  const id = b.dataset.step as string;
-  pushUndo('Đã bỏ mẫu ' + f.s.code + ' khỏi bước ' + (f.s.steps.indexOf(f.st) + 1), () =>
-    setSkip(id, false),
-  );
+
+  pushUndo('Đã bỏ mẫu ' + f.s.code + ' khỏi bước ' + (f.s.steps.indexOf(f.st) + 1));
 });
 
 register('unskipStep', (ctx) => {

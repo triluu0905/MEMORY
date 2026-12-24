@@ -5,7 +5,7 @@ import { locale } from '../../lib/i18n';
 import { paBellOpened, paNotesHtml, paUnread } from '../../access/project-access-ui';
 import { go } from '../core/route';
 import { grpExpandAll } from '../project/output';
-import { hideToast, undoLast } from '../core/feedback';
+import { hideToast, historyKey, redoLast, typing, undoLast } from '../core/feedback';
 import { closeDlg } from '../dialogs/dialogs';
 /** One row in the search popup: kind, title, subtitle, project id, optional sample id. */
 type SearchHit = { ty: string; t: string; s: string; p: string; sid?: string };
@@ -249,23 +249,20 @@ addEventListener('keydown', function (e) {
     closeDlg();
     return;
   }
+  // The flow chart handles its own shortcut and marks the event, so it is not undone twice.
+  var dir = historyKey(e);
+  if (dir && !e.defaultPrevented && !typing() && !$('scrim').classList.contains('on')) {
+    e.preventDefault();
+    if (dir === 'undo') undoLast();
+    else redoLast();
+    return;
+  }
   var tag = document.activeElement ? document.activeElement.tagName : '';
   if (
     /INPUT|TEXTAREA|SELECT/.test(tag) ||
     (document.activeElement as HTMLElement).isContentEditable
   )
     return;
-  if (
-    (e.metaKey || e.ctrlKey) &&
-    !e.shiftKey &&
-    !e.altKey &&
-    e.key.toLowerCase() === 'z' &&
-    !$('scrim').classList.contains('on')
-  ) {
-    e.preventDefault();
-    undoLast();
-    return;
-  }
   if (e.key === '/') {
     e.preventDefault();
     $('q').focus();

@@ -432,21 +432,7 @@ function apply(): void {
   save();
   closeDlg();
   render();
-  pushUndo(t('Đã dán') + ' ' + n + ' ' + t('mẫu'), () => {
-    const q = findP(p.id);
-    if (!q) return false;
-    q.samples = q.samples.filter((s: any) => made.indexOf(s.id) < 0);
-    snap.forEach((x) => {
-      const s = q.samples.find((y: any) => y.id === x.sid);
-      const k = s ? stepIdx(s, x.stepId) : -1;
-      if (s && k >= 0) {
-        s.code = x.code;
-        s.steps[k] = x.step;
-      }
-    });
-    touch(q);
-    return true;
-  });
+  pushUndo(t('Đã dán') + ' ' + n + ' ' + t('mẫu'));
   if (pr.skipped.some((s) => s.level === 'skip')) toast(t('Một số ô không dán được'));
 }
 

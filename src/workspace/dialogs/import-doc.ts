@@ -1,6 +1,6 @@
 import { findP, touch } from '../core/tree';
 import { route } from '../core/route';
-import { procById, procRestore, procSamples, procSnap } from '../project/process';
+import { procById, procSamples } from '../project/process';
 import { closeDlg, dhead, openDlg } from './dialogs';
 import { $, esc, uid } from '../core/util';
 import { chem, logA, save, step } from '../core/state';
@@ -156,10 +156,7 @@ function impApply() {
     return r.t.trim() || r.d.trim();
   });
   if (!rows.length) return;
-  var snap = procSnap(p, pr),
-    px = p.id,
-    prid = pr.id,
-    sm = procSamples(p, pr),
+  var sm = procSamples(p, pr),
     mode = IMP.mode;
   var linkBox = function (r: ImpRow, stp: { id: string }) {
     if (!r.n || !pr.flow) return;
@@ -197,9 +194,7 @@ function impApply() {
   if (IMP.file) pr.srcName = String(IMP.file).slice(0, 200);
   touch(p);
   logA('Nhập ' + rows.length + ' bước vào quy trình <b>' + esc(pr.name) + '</b>', p.id);
-  pushUndo('Đã nhập ' + rows.length + ' bước', function () {
-    return procRestore(px, prid, snap);
-  });
+  pushUndo('Đã nhập ' + rows.length + ' bước');
   IMP = null;
   closeDlg();
   save();

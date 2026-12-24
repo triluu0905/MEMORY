@@ -24,10 +24,10 @@ function hasRes(st: TrialStep) {
   return resTxt(st).length > 0;
 }
 function outCfg(p: Project) {
-  var c = (p.outCfg = p.outCfg && typeof p.outCfg === 'object' ? p.outCfg : ({} as OutputConfig));
-  if (c.mode !== 'pin') c.mode = 'all';
-  c.cols = c.cols || { res: 1, cond: 1, chems: 1, img: 1, note: 0 };
-  return c;
+  // A copy, never a write: a write while showing a screen would become an undo step.
+  const c: Partial<OutputConfig> = p.outCfg && typeof p.outCfg === 'object' ? p.outCfg : {};
+  const cols = { ...(c.cols || { res: 1, cond: 1, chems: 1, img: 1, note: 0 }) };
+  return { ...c, mode: c.mode === 'pin' ? 'pin' : 'all', cols } as OutputConfig;
 }
 function outSel(p: Project) {
   var m = S.open.outSel || {},

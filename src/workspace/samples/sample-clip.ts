@@ -67,17 +67,9 @@ async function pasteSample(afterSid: string | null): Promise<void> {
   p.samples.splice(pos, 0, ns);
   touch(p);
   logA('Dán mẫu <b>' + esc(ns.code) + '</b> từ ' + esc(clip.code), p.id);
-  const pid = p.id,
-    nid = ns.id,
+  const nid = ns.id,
     code = ns.code;
-  pushUndo('Đã dán mẫu ' + code, () => {
-    const q = findP(pid);
-    const i = q ? q.samples.findIndex((s: any) => s.id === nid) : -1;
-    if (!q || i < 0) return false;
-    q.samples.splice(i, 1);
-    touch(q);
-    return true;
-  });
+  pushUndo('Đã dán mẫu ' + code);
   save();
   render();
   showRow(nid);

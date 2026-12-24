@@ -109,7 +109,7 @@ export function trashDelete(
   logA(logText, p.id);
   const pid = p.id,
     eid = r.entry.id;
-  pushUndo(undoLabel, () => restoreFromTrash(pid, eid).ok);
+  pushUndo(undoLabel);
   return r.entry;
 }
 

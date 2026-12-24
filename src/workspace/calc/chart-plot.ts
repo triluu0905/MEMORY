@@ -1,6 +1,7 @@
 import { ENG, PAL, TPL } from './chart-engine';
 import { esc, fmt, num, uid } from '../core/util';
 import { S } from '../core/state';
+import { unrecorded } from '../core/feedback';
 import type { Chart, PlotOut } from './chart-types';
 function E(ch: Chart) {
   return ENG[TPL[ch.tpl].eng];
@@ -57,7 +58,7 @@ function charts() {
     b.name = 'DPPH – cao chiết curcumin';
     a.name = 'TPC – cao chiết nghệ';
     c.name = 'Phân hủy H₂O₂ – bậc 1';
-    S.charts = [a, b, c];
+    unrecorded(() => (S.charts = [a, b, c]));
   }
   return S.charts;
 }

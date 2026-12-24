@@ -1,5 +1,9 @@
 import { $ } from './util';
-import { STORE, save } from './state';
+import { S, STORE, save, onBeforeSave } from './state';
+import { findP, findStep, pathOf, touch } from './tree';
+import { go, route } from './route';
+import { UndoHistory, touchedIds, type Direction, type Step } from '../../lib/undo-history';
+import { pruneAnalysisLinks } from '../analysis/analysis-prune';
 import { render } from './render';
 import { renderTree } from '../shell/sidebar';
 import { language, translateText } from '../../lib/i18n';
@@ -14,8 +18,10 @@ function toast(m: string): void {
     t.classList.remove('on');
   }, 2200);
 }
-var undoStack: any[] = [],
-  delFiles: any = {};
+var delFiles: any = {};
+// Files once scheduled for removal, and those whose removal has started: a step cannot bring the latter back.
+var removed = new Set<string>(),
+  gone = new Set<string>();
 
 var MACK = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 function hideToast() {
@@ -49,54 +55,195 @@ function toastUndo(m: string): void {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, 5000);
 }
-// Hooks for cell-undo: flush a pending cell edit before undoing, and rebase it after another action pushes its own entry.
-var hooks: { beforeUndo?: () => void; afterPush?: () => void } = {};
-function onUndo(h: typeof hooks): void {
-  hooks = h;
+// Undo and redo for the whole workspace (lib/undo-history). Every save records one step; typing in a field
+// becomes one step when focus leaves it. Kept in memory, so a reload drops it.
+var past: UndoHistory | null = null;
+var fresh: Step | null = null;
+
+/** Start from the data as loaded. Viewers change nothing, so they get no history. */
+function startHistory(): void {
+  if (STORE.role === 'viewer') return;
+  past = new UndoHistory(() => ({ projects: S.projects, charts: S.charts || [] }));
 }
-function pushUndo(label: string, fn: () => boolean | string | void): void {
-  undoStack.push({ label: label, fn: fn });
-  if (undoStack.length > 20) undoStack.shift();
-  if (hooks.afterPush) hooks.afterPush();
+/** A change the app makes by itself (sample data on first visit) is not an action to undo. */
+function unrecorded(change: () => void): void {
+  record();
+  change();
+  if (past) past.rebase();
+}
+/** After a change that must not be undone (permanent delete). */
+function forgetHistory(): void {
+  if (past) past.reset();
+}
+/** A field where the browser's own undo of typed text applies. */
+function typing(el: Element | null = document.activeElement): boolean {
+  if (!el) return false;
+  if (el instanceof HTMLInputElement)
+    return !/^(checkbox|radio|button|submit|range|color|file)$/.test(el.type);
+  return el instanceof HTMLTextAreaElement || (el as HTMLElement).isContentEditable;
+}
+function record(): Step | null {
+  if (!past) return null;
+  pruneAnalysisLinks(S.projects);
+  const made = past.commit();
+  if (made) {
+    fresh = made;
+    setTimeout(() => (fresh = null));
+  }
+  return made;
+}
+onBeforeSave(() => {
+  if (!typing()) record();
+});
+
+/** Names the step the current action made and offers to undo it. */
+function pushUndo(label: string): void {
+  const step = record() || fresh;
+  if (step) step.label = label;
   toastUndo(label);
 }
-// An undo function returns true when done; false, or a reason string, when it refuses.
-function undoLast() {
-  if (hooks.beforeUndo) hooks.beforeUndo();
-  var u = undoStack.pop();
-  if (!u) {
-    toast('Không có thao tác để hoàn tác');
+
+/** Why a step may not be applied now: archived projects and finished trials stay locked. */
+function lockReason(step: Step): string | null {
+  const touched = touchedIds(step);
+  const unarchives = touched.some((t) => t.key === 'archived');
+  for (const t of touched) {
+    for (const id of t.ids) {
+      if (!unarchives && pathOf(id).some((p: any) => p.archived)) return 'Dự án đã lưu trữ';
+      const f = findStep(id);
+      if (f && f.st.done && !touched.some((o) => o.key === 'done' && o.ids.includes(id)))
+        return 'Lần thử đã Xong';
+    }
+  }
+  return null;
+}
+function bringsBackGoneFile(step: Step, dir: Direction): boolean {
+  const values = JSON.stringify(step.ops.map((o) => (dir === 'undo' ? o.before : o.after)));
+  return [...gone].some((id) => values.includes('"' + id + '"'));
+}
+/** Keep the uploaded files in step with the data: cancel a pending removal, or schedule one again. */
+async function syncFiles(): Promise<void> {
+  const data = JSON.stringify(S.projects);
+  const drop: string[] = [];
+  removed.forEach((id) => {
+    if (data.includes('"' + id + '"')) restoreFile({ id });
+    else if (delFiles[id] === undefined && !gone.has(id)) {
+      removeFileLater({ id });
+      drop.push(id);
+    }
+  });
+  if (!drop.length) return;
+  if (await STORE.flush()) drop.forEach(commitFileRemove);
+  else drop.forEach((id) => delete delFiles[id]);
+}
+
+function travel(dir: Direction): void {
+  record();
+  const next = past && past.peek(dir);
+  if (!past || !next) {
+    toast(dir === 'undo' ? 'Không có thao tác để hoàn tác' : 'Không có thao tác để làm lại');
     return;
   }
-  var r: any = false;
-  try {
-    r = u.fn();
-  } catch (err) {
-    r = false;
+  const locked = lockReason(next);
+  if (locked) {
+    toast(undoText(false, dir, '') + '. ' + translateText(locked));
+    return;
   }
-  if (r && typeof r !== 'string') {
-    save();
-    render();
-    renderTree();
-    toast(undoText(true, u.label));
-  } else toast(undoText(false, u.label) + (typeof r === 'string' ? '. ' + translateText(r) : ''));
+  if (bringsBackGoneFile(next, dir)) {
+    toast(undoText(false, dir, '') + '. ' + translateText('Tệp đã bị xóa khỏi máy chủ'));
+    return;
+  }
+  const done = past.run(dir)!;
+  if (!done.ok) {
+    toast(undoText(false, dir, '') + '. ' + translateText('Dữ liệu đã được sửa sau đó'));
+    return;
+  }
+  touchedIds(done.step).forEach((t) =>
+    t.ids.forEach((id) => {
+      const p = findP(id);
+      if (p) touch(p);
+      const f = findStep(id);
+      if (f) {
+        f.st.upd = Date.now();
+        touch(f.p);
+      }
+    }),
+  );
+  save();
+  void syncFiles();
+  // The open project or chart may be the thing this step removed.
+  if (route.v === 'project' && route.id && !findP(route.id)) go('menu');
+  else if (route.v === 'chart' && route.id && !S.charts.some((c: any) => c.id === route.id))
+    go('chart');
+  render();
+  renderTree();
+  toast(undoText(true, dir, done.step.label));
 }
+function undoLast(): void {
+  travel('undo');
+}
+function redoLast(): void {
+  travel('redo');
+}
+/** Ctrl/⌘+Z, Ctrl/⌘+Shift+Z or Ctrl+Y. */
+function historyKey(e: KeyboardEvent): Direction | null {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return null;
+  const k = e.key.toLowerCase();
+  if (k === 'z') return e.shiftKey ? 'redo' : 'undo';
+  return k === 'y' && !e.shiftKey ? 'redo' : null;
+}
+
+// A field not yet changed since it took focus has no typing to undo, so the shortcut acts on the workspace there;
+// this covers Tab to the next cell, or a new row that takes the cursor.
+var atFocus = '';
+const fieldValue = (el: Element) => (el as HTMLInputElement).value ?? el.textContent ?? '';
+document.addEventListener('focusin', (e) => {
+  record();
+  atFocus = fieldValue(e.target as Element);
+});
+document.addEventListener('focusout', () => {
+  record();
+});
+document.addEventListener(
+  'keydown',
+  (e) => {
+    const dir = historyKey(e);
+    const el = e.target as Element;
+    if (!dir || !typing(el) || !el.closest('#view') || el.closest('dialog,[role="dialog"]')) return;
+    if (fieldValue(el) !== atFocus) return;
+    e.preventDefault();
+    e.stopPropagation();
+    travel(dir);
+  },
+  true,
+);
 // "Đã xóa hóa chất 3" becomes "Đã hoàn tác: xóa hóa chất 3". Without its leading "Đã" the label matches no pattern,
 // so in English translate the whole label first: "Undone: Chemical 3 deleted".
-function undoText(done: boolean, label: string): string {
+function undoText(done: boolean, dir: Direction, label: string): string {
   var en = language() === 'en';
-  return en
-    ? (done ? 'Undone: ' : 'Cannot undo: ') + translateText(label)
-    : (done ? 'Đã hoàn tác: ' : 'Không thể hoàn tác: ') + label.replace(/^Đã /, '');
+  var undo = dir === 'undo';
+  var head = en
+    ? done
+      ? undo
+        ? 'Undone'
+        : 'Redone'
+      : undo
+        ? 'Cannot undo'
+        : 'Cannot redo'
+    : (done ? 'Đã ' : 'Không thể ') + (undo ? 'hoàn tác' : 'làm lại');
+  if (!label) return head;
+  return head + ': ' + (en ? translateText(label) : label.replace(/^Đã /, ''));
 }
 function removeFileLater(f: { id?: string } | null | undefined): void {
   if (!f || !f.id) return;
+  removed.add(f.id);
   delFiles[f.id] = 'wait';
 }
 function commitFileRemove(id: string): void {
   if (delFiles[id] !== 'wait') return;
   delFiles[id] = setTimeout(function () {
     delete delFiles[id];
+    gone.add(id);
     STORE.remove(id).catch(function () {
       toast('Đã gỡ file nhưng chưa xóa khỏi máy chủ');
     });
@@ -114,9 +261,14 @@ export {
   toast,
   delFiles,
   hideToast,
-  onUndo,
+  startHistory,
+  forgetHistory,
+  unrecorded,
+  typing,
+  historyKey,
   pushUndo,
   undoLast,
+  redoLast,
   removeFileLater,
   commitFileRemove,
   restoreFile,
