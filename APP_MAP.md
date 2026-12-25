@@ -34,6 +34,12 @@ Chạy `grep -rn "<chuỗi tiếng Việt đang hiện>" src/` rồi đọc đú
 
 Last verified: 2026-12-24 (chạy thử trên trình duyệt). `core/state.ts` (`onBeforeSave`) → `core/feedback.ts` (ghi bước, khóa, phím tắt trong ô) → `src/lib/undo-history.ts` (so sánh và áp dụng). Phím tắt chung ở `shell/topbar.ts`; lưu đồ có lịch sử riêng. Màn hình không được ghi giá trị mặc định khi vẽ; thay đổi do app tự làm dùng `unrecorded`. Kiểm: `tests/undo-history.mjs`.
 
+## Kiểu bảng "Theo mẫu"
+
+Last verified: 2026-12-25 (source, unit tests, browser).
+
+`src/lib/sample-view.ts` (nhóm, cột, trung bình; test `tests/sample-view.mjs`) → `src/workspace/project/sample-view.ts` (vẽ bảng, nhớ chế độ trong trình duyệt) → `project/project.ts`. Kiểu: `src/styles/sample-view.css`. Nút phóng to thu nhỏ nằm ở `project/zoom.ts`.
+
 ## Kết quả thí nghiệm
 
 Last verified: 2026-12-23 (source inspection). Scope: kết quả trong ô của từng lần thử, tách khỏi tệp phân tích.
