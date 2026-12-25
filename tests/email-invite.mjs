@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
+import { testDatabaseUrl } from './helpers/test-database.mjs';
 import { INVITE_LIMITS, checkMailLimits, checkResend, maskEmail } from '../dist-server/server/invitation-limits.js';
 
 // D-28: email invitations for personal workspaces (E1 to E17, E19). Disposable database only.
@@ -24,8 +25,7 @@ test('limits are pure and read from one place (E4 to E8, E12)', () => {
 });
 
 test('email invitation flow', async () => {
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl || databaseUrl === process.env.DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a separate disposable PostgreSQL database');
+  const databaseUrl = testDatabaseUrl();
   const pool = new pg.Pool({ connectionString: databaseUrl });
   const uploadDir = await mkdtemp(join(tmpdir(), 'memory-ei-'));
   const port = 25000 + Math.floor(Math.random() * 10000);

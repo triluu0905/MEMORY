@@ -50,9 +50,10 @@ Tách khỏi `workspace-ui.ts`, chỉ thêm nút "Flowchart" ở hàng mẫu (c�
 | File | Việc |
 |---|---|
 | `src/flowchart/layout.ts` (đã làm) | Kiểu dữ liệu, bố cục thuần (không DOM, test được ở `tests/flowchart-layout.mjs`), x và y là tâm nút |
+| `src/flowchart/route.ts` | Tính đường đi của mũi tên và chỗ đặt nhãn (thuần); `layout.ts` xuất lại |
 | `src/flowchart/model.ts` (đã làm, tầng C) | Kiểu dữ liệu, các thao tác thuần (thêm, xóa, kéo, nối, đổi chữ), ngăn xếp hoàn tác (chụp lại toàn bộ `flow`, tối đa 30 bản, mục 18) |
 | `src/flowchart/render.ts` | Dựng SVG bằng `createElementNS` và `textContent`, không dùng `innerHTML` với chữ người dùng (mục 25, Q7). Đo chữ bằng canvas để tự xuống dòng và giãn chiều cao hộp (mục 11) |
-| `src/flowchart/editor.ts` | Không tách file: tương tác chuột, bàn phím, form bên cạnh nằm trong `view.ts` (tầng C) |
+| `src/flowchart/view.ts` + `view-*.ts` | Khung màn hình (`view.ts`), kiểu công khai (`view-types.ts`), trạng thái chung (`view-core.ts`), hàm dựng phần tử (`view-dom.ts`), thao tác sửa (`view-actions.ts`), chuột (`view-pointer.ts`), bàn phím (`view-keys.ts`), sửa tên trong ô (`view-inline.ts`), bảng bên cạnh (`view-side.ts`) |
 | `src/flowchart/export.ts` | Xuất PNG và PDF |
 
 Nút là `<g tabindex="0" role="button" aria-label="...">`; phím mũi tên di chuyển 10 px, Shift 50 px (mục 33). Loại nút phân biệt bằng hình và viền, không chỉ bằng màu. Kéo nút chỉ vẽ lại nút đó và các cạnh nối với nó.

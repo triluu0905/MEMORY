@@ -1,3 +1,4 @@
+import { resultText } from '../../lib/result-fields';
 import { COND } from '../core/constants';
 import { XO, concTxt, reportHTML, xList, xLoad, xSave } from './report';
 import { $, fdate } from '../core/util';
@@ -33,6 +34,7 @@ function csv(p: Project) {
       'm0',
       'm1',
       'Hiệu suất (%)',
+      'Kết quả',
       'Hình ảnh',
       'Ghi chú',
     ],
@@ -74,7 +76,8 @@ function csv(p: Project) {
         env,
         r.m0 && r.m0.v ? r.m0.v + ' ' + r.m0.u : '',
         r.m1 && r.m1.v ? r.m1.v + ' ' + r.m1.u : '',
-        r.yield || '',
+        r.yield ?? '',
+        resultText(r).join('; '),
         st.images
           .map(function (x) {
             return x.name;

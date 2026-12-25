@@ -3,7 +3,9 @@ import { go, href, parse, route, setNamer } from './route';
 import { findP } from './tree';
 import { render } from './render';
 import { S, SESS, STORE, saveT } from './state';
-import { installTranslations, locale, setLanguage } from '../../lib/i18n';
+import { installTranslations, keepUserText, locale, setLanguage } from '../../lib/i18n';
+import { userText } from '../../lib/user-text';
+import { TPL } from '../calc/chart-engine';
 import { installProjectAccess } from '../../access/project-access-ui';
 import { toast } from './feedback';
 import { openDlg } from '../dialogs/dialogs';
@@ -31,6 +33,12 @@ addEventListener('routechange', function () {
     S.lastP = route.id;
   }
 });
+// Chart and series names the app fills in from its templates.
+const appNames = Object.values(TPL).flatMap((tpl) => [
+  tpl.name,
+  ...(tpl.std ? ['Đường chuẩn ' + tpl.std, 'Chuẩn ' + tpl.std] : []),
+]);
+keepUserText(() => userText(S, appNames));
 setLanguage(SESS.language || 'vi');
 installTranslations();
 render();

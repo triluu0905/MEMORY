@@ -9,5 +9,5 @@
     "rootDir": ".",
     "outDir": "dist-server"
   },
-  "include": ["server/**/*.ts", "src/chemicals/chemicals.ts", "src/flowchart/layout.ts", "src/flowchart/model.ts", "src/access/project-access-pure.ts", "src/lib/task-status.ts", "src/lib/trial-progress.ts", "src/lib/trash.ts", "src/lib/undo-history.ts", "src/lib/paste-grid.ts"]
+  "include": ["server/**/*.ts", "src/chemicals/chemicals.ts", "src/flowchart/layout.ts", "src/flowchart/model.ts", "src/access/project-access-pure.ts", "src/lib/task-status.ts", "src/lib/trial-progress.ts", "src/lib/trash.ts", "src/lib/undo-history.ts", "src/lib/paste-grid.ts", "src/lib/sample-view.ts"]
 }

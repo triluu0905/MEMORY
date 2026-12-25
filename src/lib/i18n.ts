@@ -7,6 +7,22 @@ export type Language = 'vi' | 'en';
 const enToVi = Object.fromEntries(Object.entries(translations).map(([vi, en]) => [en, vi]));
 let currentLanguage: Language = 'vi';
 
+// Text the user typed, which page translation must leave alone. Empty outside a DOM pass, so translateText is unaffected.
+const NOTHING: ReadonlySet<string> = new Set();
+let keptSource: () => ReadonlySet<string> = () => NOTHING;
+let kept = NOTHING;
+export function keepUserText(source: () => ReadonlySet<string>): void {
+  keptSource = source;
+}
+function withUserText<T>(run: () => T): T {
+  kept = keptSource();
+  try {
+    return run();
+  } finally {
+    kept = NOTHING;
+  }
+}
+
 // Sentences that embed numbers or user data. Each pair is [Vietnamese, English].
 // `{0}` captures text as-is (names, numbers); `{t0}` captures text and translates it as well.
 const patternPairs: Array<[string, string]> = [
@@ -285,9 +301,10 @@ function applyPatterns(
     const captured: Record<string, string> = {};
     pattern.order.forEach((name, index) => {
       const raw = match[index + 1];
-      captured[name.replace(/^[t#]/, '')] = name.startsWith('t')
-        ? (lookup(raw, dict) ?? applyPatterns(raw, patterns, dict) ?? raw)
-        : raw;
+      captured[name.replace(/^[t#]/, '')] =
+        name.startsWith('t') && !kept.has(raw)
+          ? (lookup(raw, dict) ?? applyPatterns(raw, patterns, dict) ?? raw)
+          : raw;
     });
     return pattern.out.replace(/\{[t#]?(\d+)\}/g, (_all, n: string) => captured[n] ?? '');
   }
@@ -304,7 +321,7 @@ function lookup(value: string, dict: Record<string, string>): string | undefined
 
 function translated(value: string): string {
   const trimmed = value.trim();
-  if (!trimmed) return value;
+  if (!trimmed || kept.has(trimmed)) return value;
   const english = currentLanguage === 'en';
   const dict = english ? translations : enToVi;
   const replacement =
@@ -317,7 +334,7 @@ export function locale(): string {
 }
 
 export function translateText(value: string): string {
-  return translated(value);
+  return withUserText(() => translated(value));
 }
 
 function translateTree(root: Node): void {
@@ -377,8 +394,10 @@ export function setLanguage(language: Language): void {
     /* storage may be blocked */
   }
   document.documentElement.lang = currentLanguage;
-  document.title = translated(document.title);
-  translateTree(document.body);
+  withUserText(() => {
+    document.title = translated(document.title);
+    translateTree(document.body);
+  });
 }
 
 export function language(): Language {
@@ -390,17 +409,19 @@ export function languageMapping(): Array<{ vi: string; en: string }> {
 }
 
 export function installTranslations(): void {
-  const observer = new MutationObserver((records) => {
-    for (const record of records) {
-      if (record.type === 'characterData' && record.target.nodeValue) {
-        const original = record.target.nodeValue;
-        const result = translated(original);
-        if (result !== original) record.target.nodeValue = result;
+  const observer = new MutationObserver((records) =>
+    withUserText(() => {
+      for (const record of records) {
+        if (record.type === 'characterData' && record.target.nodeValue) {
+          const original = record.target.nodeValue;
+          const result = translated(original);
+          if (result !== original) record.target.nodeValue = result;
+        }
+        record.addedNodes.forEach((node) => translateTree(node));
       }
-      record.addedNodes.forEach((node) => translateTree(node));
-    }
-  });
+    }),
+  );
   observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-  translateTree(document.body);
+  withUserText(() => translateTree(document.body));
 }
 import '../ui/cookie-banner';

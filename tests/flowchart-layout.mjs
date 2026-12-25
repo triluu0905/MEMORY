@@ -245,3 +245,25 @@ test('F41 start node is laid out and labelled', () => {
   const sc = buildScene(flow([n('s', 'start', 0, 0, { title: 'Hạt' }), n('r', 'product', 400, 200)], [e('1', 's', 'r')]), l2, measure);
   assert.ok(sc.nodes[0].aria.includes('Đầu vào'));
 });
+
+test('a larger text size makes the box taller and widens the text, not the box', () => {
+  const long = 'một tên bước khá dài để phải xuống dòng nhiều lần trong ô';
+  const small = buildScene(flow([n('a', 'step', 0, 0, { title: long })]), labels, measure).nodes[0];
+  const big = buildScene(flow([n('a', 'step', 0, 0, { title: long, fs: 22 })]), labels, measure).nodes[0];
+  assert.equal(small.fs, 11.2);
+  assert.equal(big.fs, 22);
+  assert.equal(big.w, small.w);
+  assert.ok(big.h > small.h);
+  assert.ok(big.lh > small.lh);
+  const wild = buildScene(flow([n('a', 'step', 0, 0, { fs: 500 })]), labels, measure).nodes[0];
+  assert.equal(wild.fs, 11.2);
+});
+
+test('nearly aligned boxes get one straight arrow; far apart ones still jog', () => {
+  const a = { cx: 392, cy: 100, w: 373, h: 80 };
+  const near = routeEdge(a, { cx: 368, cy: 280, w: 373, h: 80 }, '', false);
+  assert.equal(near.length, 2);
+  assert.equal(near[0][0], near[1][0]);
+  const far = routeEdge(a, { cx: 560, cy: 280, w: 373, h: 80 }, '', false);
+  assert.ok(far.length > 2);
+});

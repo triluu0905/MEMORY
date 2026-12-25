@@ -6,13 +6,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
+import { testDatabaseUrl } from './helpers/test-database.mjs';
 import { closeBatches } from '../dist-server/server/project-changes.js';
 
 // D-27 step 5: P16, P17, P28. Batched change notifications. Disposable database only.
 const proj = (id, extra = {}) => ({ id, name: id, status: 'active', samples: [], processes: [], children: [], ...extra });
 test('batched notifications', async () => {
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl || databaseUrl === process.env.DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a separate disposable PostgreSQL database');
+  const databaseUrl = testDatabaseUrl();
   const pool = new pg.Pool({ connectionString: databaseUrl });
   const uploadDir = await mkdtemp(join(tmpdir(), 'memory-pa-'));
   const port = 25000 + Math.floor(Math.random() * 10000);

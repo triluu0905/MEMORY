@@ -1,9 +1,9 @@
-import { $, MASSF, esc, fmt, isVol, num, opts } from '../core/util';
+import { $, esc, opts } from '../core/util';
 import { all, countSteps, findStep, touch } from '../core/tree';
 import { U } from '../core/constants';
 import { S, save } from '../core/state';
 import { render } from '../core/render';
-import type { TrialStep } from '../../lib/workspace-types';
+import { resDlg, sugY } from './results';
 /* ---------- dialogs ---------- */
 var dlgClose: (() => void) | null = null;
 function openDlg(html: string, onClose: (() => void) | null = null) {
@@ -99,64 +99,6 @@ function condDlg(id: string) {
     },
   );
 }
-function resDlg(id: string) {
-  const f = findStep(id);
-  if (!f) return;
-  var st = f.st,
-    r = (st.res = st.res || {});
-  var idx = f.s.steps.indexOf(st) + 1;
-  openDlg(
-    dhead('Kết quả · ' + esc(f.s.code) + ' / bước ' + idx, 'Kết quả thí nghiệm') +
-      '<div class="db">' +
-      '<div class="fs"><small>Khối lượng</small>' +
-      '<div class="fr"><label><i>m₀</i>Khối lượng ban đầu</label>' +
-      qf(id, 'res.m0', r.m0 && r.m0.v, (r.m0 && r.m0.u) || 'g', U.mass) +
-      '</div>' +
-      '<div class="fr"><label><i>m₁</i>Khối lượng sau phản ứng</label>' +
-      qf(id, 'res.m1', r.m1 && r.m1.v, (r.m1 && r.m1.u) || 'g', U.mass) +
-      '</div></div>' +
-      '<div class="fs"><small>Hiệu suất</small><div class="fr"><label><i>η</i>Hiệu suất</label><div class="qr"><input id="yIn" data-step="' +
-      esc(id) +
-      '" data-path="res.yield" value="' +
-      esc(r.yield || '') +
-      '" placeholder="0" inputmode="decimal"><select disabled><option>%</option></select></div></div>' +
-      '<div class="calcy"><div><span class="tagm">Gợi ý · η = m₁ / m₀ × 100</span><div id="ySug" style="font-size:12px;font-weight:700;color:var(--g700);margin-top:3.2px"></div></div><button class="btn cy sm" data-act="applyY" data-step="' +
-      esc(id) +
-      '">Dùng giá trị</button></div>' +
-      '<div class="hint">Với phản ứng tổng hợp, hãy nhập <b>m₀</b> là khối lượng lý thuyết của sản phẩm để η là hiệu suất thực tế.</div></div></div>' +
-      '<div class="df"><button class="btn" data-act="clearRes" data-step="' +
-      esc(id) +
-      '">Xóa hết</button><button class="btn pri" data-act="close">Xong</button></div>',
-    function () {
-      touch(f.p);
-      save();
-      render();
-    },
-  );
-  sugY(id);
-}
-function calcY(st: TrialStep): number | null {
-  var r = st.res || {};
-  var a = num(r.m0 && r.m0.v),
-    b = num(r.m1 && r.m1.v);
-  if (a == null || b == null || !a) return null;
-  var ua = r.m0.u,
-    ub = r.m1.u;
-  if (isVol(ua) !== isVol(ub)) return null;
-  return ((b * MASSF[ub]) / (a * MASSF[ua])) * 100;
-}
-function sugY(id: string) {
-  var el = $('ySug');
-  if (!el) return;
-  var f = findStep(id),
-    y = f ? calcY(f.st) : null;
-  el.textContent =
-    y == null
-      ? 'Nhập m₀ và m₁ cùng loại đơn vị (khối lượng hoặc thể tích).'
-      : '≈ ' + fmt(y, 2) + ' %';
-  el.dataset.v = y == null ? '' : fmt(y, 2);
-}
-
 /* settings / profile / help */
 function settingsDlg() {
   openDlg(

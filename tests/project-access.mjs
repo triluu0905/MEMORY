@@ -6,12 +6,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
+import { testDatabaseUrl } from './helpers/test-database.mjs';
 
 // D-27 step 2: P1 to P11. Who may change which project. Disposable database only.
 const proj = (id, extra = {}) => ({ id, name: id, status: 'active', samples: [], processes: [], children: [], ...extra });
 test('per-project write rules', async () => {
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl || databaseUrl === process.env.DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a separate disposable PostgreSQL database');
+  const databaseUrl = testDatabaseUrl();
   const pool = new pg.Pool({ connectionString: databaseUrl });
   const uploadDir = await mkdtemp(join(tmpdir(), 'memory-pa-'));
   const port = 25000 + Math.floor(Math.random() * 10000);

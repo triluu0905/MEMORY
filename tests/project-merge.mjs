@@ -6,12 +6,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
+import { testDatabaseUrl } from './helpers/test-database.mjs';
 
 // D-27 step 3: P21, P29 to P34. Per-project merge on concurrent saves. Disposable database only.
 const proj = (id, extra = {}) => ({ id, name: id, status: 'active', samples: [], processes: [], children: [], ...extra });
 test('per-project merge', async () => {
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl || databaseUrl === process.env.DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a separate disposable PostgreSQL database');
+  const databaseUrl = testDatabaseUrl();
   const pool = new pg.Pool({ connectionString: databaseUrl });
   const uploadDir = await mkdtemp(join(tmpdir(), 'memory-pa-'));
   const port = 25000 + Math.floor(Math.random() * 10000);
@@ -76,6 +76,15 @@ test('per-project merge', async () => {
     let now = (await blob()).data;
     assert.equal(find(now.projects, 'pa').name, 'A1');
     assert.equal(find(now.projects, 'pb').name, 'B1');
+
+    // D-69: bob keeps saving from the same tab, still holding the old pa
+    b.revision = r.data.revision; b.hashes = r.data.hashes;
+    r = await put(P.bob, b, d => { find(d.projects, 'pb').name = 'B1b'; });
+    assert.equal(r.status, 200, 'D-69: second save after a merge');
+    assert.deepEqual(r.data.stale, ['pa']);
+    now = (await blob()).data;
+    assert.equal(find(now.projects, 'pa').name, 'A1', 'D-69: the old pa is not written back');
+    assert.equal(find(now.projects, 'pb').name, 'B1b');
 
     // P30: a stale copy of someone else's project never overwrites it
     b = await snap(P.bob);

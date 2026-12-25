@@ -1,3 +1,4 @@
+import { resultText } from '../../lib/result-fields';
 import { fdate, num } from '../core/util';
 import { xList } from './report';
 import { codeOf } from '../core/tree';
@@ -338,6 +339,7 @@ async function exportXlsx() {
       'm1',
       'Đơn vị m1',
       'Hiệu suất (%)',
+      'Kết quả',
       'Hình ảnh',
       'Ghi chú',
     ],
@@ -388,6 +390,7 @@ async function exportXlsx() {
           nv(g(r, 'm1').v),
           g(r, 'm1').u,
           nv(r.yield),
+          resultText(r).join('; '),
           st.images
             .map(function (x) {
               return x.name;

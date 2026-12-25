@@ -4,12 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
+import { testDatabaseUrl } from './helpers/test-database.mjs';
 import { seedSharedChemicals } from '../dist-server/server/chemical-seed.js';
 
 // specs/chemical-master/ACCEPTANCE.md B2. Runs against TEST_DATABASE_URL (never the real database).
 test('B2 seed loader: twice gives no duplicates, edited rows update by seedKey, removed rows stay', async () => {
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl || databaseUrl === process.env.DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a separate disposable PostgreSQL database');
+  const databaseUrl = testDatabaseUrl();
   const pool = new pg.Pool({ connectionString: databaseUrl });
   const dir = await mkdtemp(join(tmpdir(), 'memory-seed-'));
   const file = join(dir, 'seed.json');

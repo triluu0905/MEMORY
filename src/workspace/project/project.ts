@@ -11,9 +11,11 @@ import { groupTask } from './task-ui';
 import { ptabsBar, vOverview } from './overview';
 import { wsDock, procPanel, vProcess } from './process-view';
 import { vFlows } from './flows';
-import { isPin, sumRow, vOutput, wsHidden, wsToolbar, wsZoom } from './output';
+import { isPin, sumRow, vOutput, wsHidden, wsToolbar } from './output';
+import { wsZoom } from './zoom';
 import { concSum, condSum, imgCell, procCell, resSum } from './cells';
 import { U } from '../core/constants';
+import { sampleTable, viewMode } from './sample-view';
 import { isPresent, trialProgress } from '../../lib/trial-progress';
 function vProject() {
   var p = findP(route.id);
@@ -143,6 +145,8 @@ function vProject() {
         '<button class="btn pri" data-act="addSample"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button>',
       ) +
       '</div>';
+  } else if (viewMode(p) === 'sample') {
+    h += wsToolbar(p) + sampleTable(p, procSel(p), !!S.open.wsDense, wsZoom()) + '</div>';
   } else {
     h += wsToolbar(p);
     h +=

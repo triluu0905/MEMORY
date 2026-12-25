@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addNode, moveNode, connect, deleteNode, deleteEdge, setText, swapLabel, emptyFlow, newId, History, EDIT_LIMITS, resizeNode, widthOfNode, widthRange, copyNodes, pasteSnippet, deleteNodes, autoLayout, moveNodes, reconnectEdge, setEdgeBend, flowFromSteps, stepsFromFlow, syncSteps } from '../dist-server/src/flowchart/model.js';
+import { addNode, moveNode, connect, deleteNode, deleteEdge, setText, swapLabel, emptyFlow, newId, History, EDIT_LIMITS, resizeNode, resizeText, widthOfNode, widthRange, copyNodes, pasteSnippet, deleteNodes, autoLayout, moveNodes, reconnectEdge, setEdgeBend, flowFromSteps, stepsFromFlow, syncSteps } from '../dist-server/src/flowchart/model.js';
 import { flowProblem, validateWorkspace } from '../dist-server/server/workspace-validate.js';
 
 const ok = r => { assert.equal(r.ok, true, JSON.stringify(r)); return r; };
@@ -320,4 +320,35 @@ test('F33 syncSteps: step title wins, a missing step unlinks, box edits flow bac
   assert.notEqual(flowProblem(bad), null);
   const dec = ok(addNode(g, 'decision', 0, 0)).flow; dec.nodes[dec.nodes.length - 1].stepId = 's9';
   assert.notEqual(flowProblem(dec), null);
+});
+
+test('text size steps by about 15 percent, stays in range, and passes the server validator', () => {
+  const { f, ids } = sample();
+  let g = ok(resizeText(f, [ids.a], 1)).flow;
+  assert.equal(g.nodes.find(n => n.id === ids.a).fs, 12.9);
+  assert.equal(g.nodes.find(n => n.id === ids.s).fs, undefined);
+  assert.equal(flowProblem(g), null);
+  for (let i = 0; i < 30; i++) g = ok(resizeText(g, [ids.a], 1)).flow;
+  assert.equal(g.nodes.find(n => n.id === ids.a).fs, 32);
+  for (let i = 0; i < 40; i++) g = ok(resizeText(g, [ids.a], -1)).flow;
+  assert.equal(g.nodes.find(n => n.id === ids.a).fs, 8);
+  assert.equal(resizeText(f, ['nope'], 1).ok, false);
+  const bad = structuredClone(g); bad.nodes[0].fs = 99;
+  assert.match(flowProblem(bad), /text size/);
+});
+
+test('alignColumn straightens single-exit chains and aligns a picked group', async () => {
+  const { alignColumn } = await import('../dist-server/src/flowchart/model.js');
+  const node = (id, x, y) => ({ id, type: 'step', x, y, title: id, params: '', equip: '' });
+  const flow = { v: 1, nodes: [node('a', 100, 0), node('b', 124, 100), node('c', 80, 200)], edges: [
+    { id: 'e1', fromId: 'a', toId: 'b', label: '' }, { id: 'e2', fromId: 'b', toId: 'c', label: '', bend: 150 }] };
+  const chain = alignColumn(flow);
+  assert.ok(chain.ok);
+  assert.deepEqual(chain.flow.nodes.map(n => n.x), [100, 100, 100]);
+  assert.equal(chain.flow.edges[1].bend, undefined);
+  assert.equal(alignColumn(chain.flow).ok, false);
+  const group = alignColumn(flow, ['b', 'c']);
+  assert.deepEqual(group.flow.nodes.map(n => n.x), [100, 124, 124]);
+  const fork = { ...flow, edges: [...flow.edges, { id: 'e3', fromId: 'a', toId: 'c', label: '' }] };
+  assert.equal(alignColumn(fork).ok, false);
 });

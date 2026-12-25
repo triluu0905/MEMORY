@@ -1,0 +1,20 @@
+/* Thí nghiệm, kiểu "Theo mẫu" (specs/sample-view): read only, sample column stays in place while scrolling. */
+table.svt{border-collapse:separate;border-spacing:0;width:100%;font-size:10.4px;font-variant-numeric:tabular-nums}
+.svt th,.svt td{padding:8px 9.6px;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);text-align:left;vertical-align:top;background:var(--card);white-space:nowrap}
+.svt.dense th,.svt.dense td{padding-top:3.2px;padding-bottom:3.2px}
+.svt thead th{position:sticky;top:0;z-index:3;font-weight:600;color:var(--ink);background:var(--s2);border-bottom:1px solid var(--line)}
+.svt thead th em{font-style:normal;font-weight:400;color:var(--muted)}
+.svt .svid{position:sticky;left:0;z-index:2;font-weight:600;border-right:1px solid var(--line)}
+.svt thead .svid{z-index:4}
+.svt .svnum{text-align:right}
+.svt .svnote{white-space:normal;min-width:180px;max-width:320px}
+.svt .svsum th,.svt .svsum td{vertical-align:middle;background:var(--g50);font-weight:600;border-top:1px solid var(--line)}
+.svt .svsum button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+.svt .svsum .chev{width:11.2px;height:11.2px;transition:transform .15s}
+.svt .svsum .chev.open{transform:rotate(90deg)}
+.svt .svstep .svid{padding-left:24px;font-weight:400;box-shadow:inset 4px 0 0 var(--sc)}
+.svt .svn{display:inline-block;min-width:14px;color:var(--muted)}
+.svt .svdone{color:var(--gt);font-weight:600}
+.svt tfoot th,.svt tfoot td{background:var(--s1);font-weight:600;border-top:2px solid var(--line)}
+.svempty{padding:24px 16px;color:var(--muted);font-size:10.4px}
+@media(pointer:coarse){.svt .svsum button{min-height:32px}}

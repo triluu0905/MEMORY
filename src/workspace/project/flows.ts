@@ -32,9 +32,10 @@ function flowText() {
     edit: {
       addStep: en ? 'Add step' : 'Thêm bước',
       addStart: en ? 'Add input material (oval)' : 'Thêm nguyên liệu đầu vào (bầu dục)',
-      addProduct: en ? 'Add result (diamond)' : 'Thêm kết quả (hình thoi)',
+      addProduct: en ? 'Add result (oval)' : 'Thêm kết quả (bầu dục)',
       undo: en ? 'Undo' : 'Hoàn tác',
       autoLayout: en ? 'Auto layout (L)' : 'Sắp xếp tự động (L)',
+      alignColumn: en ? 'Align in one column (C)' : 'Căn cùng cột (C)',
       redo: en ? 'Redo' : 'Làm lại',
       emptyHint: en
         ? 'Empty flowchart. Use the shape buttons above to add the first step.'
@@ -48,14 +49,44 @@ function flowText() {
       connectTo: en ? 'Connect to' : 'Nối tới',
       connectNone: en ? 'Choose a box' : 'Chọn một ô',
       size: en ? 'Box width' : 'Độ rộng ô',
+      textSize: en ? 'Text size' : 'Cỡ chữ',
+      textSmaller: en ? 'Smaller text' : 'Chữ nhỏ hơn',
+      textLarger: en ? 'Larger text' : 'Chữ lớn hơn',
       smaller: en ? 'Narrower' : 'Hẹp hơn',
       larger: en ? 'Wider' : 'Rộng hơn',
       groupSelected: en
         ? '{n} boxes selected. Drag to move, Cmd/Ctrl+C copy, Delete remove.'
         : 'Đã chọn {n} ô. Kéo để di chuyển, Cmd/Ctrl+C sao chép, Delete xóa.',
-      shortcuts: en
-        ? 'Shortcuts: double-click or Enter types the title in the box (Enter finishes, Esc cancels), Tab new linked step, Shift+Tab new linked result (box selected), Cmd/Ctrl+C and V copy and paste, Cmd/Ctrl+A select all, L auto layout, Shift+drag or Shift+click pick several, [ and ] box width, arrows move, Delete removes, Cmd/Ctrl+Z undo.'
-        : 'Phím tắt: bấm đúp hoặc Enter để gõ tên ngay trong ô (Enter xong, Esc hủy), Tab tạo bước mới nối sẵn, Shift+Tab tạo kết quả mới nối sẵn (khi đang chọn ô), Cmd/Ctrl+C và V sao chép và dán, Cmd/Ctrl+A chọn hết, L sắp xếp tự động, Shift+kéo hoặc Shift+bấm để chọn nhiều ô, [ và ] đổi độ rộng ô, phím mũi tên di chuyển, Delete xóa, Cmd/Ctrl+Z hoàn tác.',
+      shortcutsTitle: en ? 'Shortcuts' : 'Phím tắt',
+      shortcuts: (en
+        ? [
+            ['Double-click / Enter', 'Type the title in the box (Enter finishes, Esc cancels)'],
+            ['Tab', 'New linked step'],
+            ['Shift+Tab', 'New linked result (box selected)'],
+            ['Cmd/Ctrl+C / Cmd/Ctrl+V', 'Copy and paste'],
+            ['Cmd/Ctrl+A', 'Select all'],
+            ['L', 'Auto layout'],
+            ['C', 'Align in one column'],
+            ['Shift+drag / Shift+click', 'Pick several boxes'],
+            ['[ / ]', 'Box width'],
+            ['Arrow keys', 'Move'],
+            ['Del', 'Remove'],
+            ['Cmd/Ctrl+Z', 'Undo'],
+          ]
+        : [
+            ['Bấm đúp / Enter', 'Gõ tên ngay trong ô (Enter xong, Esc hủy)'],
+            ['Tab', 'Tạo bước mới nối sẵn'],
+            ['Shift+Tab', 'Tạo kết quả mới nối sẵn (khi đang chọn ô)'],
+            ['Cmd/Ctrl+C / Cmd/Ctrl+V', 'Sao chép và dán'],
+            ['Cmd/Ctrl+A', 'Chọn hết'],
+            ['L', 'Sắp xếp tự động'],
+            ['C', 'Căn cùng cột'],
+            ['Shift+kéo / Shift+bấm', 'Chọn nhiều ô'],
+            ['[ / ]', 'Đổi độ rộng ô'],
+            ['Phím mũi tên', 'Di chuyển'],
+            ['Del', 'Xóa'],
+            ['Cmd/Ctrl+Z', 'Hoàn tác'],
+          ]) as ReadonlyArray<readonly [string, string]>,
       outgoing: en ? 'Arrows out' : 'Mũi tên đi ra',
       noExits: en ? 'No arrows yet.' : 'Chưa có mũi tên.',
       deleteNode: en ? 'Delete box' : 'Xóa ô',

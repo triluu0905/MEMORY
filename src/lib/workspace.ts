@@ -106,12 +106,9 @@ class WorkspaceStore {
           json('PUT', { data: value, revision: this.revision, baseHashes: this.hashes }),
         );
         this.revision = result.revision;
-        const stale = new Set(result.stale ?? []);
-        const next: Record<string, string> = {};
-        for (const [id, hash] of Object.entries(result.hashes ?? {}))
-          next[id] = stale.has(id) && this.hashes[id] ? this.hashes[id] : hash;
-        this.hashes = next;
-        if (stale.size) this.onStatus('Có thay đổi mới từ người khác');
+        // The server returns the hashes of the copy this tab holds, not of the merged result (D-69).
+        this.hashes = result.hashes ?? {};
+        if (result.stale?.length) this.onStatus('Có thay đổi mới từ người khác');
         else if (!this.pending) this.onStatus('Đã lưu');
       } catch (error) {
         this.pending = value;

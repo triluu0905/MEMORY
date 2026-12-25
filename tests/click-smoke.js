@@ -258,6 +258,10 @@ window.__smoke = (async () => {
     await act('pinOff', { step: sdStep });
     await eff('output', 'wsMode', { k: 'sum' });
     await eff('output', 'wsMode', { k: 'full' }, 'wsMode back');
+    await eff('output', 'wsMode', { k: 'sample' }, 'wsMode sample');
+    await eff('output', 'svToggle');
+    await eff('output', 'svToggle', {}, 'svToggle back');
+    await eff('output', 'wsMode', { k: 'full' }, 'wsMode full again');
     await eff('output', 'grpCollapseAll');
     await eff('output', 'grpExpandAll');
     await eff('output', 'grpToggle', { gi: '0' });

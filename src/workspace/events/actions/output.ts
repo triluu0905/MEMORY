@@ -17,6 +17,7 @@ import {
   outCsv,
   pinDlg,
 } from '../../project/output';
+import { setSampleMode, toggleSample, viewMode } from '../../project/sample-view';
 import { csv, dl } from '../../export/export-io';
 import { grpCollapsed, grpSet } from '../../project/project';
 import { isPresent } from '../../../lib/trial-progress';
@@ -130,9 +131,25 @@ register('outCsv', (ctx) => {
 
 register('wsMode', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  S.open.wsView = b.dataset.k === 'sum' ? 'sum' : 'full';
-  save();
+  if (!p) return;
+  setSampleMode(p.id, b.dataset.k === 'sample');
+  // "Theo mẫu" is this person's view only, so nothing is saved for it.
+  if (b.dataset.k !== 'sample') {
+    S.open.wsView = b.dataset.k === 'sum' ? 'sum' : 'full';
+    save();
+  }
   render();
+});
+
+register('svToggle', (ctx) => {
+  const { b, p } = ctx;
+  if (!p) return;
+  const sid = b.dataset.sample || '';
+  toggleSample(p.id, sid);
+  render();
+  document
+    .querySelector<HTMLElement>(`[data-act="svToggle"][data-sample="${CSS.escape(sid)}"]`)
+    ?.focus({ preventScroll: true });
 });
 
 register('grpDone', (ctx) => {
@@ -180,14 +197,19 @@ register('wsMore', (ctx) => {
       }).length;
     openContextMenu(
       [
-        { label: 'Mở rộng', icon: 'i-expand', act: 'grpExpandAll', disabled: !wgc },
-        {
-          label: 'Thu nhỏ',
-          icon: 'i-collapse',
-          act: 'grpCollapseAll',
-          disabled: wgc >= wga.length,
-        },
-        { separator: true },
+        // "Theo mẫu" has no step groups to open or close.
+        ...(viewMode(p) === 'sample'
+          ? []
+          : [
+              { label: 'Mở rộng', icon: 'i-expand', act: 'grpExpandAll', disabled: !wgc },
+              {
+                label: 'Thu nhỏ',
+                icon: 'i-collapse',
+                act: 'grpCollapseAll',
+                disabled: wgc >= wga.length,
+              },
+              { separator: true },
+            ]),
         { label: 'Xuất CSV', icon: 'i-down', act: 'csv' },
         { label: 'Xuất Excel', icon: 'i-down', act: 'xlsx' },
       ],

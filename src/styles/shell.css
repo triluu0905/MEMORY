@@ -131,7 +131,7 @@ a.nv{text-decoration:none}
  .saved{max-width:46vw}
 }
 @media (max-width:860px){.side:not(.on){box-shadow:none}}
-.verifybar{max-width:1830.2px;display:flex;flex-wrap:wrap;align-items:center;gap:9.6px;margin:0 22.4px 6.4px;padding:8px 11.2px;border:1px solid var(--amber-line);border-radius:8px;background:var(--amber2);color:var(--amber-t);font-size:11.2px}
+.verifybar{display:flex;flex-wrap:wrap;align-items:center;gap:9.6px;margin:0 22.4px 6.4px;padding:8px 11.2px;border:1px solid var(--amber-line);border-radius:8px;background:var(--amber2);color:var(--amber-t);font-size:11.2px}
 .verifybar .btn{width:auto}
 
 /* Save state: shown in the project header; the top bar shows it only when saving fails */

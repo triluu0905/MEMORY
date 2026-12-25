@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import pg from 'pg';
+import { testDatabaseUrl } from './helpers/test-database.mjs';
 import { runBackfill } from '../dist-server/server/backfill-projects.js';
 import { canonicalHash, flattenProjects, projectHash } from '../dist-server/server/project-tree.js';
 
@@ -13,8 +14,7 @@ const PROJECTS = [
   { id: 'p2', name: 'B', children: [] }
 ];
 test('project backfill and hashing', async () => {
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl || databaseUrl === process.env.DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a separate disposable PostgreSQL database');
+  const databaseUrl = testDatabaseUrl();
   const pool = new pg.Pool({ connectionString: databaseUrl });
   const suffix = Math.random().toString(36).slice(2);
   const users = [], orgs = [];

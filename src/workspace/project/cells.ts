@@ -1,3 +1,4 @@
+import { resultRows } from '../../lib/result-fields';
 import type { TrialStep } from '../../lib/workspace-types';
 import { esc, ext, opts } from '../core/util';
 import { STORE } from '../core/state';
@@ -186,8 +187,13 @@ function condSum(st: TrialStep) {
   );
 }
 function resSum(st: TrialStep) {
-  var r = st.res || {},
-    has = (r.m0 && r.m0.v) || (r.m1 && r.m1.v) || r.yield;
+  const rows = resultRows(st.res)
+    .sort((a, b) => Number(b.key === 'yield') - Number(a.key === 'yield'))
+    .map((r) => [
+      r.key === 'm0' ? 'Ban đầu' : r.key === 'm1' ? 'Sau phản ứng' : r.label,
+      r.value + (r.unit ? ' ' + r.unit : ''),
+    ]);
+  const has = rows.length > 0;
   var btn =
     '<button class="pbtn" data-act="res" data-step="' +
     esc(st.id) +
@@ -201,10 +207,6 @@ function resSum(st: TrialStep) {
       : '<svg class="i"><use href="#i-plus"/></svg>') +
     '</button>';
   if (!has) return '<div class="pcard empty">' + btn + '</div>';
-  var rows: string[][] = [];
-  if (r.yield) rows.push(['Hiệu suất', r.yield + ' %']);
-  if (r.m0 && r.m0.v) rows.push(['Ban đầu', r.m0.v + ' ' + (r.m0.u || 'g')]);
-  if (r.m1 && r.m1.v) rows.push(['Sau phản ứng', r.m1.v + ' ' + (r.m1.u || 'g')]);
   return pline('res', st.id, 'Sửa kết quả', rows);
 }
 function imgCell(st: TrialStep) {

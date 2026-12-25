@@ -5,8 +5,8 @@ Trạng thái: nhóm A, B, C đã có test tự động. Các mục đánh dấu
 ## Cách chạy
 
 ```bash
-docker run -d --rm --name memory-test-db -e POSTGRES_PASSWORD=t -e POSTGRES_DB=t -p 127.0.0.1:55432:5432 postgres:16
-export TEST_DATABASE_URL=postgres://postgres:t@127.0.0.1:55432/t
+docker run -d --rm --name memory-test-db -e POSTGRES_PASSWORD=t -e POSTGRES_DB=memory_test -p 127.0.0.1:55432:5432 postgres:16
+export TEST_DATABASE_URL=postgres://postgres:t@127.0.0.1:55432/memory_test
 export DATABASE_URL=postgres://x:x@127.0.0.1:1/none
 npm run build && node --test --test-concurrency=1 tests/*.mjs
 ```

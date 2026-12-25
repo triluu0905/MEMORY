@@ -1,3 +1,4 @@
+import { resultText } from '../../lib/result-fields';
 import { codeOf } from '../core/tree';
 import { num } from '../core/util';
 import { isPresent } from '../../lib/trial-progress';
@@ -234,10 +235,7 @@ async function projectSheet(
                   : ''
                 : withUnit(c[k]);
         });
-        var res = [];
-        if (r.m0 && r.m0.v) res.push('m0: ' + r.m0.v + ' ' + r.m0.u);
-        if (r.m1 && r.m1.v) res.push('m1: ' + r.m1.v + ' ' + r.m1.u);
-        if (r.yield) res.push('Hiệu suất: ' + r.yield + ' %');
+        var res = resultText(r);
         var embedded = [],
           plain = [];
         for (var ii = 0; ii < st.images.length; ii++) {

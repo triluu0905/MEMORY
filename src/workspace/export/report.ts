@@ -1,3 +1,4 @@
+import { resultText } from '../../lib/result-fields';
 import { COND } from '../core/constants';
 import { all, codeOf, finalYield, findP, pathOf, walk } from '../core/tree';
 import { locale } from '../../lib/i18n';
@@ -49,12 +50,7 @@ function concTxt(st: TrialStep) {
   return a;
 }
 function resTxt(st: TrialStep) {
-  var r = st.res || {},
-    a = [];
-  if (r.m0 && r.m0.v) a.push('m₀: ' + r.m0.v + ' ' + r.m0.u);
-  if (r.m1 && r.m1.v) a.push('m₁: ' + r.m1.v + ' ' + r.m1.u);
-  if (r.yield) a.push('η: ' + r.yield + ' %');
-  return a;
+  return resultText(st.res);
 }
 function xList() {
   var p = findP(XO.pid);

@@ -59,7 +59,7 @@ function mergeProjects(server: FlatProject[], client: FlatProject[], base: Hashe
   }
   for (const [id, theirs] of s) {
     if (c.has(id)) continue;
-    if (base[id] === undefined) final.set(id, theirs);          // client never saw it
+    if (base[id] === undefined) { final.set(id, theirs); stale.push(id); } // client never saw it
     else if (projectHash(theirs) !== base[id]) conflicts.push({ id, name: name(theirs) }); // deleted here, edited there
   }
   return final;
@@ -111,7 +111,7 @@ function mergeCharts(server: Chart[], client: Chart[], base: Hashes, conflicts: 
   for (const [id, theirs] of s) {
     if (c.has(id)) continue;
     const key = CHART + id;
-    if (base[key] === undefined) final.set(id, theirs);
+    if (base[key] === undefined) { final.set(id, theirs); stale.push(key); }
     else if (canonicalHash(theirs) !== base[key]) conflicts.push({ id: key, name: label(theirs) });
   }
   const order = server.map(chart => chart.id as string).filter(id => final.has(id));
@@ -123,6 +123,26 @@ function mergeCharts(server: Chart[], client: Chart[], base: Hashes, conflicts: 
     order.splice(at, 0, id);
   }
   return order.map(id => final.get(id)!);
+}
+
+/** True when the client's base is exactly the server's current content, so its document may be written as it is. */
+export function sameHashes(a: Hashes, b: Hashes): boolean {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key]);
+}
+
+/**
+ * Hashes the client must send as `base` next time: they describe the copy the client HOLDS, not what was saved (D-69).
+ * An item the client is behind on keeps its old base hash; an item it has never seen is left out.
+ * Sending the saved hashes instead would make the next save look like a deliberate revert or delete.
+ */
+export function heldHashes(client: unknown, base: Hashes, saved: unknown): Hashes {
+  const held = workspaceHashes(client), now = workspaceHashes(saved), out: Hashes = {};
+  for (const id of Object.keys(held)) {
+    if (held[id] === now[id]) out[id] = held[id];
+    else if (base[id] !== undefined) out[id] = base[id];
+  }
+  return out;
 }
 
 /** Merge `client` into `server` using the hashes the client loaded. Conflicts reject the whole save (P29). */

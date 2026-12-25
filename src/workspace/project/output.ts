@@ -1,3 +1,5 @@
+import { zoomCtl } from './zoom';
+import { VIEW_MODES, viewMode } from './sample-view';
 import type { OutputConfig, Project, Sample, TrialStep } from '../../lib/workspace-types';
 import { condTxt, resTxt } from '../export/report';
 import { S } from '../core/state';
@@ -339,7 +341,7 @@ function pinDlg(id: string) {
     fd = o.f || { res: 1, cond: 1, chems: 1, img: 1, note: 1, proc: 0 },
     idx = f.s.steps.indexOf(f.st) + 1;
   var F = [
-    ['res', 'Kết quả (m₀, m₁, η)'],
+    ['res', 'Kết quả'],
     ['cond', 'Điều kiện'],
     ['chems', 'Hóa chất & định lượng'],
     ['proc', 'Cách làm'],
@@ -394,27 +396,7 @@ function wsHidden(): string[] {
       })
     : [];
 }
-var WMODES = [
-  ['full', 'Đầy đủ', 'Hiện mọi thông tin của từng mẫu'],
-  ['sum', 'Tóm tắt', 'Mỗi mẫu gọn trong một dòng, chỉ đọc'],
-];
-function wsZoom(): number {
-  var z = Number(S.open.wsZoom);
-  return z >= 60 && z <= 200 ? z : 100;
-}
-function zoomCtl() {
-  var z = wsZoom();
-  return (
-    '<span class="zoomctl" role="group" aria-label="Thu phóng bảng"><button type="button" class="btn sm icon" data-act="wsZoom" data-d="-1" title="Thu nhỏ bảng" aria-label="Thu nhỏ bảng"' +
-    (z <= 60 ? ' disabled' : '') +
-    '>−</button><button type="button" class="btn sm zv" data-act="wsZoom" data-d="0" title="Về 100%" aria-label="Về 100%">' +
-    z +
-    '%</button><button type="button" class="btn sm icon" data-act="wsZoom" data-d="1" title="Phóng to bảng" aria-label="Phóng to bảng"' +
-    (z >= 200 ? ' disabled' : '') +
-    '>+</button></span>'
-  );
-}
-function wsTray(): string {
+function wsTray(columns: boolean): string {
   if (!S.open.wsTools) return '';
   var h = wsHidden(),
     dense = !!S.open.wsDense,
@@ -466,9 +448,13 @@ function wsTray(): string {
     );
   }).join('');
   return (
-    '<div class="wtray" id="wsTray" role="group" aria-label="Tùy chỉnh bảng thí nghiệm"><div class="tcols"><div class="chips" role="group" aria-label="Cột hiển thị">' +
-    cols +
-    '</div></div><div class="tg"><span class="wtl">Mật độ hàng</span>' +
+    '<div class="wtray" id="wsTray" role="group" aria-label="Tùy chỉnh bảng thí nghiệm">' +
+    (columns
+      ? '<div class="tcols"><div class="chips" role="group" aria-label="Cột hiển thị">' +
+        cols +
+        '</div></div>'
+      : '') +
+    '<div class="tg"><span class="wtl">Mật độ hàng</span>' +
     seg(
       'wsDense',
       'v',
@@ -498,7 +484,7 @@ function wsTray(): string {
   );
 }
 function wsToolbar(p: Project) {
-  var wm = S.open.wsView === 'sum' ? 'sum' : 'full',
+  var wm = viewMode(p),
     prog = trialProgress(p.samples, { processId: procSel(p).id }),
     tot = prog.total,
     dn = prog.done;
@@ -514,7 +500,7 @@ function wsToolbar(p: Project) {
         '</span><svg class="i" style="transform:rotate(90deg)"><use href="#i-right"/></svg></button>'
       : '') +
     '<span class="wtl">Hiển thị</span><div class="seg" role="group" aria-label="Chế độ hiển thị">' +
-    WMODES.map(function (m) {
+    VIEW_MODES.map(function (m) {
       return (
         '<button type="button" data-act="wsMode" data-k="' +
         m[0] +
@@ -533,9 +519,11 @@ function wsToolbar(p: Project) {
     '<span class="wtanc"><button type="button" class="btn sm" data-act="wsTools" aria-expanded="' +
     !!S.open.wsTools +
     '" aria-controls="wsTray" aria-haspopup="true" title="Chọn cột, mật độ hàng, thu phóng, vị trí quy trình"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh' +
-    (wsHidden().length ? ' <small>(' + wsHidden().length + ' cột ẩn)</small>' : '') +
+    (wm !== 'sample' && wsHidden().length
+      ? ' <small>(' + wsHidden().length + ' cột ẩn)</small>'
+      : '') +
     '</button>' +
-    wsTray() +
+    wsTray(wm !== 'sample') +
     '</span>' +
     '<span class="sp"></span><span class="stprog' +
     (tot && dn === tot ? ' all' : '') +
@@ -631,7 +619,6 @@ export {
   pinDlg,
   wsToolbar,
   wsHidden,
-  wsZoom,
   sumRow,
   grpExpandAll,
   grpCollapseAll,
