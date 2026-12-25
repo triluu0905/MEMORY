@@ -1,20 +1,20 @@
 {
- "_note": "Tồn đọng: lỗi đã biết, mỗi dòng một lý do; sửa xong thì xóa dòng. counts: số nút được phép hiện, ghi bởi --update.",
- "debt": [],
- "counts": {
-  "desktop": {
-   "toolbar": 4,
-   "groupRow": 4,
-   "sampleRow": 4,
-   "addRow": 2,
-   "screen": 51
-  },
-  "phone": {
-   "toolbar": 4,
-   "groupRow": 4,
-   "sampleRow": 4,
-   "addRow": 2,
-   "screen": 51
+  "_note": "Tồn đọng: lỗi đã biết, mỗi dòng một lý do; sửa xong thì xóa dòng. counts: số nút được phép hiện, ghi bởi --update.",
+  "debt": [],
+  "counts": {
+    "desktop": {
+      "toolbar": 5,
+      "groupRow": 3,
+      "sampleRow": 4,
+      "addRow": 0,
+      "screen": 41
+    },
+    "phone": {
+      "toolbar": 5,
+      "groupRow": 3,
+      "sampleRow": 4,
+      "addRow": 0,
+      "screen": 41
+    }
   }
- }
 }
