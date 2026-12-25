@@ -348,3 +348,13 @@ body.has-clip .lab tr:hover td.no .pastb,body.has-clip .lab tr:focus-within td.n
 .ovgrid[style*="--ovn"]{grid-template-columns:repeat(var(--ovn),1fr)}.ovgrid+.ovmain,.ovbar+.ovmain{margin-top:14.4px}.ovmain.one{grid-template-columns:minmax(0,1fr)}
 @media (max-width:860px){.ovgrid[style*="--ovn"]{grid-template-columns:repeat(2,1fr)}}
 
+/* Experiment table type scale: 3 sizes, 2 weights, chosen by role. 600 names a thing (step, column, sample code); everything the user types or reads as data is 400. `.otb` is the Output table, not covered. */
+.lab:not(.otb){--tb-head:11.2px;--tb-body:10.4px;--tb-meta:9.6px}
+.lab:not(.otb) td,.lab:not(.otb) td *{font-size:var(--tb-body);font-weight:400}
+.lab:not(.otb) td input::placeholder,.lab:not(.otb) td textarea::placeholder{font-weight:400}
+.lab:not(.otb) thead th span{font-size:var(--tb-body);font-weight:600}
+.lab:not(.otb) thead th span em{font-size:var(--tb-meta);font-weight:400}
+.lab:not(.otb) td .gt b{font-size:var(--tb-head);font-weight:600}
+.lab:not(.otb) td .gt .gc,.lab:not(.otb) td .gown{font-size:var(--tb-meta);font-weight:400}
+.lab:not(.otb) td.no input,.lab:not(.otb) td.no b{font-size:var(--tb-body);font-weight:600}
+.lab:not(.otb) td.no input.dts{font-weight:400}
