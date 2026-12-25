@@ -108,6 +108,8 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('paste', (e) => {
   if (route.v !== 'project' || !clip) return;
+  /* The "By sample" table is read only (specs/sample-view S7): no row there can take the copy. */
+  if (document.querySelector('#view .svt, #view .svempty')) return;
   const text = ((e.clipboardData && e.clipboardData.getData('text')) || '').trim();
   if (text !== clip.code) return; /* the user copied something else since: paste it as text */
   e.preventDefault();

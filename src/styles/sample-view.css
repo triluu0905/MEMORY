@@ -16,5 +16,7 @@ table.svt{border-collapse:separate;border-spacing:0;width:100%;font-size:10.4px;
 .svt .svn{display:inline-block;min-width:14px;color:var(--muted)}
 .svt .svdone{color:var(--gt);font-weight:600}
 .svt tfoot th,.svt tfoot td{background:var(--s1);font-weight:600;border-top:2px solid var(--line)}
+/* The sample codes wrap, so a long average row never widens the sample column. */
+.svt tfoot .mono{display:block;width:140px;white-space:normal}
 .svempty{padding:24px 16px;color:var(--muted);font-size:10.4px}
 @media(pointer:coarse){.svt .svsum button{min-height:32px}}
