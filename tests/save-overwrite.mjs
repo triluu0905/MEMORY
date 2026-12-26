@@ -12,7 +12,7 @@ const handler = method => workspaceRoutes.find(r => r.method === method && r.pat
 const proj = (id, extra = {}) => ({ id, name: id, status: 'running', samples: [], processes: [], children: [], ...extra });
 
 function lab({ privileged = true, projects = [proj('pa'), proj('pb')], charts = [] } = {}) {
-  let db = { data: { projects, charts }, revision: '1' };
+  let db = { data: { projects, charts }, revision: '1' }, broken = false;
   const repos = {
     projects: { recordChanges: async () => {} },
     workspaces: {
@@ -20,6 +20,7 @@ function lab({ privileged = true, projects = [proj('pa'), proj('pb')], charts = 
       accessRow: async () => ({ kind: 'business', org_role: privileged ? 'admin' : 'member', workspace_role: 'editor' }),
       projectRoles: async (_workspace, user) => new Map([[user === 'alice' ? 'pa' : 'pb', 'owner']]),
       save: async (_owner, revision, data) => {
+        if (broken) throw new Error('database went away');
         if (Number(db.revision) !== revision) return { conflict: true };
         db = { data: structuredClone(data), revision: String(revision + 1) };
         return { conflict: false, revision: db.revision };
@@ -31,12 +32,14 @@ function lab({ privileged = true, projects = [proj('pa'), proj('pb')], charts = 
     const store = new Store();
     const tab = { status: 0, message: '' };
     store.onStatus = message => { tab.message = message; };
+    // Like server.ts: an error that nobody handled answers 500.
+    const failed = res => () => { res.writeHead(500); res.end('{"error":"internal_error"}'); };
     const via = async run => {
       globalThis.fetch = async (_url, options = {}) => {
         const req = Object.assign(Readable.from(options.body ? [Buffer.from(options.body)] : []), { headers: {} });
         let body;
         const res = { writeHead: status => { tab.status = status; }, end: text => { body = text; } };
-        await handler(options.method ?? 'GET')({ req, res, url: new URL('http://x/api/workspace'), deps, account: { id: user, name: user } });
+        await handler(options.method ?? 'GET')({ req, res, url: new URL('http://x/api/workspace'), deps, account: { id: user, name: user } }).catch(failed(res));
         return new Response(body, { status: tab.status, headers: { 'content-type': 'application/json' } });
       };
       return run();
@@ -45,7 +48,7 @@ function lab({ privileged = true, projects = [proj('pa'), proj('pb')], charts = 
     tab.save = async change => { change(tab.data); await via(async () => { store.save(tab.data); await store.flush(); }); return tab.status; };
     return tab;
   };
-  return { open, names: () => db.data.projects.map(p => p.name), db: () => db.data };
+  return { open, breakDatabase: on => { broken = on; }, names: () => db.data.projects.map(p => p.name), db: () => db.data };
 }
 const rename = (id, name) => data => { data.projects.find(p => p.id === id).name = name; };
 
@@ -98,4 +101,16 @@ test('one tab alone can still edit, reorder, add and delete', async () => {
   assert.equal(await a.save(d => { d.projects = d.projects.filter(p => p.id !== 'pa'); }), 200);
   assert.deepEqual(w.names(), ['pb', 'N1']);
   assert.equal(a.message, 'Đã lưu');
+});
+// specs/project-rows/ACCEPTANCE.md K22: the person must learn that nothing was saved, and trying again must work.
+test('a save that fails in the middle is never reported as saved', async () => {
+  const w = lab(), a = await w.open('alice');
+  w.breakDatabase(true);
+  assert.equal(await a.save(rename('pa', 'A1')), 500);
+  assert.match(a.message, /Chưa lưu được/);
+  assert.deepEqual(w.names(), ['pa', 'pb']);
+  w.breakDatabase(false);
+  assert.equal(await a.save(() => {}), 200);
+  assert.equal(a.message, 'Đã lưu');
+  assert.deepEqual(w.names(), ['A1', 'pb']);
 });

@@ -102,11 +102,24 @@ export async function previewSplit(pool: Pool): Promise<SplitReport> {
   });
 }
 
-export async function runSplit(pool: Pool): Promise<SplitReport> {
+/** `whole` means a person has to run the split. A database without documents, and without a kept original, is `empty`: the server may prepare it. */
+export async function rowsState(pool: Pool): Promise<'empty' | 'split' | 'whole'> {
+  return withTransaction(pool, async client => {
+    if (!await exists(client, 'workspaces')) return 'empty';
+    if (await isSplit(client)) return 'split';
+    for (const table of ['workspaces', 'workspaces_before_split']) {
+      if (await exists(client, table) && (await client.query(`SELECT 1 FROM ${table} LIMIT 1`)).rowCount) return 'whole';
+    }
+    return 'empty';
+  });
+}
+
+export async function runSplit(pool: Pool, onlyEmpty = false): Promise<SplitReport> {
   return withTransaction(pool, async client => {
     await lock(client);
     if (await isSplit(client)) return countRows(client);
     const { report, parts } = await inspect(client);
+    if (onlyEmpty && report.documents) report.problems.push('cơ sở dữ liệu vừa có tài liệu mới');
     if (report.problems.length) throw new SplitStopped(report.problems);
     if (await exists(client, 'workspaces_before_split')) {
       report.notes.push('bản gốc của lần tách trước đã được thay bằng bản gốc của lần này');

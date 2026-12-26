@@ -65,6 +65,7 @@ async function setMember(ctx: AccountCtx): Promise<void> {
   if (!target) return notFound(res);
   if (target === 'viewer' && role !== 'none') return send(res, 400, { error: 'A viewer cannot be given edit rights' });
   const outcome = await deps.repos.projects.setRole(s.ownerId, projectId, userId, role, account.id);
+  if (outcome === 'missing') return notFound(res);
   if (outcome === 'last_owner') return send(res, 400, { error: 'A project needs an owner: give ownership to someone else first' });
   if (role === 'none') {
     // R10: the person leaves the tasks of this project. The grant already holds, so a failed clean-up is reported, not rolled back.
@@ -94,6 +95,7 @@ async function requestAccess(ctx: AccountCtx): Promise<void> {
   const recipient = await recipientFor(ctx, s, projectId);
   if (!recipient || recipient === account.id) return send(res, 409, { error: 'You can already edit this project' });
   const created = await deps.repos.projects.createRequest(s.ownerId, projectId, s.nameOf(projectId), account, recipient);
+  if (created === 'missing') return notFound(res);
   if (created === 'duplicate') return send(res, 409, { error: 'You already asked for this project' });
   return send(res, 200, { id: created.id });
 }
@@ -110,6 +112,7 @@ async function decide(ctx: AccountCtx, m: RegExpMatchArray): Promise<void> {
   if (tooMany(account.id)) return send(res, 429, { error: 'Too many changes, wait a minute' });
   if (decision === 'approve' && await deps.repos.projects.grantee(s.ownerId, found.requester_id) !== 'ok') return send(res, 400, { error: 'This person can no longer be given edit rights' });
   const result = await deps.repos.projects.decide(s.ownerId, m[1]!, decision === 'approve', account.id);
+  if (result === 'missing') return notFound(res);
   return result === 'gone' ? send(res, 409, { error: 'This request was already decided' }) : send(res, 200, { ok: true });
 }
 
@@ -128,7 +131,8 @@ async function follow(ctx: AccountCtx): Promise<void> {
   const projectId = String(input.projectId ?? '');
   if (!PROJECT_ID.test(projectId) || !s.chainOf(projectId)) return notFound(ctx.res);
   if (tooMany(ctx.account.id)) return send(ctx.res, 429, { error: 'Too many changes, wait a minute' });
-  await ctx.deps.repos.projects.follow(s.ownerId, projectId, ctx.account.id, input.follow !== false);
+  const followed = await ctx.deps.repos.projects.follow(s.ownerId, projectId, ctx.account.id, input.follow !== false);
+  if (followed === 'missing') return notFound(ctx.res);
   return send(ctx.res, 200, { ok: true });
 }
 

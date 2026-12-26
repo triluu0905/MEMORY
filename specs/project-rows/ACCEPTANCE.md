@@ -1,6 +1,6 @@
 # Tiêu chí nghiệm thu: mỗi dự án một dòng
 
-Trạng thái: viết 2026-12-24, trước khi có mã. K1 đến K12 đạt 2026-12-24 trên PostgreSQL 14.25 và 16.16. K13 đến K27 đạt cùng ngày ở lớp L1 và L2. K28, K29 đạt 2026-12-25 trên bản sao dữ liệu thật; K30, K31 cũng đạt. Phần L3 của K15, K16, K19, K22, K26, K30, K31 do Claude thao tác trong trình duyệt trên bản sao, theo yêu cầu của chủ sản phẩm; chủ sản phẩm chưa tự xem. Từ K32 chưa chạy. Kế hoạch: `TECH.md`. Mức R1 cho mọi mục.
+Trạng thái: viết 2026-12-24, trước khi có mã. K1 đến K12 đạt 2026-12-24 trên PostgreSQL 14.25 và 16.16. K13 đến K27 đạt cùng ngày ở lớp L1 và L2. K28, K29 đạt 2026-12-25 trên bản sao dữ liệu thật; K30, K31 cũng đạt. Phần L3 của K15, K16, K19, K22, K26, K30, K31 do Claude thao tác trong trình duyệt trên bản sao, theo yêu cầu của chủ sản phẩm; chủ sản phẩm chưa tự xem. K32 đến K35 đạt cùng ngày trên dữ liệu thật. K36 chưa kiểm, K37 mới đạt một phần. Kế hoạch: `TECH.md`. Mức R1 cho mọi mục.
 
 Lớp kiểm: L1 là kiểm thử thuần, L2 là trên cơ sở dữ liệu thử, L3 là chủ sản phẩm kiểm tay trong trình duyệt. L2 chạy trên cả PostgreSQL 14 và 16. Kết quả ghi `đạt`, `không đạt` hoặc `chưa kiểm`, kèm ngày và cách kiểm.
 
@@ -56,10 +56,10 @@ Ngoài ra `npm run test:db` phải đạt đủ và `npm run check` không có l
 
 | ID | Tiêu chí | Lớp | Kết quả |
 |---|---|---|---|
-| K32 | Sao lưu mới, khôi phục khớp số dòng và mã băm tệp, chủ sản phẩm đã đọc cách quay lại và đồng ý | L2 | chưa kiểm |
-| K33 | Báo cáo đối chiếu khớp toàn bộ | L2 | chưa kiểm |
-| K34 | Số dòng các bảng khác không đổi | L2 | chưa kiểm |
-| K35 | Mở mọi không gian làm việc, lưu một thay đổi, tải lại vẫn còn; dữ liệu `zz-test-` đã xóa | L3 | chưa kiểm |
+| K32 | Sao lưu mới, khôi phục khớp số dòng và mã băm tệp, chủ sản phẩm đã đọc cách quay lại và đồng ý | L2 | đạt 2026-12-25: 28 bảng và 18 tệp khớp; chủ sản phẩm đồng ý trong trò chuyện cho đúng lần chạy đó |
+| K33 | Báo cáo đối chiếu khớp toàn bộ | L2 | đạt 2026-12-25: 20 dự án, 2 biểu đồ, 7 không gian làm việc |
+| K34 | Số dòng các bảng khác không đổi | L2 | đạt 2026-12-25: 27 bảng khác giữ nguyên số dòng và mã băm, so trước khi mở lại máy chủ |
+| K35 | Mở mọi không gian làm việc, lưu một thay đổi, tải lại vẫn còn; dữ liệu `zz-test-` đã xóa | L3 | đạt 2026-12-25, do Claude làm: mã mới đọc 7 trên 7 không gian làm việc giống bản gốc (đọc thẳng cơ sở dữ liệu, không đăng nhập tài khoản thật); tài khoản thử sửa, lưu, tải lại trong trình duyệt vẫn còn; đã xóa tài khoản thử và so lại khớp |
 
 ## Bước 6: dọn
 

@@ -1,11 +1,10 @@
-// Fill project_members and project_state for workspaces saved before per-project rights existed (D-27, P14).
-// Idempotent: inserts only missing rows, never writes workspaces.data. Not run by server start; run it by hand
+// Fill project_members for workspaces saved before per-project rights existed (D-27, P14).
+// Idempotent: inserts only missing rows, never writes a project. Not run by server start; run it by hand
 // (npm run backfill:projects) after a backup, or from tests.
 import pg from 'pg';
 import type { Pool } from 'pg';
-import { flattenProjects, projectHash } from './project-tree.js';
 
-export interface BackfillResult { workspaces: number; projects: number; membersAdded: number; statesAdded: number; skipped: number; }
+export interface BackfillResult { workspaces: number; projects: number; membersAdded: number; skipped: number; }
 
 /** Owner of existing projects: the personal workspace owner, or the earliest business admin. Null when none exists. */
 async function defaultOwner(pool: Pool, id: string, kind: string, organizationId: string | null): Promise<string | null> {
@@ -15,22 +14,18 @@ async function defaultOwner(pool: Pool, id: string, kind: string, organizationId
 }
 
 export async function runBackfill(pool: Pool): Promise<BackfillResult> {
-  const result: BackfillResult = { workspaces: 0, projects: 0, membersAdded: 0, statesAdded: 0, skipped: 0 };
+  const result: BackfillResult = { workspaces: 0, projects: 0, membersAdded: 0, skipped: 0 };
   const { rows: spaces } = await pool.query(
-    'SELECT r.id, r.kind, r.organization_id, w.data FROM workspace_registry r JOIN workspaces w ON w.user_id = r.id ORDER BY r.created_at, r.id');
+    'SELECT r.id, r.kind, r.organization_id FROM workspace_registry r JOIN workspaces w ON w.user_id = r.id ORDER BY r.created_at, r.id');
   for (const space of spaces) {
     result.workspaces++;
-    const flat = flattenProjects((space.data as { projects?: unknown } | null)?.projects);
+    const flat = (await pool.query<{ id: string }>('SELECT id FROM projects WHERE workspace_id=$1 ORDER BY id', [space.id])).rows;
     result.projects += flat.length;
     const owner = await defaultOwner(pool, space.id, space.kind, space.organization_id);
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
       for (const project of flat) {
-        const state = await client.query(
-          'INSERT INTO project_state(workspace_id,project_id,parent_id,hash) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',
-          [space.id, project.id, project.parentId, projectHash(project)]);
-        result.statesAdded += state.rowCount ?? 0;
         if (!owner) { result.skipped++; continue; }
         const has = await client.query("SELECT 1 FROM project_members WHERE workspace_id=$1 AND project_id=$2 AND role='owner'", [space.id, project.id]);
         if (has.rowCount) continue;

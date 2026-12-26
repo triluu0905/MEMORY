@@ -1,6 +1,6 @@
 # Kế hoạch kỹ thuật: mỗi dự án một dòng
 
-Trạng thái: cấu trúc đã được chủ sản phẩm duyệt 2026-12-24 (D-70). Bước 1 đến 3 xong 2026-12-24, mã của bước 3 chưa ghép vào thư mục này. Bước 4 xong 2026-12-25, bản sao đã xóa. Bước 5 trở đi chưa làm. Chưa chạm dữ liệu thật. Mức R1. Bảng kiểm thử: `ACCEPTANCE.md`, mã K trỏ tới đó.
+Trạng thái: cấu trúc đã được chủ sản phẩm duyệt 2026-12-24 (D-70). Bước 1 đến 3 xong 2026-12-24. Bước 4 và 5 xong 2026-12-25: dữ liệu thật đã tách, máy chủ đang chạy bản mới. Mã đã ghép và commit trong thư mục này ngày 2026-12-26. Bước 6 và 7 chưa làm. Mức R1. Bảng kiểm thử: `ACCEPTANCE.md`, mã K trỏ tới đó.
 
 ## Mục tiêu và giới hạn
 
@@ -130,7 +130,7 @@ Tốc độ, đo cùng lúc trên cùng máy, trung vị 20 lượt:
 | PostgreSQL 14.25 | 42 ms | 37 ms | 138 ms | 115 ms |
 | PostgreSQL 16.16 | 59 ms | 45 ms | 190 ms | 129 ms |
 
-- **Mã nằm ở bản chép riêng** `~/.local/share/memory-project-rows`, nhãn git `step3`. Thư mục này vẫn là máy chủ cũ, vì bản mới không khởi động trên dữ liệu chưa tách. Ghép vào ở bước 5, sau khi sao lưu và ngay trước khi chạy tách: `git -C ~/.local/share/memory-project-rows diff baseline step3 | git apply` tại `app/`, rồi `npm run build`. Thử ghép khô 2026-12-24: không vướng; phải thử lại trước khi ghép vì thư mục này còn đang được sửa.
+- (Trước bước 5) **Mã nằm ở bản chép riêng** `~/.local/share/memory-project-rows`, nhãn git `step3`. Thư mục này vẫn là máy chủ cũ, vì bản mới không khởi động trên dữ liệu chưa tách. Ghép vào ở bước 5, sau khi sao lưu và ngay trước khi chạy tách: `git -C ~/.local/share/memory-project-rows diff baseline step3 | git apply` tại `app/`, rồi `npm run build`. Thử ghép khô 2026-12-24: không vướng; phải thử lại trước khi ghép vì thư mục này còn đang được sửa.
 - Bản máy chủ cũ để so sánh: `~/.local/share/memory-project-rows-old`. Bước 4 còn dùng (K30).
 - `rev` của dự án chỉ tăng khi nội dung đổi, không tăng khi chỉ đổi thứ tự hoặc đổi cha.
 - Một ca trong `project-owners.mjs` được sửa. Thu quyền cũng sửa nội dung dự án, nên nếu nó chen giữa lúc người khác tải và lưu cùng dự án đó thì người ấy nhận 409. Máy chủ cũ cũng vậy khi ép đúng thứ tự; ca cũ chỉ đạt nhờ thời điểm. Ca mới chấp nhận 409 và kiểm rằng lưu lại thì được, không mất gì.
@@ -169,9 +169,17 @@ Quay lại: dừng máy chủ, sao lưu trạng thái hiện tại, chạy ghép
 
 Tiêu chí: K32 đến K35.
 
+Kết quả 2026-12-25: đạt đủ. Máy chủ dừng lúc 11:12:56, tách xong thì mở lại bằng bản mới.
+
+- Bản sao lưu: `~/memory-backups/memory-20261225-111256-step5.dump`, kèm `-uploads.tgz`, `.dump.tables.json` và `-split-report.txt`.
+- Máy chủ bản cũ để quay lại: `~/.local/share/memory-server-before-split` (commit 0206263, `dist-server` và `server`).
+- Lệnh ghép ngược, chạy trong `app/` khi máy chủ đã dừng và đã sao lưu: `node --env-file=.env dist-server/server/split-projects.js --reverse`. Sau đó chép `dist-server` và `server` cũ về rồi mở máy chủ.
+- 18 bộ kiểm thử cơ sở dữ liệu đạt trên PostgreSQL 14 với mã đã ghép. Chưa chạy lại trên PostgreSQL 16 với mã đã ghép.
+- Dự án `zhceiqd` vẫn không có chủ.
+
 ### Bước 6. Theo dõi và dọn
 
-Sau ít nhất 7 ngày dùng bình thường và chủ sản phẩm đồng ý: xóa `project_state` và `workspaces_before_split`, gỡ phần tạo `project_state` khỏi `schema.sql`. Lệnh ghép ngược không cần hai bảng này. Bản cũ khởi động sẽ tự tạo lại `project_state` trống, và lần lưu đầu điền lại.
+Sau ít nhất 7 ngày dùng bình thường (sớm nhất 2027-01-01) và chủ sản phẩm đồng ý: xóa `project_state` và `workspaces_before_split`, gỡ phần tạo `project_state` khỏi `schema.sql`. Lệnh ghép ngược không cần hai bảng này. Bản cũ khởi động sẽ tự tạo lại `project_state` trống, và lần lưu đầu điền lại.
 
 Tiêu chí: K36, K37.
 
