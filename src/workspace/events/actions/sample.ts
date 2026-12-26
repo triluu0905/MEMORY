@@ -1,3 +1,4 @@
+import { sugY } from '../../dialogs/dialogs';
 import { register } from '.';
 import { openContextMenu } from '../../../ui/context-menu';
 import { ptab, setTab } from '../../core/route';
@@ -249,8 +250,9 @@ register('applyY', (ctx) => {
   var v = $('ySug').dataset.v;
   if (v) {
     f.st.res.yield = v;
-    $('yIn').value = v;
+    f.st.res.yAuto = true;
     save();
+    if (sid) sugY(sid);
   }
 });
 

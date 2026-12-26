@@ -9,7 +9,10 @@ export interface TrialResults {
   m1?: ResultValue;
   yield?: string | number;
   custom?: ResultValue[];
-  [key: string]: ResultValue | ResultValue[] | string | number | undefined;
+  /** 'extract' for an extraction; absent means synthesis. */
+  ytype?: string;
+  yAuto?: boolean;
+  [key: string]: ResultValue | ResultValue[] | string | number | boolean | undefined;
 }
 export const RESULT_FIELDS = [
   { key: 'm0', label: 'Khối lượng ban đầu', units: ['g', 'mg', 'µg', 'kg', 'L', 'mL', 'µL'] },

@@ -1,4 +1,5 @@
 // Paste a range from Excel into the sample table (specs/paste-grid). Preview dialog, apply through the same fields as hand input, one Undo.
+import { autoYield } from '../../lib/yield';
 import { translateText as t } from '../../lib/i18n';
 import { paCanEdit } from '../../access/project-access-ui';
 import {
@@ -387,6 +388,9 @@ function setOf(p: any, st: any, set: SampleSet): void {
     if (typeof v === 'string') st.res[k] = v;
     else st.res[k] = Object.assign({}, st.res[k], v);
   });
+  // A pasted yield is the person's own number; pasted masses recalculate one the app wrote or left empty.
+  if (set.res.yield !== undefined) delete st.res.yAuto;
+  else if (set.res.m0 !== undefined || set.res.m1 !== undefined) autoYield(st.res);
   if (set.note !== undefined) st.note = set.note;
   st.upd = Date.now();
   void p;
