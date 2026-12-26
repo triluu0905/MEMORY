@@ -67,17 +67,9 @@ async function pasteSample(afterSid: string | null): Promise<void> {
   p.samples.splice(pos, 0, ns);
   touch(p);
   logA('Dán mẫu <b>' + esc(ns.code) + '</b> từ ' + esc(clip.code), p.id);
-  const pid = p.id,
-    nid = ns.id,
+  const nid = ns.id,
     code = ns.code;
-  pushUndo('Đã dán mẫu ' + code, () => {
-    const q = findP(pid);
-    const i = q ? q.samples.findIndex((s: any) => s.id === nid) : -1;
-    if (!q || i < 0) return false;
-    q.samples.splice(i, 1);
-    touch(q);
-    return true;
-  });
+  pushUndo('Đã dán mẫu ' + code);
   save();
   render();
   showRow(nid);
@@ -116,6 +108,8 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('paste', (e) => {
   if (route.v !== 'project' || !clip) return;
+  /* The "By sample" table is read only (specs/sample-view S7): no row there can take the copy. */
+  if (document.querySelector('#view .svt, #view .svempty')) return;
   const text = ((e.clipboardData && e.clipboardData.getData('text')) || '').trim();
   if (text !== clip.code) return; /* the user copied something else since: paste it as text */
   e.preventDefault();

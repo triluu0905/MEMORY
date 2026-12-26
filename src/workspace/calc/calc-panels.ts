@@ -1,11 +1,10 @@
-import { cst, unitSel } from './calc';
+import { balState, cst, phState, ucState, unitSel } from './calc';
 import { $, esc, fmt, num } from '../core/util';
 import { DIM, balance, frB, parseF, sci, toB } from './calc-math';
 import { ATOM } from '../core/constants';
 /* pH */
 function phPanel() {
-  var p =
-    cst().ph || (cst().ph = { mode: 'sa', C: '0.01', Cu: 'M', n: '1', K: '1.8e-5', kt: 'Ka' });
+  var p = phState();
   var modes = [
     ['sa', 'Acid mạnh'],
     ['sb', 'Base mạnh'],
@@ -57,7 +56,7 @@ function phPanel() {
   );
 }
 function phRun() {
-  var p = cst().ph,
+  var p = phState(),
     out = '',
     st = '';
   var H;
@@ -142,11 +141,11 @@ function phRun() {
   $('cres').dataset.r = 'pH = ' + fmt(pH, 2);
 }
 
-function pretty(f) {
+function pretty(f: string) {
   return esc(f).replace(/(\d+)/g, '<sub>$1</sub>');
 }
 function balPanel() {
-  var b = cst().bal || (cst().bal = { eq: 'C6H12O6 + O2 -> CO2 + H2O' });
+  var b = balState();
   return (
     '<div class="vars"><div class="vr" style="grid-template-columns:1fr"><label><i>⇌</i>Phương trình phản ứng</label><input class="ipt mono" data-bal value="' +
     esc(b.eq) +
@@ -173,11 +172,11 @@ function balPanel() {
   );
 }
 function balRun() {
-  var b = cst().bal;
+  var b = balState();
   try {
-    var r = balance(b.eq);
+    var r = balance(b.eq || '');
     var sp = r.L.concat(r.R),
-      part = function (a, o) {
+      part = function (a: string[], o: number) {
         return a
           .map(function (s, i) {
             var c = r.co[i + o];
@@ -253,9 +252,12 @@ function balRun() {
   }
 }
 /* molar mass */
+function mmF() {
+  var st = cst();
+  return st.mm ?? (st.mm = 'CuSO4·5H2O');
+}
 function mmPanel() {
-  if (cst().mm == null) cst().mm = 'CuSO4·5H2O';
-  var f = cst().mm;
+  var f = mmF();
   var pt = [
     'H',
     'C',
@@ -295,8 +297,7 @@ function mmPanel() {
   );
 }
 function mmRun() {
-  if (cst().mm == null) cst().mm = 'CuSO4·5H2O';
-  var f = cst().mm;
+  var f = mmF();
   try {
     var c = parseF(f),
       M = 0;
@@ -363,7 +364,7 @@ function mmRun() {
 }
 /* unit converter */
 function unitPanel() {
-  var u = cst().uc || (cst().uc = { d: 'conc', v: '250', f: 'mM' });
+  var u = ucState();
   var ds = ['mass', 'vol', 'amt', 'conc', 'mconc', 'pres', 'temp', 'dens', 'en'];
   return (
     '<div class="solve"><small>Đại lượng</small>' +
@@ -394,7 +395,7 @@ function unitPanel() {
   );
 }
 function unitRun() {
-  var u = cst().uc,
+  var u = ucState(),
     v = num(u.v),
     f = u.f in DIM[u.d].u ? u.f : DIM[u.d].b;
   if (v == null) {
@@ -424,7 +425,7 @@ function unitRun() {
           '<div class="' +
           (r[0] === f ? 'on' : '') +
           '"><b>' +
-          sci(r[1]) +
+          sci(r[1] as number) +
           '</b><span>' +
           r[0] +
           '</span></div>'

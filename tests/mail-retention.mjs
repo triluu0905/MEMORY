@@ -3,13 +3,13 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import pg from 'pg';
+import { testDatabaseUrl } from './helpers/test-database.mjs';
 import { deleteOldSentMail } from '../dist-server/server/outbox.js';
 import { PgUserRepository } from '../dist-server/server/repositories/users.js';
 
 // Reset mail limit per account and outbox retention. Disposable database only.
 test('reset mail limit and sent mail retention', async () => {
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl || databaseUrl === process.env.DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a separate disposable PostgreSQL database');
+  const databaseUrl = testDatabaseUrl();
   const pool = new pg.Pool({ connectionString: databaseUrl });
   const ids = [];
   try {

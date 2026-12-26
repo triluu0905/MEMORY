@@ -1,4 +1,13 @@
-export type Field = { name: string; label: string; type?: 'text' | 'number' | 'email'; required?: boolean; placeholder?: string; min?: number; value?: string; maxLength?: number };
+export type Field = {
+  name: string;
+  label: string;
+  type?: 'text' | 'number' | 'email';
+  required?: boolean;
+  placeholder?: string;
+  min?: number;
+  value?: string;
+  maxLength?: number;
+};
 type Options = {
   title: string;
   message?: string;
@@ -32,15 +41,20 @@ function ensureStyle(): void {
 export function ask(options: Options): Promise<Record<string, string> | null> {
   ensureStyle();
   const fields: Field[] = [...(options.fields ?? [])];
-  if (options.confirmText !== undefined) fields.push({ name: '__confirm', label: options.confirmLabel ?? '', required: true });
-  return new Promise(resolve => {
+  if (options.confirmText !== undefined)
+    fields.push({ name: '__confirm', label: options.confirmLabel ?? '', required: true });
+  return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'md';
     const form = document.createElement('form');
     const title = document.createElement('h2');
     title.textContent = options.title;
     form.append(title);
-    if (options.message) { const p = document.createElement('p'); p.textContent = options.message; form.append(p); }
+    if (options.message) {
+      const p = document.createElement('p');
+      p.textContent = options.message;
+      form.append(p);
+    }
     for (const field of fields) {
       const label = document.createElement('label');
       label.textContent = field.label;
@@ -71,15 +85,25 @@ export function ask(options: Options): Promise<Record<string, string> | null> {
     form.append(error, row);
     dialog.append(form);
     document.body.append(dialog);
-    const finish = (value: Record<string, string> | null) => { dialog.close(); dialog.remove(); resolve(value); };
+    const finish = (value: Record<string, string> | null) => {
+      dialog.close();
+      dialog.remove();
+      resolve(value);
+    };
     cancel.onclick = () => finish(null);
-    dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
-    form.onsubmit = event => {
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      finish(null);
+    });
+    form.onsubmit = (event) => {
       event.preventDefault();
       const values = new FormData(form);
       const data: Record<string, string> = {};
       for (const field of fields) data[field.name] = String(values.get(field.name) ?? '').trim();
-      if (options.confirmText !== undefined && data.__confirm !== options.confirmText) { error.textContent = options.confirmLabel ?? ''; return; }
+      if (options.confirmText !== undefined && data.__confirm !== options.confirmText) {
+        error.textContent = options.confirmLabel ?? '';
+        return;
+      }
       delete data.__confirm;
       finish(data);
     };
@@ -89,7 +113,13 @@ export function ask(options: Options): Promise<Record<string, string> | null> {
 }
 
 /** Yes or no, with no typed input. */
-export async function confirmAction(options: { title: string; message: string; submit: string; cancel: string; danger?: boolean }): Promise<boolean> {
+export async function confirmAction(options: {
+  title: string;
+  message: string;
+  submit: string;
+  cancel: string;
+  danger?: boolean;
+}): Promise<boolean> {
   return (await ask({ ...options, fields: [] })) !== null;
 }
 
@@ -97,7 +127,11 @@ export async function confirmAction(options: { title: string; message: string; s
 export function notice(root: HTMLElement, text: string, failed = false): void {
   ensureStyle();
   let el = root.querySelector<HTMLElement>('.notice');
-  if (!el) { el = document.createElement('div'); el.setAttribute('role', 'status'); root.prepend(el); }
+  if (!el) {
+    el = document.createElement('div');
+    el.setAttribute('role', 'status');
+    root.prepend(el);
+  }
   el.className = failed ? 'notice err' : 'notice';
   el.textContent = text;
 }

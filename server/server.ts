@@ -29,6 +29,7 @@ import { workspaceRoutes } from './routes/workspace.js';
 import { hash } from './security.js';
 import { pageForPath } from './slug.js';
 import { isIndexable, robotsTxt, sitemapXml, withOrigin } from './seo.js';
+import { rowsState, runSplit } from './split-projects.js';
 import { backfillWorkspaceSlugs } from './workspace-slug.js';
 import { seedSharedChemicals } from './chemical-seed.js';
 
@@ -112,7 +113,12 @@ async function staticFile(req: IncomingMessage, res: ServerResponse, url: URL): 
 /** Bring the database up to the schema this code expects, then refuse to start if a required column is still missing.
  *  schema.sql is written to be re-run safely (IF NOT EXISTS). Skipped with SKIP_SCHEMA=1. */
 async function prepareDatabase(): Promise<void> {
+  // Checked before anything is written: this server cannot read documents that still hold their projects (specs/project-rows/TECH.md).
+  const rows = await rowsState(pool);
+  if (rows === 'whole' || (rows === 'empty' && process.env.SKIP_SCHEMA === '1'))
+    throw new Error('projects are not stored as rows yet. Back up the database, then run: npm run split:projects -- --run');
   if (process.env.SKIP_SCHEMA !== '1') await pool.query(await readFile(resolve(root, 'server/schema.sql'), 'utf8'));
+  if (rows === 'empty') await runSplit(pool, true);
   if (process.env.SKIP_SCHEMA !== '1') await backfillWorkspaceSlugs(pool);
   if (process.env.SKIP_SCHEMA !== '1') await seedSharedChemicals(pool, resolve(root, 'server/data/chemicals-shared.json'));
   const need: Record<string, string[]> = { users: ['id', 'email', 'username'], workspace_registry: ['slug'] };

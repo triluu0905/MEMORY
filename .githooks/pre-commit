@@ -1,13 +1,39 @@
 #!/bin/sh
-# Block a commit that leaves Vietnamese UI text without English (UI check M6).
-# Tests the staged files, not the working tree, so unstaged edits cannot hide or cause a failure.
+# Checks the staged files, not the working tree, so unstaged edits cannot hide or cause a failure.
+#  1. Vietnamese UI text has English (UI check M6).
+#  2. Staged TypeScript under src/ is formatted (npm run format).
+#  3. Typecheck passes, strict folders included (npm run typecheck).
+#  4. Every click action is in tests/click-smoke.js or listed with a reason (tests/click-smoke-coverage.mjs).
 # Skip once in an emergency: git commit --no-verify
-git diff --cached --name-only --diff-filter=ACMR | grep -qE '^(src/|tests/i18n)' || exit 0
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+echo "$staged" | grep -qE '^(src/|scripts/|tests/i18n|tests/click-smoke|tsconfig|package\.json)' || exit 0
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
-git checkout-index --prefix="$tmp/" -- $(git ls-files -- src tests/i18n-coverage.mjs tests/i18n-literals.mjs tests/i18n-literals-baseline.json tests/i18n-terms.mjs) || exit 1
-if ! (cd "$tmp" && node --test tests/i18n-coverage.mjs tests/i18n-literals.mjs tests/i18n-terms.mjs >"$tmp/out.txt" 2>&1); then
-  grep -E "^\s+[0-9]+: '|error:" "$tmp/out.txt" | head -30
+git checkout-index -a --prefix="$tmp/" || exit 1
+ln -s "$PWD/node_modules" "$tmp/node_modules"
+cd "$tmp" || exit 1
+
+if ! node --test tests/i18n-coverage.mjs tests/i18n-literals.mjs tests/i18n-terms.mjs >out.txt 2>&1; then
+  grep -E "^\s+[0-9]+: '|error:" out.txt | head -30
   echo "pre-commit: English text is missing (npm run check:i18n). Add it to src/lib/language-map.json or a pattern in src/lib/i18n.ts."
+  exit 1
+fi
+
+ts=$(echo "$staged" | grep -E '^src/.*\.ts$')
+if [ -n "$ts" ] && ! npx --no-install prettier --list-different $ts >out.txt 2>&1; then
+  cat out.txt
+  echo "pre-commit: these files are not formatted. Run: npx prettier --write <file>, then stage again."
+  exit 1
+fi
+
+if ! node --test tests/click-smoke-coverage.mjs >out.txt 2>&1; then
+  grep -E "^\s+[0-9]+: '|error:" out.txt | head -20
+  echo "pre-commit: a click action is not in tests/click-smoke.js. Add a step there, or list it in KNOWN in tests/click-smoke-coverage.mjs with a reason."
+  exit 1
+fi
+
+if ! npm run -s typecheck >out.txt 2>&1; then
+  grep -E "error TS|strict" out.txt | head -30
+  echo "pre-commit: typecheck failed (npm run typecheck)."
   exit 1
 fi

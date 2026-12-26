@@ -36,7 +36,7 @@ document.addEventListener('click', function (e) {
     var F = document.querySelector<any>('[data-mm]');
     if (F) {
       F.value += el.dataset.el;
-      cst().mm = F.value;
+      cst()!.mm = F.value;
       save();
       F.focus();
       runCalc();
@@ -49,6 +49,7 @@ document.addEventListener('focusout', function (e) {
     !(e.target as HTMLInputElement).value.trim()
   ) {
     var p = findP(route.id);
+    if (!p) return;
     p.name = 'Dự án chưa đặt tên';
     (e.target as HTMLInputElement).value = p.name;
     save();

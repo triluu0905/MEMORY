@@ -8,7 +8,10 @@ function serialize(svg: SVGSVGElement): string {
 }
 
 export function exportFileName(code: string, ext: string, now = new Date()): string {
-  const safe = String(code || 'flowchart').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^-+|-+$/g, '') || 'flowchart';
+  const safe =
+    String(code || 'flowchart')
+      .replace(/[^\p{L}\p{N}_-]+/gu, '-')
+      .replace(/^-+|-+$/g, '') || 'flowchart';
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   return `${safe}-${day}.${ext}`;
 }
@@ -36,7 +39,7 @@ export async function exportPng(scene: Scene, code: string): Promise<void> {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('blob');
   const link = document.createElement('a');
   const href = URL.createObjectURL(blob);

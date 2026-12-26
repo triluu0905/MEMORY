@@ -23,8 +23,7 @@ register('archive', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   {
     if (!p || p.archived) return;
-    var arPrev = p.status,
-      arId = p.id;
+
     p.archived = Date.now();
     p.status = 'done';
     touch(p);
@@ -32,23 +31,14 @@ register('archive', (ctx) => {
     save();
     renderTree();
     go('archive');
-    pushUndo('Đã chuyển “' + p.name + '” vào Lưu trữ', function () {
-      var q = findP(arId);
-      if (!q) return false;
-      delete q.archived;
-      q.status = arPrev;
-      touch(q);
-      save();
-      render();
-      return true;
-    });
+    pushUndo('Đã chuyển “' + p.name + '” vào Lưu trữ');
     return;
   }
 });
 
 register('unarchive', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  unarchiveProject(b.dataset.pid || route.id);
+  unarchiveProject((b.dataset.pid || route.id) as string);
 });
 
 register('archOpen', (ctx) => {
@@ -131,6 +121,7 @@ register('addRoot', (ctx) => {
 register('addChild', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   var par = findP(b.dataset.pid);
+  if (!par) return;
   var c = {
     id: uid(),
     name: par.name + ' – ' + String.fromCharCode(97 + par.children.length),
@@ -157,7 +148,7 @@ register('addChild', (ctx) => {
 
 register('renameTree', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  startRename(b.dataset.pid, b.closest('.tn'));
+  startRename(b.dataset.pid, b.closest('.tn') as Element);
 });
 
 register('delProject', (ctx) => {
@@ -182,18 +173,11 @@ register('confirmDel', (ctx) => {
   var par2 = parentOf(p.id),
     list = par2 ? par2.children : S.projects,
     pix = list.indexOf(p),
-    pdel = p,
-    ppid = par2 ? par2.id : null;
+    pdel = p;
   list.splice(pix, 1);
   save();
   closeDlg();
-  pushUndo('Đã xóa dự án “' + pdel.name + '”', function () {
-    var pa = ppid ? findP(ppid) : null;
-    var l2 = pa ? pa.children : S.projects;
-    l2.splice(Math.min(pix, l2.length), 0, pdel);
-    go('project', pdel.id);
-    return true;
-  });
+  pushUndo('Đã xóa dự án “' + pdel.name + '”');
   if (route.v === 'project' && route.id && !findP(route.id))
     go(par2 ? 'project' : 'menu', par2 ? par2.id : null);
   else {

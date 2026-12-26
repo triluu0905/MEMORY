@@ -6,11 +6,16 @@ import { assigneesOf as taskIds } from '../../lib/task-status';
 import { pruneAnalysisLinks } from '../analysis/analysis-prune';
 var SESS = window.MemoryAuth.session()!;
 var STORE = window.MemoryWorkspace;
+var beforeSave: () => void = function () {};
+function onBeforeSave(fn: () => void): void {
+  beforeSave = fn;
+}
 (function () {
   var saveNow = STORE.save.bind(STORE);
   STORE.save = function (data) {
     var d = data as { projects?: any[] } | null;
     if (d && Array.isArray(d.projects)) pruneAnalysisLinks(d.projects);
+    beforeSave();
     saveNow(data);
   };
 })();
@@ -194,6 +199,7 @@ document.addEventListener('click', function (e) {
   if (t.closest('.saved.err')) void STORE.flush();
 });
 function save() {
+  beforeSave(); // records this action now, not after the delay, so two quick clicks stay two steps
   if (saveT) clearTimeout(saveT);
   saveT = setTimeout(function () {
     saveT = null;
@@ -224,6 +230,7 @@ export {
   save,
   flushPendingSave,
   logA,
+  onBeforeSave,
 };
 
 /* Auto purge (specs/trash): entries older than 30 days by SERVER time go on load, at most 50 per load. Files are removed after the save. */

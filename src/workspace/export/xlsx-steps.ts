@@ -1,15 +1,28 @@
+import { resultText } from '../../lib/result-fields';
 import { codeOf } from '../core/tree';
 import { num } from '../core/util';
 import { isPresent } from '../../lib/trial-progress';
+import type { Project } from '../../lib/workspace-types';
+type XCell = { j: number; v: unknown; s: number };
+type Thumb = { data: Uint8Array<ArrayBuffer>; w: number; h: number };
+/** One workbook sheet: prebuilt XML (`raw`, with optional images) or plain rows. */
+export interface XSheet {
+  name: string;
+  raw?: string;
+  rows?: unknown[][];
+  head?: boolean;
+  drawing?: { xml: string; media: Uint8Array<ArrayBuffer>[] };
+}
 /* -- per-step result sheets, laid out like the lab's sample workbook -- */
-function xesc(s) {
+var XML_ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+function xesc(s: unknown) {
   return String(s == null ? '' : s)
     .replace(/[&<>"]/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+      return XML_ESC[c];
     })
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 }
-function colL(i) {
+function colL(i: number) {
   var s = '';
   i++;
   while (i > 0) {
@@ -19,7 +32,7 @@ function colL(i) {
   }
   return s;
 }
-function nv(v) {
+function nv(v: unknown) {
   var n = num(v);
   return n == null ? (v == null ? '' : String(v)) : n;
 }
@@ -29,16 +42,16 @@ var TH = 64,
   GAP = 4,
   PER_ROW = 2,
   IMG_COL_W = PER_ROW * (TH + GAP) + GAP;
-function widthPx(w) {
+function widthPx(w: number) {
   return Math.trunc(w * 7 + 5);
 }
-function colW(px) {
+function colW(px: number) {
   return Math.max(8, Math.round(((px - 5) / 7) * 100) / 100);
 }
-function withUnit(o) {
+function withUnit(o: { v?: unknown; u?: string } | null | undefined) {
   return o && o.v != null && o.v !== '' ? String(o.v) + (o.u ? ' ' + o.u : '') : '';
 }
-function lines(text, width) {
+function lines(text: unknown, width: number) {
   var n = 0;
   String(text == null ? '' : text)
     .split('\n')
@@ -47,7 +60,7 @@ function lines(text, width) {
     });
   return n;
 }
-function sheetName(p, used) {
+function sheetName(p: Project, used: Record<string, number>) {
   var b =
       (codeOf(p) + ' ' + p.name)
         .replace(/[\\\/\?\*\[\]:]/g, ' ')
@@ -62,7 +75,7 @@ function sheetName(p, used) {
   used[n.toLowerCase()] = 1;
   return n;
 }
-async function thumb(src) {
+async function thumb(src: string): Promise<Thumb | null> {
   try {
     var r = await fetch(src, { credentials: 'same-origin' });
     if (!r.ok) return null;
@@ -91,8 +104,13 @@ async function thumb(src) {
     return null;
   }
 }
-async function projectSheet(p, used, hasTime, hasHum) {
-  var cols = [
+async function projectSheet(
+  p: Project,
+  used: Record<string, number>,
+  hasTime: boolean,
+  hasHum: boolean,
+): Promise<XSheet> {
+  var cols: [string, number][] = [
     ['Mã mẫu', 10],
     ['Trạng thái', 11],
     ['Cách làm', 24],
@@ -116,19 +134,27 @@ async function projectSheet(p, used, hasTime, hasHum) {
   cols.forEach(function (c) {
     cx.push(cx[cx.length - 1] + widthPx(c[1]));
   });
-  var rows = [],
+  var rows: { r: number; ht: number; cells: XCell[] }[] = [],
     merges = [],
-    pics = [],
-    media = [],
+    pics: {
+      col: number;
+      colOff: number;
+      row: number;
+      rowOff: number;
+      w: number;
+      h: number;
+      id: number;
+    }[] = [],
+    media: Uint8Array<ArrayBuffer>[] = [],
     rowTop = [0],
-    cache = {};
-  function addRow(ht, cells) {
+    cache: Record<string, Thumb | null> = {};
+  function addRow(ht: number, cells: XCell[]) {
     var r = rows.length + 1;
     rows.push({ r: r, ht: ht, cells: cells });
     rowTop.push(rowTop[rowTop.length - 1] + (ht * 4) / 3);
     return r;
   }
-  function cell(j, v, s) {
+  function cell(j: number, v: unknown, s: number): XCell {
     return { j: j, v: v, s: s };
   }
   var multi =
@@ -137,7 +163,7 @@ async function projectSheet(p, used, hasTime, hasHum) {
           return s.processId === pr.id;
         });
       }).length > 1,
-    usedProc = {};
+    usedProc: Record<string, number> = {};
   for (var pi = 0; pi < p.processes.length; pi++) {
     var pr = p.processes[pi],
       sams = p.samples.filter(function (s) {
@@ -209,10 +235,7 @@ async function projectSheet(p, used, hasTime, hasHum) {
                   : ''
                 : withUnit(c[k]);
         });
-        var res = [];
-        if (r.m0 && r.m0.v) res.push('m0: ' + r.m0.v + ' ' + r.m0.u);
-        if (r.m1 && r.m1.v) res.push('m1: ' + r.m1.v + ' ' + r.m1.u);
-        if (r.yield) res.push('Hiệu suất: ' + r.yield + ' %');
+        var res = resultText(r);
         var embedded = [],
           plain = [];
         for (var ii = 0; ii < st.images.length; ii++) {
@@ -320,7 +343,7 @@ async function projectSheet(p, used, hasTime, hasHum) {
     '</cols><sheetData>' +
     rows
       .map(function (row) {
-        var by = {};
+        var by: Record<number, XCell> = {};
         row.cells.forEach(function (c) {
           by[c.j] = c;
         });
@@ -401,8 +424,8 @@ async function projectSheet(p, used, hasTime, hasHum) {
     drawing: pics.length ? { xml: dr, media: media } : undefined,
   };
 }
-async function stepSheets(list) {
-  var used = {},
+async function stepSheets(list: Project[]) {
+  var used: Record<string, number> = {},
     hasTime = false,
     hasHum = false;
   list.forEach(function (p) {
@@ -414,7 +437,7 @@ async function stepSheets(list) {
       });
     });
   });
-  var out = [];
+  var out: XSheet[] = [];
   for (var i = 0; i < list.length; i++) {
     if (!list[i].samples.length && list.length > 1) continue;
     out.push(await projectSheet(list[i], used, hasTime, hasHum));

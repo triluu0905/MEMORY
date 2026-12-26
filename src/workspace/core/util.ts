@@ -23,8 +23,9 @@ function num(v: unknown): number | null {
 function fmt(n: number | null | undefined, d = 2): string {
   if (n == null || !isFinite(n)) return '—';
   d = d == null ? 2 : d;
-  var s = (+n).toFixed(d);
-  return s.replace(/\.?0+$/, '') || '0';
+  var s = (+n).toFixed(d).replace(/\.?0+$/, '') || '0';
+  // A tiny negative rounds to "-0"; show it as 0.
+  return s === '-0' ? '0' : s;
 }
 function today(o = 0) {
   var t = new Date();
@@ -81,7 +82,15 @@ function toAtm(v: number | null, u: string | undefined): number | null {
           ? v / 760
           : v;
 }
-var MASSF = { kg: 1000, g: 1, mg: 1e-3, µg: 1e-6, L: 1000, mL: 1, µL: 1e-3 };
+var MASSF: Record<string, number> = {
+  kg: 1000,
+  g: 1,
+  mg: 1e-3,
+  µg: 1e-6,
+  L: 1000,
+  mL: 1,
+  µL: 1e-3,
+};
 var isVol = function (u: string): boolean {
   return /L$/.test(u);
 };

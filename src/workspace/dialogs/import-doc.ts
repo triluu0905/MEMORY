@@ -1,11 +1,15 @@
 import { findP, touch } from '../core/tree';
 import { route } from '../core/route';
-import { procById, procRestore, procSamples, procSnap } from '../project/process';
+import { procById, procSamples } from '../project/process';
 import { closeDlg, dhead, openDlg } from './dialogs';
 import { $, esc, uid } from '../core/util';
 import { chem, logA, save, step } from '../core/state';
 import { pushUndo } from '../core/feedback';
 import { render } from '../core/render';
+import type { Sample } from '../../lib/workspace-types';
+/** One imported step: title, how-to text, and an optional linked flow box id. */
+type ImpRow = { t: string; d: string; n?: string };
+type FlowNode = { id: string; stepId?: string };
 function unzipEntry(buf: ArrayBuffer, name: string): Promise<string> {
   var u = new Uint8Array(buf),
     dv = new DataView(buf),
@@ -45,7 +49,7 @@ function docxText(buf: ArrayBuffer): Promise<string> {
       W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
       ps = d.getElementsByTagNameNS(W, 'p'),
       out = [];
-    var av = function (el) {
+    var av = function (el: Element | null | undefined) {
       return el ? el.getAttributeNS(W, 'val') || el.getAttribute('w:val') || '' : '';
     };
     for (var i = 0; i < ps.length; i++) {
@@ -99,7 +103,7 @@ function impDlg() {
     '<div class="hint">Kiểm tra ' +
     IMP.rows.length +
     ' bước. Sửa tên, cách thực hiện, gộp hoặc xóa trước khi áp dụng.</div><div class="improws">';
-  IMP.rows.forEach(function (r, i) {
+  IMP.rows.forEach(function (r: ImpRow, i: number) {
     h +=
       '<div class="improw"><b>' +
       (i + 1) +
@@ -139,7 +143,7 @@ function impDlg() {
     ' bước</button></div></div>';
   $('dlg').innerHTML = h;
 }
-function impOpen(procId, stage, text?: string, rows?: any[]) {
+function impOpen(procId: string, stage: string, text?: string, rows?: ImpRow[]) {
   IMP = { proc: procId, stage: stage, text: text || '', rows: rows || [], mode: 'append' };
   openDlg('');
   impDlg();
@@ -147,28 +151,25 @@ function impOpen(procId, stage, text?: string, rows?: any[]) {
 function impApply() {
   var p = findP(route.id),
     pr = p && IMP && procById(p, IMP.proc);
-  if (!pr) return;
-  var rows = IMP.rows.filter(function (r) {
+  if (!p || !pr) return;
+  var rows = IMP.rows.filter(function (r: ImpRow) {
     return r.t.trim() || r.d.trim();
   });
   if (!rows.length) return;
-  var snap = procSnap(p, pr),
-    px = p.id,
-    prid = pr.id,
-    sm = procSamples(p, pr),
+  var sm = procSamples(p, pr),
     mode = IMP.mode;
-  var linkBox = function (r, stp) {
+  var linkBox = function (r: ImpRow, stp: { id: string }) {
     if (!r.n || !pr.flow) return;
-    var nd = pr.flow.nodes.filter(function (x) {
+    var nd = pr.flow.nodes.filter(function (x: FlowNode) {
       return x.id === r.n;
     })[0];
     if (!nd) return;
-    pr.flow.nodes.forEach(function (x) {
+    pr.flow.nodes.forEach(function (x: FlowNode) {
       if (x.stepId === stp.id) delete x.stepId;
     });
     nd.stepId = stp.id;
   };
-  rows.forEach(function (r, i) {
+  rows.forEach(function (r: ImpRow, i: number) {
     var ex = mode === 'map' ? pr.steps[i] : null;
     if (ex) {
       ex.title = r.t.trim() || ex.title;
@@ -186,16 +187,14 @@ function impApply() {
     };
     pr.steps.push(ns);
     linkBox(r, ns);
-    sm.forEach(function (x) {
+    sm.forEach(function (x: Sample) {
       x.steps.push(step({ chems: [chem('', '', 'g')], skip: true }));
     });
   });
   if (IMP.file) pr.srcName = String(IMP.file).slice(0, 200);
   touch(p);
   logA('Nhập ' + rows.length + ' bước vào quy trình <b>' + esc(pr.name) + '</b>', p.id);
-  pushUndo('Đã nhập ' + rows.length + ' bước', function () {
-    return procRestore(px, prid, snap);
-  });
+  pushUndo('Đã nhập ' + rows.length + ' bước');
   IMP = null;
   closeDlg();
   save();

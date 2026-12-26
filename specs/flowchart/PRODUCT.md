@@ -44,6 +44,9 @@ Non-goals (bản này):
 9. Một nút bước có thể có nhiều đường vào (gộp luồng) và nhiều đường ra. Nút quyết định có nhiều đường vào nhưng đúng hai đường ra. Nút sản phẩm có nhiều đường vào và không có đường ra.
 10. Sơ đồ có thể có vòng lặp (ví dụ "chưa đạt pH, quay lại bước chỉnh pH"). Hệ thống không cấm và không treo.
 11. Tên nút, câu hỏi, thông số, thiết bị dài thì hộp tự giãn chiều cao theo chữ, không cắt mất chữ. Chữ luôn hiện đủ, không tràn ra ngoài hộp.
+12. Hình dáng (phản hồi 2026-12-21): chỉ còn hai hình. Bước là hình chữ nhật góc vuông. Nguyên liệu đầu vào, kết quả và quyết định cũ là hình bầu dục. Hình thoi không còn dùng; các mô tả "hình thoi" ở trên là lịch sử.
+13. Cỡ ô và cỡ chữ chỉnh được (phản hồi 2026-12-21): ở khung bên phải, nút +/− đổi độ rộng ô, nút A−/A+ đổi cỡ chữ của ô đang chọn (hoặc của mọi ô đang chọn nhóm). Mỗi bước khoảng 15%. Cỡ chữ từ 8 đến 32 điểm, mặc định 11,2. Chiều cao ô vẫn theo chữ. Lưu trong trường `fs` của ô.
+14. Khung sơ đồ ở màn hình Quy trình chiếm hết chiều cao màn hình, bắt đầu ngay dưới thanh trên cùng; thông tin của ô đang chọn nằm ở cột bên phải.
 
 ### Vẽ và sửa trên máy tính
 

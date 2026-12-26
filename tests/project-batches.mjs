@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
+import { testDatabaseUrl } from './helpers/test-database.mjs';
+import { prepareRows, putDocument, readDocument } from './helpers/workspace-rows.mjs';
 import { closeBatches } from '../dist-server/server/project-changes.js';
 
 // D-27 step 5: P16, P17, P28. Batched change notifications. Disposable database only.
 const proj = (id, extra = {}) => ({ id, name: id, status: 'active', samples: [], processes: [], children: [], ...extra });
 test('batched notifications', async () => {
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl || databaseUrl === process.env.DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a separate disposable PostgreSQL database');
+  const databaseUrl = testDatabaseUrl();
   const pool = new pg.Pool({ connectionString: databaseUrl });
   const uploadDir = await mkdtemp(join(tmpdir(), 'memory-pa-'));
   const port = 25000 + Math.floor(Math.random() * 10000);
@@ -20,7 +21,7 @@ test('batched notifications', async () => {
   const userIds = [], orgIds = [];
   let server;
   try {
-    await pool.query(await readFile(new URL('../server/schema.sql', import.meta.url), 'utf8'));
+    await prepareRows(pool);
     server = spawn(process.execPath, ['dist-server/server/server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, DATABASE_URL: databaseUrl, UPLOAD_DIR: uploadDir, PORT: String(port), JOBS_INTERVAL_MS: '3600000', NODE_ENV: 'development' }, stdio: 'ignore' });
     let ready = false;
     for (let attempt = 0; attempt < 40 && !ready; attempt += 1) {
@@ -54,7 +55,7 @@ test('batched notifications', async () => {
       await pool.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'member')", [org, who.id]);
       await pool.query("INSERT INTO workspace_members(workspace_owner_id,user_id,role) VALUES($1,$2,'editor')", [biz, who.id]);
     }
-    await pool.query("INSERT INTO workspaces(user_id,data,revision) VALUES($1,$2,1)", [biz, JSON.stringify({ projects: [], charts: [] })]);
+    await putDocument(pool, biz, { projects: [], charts: [] });
     const api = (who, method, path, payload) => call(`${path}${path.includes('?') ? '&' : '?'}workspace=${biz}`, method, payload, who.cookie);
     const save = async (who, change) => {
       const l = await api(who, 'GET', '/api/workspace'); const data = structuredClone(l.data.data); change(data);
@@ -137,7 +138,7 @@ test('batched notifications', async () => {
     try {
       const r = await save(P.bob, touch('pa', 'quiet'));
       assert.equal(r.status, 200, 'P17: save succeeds');
-      assert.equal(find((await pool.query('SELECT data FROM workspaces WHERE user_id=$1', [biz])).rows[0].data.projects, 'pa').name, 'pa-quiet');
+      assert.equal(find((await readDocument(pool, biz)).data.projects, 'pa').name, 'pa-quiet');
     } finally { await pool.query('ALTER TABLE project_changes_off RENAME TO project_changes'); }
   } finally {
     server?.kill();

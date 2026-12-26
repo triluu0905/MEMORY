@@ -1,4 +1,5 @@
 import { register } from '.';
+import type { Sample, TrialStep } from '../../../lib/workspace-types';
 import { touch } from '../../core/tree';
 import { openContextMenu } from '../../../ui/context-menu';
 import { toast } from '../../core/feedback';
@@ -16,13 +17,14 @@ import {
   outCsv,
   pinDlg,
 } from '../../project/output';
+import { setSampleMode, toggleSample, viewMode } from '../../project/sample-view';
 import { csv, dl } from '../../export/export-io';
 import { grpCollapsed, grpSet } from '../../project/project';
 import { isPresent } from '../../../lib/trial-progress';
 
 register('pin', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  if (f) pinDlg(sid);
+  if (f) pinDlg(sid as string);
 });
 
 register('pinQuick', (ctx) => {
@@ -50,7 +52,7 @@ register('pinSave', (ctx) => {
   if (!f) return;
   var pfd: any = {};
   document.querySelectorAll<HTMLInputElement>('[data-pinf]').forEach(function (c) {
-    pfd[c.dataset.pinf] = c.checked ? 1 : 0;
+    pfd[c.dataset.pinf as string] = c.checked ? 1 : 0;
   });
   var pwas = isPin(f.st);
   f.st.out = {
@@ -96,7 +98,7 @@ register('outSel', (ctx) => {
 register('outMode', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   if (p) {
-    outCfg(p).mode = b.dataset.k === 'pin' ? 'pin' : 'all';
+    p.outCfg = { ...outCfg(p), mode: b.dataset.k === 'pin' ? 'pin' : 'all' };
     save();
     render();
   }
@@ -105,10 +107,12 @@ register('outMode', (ctx) => {
 register('outCol', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   if (p) {
-    var occ = outCfg(p).cols,
-      ok = b.dataset.k;
+    var cfg = outCfg(p),
+      occ = cfg.cols,
+      ok = b.dataset.k as string;
     if (ok in occ) {
       occ[ok] = occ[ok] ? 0 : 1;
+      p.outCfg = cfg;
       save();
       render();
     }
@@ -127,28 +131,44 @@ register('outCsv', (ctx) => {
 
 register('wsMode', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  S.open.wsView = b.dataset.k === 'sum' ? 'sum' : 'full';
-  save();
+  if (!p) return;
+  setSampleMode(p.id, b.dataset.k === 'sample');
+  // "Theo mẫu" is this person's view only, so nothing is saved for it.
+  if (b.dataset.k !== 'sample') {
+    S.open.wsView = b.dataset.k === 'sum' ? 'sum' : 'full';
+    save();
+  }
   render();
+});
+
+register('svToggle', (ctx) => {
+  const { b, p } = ctx;
+  if (!p) return;
+  const sid = b.dataset.sample || '';
+  toggleSample(p.id, sid);
+  render();
+  document
+    .querySelector<HTMLElement>(`[data-act="svToggle"][data-sample="${CSS.escape(sid)}"]`)
+    ?.focus({ preventScroll: true });
 });
 
 register('grpDone', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   {
     var gpr = p && procById(p, b.dataset.proc),
-      gk2 = +b.dataset.k;
+      gk2 = Number(b.dataset.k);
     if (!gpr || !(gk2 >= 0)) return;
     var gst = procSamples(p, gpr)
-      .map(function (s) {
+      .map(function (s: Sample) {
         return s.steps[gk2];
       })
       .filter(isPresent);
     if (!gst.length) return;
-    var gall = gst.every(function (x) {
+    var gall = gst.every(function (x: TrialStep) {
         return x.done;
       }),
       gnow = Date.now();
-    gst.forEach(function (x) {
+    gst.forEach(function (x: TrialStep) {
       x.done = gall ? 0 : x.done || gnow;
     });
     touch(p);
@@ -177,14 +197,19 @@ register('wsMore', (ctx) => {
       }).length;
     openContextMenu(
       [
-        { label: 'Mở rộng', icon: 'i-expand', act: 'grpExpandAll', disabled: !wgc },
-        {
-          label: 'Thu nhỏ',
-          icon: 'i-collapse',
-          act: 'grpCollapseAll',
-          disabled: wgc >= wga.length,
-        },
-        { separator: true },
+        // "Theo mẫu" has no step groups to open or close.
+        ...(viewMode(p) === 'sample'
+          ? []
+          : [
+              { label: 'Mở rộng', icon: 'i-expand', act: 'grpExpandAll', disabled: !wgc },
+              {
+                label: 'Thu nhỏ',
+                icon: 'i-collapse',
+                act: 'grpCollapseAll',
+                disabled: wgc >= wga.length,
+              },
+              { separator: true },
+            ]),
         { label: 'Xuất CSV', icon: 'i-down', act: 'csv' },
         { label: 'Xuất Excel', icon: 'i-down', act: 'xlsx' },
       ],
@@ -215,7 +240,7 @@ register('grpExpandAll', (ctx) => {
 
 register('grpToggle', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  var gx = +b.dataset.gi,
+  var gx = Number(b.dataset.gi),
     gl = grpCollapsed(p.id),
     gk = gl.indexOf(gx);
   if (gk > -1) gl.splice(gk, 1);

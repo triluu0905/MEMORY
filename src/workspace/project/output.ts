@@ -1,3 +1,6 @@
+import { zoomCtl } from './zoom';
+import { VIEW_MODES, viewMode } from './sample-view';
+import type { OutputConfig, Project, Sample, TrialStep } from '../../lib/workspace-types';
 import { condTxt, resTxt } from '../export/report';
 import { S } from '../core/state';
 import { projTree } from './overview';
@@ -16,19 +19,19 @@ var OCOLS = [
   ['img', 'Hình ảnh'],
   ['note', 'Ghi chú'],
 ];
-function isPin(st) {
+function isPin(st: TrialStep) {
   return !!(st.out && st.out.on);
 }
-function hasRes(st) {
+function hasRes(st: TrialStep) {
   return resTxt(st).length > 0;
 }
-function outCfg(p) {
-  var c = (p.outCfg = p.outCfg && typeof p.outCfg === 'object' ? p.outCfg : {});
-  if (c.mode !== 'pin') c.mode = 'all';
-  c.cols = c.cols || { res: 1, cond: 1, chems: 1, img: 1, note: 0 };
-  return c;
+function outCfg(p: Project) {
+  // A copy, never a write: a write while showing a screen would become an undo step.
+  const c: Partial<OutputConfig> = p.outCfg && typeof p.outCfg === 'object' ? p.outCfg : {};
+  const cols = { ...(c.cols || { res: 1, cond: 1, chems: 1, img: 1, note: 0 }) };
+  return { ...c, mode: c.mode === 'pin' ? 'pin' : 'all', cols } as OutputConfig;
 }
-function outSel(p) {
+function outSel(p: Project) {
   var m = S.open.outSel || {},
     v = m[p.id];
   if (
@@ -41,11 +44,11 @@ function outSel(p) {
     return 'all';
   return v;
 }
-function outScope(p) {
+function outScope(p: Project) {
   var v = outSel(p);
-  return v === 'all' ? projTree(p) : projTree(findP(v));
+  return projTree((v !== 'all' && findP(v)) || p);
 }
-function outRows(p) {
+function outRows(p: Project) {
   var c = outCfg(p),
     rows: any[] = [];
   outScope(p).forEach(function (x) {
@@ -60,7 +63,7 @@ function outRows(p) {
   });
   return rows;
 }
-function pinRows(p) {
+function pinRows(p: Project) {
   var rows: any[] = [];
   outScope(p).forEach(function (x) {
     x.samples.forEach(function (sm) {
@@ -73,7 +76,7 @@ function pinRows(p) {
     return (b.st.out.t || 0) - (a.st.out.t || 0);
   });
 }
-function ochips(a) {
+function ochips(a: string[]) {
   return a.length
     ? '<div class="ochips">' +
         a
@@ -84,7 +87,7 @@ function ochips(a) {
         '</div>'
     : '';
 }
-function chemTxt(st) {
+function chemTxt(st: TrialStep) {
   return st.chems
     .filter(function (c) {
       return c.name;
@@ -93,10 +96,10 @@ function chemTxt(st) {
       return c.name + (c.amount ? ' ' + c.amount + ' ' + (c.unit || '') : '');
     });
 }
-function stepLbl(sm, i) {
+function stepLbl(sm: Sample, i: number) {
   return sm.code + ' · bước ' + (i + 1);
 }
-function outCell(k, st) {
+function outCell(k: string, st: TrialStep) {
   return k === 'res'
     ? ochips(resTxt(st))
     : k === 'cond'
@@ -111,10 +114,10 @@ function outCell(k, st) {
             ? '<span class="otx">' + esc(st.note) + '</span>'
             : '';
 }
-function outScopeBar(p) {
+function outScopeBar(p: Project) {
   if (!p.children.length) return '';
   var v = outSel(p),
-    cnt = function (list) {
+    cnt = function (list: Project[]) {
       var n = 0;
       list.forEach(function (x) {
         n += x.samples.length;
@@ -131,7 +134,7 @@ function outScopeBar(p) {
       )
       .map(function (id) {
         var on = v === id,
-          c = id === 'all' ? p : findP(id);
+          c = (id === 'all' ? p : findP(id)) || p;
         return (
           '<button type="button" class="pchip' +
           (on ? ' on' : '') +
@@ -148,7 +151,7 @@ function outScopeBar(p) {
     '</div></div>'
   );
 }
-function vOutput(p) {
+function vOutput(p: Project) {
   var cfg = outCfg(p),
     rows = outRows(p),
     pins = pinRows(p),
@@ -295,10 +298,10 @@ function vOutput(p) {
   }
   return h;
 }
-function outCsv(p) {
+function outCsv(p: Project) {
   var C = outCfg(p).cols,
-    q = function (v) {
-      v = String(v == null ? '' : v);
+    q = function (raw: unknown) {
+      var v = String(raw == null ? '' : raw);
       return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
     },
     hd = ['Dự án', 'Mẫu', 'Bước', 'Ngày', 'Ghim', 'Ghi chú nhắc'];
@@ -331,14 +334,14 @@ function outCsv(p) {
     })
     .join('\n');
 }
-function pinDlg(id) {
+function pinDlg(id: string) {
   var f = findStep(id);
   if (!f) return;
   var o: Partial<NonNullable<typeof f.st.out>> = f.st.out || {},
     fd = o.f || { res: 1, cond: 1, chems: 1, img: 1, note: 1, proc: 0 },
     idx = f.s.steps.indexOf(f.st) + 1;
   var F = [
-    ['res', 'Kết quả (m₀, m₁, η)'],
+    ['res', 'Kết quả'],
     ['cond', 'Điều kiện'],
     ['chems', 'Hóa chất & định lượng'],
     ['proc', 'Cách làm'],
@@ -384,7 +387,7 @@ var WCOLS = [
   ['9', 'Ghi chú'],
 ];
 function wsHidden(): string[] {
-  var h = S.open.wsHide;
+  const h = S.open.wsHide;
   return Array.isArray(h)
     ? WCOLS.map(function (c) {
         return c[0];
@@ -393,27 +396,7 @@ function wsHidden(): string[] {
       })
     : [];
 }
-var WMODES = [
-  ['full', 'Đầy đủ', 'Hiện mọi thông tin của từng mẫu'],
-  ['sum', 'Tóm tắt', 'Mỗi mẫu gọn trong một dòng, chỉ đọc'],
-];
-function wsZoom(): number {
-  var z = Number(S.open.wsZoom);
-  return z >= 60 && z <= 200 ? z : 100;
-}
-function zoomCtl() {
-  var z = wsZoom();
-  return (
-    '<span class="zoomctl" role="group" aria-label="Thu phóng bảng"><button type="button" class="btn sm icon" data-act="wsZoom" data-d="-1" title="Thu nhỏ bảng" aria-label="Thu nhỏ bảng"' +
-    (z <= 60 ? ' disabled' : '') +
-    '>−</button><button type="button" class="btn sm zv" data-act="wsZoom" data-d="0" title="Về 100%" aria-label="Về 100%">' +
-    z +
-    '%</button><button type="button" class="btn sm icon" data-act="wsZoom" data-d="1" title="Phóng to bảng" aria-label="Phóng to bảng"' +
-    (z >= 200 ? ' disabled' : '') +
-    '>+</button></span>'
-  );
-}
-function wsTray(): string {
+function wsTray(columns: boolean): string {
   if (!S.open.wsTools) return '';
   var h = wsHidden(),
     dense = !!S.open.wsDense,
@@ -465,9 +448,13 @@ function wsTray(): string {
     );
   }).join('');
   return (
-    '<div class="wtray" id="wsTray" role="group" aria-label="Tùy chỉnh bảng thí nghiệm"><div class="tcols"><div class="chips" role="group" aria-label="Cột hiển thị">' +
-    cols +
-    '</div></div><div class="tg"><span class="wtl">Mật độ hàng</span>' +
+    '<div class="wtray" id="wsTray" role="group" aria-label="Tùy chỉnh bảng thí nghiệm">' +
+    (columns
+      ? '<div class="tcols"><div class="chips" role="group" aria-label="Cột hiển thị">' +
+        cols +
+        '</div></div>'
+      : '') +
+    '<div class="tg"><span class="wtl">Mật độ hàng</span>' +
     seg(
       'wsDense',
       'v',
@@ -496,8 +483,8 @@ function wsTray(): string {
     '</div></div>'
   );
 }
-function wsToolbar(p) {
-  var wm = S.open.wsView === 'sum' ? 'sum' : 'full',
+function wsToolbar(p: Project) {
+  var wm = viewMode(p),
     prog = trialProgress(p.samples, { processId: procSel(p).id }),
     tot = prog.total,
     dn = prog.done;
@@ -513,7 +500,7 @@ function wsToolbar(p) {
         '</span><svg class="i" style="transform:rotate(90deg)"><use href="#i-right"/></svg></button>'
       : '') +
     '<span class="wtl">Hiển thị</span><div class="seg" role="group" aria-label="Chế độ hiển thị">' +
-    WMODES.map(function (m) {
+    VIEW_MODES.map(function (m) {
       return (
         '<button type="button" data-act="wsMode" data-k="' +
         m[0] +
@@ -532,9 +519,11 @@ function wsToolbar(p) {
     '<span class="wtanc"><button type="button" class="btn sm" data-act="wsTools" aria-expanded="' +
     !!S.open.wsTools +
     '" aria-controls="wsTray" aria-haspopup="true" title="Chọn cột, mật độ hàng, thu phóng, vị trí quy trình"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh' +
-    (wsHidden().length ? ' <small>(' + wsHidden().length + ' cột ẩn)</small>' : '') +
+    (wm !== 'sample' && wsHidden().length
+      ? ' <small>(' + wsHidden().length + ' cột ẩn)</small>'
+      : '') +
     '</button>' +
-    wsTray() +
+    wsTray(wm !== 'sample') +
     '</span>' +
     '<span class="sp"></span><span class="stprog' +
     (tot && dn === tot ? ' all' : '') +
@@ -547,7 +536,7 @@ function wsToolbar(p) {
     '</b> mẫu thử hoàn thành</span><button type="button" class="btn sm" data-act="wsMore" aria-haspopup="menu" title="Mở rộng, thu nhỏ, xuất dữ liệu"><svg class="i"><use href="#i-dots"/></svg>Thêm</button></div>'
   );
 }
-function sumRow(s, st, i, sty?: string) {
+function sumRow(s: Sample, st: TrialStep, i: number, sty?: string) {
   var ch = st.chems
       .filter(function (c) {
         return c.name || c.amount;
@@ -584,10 +573,10 @@ function sumRow(s, st, i, sty?: string) {
     '</td></tr>'
   );
 }
-function grpExpandAll(pid) {
+function grpExpandAll(pid: string) {
   grpSet(pid, []);
 }
-function grpAllKeys(p): number[] {
+function grpAllKeys(p: Project): number[] {
   var out: number[] = [];
   p.processes.forEach(function (pr, pi) {
     var mx = 0;
@@ -598,10 +587,10 @@ function grpAllKeys(p): number[] {
   });
   return out;
 }
-function grpCollapseAll(p) {
+function grpCollapseAll(p: Project) {
   grpSet(p.id, grpAllKeys(p));
 }
-function ago(t) {
+function ago(t: number | undefined) {
   if (!t) return '';
   var d = (Date.now() - t) / 6e4;
   if (d < 1) return 'vừa xong';
@@ -630,7 +619,6 @@ export {
   pinDlg,
   wsToolbar,
   wsHidden,
-  wsZoom,
   sumRow,
   grpExpandAll,
   grpCollapseAll,

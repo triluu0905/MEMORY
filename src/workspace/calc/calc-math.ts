@@ -1,7 +1,10 @@
 import { fmt } from '../core/util';
 import { ATOM } from '../core/constants';
 /* ---------- CALC ---------- */
-var DIM = {
+/** A unit family: label, factor of each unit to the base unit, and the base unit. */
+type Dim = { n: string; u: Record<string, number>; b: string };
+type Frac = { n: number; d: number };
+var DIM: Record<string, Dim> = {
   mass: { n: 'Khối lượng', u: { kg: 1000, g: 1, mg: 1e-3, µg: 1e-6 }, b: 'g' },
   vol: {
     n: 'Thể tích',
@@ -42,15 +45,15 @@ var DIM = {
   pct: { n: 'Phần trăm', u: { '%': 1 }, b: '%' },
   none: { n: '', u: { '': 1 }, b: '' },
 };
-function toB(v, d, u) {
+function toB(v: number, d: string, u: string) {
   if (d === 'temp') return u === '°C' ? v + 273.15 : u === '°F' ? ((v - 32) * 5) / 9 + 273.15 : v;
   return v * DIM[d].u[u];
 }
-function frB(v, d, u) {
+function frB(v: number, d: string, u: string) {
   if (d === 'temp') return u === '°C' ? v - 273.15 : u === '°F' ? ((v - 273.15) * 9) / 5 + 32 : v;
   return v / DIM[d].u[u];
 }
-function sci(v) {
+function sci(v: number | null | undefined) {
   if (v == null || !isFinite(v)) return '—';
   var a = Math.abs(v);
   if (a !== 0 && (a >= 1e6 || a < 1e-3)) {
@@ -60,13 +63,13 @@ function sci(v) {
   }
   return fmt(v, a >= 100 ? 2 : a >= 1 ? 4 : 5);
 }
-function sciT(v) {
+function sciT(v: number | null | undefined) {
   return sci(v).replace(/<sup>/, '^').replace('</sup>', '');
 }
 var R_ = 0.082057366;
 
 /* equation balancing */
-function gcd(a, b) {
+function gcd(a: number, b: number) {
   a = Math.abs(a);
   b = Math.abs(b);
   while (b) {
@@ -76,7 +79,7 @@ function gcd(a, b) {
   }
   return a;
 }
-function Fr(n, d = 1) {
+function Fr(n: number, d = 1): Frac {
   d = d || 1;
   if (d < 0) {
     n = -n;
@@ -85,16 +88,16 @@ function Fr(n, d = 1) {
   var g = gcd(n, d) || 1;
   return { n: n / g, d: d / g };
 }
-function fsub(a, b) {
+function fsub(a: Frac, b: Frac) {
   return Fr(a.n * b.d - b.n * a.d, a.d * b.d);
 }
-function fmul(a, b) {
+function fmul(a: Frac, b: Frac) {
   return Fr(a.n * b.n, a.d * b.d);
 }
-function fdiv(a, b) {
+function fdiv(a: Frac, b: Frac) {
   return Fr(a.n * b.d, a.d * b.n);
 }
-function balance(eq) {
+function balance(eq: string) {
   var sides = eq.replace(/\s+/g, '').split(/=|→|->|⟶|⇌|<=>/);
   if (sides.length !== 2 || !sides[0] || !sides[1]) throw 'Dùng dấu → hoặc = để ngăn cách hai vế.';
   var L = sides[0].split('+').filter(Boolean),
@@ -104,7 +107,7 @@ function balance(eq) {
       var c = parseF(s.replace(/^\d+/, '').replace(/\^?\d*[+-]$/, ''));
       return c;
     }),
-    els = [];
+    els: string[] = [];
   comp.forEach(function (c) {
     Object.keys(c).forEach(function (e) {
       if (els.indexOf(e) < 0) els.push(e);
@@ -180,10 +183,10 @@ function balance(eq) {
   return { L: L, R: Rr, co: co, els: els, comp: comp };
 }
 
-function parseF(f) {
+function parseF(f: string) {
   f = f.replace(/\s/g, '').replace(/[·*•.]/g, '·');
   var parts = f.split('·'),
-    tot = {};
+    tot: Record<string, number> = {};
   parts.forEach(function (part) {
     if (!part) return;
     var m = /^(\d+)(.*)$/.exec(part),
@@ -199,12 +202,23 @@ function parseF(f) {
   });
   return tot;
 }
-function parseG(s) {
+function parseG(s: string) {
   var i = 0,
-    stack = [{}];
-  var sub = { '₀': 0, '₁': 1, '₂': 2, '₃': 3, '₄': 4, '₅': 5, '₆': 6, '₇': 7, '₈': 8, '₉': 9 };
+    stack: Record<string, number>[] = [{}];
+  var sub: Record<string, number> = {
+    '₀': 0,
+    '₁': 1,
+    '₂': 2,
+    '₃': 3,
+    '₄': 4,
+    '₅': 5,
+    '₆': 6,
+    '₇': 7,
+    '₈': 8,
+    '₉': 9,
+  };
   s = s.replace(/[₀-₉]/g, function (c) {
-    return sub[c];
+    return String(sub[c]);
   });
   function n() {
     var m = /^\d+/.exec(s.slice(i));
@@ -222,7 +236,7 @@ function parseG(s) {
     } else if (ch === ')' || ch === ']') {
       i++;
       var k = n(),
-        top = stack.pop(),
+        top = stack.pop()!,
         t = stack[stack.length - 1];
       if (!t) throw 0;
       Object.keys(top).forEach(function (e) {

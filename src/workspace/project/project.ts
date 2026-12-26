@@ -11,9 +11,11 @@ import { groupTask } from './task-ui';
 import { ptabsBar, vOverview } from './overview';
 import { wsDock, procPanel, vProcess } from './process-view';
 import { vFlows } from './flows';
-import { isPin, sumRow, vOutput, wsHidden, wsToolbar, wsZoom } from './output';
+import { isPin, sumRow, vOutput, wsHidden, wsToolbar } from './output';
+import { wsZoom } from './zoom';
 import { concSum, condSum, imgCell, procCell, resSum } from './cells';
 import { U } from '../core/constants';
+import { sampleTable, viewMode } from './sample-view';
 import { isPresent, trialProgress } from '../../lib/trial-progress';
 function vProject() {
   var p = findP(route.id);
@@ -143,6 +145,8 @@ function vProject() {
         '<button class="btn pri" data-act="addSample"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button>',
       ) +
       '</div>';
+  } else if (viewMode(p) === 'sample') {
+    h += wsToolbar(p) + sampleTable(p, procSel(p), !!S.open.wsDense, wsZoom()) + '</div>';
   } else {
     h += wsToolbar(p);
     h +=
@@ -375,10 +379,10 @@ function vProject() {
   }
   return h + '</div></div></div>';
 }
-function grpKey(pid) {
+function grpKey(pid: string) {
   return 'memory.grp.' + pid;
 }
-function grpCollapsed(pid): number[] {
+function grpCollapsed(pid: string): number[] {
   try {
     var v = JSON.parse(localStorage.getItem(grpKey(pid)) || '[]');
     return Array.isArray(v)
@@ -390,7 +394,7 @@ function grpCollapsed(pid): number[] {
     return [];
   }
 }
-function grpSet(pid, list: number[]) {
+function grpSet(pid: string, list: number[]) {
   try {
     if (list.length) localStorage.setItem(grpKey(pid), JSON.stringify(list));
     else localStorage.removeItem(grpKey(pid));

@@ -1,4 +1,5 @@
 import { register } from '.';
+import type { FreeFlow, Process, ProcessStep, Sample } from '../../../lib/workspace-types';
 import { trashDelete } from '../../trash/trash-ops';
 import {
   setProcAsk,
@@ -7,25 +8,16 @@ import {
   breakdown,
   newProc,
   procById,
-  procRestore,
   procSamples,
   procSel,
   procSelMem,
-  procSnap,
   stColClose,
   stColorOf,
   stCtx,
 } from '../../project/process';
-import { findP, findStep, touch } from '../../core/tree';
+import { findP, touch } from '../../core/tree';
 import { openContextMenu } from '../../../ui/context-menu';
-import {
-  commitFileRemove,
-  delFiles,
-  pushUndo,
-  removeFileLater,
-  restoreFile,
-  toast,
-} from '../../core/feedback';
+import { commitFileRemove, delFiles, pushUndo, removeFileLater, toast } from '../../core/feedback';
 import { S, STORE, chem, logA, save, saveT, step } from '../../core/state';
 import { $, esc, uid } from '../../core/util';
 import { render } from '../../core/render';
@@ -41,7 +33,7 @@ register('stColor', (ctx) => {
   {
     if (!p) return;
     var scp = procById(p, b.dataset.proc),
-      sck = +b.dataset.k;
+      sck = Number(b.dataset.k);
     if (!scp || !scp.steps[sck]) return;
     var scw =
       !!document.getElementById('stpop') && stCtx && stCtx.proc === scp.id && stCtx.k === sck;
@@ -87,7 +79,7 @@ register('stColorSet', (ctx) => {
     var sq = findP(stCtx.pid),
       sr = sq && procById(sq, stCtx.proc),
       ss = sr && sr.steps[stCtx.k];
-    if (!ss) return;
+    if (!sq || !ss) return;
     var sv = b.dataset.c || '';
     ss.color = /^#[0-9a-f]{6}$/i.test(sv) ? sv : '';
     touch(sq);
@@ -104,7 +96,7 @@ register('procMenu', (ctx) => {
     var pmr = b.getBoundingClientRect(),
       pcur = procSel(p).id;
     openContextMenu(
-      p.processes.map(function (x) {
+      p.processes.map(function (x: Process) {
         return {
           label: x.name + ' · ' + x.steps.length + ' bước',
           icon: x.id === pcur ? 'i-ok' : undefined,
@@ -124,7 +116,7 @@ register('procMenu', (ctx) => {
 register('procPick', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   if (p) {
-    procSelMem[p.id] = b.dataset.proc;
+    procSelMem[p.id] = b.dataset.proc as string;
     setProcAsk(null);
     render();
   }
@@ -137,7 +129,7 @@ register('procClone', (ctx) => {
     var cs0 = procSel(p),
       cn = newProc(
         cs0.name + ' (bản sao)',
-        cs0.steps.map(function (x) {
+        cs0.steps.map(function (x: ProcessStep) {
           return {
             id: uid(),
             title: x.title,
@@ -155,19 +147,8 @@ register('procClone', (ctx) => {
     procSelMem[p.id] = cn.id;
     touch(p);
     logA('Nhân bản quy trình <b>' + esc(cs0.name) + '</b>', p.id);
-    var cpx = p.id,
-      cid = cn.id;
-    pushUndo('Đã nhân bản quy trình', function () {
-      var q = findP(cpx);
-      if (!q) return false;
-      var k = q.processes.findIndex(function (x) {
-        return x.id === cid;
-      });
-      if (k < 0) return false;
-      q.processes.splice(k, 1);
-      delete procSelMem[q.id];
-      return true;
-    });
+
+    pushUndo('Đã nhân bản quy trình');
     save();
     render();
     return;
@@ -205,7 +186,7 @@ register('procDel', (ctx) => {
 register('flowPick', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   if (p) {
-    flowSelMem[p.id] = b.dataset.fid;
+    flowSelMem[p.id] = b.dataset.fid as string;
     render();
   }
 });
@@ -219,15 +200,8 @@ register('flowNew', (ctx) => {
     flowSelMem[p.id] = nf.id;
     touch(p);
     logA('Thêm sơ đồ <b>' + esc(nf.name) + '</b>', p.id);
-    var nfp = p.id;
-    pushUndo('Đã thêm sơ đồ ' + nf.name, function () {
-      var q = findP(nfp);
-      if (!q) return false;
-      q.flows = q.flows.filter(function (x) {
-        return x.id !== nf.id;
-      });
-      return true;
-    });
+
+    pushUndo('Đã thêm sơ đồ ' + nf.name);
     save();
     render();
     return;
@@ -238,7 +212,7 @@ register('flowDel', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   {
     if (!p) return;
-    var df = p.flows.filter(function (x) {
+    var df = p.flows.filter(function (x: FreeFlow) {
       return x.id === b.dataset.fid;
     })[0];
     if (!df) return;
@@ -266,21 +240,11 @@ register('flowFromSteps', (ctx) => {
   {
     var fpr = procById(p, b.dataset.proc);
     if (!fpr) return;
-    var oldF = fpr.flow ? JSON.parse(JSON.stringify(fpr.flow)) : null,
-      fpx = p.id,
-      fprid = fpr.id;
+
     fpr.flow = flowFromSteps(fpr.steps);
     touch(p);
     logA('Tạo sơ đồ từ các bước của quy trình <b>' + esc(fpr.name) + '</b>', p.id);
-    pushUndo('Đã tạo sơ đồ từ các bước', function () {
-      var q = findP(fpx),
-        r = q && procById(q, fprid);
-      if (!r) return false;
-      if (oldF) r.flow = oldF;
-      else delete r.flow;
-      touch(q);
-      return true;
-    });
+    pushUndo('Đã tạo sơ đồ từ các bước');
     save();
     render();
     return;
@@ -292,7 +256,7 @@ register('flowToSteps', (ctx) => {
   {
     var tpr = procById(p, b.dataset.proc);
     if (!tpr || !hasFlow(tpr)) return;
-    var tids = tpr.steps.map(function (x) {
+    var tids = tpr.steps.map(function (x: ProcessStep) {
         return x.id;
       }),
       trows = stepsFromFlow(tpr.flow)
@@ -326,7 +290,7 @@ register('impFile', (ctx) => {
 
 register('impPaste', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  impOpen(b.dataset.proc, 'paste');
+  impOpen(b.dataset.proc as string, 'paste');
 });
 
 register('impParse', (ctx) => {
@@ -335,7 +299,7 @@ register('impParse', (ctx) => {
     var ta1 = $('dlg').querySelector('textarea[data-imptext]') as HTMLTextAreaElement;
     var br = breakdown(ta1 ? ta1.value : '');
     IMP.text = ta1 ? ta1.value : '';
-    IMP.rows = br.map(function (x) {
+    IMP.rows = br.map(function (x: { t: string; d?: string }) {
       return { t: x.t, d: x.d || '' };
     });
     IMP.stage = 'review';
@@ -352,14 +316,14 @@ register('impBack', (ctx) => {
 
 register('impDel', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  IMP.rows.splice(+b.dataset.i, 1);
+  IMP.rows.splice(Number(b.dataset.i), 1);
   impDlg();
 });
 
 register('impMerge', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   {
-    var mj0 = +b.dataset.i,
+    var mj0 = Number(b.dataset.i),
       a0 = IMP.rows[mj0 - 1],
       b0 = IMP.rows[mj0];
     a0.d = [a0.d, b0.t, b0.d].filter(Boolean).join('\n');
@@ -379,18 +343,14 @@ register('pstepAdd', (ctx) => {
   {
     var pa = p && procById(p, b.dataset.proc);
     if (!pa) return;
-    var asn = procSnap(p, pa),
-      apx = p.id,
-      aid = pa.id;
+
     pa.steps.push({ id: uid(), title: '', assigneeIds: [], due: null, taskNote: '' });
-    procSamples(p, pa).forEach(function (sm) {
+    procSamples(p, pa).forEach(function (sm: Sample) {
       sm.steps.push(step({ chems: [chem('', '', 'g')], skip: true }));
     });
     touch(p);
     logA('Thêm bước ' + pa.steps.length + ' vào quy trình <b>' + esc(pa.name) + '</b>', p.id);
-    pushUndo('Đã thêm bước ' + pa.steps.length, function () {
-      return procRestore(apx, aid, asn);
-    });
+    pushUndo('Đã thêm bước ' + pa.steps.length);
     save();
     render();
     return;
@@ -402,28 +362,24 @@ register(['pstepUp', 'pstepDown'], (ctx) => {
   {
     var pm = p && procById(p, b.dataset.proc);
     if (!pm) return;
-    var mi = pm.steps.findIndex(function (x) {
+    var mi = pm.steps.findIndex(function (x: ProcessStep) {
         return x.id === b.dataset.ps;
       }),
       mj = a === 'pstepUp' ? mi - 1 : mi + 1;
     if (mi < 0 || mj < 0 || mj >= pm.steps.length) return;
-    var msn = procSnap(p, pm),
-      mpx = p.id,
-      mid = pm.id;
-    var swap = function (arr) {
+
+    var swap = function (arr: unknown[]) {
       var t = arr[mi];
       arr[mi] = arr[mj];
       arr[mj] = t;
     };
     swap(pm.steps);
-    procSamples(p, pm).forEach(function (sm) {
+    procSamples(p, pm).forEach(function (sm: Sample) {
       if (sm.steps[mi] && sm.steps[mj]) swap(sm.steps);
     });
     touch(p);
     logA('Đổi thứ tự bước trong quy trình <b>' + esc(pm.name) + '</b>', p.id);
-    pushUndo('Đã đổi thứ tự bước', function () {
-      return procRestore(mpx, mid, msn);
-    });
+    pushUndo('Đã đổi thứ tự bước');
     save();
     render();
     return;
@@ -432,7 +388,7 @@ register(['pstepUp', 'pstepDown'], (ctx) => {
 
 register('pstepDel', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  setProcAsk({ proc: b.dataset.proc, ps: b.dataset.ps });
+  setProcAsk({ proc: b.dataset.proc as string, ps: b.dataset.ps as string });
   render();
 });
 
@@ -448,7 +404,7 @@ register('pstepDelOk', (ctx) => {
     setProcAsk(null);
     var pd = p && procById(p, b.dataset.proc);
     if (!pd || pd.steps.length < 2) return;
-    var di = pd.steps.findIndex(function (x) {
+    var di = pd.steps.findIndex(function (x: ProcessStep) {
       return x.id === b.dataset.ps;
     });
     if (di < 0) return;
@@ -487,7 +443,7 @@ register('wsToggle', (ctx) => {
 
 register('procFile', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  choose('', false, async function (fs) {
+  choose('', false, async function (fs: File[]) {
     try {
       var rec = await STORE.upload(fs[0]);
       f.st.procFile = rec;
@@ -495,7 +451,7 @@ register('procFile', (ctx) => {
       save();
       render();
     } catch (error) {
-      toast('Upload thất bại: ' + error.message);
+      toast('Upload thất bại: ' + (error as Error).message);
     }
   });
 });
@@ -503,19 +459,11 @@ register('procFile', (ctx) => {
 register('rmProcFile', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   (async function () {
-    var old = f.st.procFile,
-      psid = f.st.id;
+    var old = f.st.procFile;
     f.st.procFile = null;
     removeFileLater(old);
-    if (old && old.id)
-      pushUndo('Đã gỡ tệp quy trình ' + (old.name || ''), function () {
-        var fs3 = findStep(psid);
-        if (!fs3 || !restoreFile(old)) return false;
-        fs3.st.procFile = old;
-        touch(fs3.p);
-        return true;
-      });
-    clearTimeout(saveT);
+    if (old && old.id) pushUndo('Đã gỡ tệp quy trình ' + (old.name || ''));
+    if (saveT) clearTimeout(saveT);
     STORE.save(S);
     render();
     if (old && old.id) {

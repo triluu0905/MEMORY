@@ -8,13 +8,13 @@ App là Vite multi-page: thư mục này là `root` của Vite nên các file HT
 
 | Đường dẫn | Là gì |
 |---|---|
-| `*.html` ở gốc (13 file) | Mỗi file là một trang và một entry của `vite.config.ts` (`index`, `login`, `signup`, `app`, `members`, `admin`…). Thêm trang mới thì thêm vào `rollupOptions.input`. |
+| `*.html` ở gốc (14 file) | Mỗi file là một trang và một entry của `vite.config.ts` (`index`, `login`, `signup`, `app`, `members`, `admin`…). Thêm trang mới thì thêm vào `rollupOptions.input`. |
 | `src/pages/` | Entry của từng trang, cùng tên file HTML (`pages/login.ts` cho `login.html`). Chỉ nối trang với module, không chứa logic dùng chung. |
 | `src/lib/` | Module dùng chung không dính DOM của một trang: `api`, `auth`, `i18n`, `workspace`, `task-status`, `trial-progress` (đếm lần thử, D-66; không tự đọc `.skip` hay đếm `.done`), `workspace-types` (kiểu của tài liệu không gian làm việc, gắn cho `S`; thêm trường mới thì khai ở đây), `trash`, `paste-grid`, `language-map.json`. |
 | `src/ui/` | Thành phần giao diện dùng lại: `dialog` (hộp thoại nhiều trường, xác nhận), `inline-edit` (sửa một ô chữ ngay tại chỗ, giữ bản nháp khi vẽ lại), `context-menu`, `select-menu`, `cookie-banner`. Xem ở đây trước khi viết một ô nhập, hộp thoại hay menu mới; thành phần mới dùng lại được thì đặt vào đây. |
 | `src/chemicals/`, `src/access/` | Nhóm theo tính năng: hóa chất (danh mục, hóa chất của lab) và quyền truy cập (thành viên, quyền dự án). |
-| `src/workspace/` | Trình dựng workspace; `entry.ts` là cửa vào, được `pages/app.ts` nạp bằng `import.meta.glob`. Có `tsconfig.ui.json` riêng (không strict). Thư mục đã sạch lỗi strict nằm trong `scripts/strict-folders.mjs` và được `npm run typecheck` kiểm bằng `tsconfig.strict.json`; hiện có `core/`, `samples/`, `analysis/`. Sửa xong lỗi strict của một thư mục thì thêm nó vào danh sách đó. Chia theo tính năng: `core/` (state, tree, route, render), `shell/`, `project/`, `samples/`, `trash/`, `dialogs/`, `analysis/`, `calc/` (máy tính và biểu đồ), `export/`, `events/` (có `actions/`). |
-| `src/shell/`, `src/flowchart/`, `src/styles/` | Khung điều hướng, sơ đồ quy trình, CSS. |
+| `src/workspace/` | Trình dựng workspace; `entry.ts` là cửa vào, được `pages/app.ts` nạp bằng `import.meta.glob`. Có `tsconfig.ui.json` riêng, bật `strict` từ 2026-12-21. Kiểu dữ liệu chung nằm ở `src/lib/workspace-types.ts`; kiểu biểu đồ ở `calc/chart-types.ts`, kiểu phép tính (`CalcDef`) ở `calc/calc-catalog.ts`. Chia theo tính năng: `core/` (state, tree, route, render), `shell/`, `project/`, `samples/`, `trash/`, `dialogs/`, `analysis/`, `calc/` (máy tính và biểu đồ), `export/`, `events/` (có `actions/`). |
+| `src/shell/`, `src/flowchart/`, `src/styles/` | Khung điều hướng, sơ đồ quy trình, CSS. Sơ đồ: `view.ts` và các tệp `view-*.ts` (màn hình, theo trách nhiệm), `layout.ts` (bố cục), `route.ts` (đường mũi tên), `model.ts` (dữ liệu). |
 | `server/` | API Node.js: `routes/`, `repositories/`, `schema.sql`. Schema chạy lại khi server khởi động. |
 | `tests/`, `specs/` | Test chạy bằng `npm run test:*`; `specs/` là spec từng tính năng. `npm run check:density` chạy quy tắc độ gọn và ảnh đối chiếu cho bảng Thí nghiệm (cần máy chủ đang chạy; xem M14 trong Memory UI Checks). |
 | `assets/` | Logo và hình tĩnh (hiện chỉ `index.html` tham chiếu). |
@@ -28,4 +28,20 @@ Ngoài `app/` (trong thư mục `memory/` của vault) còn có `ops/docker-comp
 
 ## Tìm mã giao diện nhanh
 
-Chạy `grep -rn "<chuỗi tiếng Việt đang hiện>" src/` rồi đọc đúng khoảng dòng tìm thấy. File trong `src/workspace/` đã định dạng bằng `prettier` (`npm run format`); vẫn chỉ đọc khoảng dòng cần. Chuỗi hiển thị tiếng Anh nằm ở `src/lib/language-map.json`; đổi chuỗi tiếng Việt thì đổi key ở đó.
+Chạy `grep -rn "<chuỗi tiếng Việt đang hiện>" src/` rồi đọc đúng khoảng dòng tìm thấy. Mọi file `.ts` trong `src/` đã định dạng bằng `prettier` (`npm run format`); vẫn chỉ đọc khoảng dòng cần. Bước kiểm khi commit (`.githooks/pre-commit`) chặn file `.ts` chưa định dạng, thiếu bản dịch, hoặc lỗi kiểu; nó kiểm bản đã stage, mất khoảng 5 giây. `npm run check` chạy mọi bước không cần cơ sở dữ liệu (định dạng, kiểu, bản dịch, test đơn vị, build; khoảng 12 giây) và liệt kê bước nào lỗi, không dừng ở lỗi đầu. File test mới phải ghi tên vào `test:unit` hoặc `test:db` trong `package.json`; `tests/test-list.mjs` báo lỗi nếu sót. GitHub (`.github/workflows/test.yml`) chạy cả `check` và `test:db`. `TEST_DATABASE_URL=… npm run test:db` build một lần rồi chạy mọi file test cần PostgreSQL (khoảng 40 giây); dùng cơ sở dữ liệu thử trên cổng 55432, không bao giờ dùng `DATABASE_URL`. Chuỗi hiển thị tiếng Anh nằm ở `src/lib/language-map.json`; đổi chuỗi tiếng Việt thì đổi key ở đó.
+
+## Hoàn tác và làm lại
+
+Last verified: 2026-12-24 (chạy thử trên trình duyệt). `core/state.ts` (`onBeforeSave`) → `core/feedback.ts` (ghi bước, khóa, phím tắt trong ô) → `src/lib/undo-history.ts` (so sánh và áp dụng). Phím tắt chung ở `shell/topbar.ts`; lưu đồ có lịch sử riêng. Màn hình không được ghi giá trị mặc định khi vẽ; thay đổi do app tự làm dùng `unrecorded`. Kiểm: `tests/undo-history.mjs`.
+
+## Kiểu bảng "Theo mẫu"
+
+Last verified: 2026-12-25 (source, unit tests, browser).
+
+`src/lib/sample-view.ts` (nhóm, cột, trung bình; test `tests/sample-view.mjs`) → `src/workspace/project/sample-view.ts` (vẽ bảng, nhớ chế độ trong trình duyệt) → `project/project.ts`. Kiểu: `src/styles/sample-view.css`. Nút phóng to thu nhỏ nằm ở `project/zoom.ts`.
+
+## Kết quả thí nghiệm
+
+Last verified: 2026-12-23 (source inspection). Scope: kết quả trong ô của từng lần thử, tách khỏi tệp phân tích.
+
+`src/workspace/project/cells.ts` (`resSum`) → `events/actions/sample.ts` (`res`) → `dialogs/results.ts` (`resDlg`, dùng `ui/select-menu.ts`) → `TrialStep.res` → `core/state.ts` (`save`) → workspace API. `src/lib/result-fields.ts` giữ danh sách loại, đơn vị và `resultRows`/`resultText` dùng chung cho bảng, Output và xuất CSV/XLSX/báo cáo. Giữ `m0`, `m1` dạng `{v,u}` và `yield` dạng chuỗi/số; loại bổ sung dùng `{v,u}`, `custom` là danh sách `{name,v,u}`. Giá trị 0 được giữ; bản nháp rỗng không hiện trong bảng hay tệp xuất. `dialogs/dialogs.ts` tái xuất `resDlg`/`sugY` cho các chỗ gọi cũ. Kiểm: `npm run check`, `npm run check:density` và thử chọn loại, nhập tùy chỉnh, mở lại.

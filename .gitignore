@@ -6,3 +6,4 @@ uploads/
 backups/
 tests/ui-snapshots/current/
 tests/ui-snapshots/compare.html
+.playwright-cli/

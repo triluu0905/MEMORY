@@ -1,3 +1,4 @@
+import type { Process, ProcessStep, Project, Sample, TrialStep } from '../../lib/workspace-types';
 import { STORE } from '../core/state';
 import { render } from '../core/render';
 import { esc, uid } from '../core/util';
@@ -25,14 +26,14 @@ function loadPeople() {
     })
     .catch(function () {});
 }
-function ownerName(id) {
+function ownerName(id: string | null | undefined) {
   if (!id) return '';
   var q = PEOPLE.people.filter(function (x) {
     return x.id === id;
   })[0];
   return q ? q.name : '';
 }
-function procById(p, id) {
+function procById(p: Project, id: string | undefined) {
   return (
     p.processes.filter(function (x) {
       return x.id === id;
@@ -50,20 +51,20 @@ var STPAL = [
   '#3DBE8B',
   '#5F78BE',
 ];
-function stTint(c) {
+function stTint(c: string) {
   return 'color-mix(in srgb,' + c + ' 12%,var(--card))';
 }
-function stColorOf(pr, i) {
+function stColorOf(pr: Process | null, i: number) {
   var x = pr && pr.steps[i],
     c = x && x.color;
   return c && /^#[0-9a-f]{6}$/i.test(c) ? c : STPAL[1 + (i % 4)];
 }
-function stStyle(pr, i) {
+function stStyle(pr: Process | null, i: number) {
   var c = stColorOf(pr, i);
   if (c.toLowerCase() === '#ffffff') return '--sc:#8A9694;--st:var(--card)';
   return '--sc:' + c + ';--st:' + stTint(c);
 }
-function stChip(o) {
+function stChip(o: { p: Project; s: Sample; i: number }) {
   var pr = procById(o.p, o.s.processId);
   return '<i class="stc" style="' + stStyle(pr, o.i) + '">' + esc(stepLbl(o.s, o.i)) + '</i>';
 }
@@ -79,19 +80,19 @@ function stColClose() {
   if (e) e.remove();
   stCtx = null;
 }
-function procSel(p) {
+function procSel(p: Project) {
   return procById(p, procSelMem[p.id]) || p.processes[0];
 }
-function procSamples(p, pr) {
+function procSamples(p: Project, pr: Process) {
   return p.samples.filter(function (s) {
     return s.processId === pr.id;
   });
 }
-function newProc(name, steps) {
+function newProc(name: string, steps: ProcessStep[]) {
   return { id: uid(), name: name, steps: steps } as any;
 }
-function stepHasData(st) {
-  var has = function (o) {
+function stepHasData(st: TrialStep) {
+  var has = function (o: Record<string, unknown> | undefined) {
     return (
       o &&
       Object.keys(o).some(function (k) {
@@ -110,25 +111,6 @@ function stepHasData(st) {
     has(st.cond) ||
     has(st.res)
   );
-}
-function procSnap(p, pr) {
-  var st = {};
-  procSamples(p, pr).forEach(function (s) {
-    st[s.id] = s.steps;
-  });
-  return JSON.parse(JSON.stringify({ def: pr.steps, steps: st }));
-}
-function procRestore(px, prid, snap) {
-  var q = findP(px);
-  if (!q) return false;
-  var pr = procById(q, prid);
-  if (!pr) return false;
-  pr.steps = snap.def;
-  q.samples.forEach(function (s) {
-    if (snap.steps[s.id]) s.steps = snap.steps[s.id];
-  });
-  touch(q);
-  return true;
 }
 function bkHead(l: string): string | null {
   var m;
@@ -247,7 +229,5 @@ export {
   procSamples,
   newProc,
   stepHasData,
-  procSnap,
-  procRestore,
   breakdown,
 };

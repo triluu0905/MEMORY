@@ -11,6 +11,11 @@
  * Behavior-preserving refactors of events-click.ts must keep failed at 0. */
 window.__smoke = (async () => {
   const rows = [];
+  /* An action that throws inside a click handler does not reach the caller; collect it here instead. */
+  const errors = [];
+  const onError = (e) => errors.push(String(e.message || e.reason || e));
+  addEventListener('error', onError);
+  addEventListener('unhandledrejection', onError);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const record = (group, action, ok, detail = '') => rows.push({ group, action, ok: !!ok, detail });
@@ -20,7 +25,10 @@ window.__smoke = (async () => {
   const projectId = () => (here().match(/#\/project\/([^/]+)/) || [])[1] || '';
   const cnt = (tab) => { const el = document.querySelector(`a.ptab[href$="/${tab}"] .cnt`); return el ? Number(el.textContent) : NaN; };
   const dialogOpen = () => document.getElementById('scrim')?.classList.contains('on');
-  const confirmText = () => (document.body.innerText.includes('Khôi phục để chỉnh sửa') ? 'asked' : 'silent');
+  /* Labels the checks look for, in the language the page shows (src/lib/language-map.json). */
+  const EN = { 'Sao chép mẫu': 'Copy sample', 'Xóa': 'Delete', 'Giữ nguyên': 'Keep as is', 'Khôi phục để chỉnh sửa': 'Restore it to edit' };
+  const t = (vi) => (document.documentElement.lang === 'en' ? EN[vi] : vi);
+  const confirmText = () => (document.body.innerText.includes(t('Khôi phục để chỉnh sửa')) ? 'asked' : 'silent');
   /* Click the first real element for an action; else add a synthetic button inside #view. */
   async function act(action, data = {}, scope = document) {
     const sel = `[data-act="${action}"]` + Object.entries(data).map(([k, v]) => `[data-${k}="${v}"]`).join('');
@@ -37,6 +45,17 @@ window.__smoke = (async () => {
     await wait(250);
     if (synthetic) el.remove();
     return synthetic ? 'synthetic' : 'real';
+  }
+  /* A context menu closes on any scroll or window blur (src/ui/context-menu.ts). Right after a row is added the page may
+     still be scrolling it into view, so open the menu once more if that closed it. Returns how many tries it took. */
+  async function openMenu(action, data = {}) {
+    for (let i = 1; i <= 2; i++) {
+      await act(action, data);
+      await wait(100);
+      if ($$('.ctxmenu').length === 1) return i;
+      await wait(400);
+    }
+    return 0;
   }
   const snap = () => document.body.innerHTML;
   const isActive = (el) => el.classList.contains('on') || el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-selected') === 'true';
@@ -57,6 +76,9 @@ window.__smoke = (async () => {
   // The view now lives in the path (/me/projects/<id>/work). `here()` gives it back in the old #/project/<id>/work form for the checks below.
   const here = () => '#/' + location.pathname.split('/').filter(Boolean).slice(location.pathname.startsWith('/me') ? 1 : 2).join('/').replace(/^projects\/([^/-]+)[^/]*/, 'project/$1').replace(/\/experiments$/, '/work');
   const menuItem = (text) => $$('.ctxmenu .ctx-item').find((b) => b.textContent.trim().startsWith(text));
+  const toastOn = () => !!document.getElementById('toast')?.classList.contains('on');
+  /* The confirm dialog of src/ui/dialog.ts: cancel is type=button, confirm is type=submit. */
+  const askBtn = (type) => document.querySelector(`dialog.md button[type="${type}"]`);
   const closeMenu = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(100); };
 
   /* stub downloads */
@@ -91,17 +113,17 @@ window.__smoke = (async () => {
     await act('stepDone');
     check('sample', 'stepDone off', document.querySelector('[data-act="stepDone"]')?.getAttribute('aria-pressed'), 'false');
     record('sample', 'stepDone has button', !!sd, '');
-    await act('sampleMenu');
-    record('sample', 'sampleMenu', $$('.ctxmenu').length === 1, `menus ${$$('.ctxmenu').length}`);
-    const copy = menuItem('Sao chép mẫu');
+    const smTries = await openMenu('sampleMenu');
+    record('sample', 'sampleMenu', smTries > 0, `menus ${$$('.ctxmenu').length}, tries ${smTries}`);
+    const copy = menuItem(t('Sao chép mẫu'));
     if (copy) { copy.click(); await wait(250); }
     record('sample', 'copySample', !!copy && document.body.classList.contains('has-clip'), copy ? 'has-clip ' + document.body.classList.contains('has-clip') : 'menu item missing');
     await closeMenu();
     const s1 = samples();
     await act('pasteSample');
     check('sample', 'pasteSample', samples(), s1 + 1);
-    await act('sampleMenu');
-    const del = menuItem('Xóa');
+    await openMenu('sampleMenu');
+    const del = menuItem(t('Xóa'));
     if (del) { del.click(); await wait(300); }
     record('sample', 'delSample via menu', !!del && samples() === s1, del ? `rows ${samples()}, want ${s1}` : 'menu item missing');
     await closeMenu();
@@ -133,6 +155,13 @@ window.__smoke = (async () => {
     await act('help');
     record('app', 'help opens a dialog', dialogOpen(), '');
     await act('close');
+    /* saveSettings writes the same name and lab back to the account: it changes nothing. */
+    await act('settings');
+    const setErr = errors.length;
+    await act('saveSettings');
+    await wait(800);
+    record('app', 'saveSettings closes the dialog', !dialogOpen() && errors.length === setErr, errors.slice(setErr).join(' | '));
+    if (dialogOpen()) await act('close');
 
     /* export */
     await act('exportJson');
@@ -142,11 +171,14 @@ window.__smoke = (async () => {
     await go(`#/project/${pid}/overview`);
     await act('archive');
     record('tree', 'archive', here() === '#/archive', here());
+    const ao = document.querySelector(`[data-act="archOpen"][data-pid="${pid}"]`);
+    if (ao) { ao.click(); await wait(450); }
+    record('tree', 'archOpen opens the archived project', !!ao && here() === `#/project/${pid}/overview`, ao ? here() : 'button missing');
     await go(`#/project/${pid}/work`);
     const s2 = samples();
     await act('addSample');
     record('tree', 'archive guard asks before an edit', confirmText() === 'asked' && samples() === s2, `${confirmText()}, rows ${samples()}`);
-    const keep = $$('button').find((b) => b.textContent.trim() === 'Giữ nguyên');
+    const keep = $$('button').find((b) => b.textContent.trim() === t('Giữ nguyên'));
     if (keep) { keep.click(); await wait(250); }
     record('tree', 'archive guard keep', !!keep && samples() === s2, `rows ${samples()}`);
     await act('unarchive', { pid });
@@ -226,6 +258,10 @@ window.__smoke = (async () => {
     await act('pinOff', { step: sdStep });
     await eff('output', 'wsMode', { k: 'sum' });
     await eff('output', 'wsMode', { k: 'full' }, 'wsMode back');
+    await eff('output', 'wsMode', { k: 'sample' }, 'wsMode sample');
+    await eff('output', 'svToggle');
+    await eff('output', 'svToggle', {}, 'svToggle back');
+    await eff('output', 'wsMode', { k: 'full' }, 'wsMode full again');
     await eff('output', 'grpCollapseAll');
     await eff('output', 'grpExpandAll');
     await eff('output', 'grpToggle', { gi: '0' });
@@ -246,6 +282,70 @@ window.__smoke = (async () => {
     if (wm) { wm.click(); await wait(250); }
     record('output', 'wsMore', !!wm && $$('.ctxmenu').length === 1, wm ? '' : 'button missing');
     await closeMenu();
+
+    /* work tab: tools tray, group done, skip and restore, yield, Excel */
+    await go(`#/project/${pid}/work`);
+    const wt = document.querySelector('[data-act="wsTools"]');
+    if (wt) { wt.click(); await wait(250); }
+    record('work', 'wsTools opens the tray', !!wt && !!document.getElementById('wsTray'), wt ? '' : 'button missing');
+    const chip = document.querySelector('#wsTray [data-act="wsCol"]');
+    const chipCol = chip?.dataset.col || '';
+    const chipOn = chip?.getAttribute('aria-pressed');
+    if (chip) { chip.click(); await wait(250); }
+    const chipAfter = () => document.querySelector(`#wsTray [data-act="wsCol"][data-col="${chipCol}"]`);
+    record('work', 'wsCol hides a column', !!chip && chipAfter()?.getAttribute('aria-pressed') !== chipOn, `${chipCol}: ${chipOn} -> ${chipAfter()?.getAttribute('aria-pressed')}`);
+    chipAfter()?.click(); await wait(250);
+    const dense0 = !!document.querySelector('.dense');
+    await act('wsDense', { v: dense0 ? '0' : '1' });
+    record('work', 'wsDense switches row height', !!document.querySelector('.dense') !== dense0, `dense ${dense0} -> ${!!document.querySelector('.dense')}`);
+    await act('wsDense', { v: dense0 ? '1' : '0' });
+    const zoomNow = () => parseInt(document.querySelector('[data-act="wsZoom"][data-d="0"]')?.textContent || '', 10);
+    const z0 = zoomNow();
+    await act('wsZoom', { d: z0 >= 200 ? '-1' : '1' });
+    record('work', 'wsZoom steps by 10%', Math.abs(zoomNow() - z0) === 10, `${z0} -> ${zoomNow()}`);
+    await act('wsZoom', { d: '0' });
+    record('work', 'wsZoom resets to 100%', zoomNow() === 100, String(zoomNow()));
+    for (let i = 0; i < Math.abs(z0 - 100) / 10; i++) await act('wsZoom', { d: z0 > 100 ? '1' : '-1' });
+    if (document.getElementById('wsTray')) await act('wsTools');
+    const gd = document.querySelector('[data-act="grpDone"]');
+    const gdSel = gd ? `[data-act="grpDone"][data-proc="${gd.dataset.proc}"][data-k="${gd.dataset.k}"]` : '';
+    const gd0 = gd?.getAttribute('aria-pressed');
+    if (gd) { gd.click(); await wait(250); }
+    const gd1 = gdSel && document.querySelector(gdSel)?.getAttribute('aria-pressed');
+    if (gd) { document.querySelector(gdSel)?.click(); await wait(250); }
+    record('work', 'grpDone toggles the step', !!gd && gd1 !== gd0 && document.querySelector(gdSel)?.getAttribute('aria-pressed') === gd0, `${gd0} -> ${gd1} -> ${gdSel && document.querySelector(gdSel)?.getAttribute('aria-pressed')}`);
+    /* A sample must keep one step, so add a second process step, bring the sample into it, skip it, then remove the step. */
+    await go(`#/project/${pid}/process`);
+    const skProc = document.querySelector('[data-act="pstepAdd"]')?.dataset.proc || '';
+    await act('pstepAdd', { proc: skProc });
+    const skPs = $$('[data-act="pstepDel"]').map((x) => x.dataset.ps).pop() || '';
+    await go(`#/project/${pid}/work`);
+    const stepRows = () => $$('[data-act="stepDone"]').length;
+    const sk0 = stepRows();
+    const sr = $$('[data-act="stepRestore"]').pop();
+    if (sr) { sr.click(); await wait(250); }
+    const us = document.querySelector('.ctxmenu [data-act="unskipStep"]');
+    if (us) { us.click(); await wait(300); }
+    await closeMenu();
+    record('work', 'stepRestore + unskipStep bring the sample into the step', !!sr && !!us && stepRows() === sk0 + 1, sr ? (us ? `rows ${sk0} -> ${stepRows()}` : 'menu row missing') : 'button missing');
+    const skStep = $$('[data-act="stepDone"]').map((x) => x.dataset.step).pop() || '';
+    await act('skipStep', { step: skStep });
+    record('work', 'skipStep takes the sample out of the step', stepRows() === sk0, `rows ${sk0 + 1} -> ${stepRows()}`);
+    await go(`#/project/${pid}/process`);
+    await act('pstepDel', { proc: skProc, ps: skPs });
+    await act('pstepDelOk', { proc: skProc, ps: skPs });
+    await go(`#/project/${pid}/work`);
+    await act('res', { step: sdStep });
+    const ySug = document.getElementById('ySug');
+    if (ySug) ySug.dataset.v = '42';
+    await act('applyY');
+    record('work', 'applyY copies the suggested yield', document.getElementById('yIn')?.value === '42', `yIn ${document.getElementById('yIn')?.value}`);
+    await act('clearRes', { step: sdStep });
+    if (dialogOpen()) await act('close');
+    const dx = dl0();
+    await act('xlsx');
+    await wait(1500);
+    record('work', 'xlsx downloads a file', dl0() === dx + 1 && /\.xlsx$/.test(downloads[dx] || ''), downloads.slice(dx).join(','));
     await go(`#/project/${pid}/output`);
     await eff('output', 'outCol', { k: document.querySelector('[data-act="outCol"]')?.dataset.k || 'x' });
     const d0 = dl0();
@@ -283,6 +383,14 @@ window.__smoke = (async () => {
     await act('procClone');
     await eff('process', 'procPick', { proc: $$('[data-act="procPick"]').map((x) => x.dataset.proc)[0] || procId });
     await eff('process', 'procView', { proc: procId, v: 'flow' });
+    const ffs = document.querySelector(`[data-act="flowFromSteps"][data-proc="${procId}"]`);
+    if (ffs) { ffs.click(); await wait(500); }
+    const fts = () => document.querySelector(`[data-act="flowToSteps"][data-proc="${procId}"]`);
+    record('process', 'flowFromSteps builds a flow', !!ffs && !!fts() && !fts().disabled, ffs ? `flowToSteps disabled ${fts()?.disabled}` : 'button missing');
+    if (fts() && !fts().disabled) { fts().click(); await wait(300); }
+    /* Every box was just made from a step, so it answers with a notice instead of the import review. */
+    record('process', 'flowToSteps answers', dialogOpen() || toastOn(), `dialog ${dialogOpen()}, toast ${toastOn()}`);
+    if (dialogOpen()) await act('close');
     await go(`#/project/${pid}/flows`);
     /* The Flows tab is not reachable: ptab() only allows overview, work, process, output.
        flowNew, flowPick and flowDel have no screen, so the page cannot show their effect (see the split plan). */
@@ -310,6 +418,33 @@ window.__smoke = (async () => {
     void fl0;
 
 
+    /* overview: purpose and tasks */
+    await go(`#/project/${pid}/overview`);
+    await act('purposeEdit');
+    const pe = document.querySelector('.tk-pedit textarea');
+    record('overview', 'purposeEdit opens the editor', !!pe, '');
+    if (pe) { pe.value = 'Smoke purpose'; pe.dispatchEvent(new Event('input', { bubbles: true })); }
+    await act('purposeSave');
+    record('overview', 'purposeSave shows the text', !document.querySelector('.tk-pedit') && document.body.innerText.includes('Smoke purpose'), '');
+    await act('purposeEdit');
+    await act('purposeCancel');
+    record('overview', 'purposeCancel closes the editor', !document.querySelector('.tk-pedit'), '');
+    const tm = document.querySelector('[data-act="taskMine"][data-v="1"]');
+    const tmErr = errors.length;
+    await act('taskMine', { v: '1' });
+    const tmOn = document.querySelector('[data-act="taskMine"][data-v="1"]')?.getAttribute('aria-pressed');
+    await act('taskMine', { v: '0' });
+    /* The filter is drawn only when the project has more than one owner; then check that the click runs cleanly. */
+    record('overview', 'taskMine filters the task list', tm ? tmOn === 'true' : errors.length === tmErr, tm ? `pressed ${tmOn}` : 'no filter on a one-owner project, ran without an error');
+    await act('taskEdit');
+    record('overview', 'taskEdit opens a dialog', dialogOpen() && !!document.getElementById('tkSave'), '');
+    await act('taskSave');
+    record('overview', 'taskSave closes the dialog', !dialogOpen(), '');
+    if (dialogOpen()) await act('close');
+    /* A step owner sees taskEdit; taskGo is the button other members see. */
+    await act('taskGo', { proc: procId });
+    record('overview', 'taskGo opens the process tab', here() === `#/project/${pid}/process`, here());
+
     /* overview: hidden blocks live in localStorage */
     await go(`#/project/${pid}/overview`);
     const OVK = 'memory.overview.hidden';
@@ -334,10 +469,50 @@ window.__smoke = (async () => {
     await act('csv');
     record('export', 'csv downloads a file', dl0() === dEx + 2 && /\.csv$/.test(downloads[dEx + 1] || ''), downloads.slice(dEx).join(','));
 
+    /* export page */
+    await go('#/export');
+    const xk0 = document.querySelector('[data-act="xfmt"].on')?.dataset.k || 'pdf';
+    await act('xfmt', { k: 'xlsx' });
+    record('export', 'xfmt picks a format', !!document.querySelector('[data-act="xfmt"][data-k="xlsx"].on'), '');
+    const dX = dl0();
+    await act('doExport');
+    await wait(2000);
+    record('export', 'doExport downloads a file', dl0() === dX + 1 && /\.xlsx$/.test(downloads[dX] || ''), downloads.slice(dX).join(','));
+    await act('xfmt', { k: xk0 });
+
+    /* trash: the deleted sample, procedure and step of this project are there */
+    await go('#/trash');
+    await eff('trash', 'trashKind', { kind: 'sample' });
+    await act('trashKind', { kind: '' });
+    const trRows = () => $$(`[data-act="trashRestore"][data-pid="${pid}"]`).length;
+    const tr0 = trRows();
+    record('trash', 'trash holds this project\'s deleted items', tr0 >= 2, `rows ${tr0}`);
+    await act('trashRestore', { pid });
+    await wait(300);
+    check('trash', 'trashRestore', trRows(), tr0 - 1);
+    const pg = document.querySelector(`[data-act="trashPurge"][data-pid="${pid}"]`);
+    if (pg) { pg.click(); await wait(300); }
+    const pgOk = askBtn('submit');
+    record('trash', 'trashPurge asks first', !!pg && !!pgOk, pg ? '' : 'button missing');
+    if (pgOk) { pgOk.click(); await wait(400); }
+    check('trash', 'trashPurge', trRows(), tr0 - 2);
+    /* trashEmpty deletes every row for good, other projects' too: only check that it asks, then cancel. */
+    const te = document.querySelector('[data-act="trashEmpty"]');
+    const trAll = $$('[data-act="trashRestore"]').length;
+    if (te) {
+      te.click(); await wait(300);
+      const teNo = askBtn('button');
+      record('trash', 'trashEmpty asks first', !!teNo, '');
+      if (teNo) teNo.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await wait(300);
+      check('trash', 'trashEmpty cancel keeps every row', $$('[data-act="trashRestore"]').length, trAll);
+    } else record('trash', 'trashEmpty', false, 'button missing');
+
     /* calc and chart */
     await go('#/calc');
-    await act('phMode', { k: 'strong' });
-    record('calc', 'phMode renders', !!document.getElementById('view')?.children.length, '');
+    const phErr = errors.length;
+    await act('phMode', { k: 'sb' });
+    record('calc', 'phMode renders without an error', !!document.getElementById('view')?.children.length && errors.length === phErr, errors.slice(phErr).join(' | '));
 
     await eff('calc', 'target', {}, 'target');
     await go('#/calc/bal');
@@ -388,7 +563,7 @@ window.__smoke = (async () => {
       record('chart', 'chartPng runs without error', !document.body.innerText.includes('Uncaught'), `downloads ${downloads.slice(dc).join(',')}`);
       await act('fromProj');
       await act('delChart');
-      await act('confirmDel' + 'Chart');
+      await act('confirmDelChart');
       record('chart', 'delChart + confirmDelChart (cleanup)', here() === '#/chart', here());
     } else record('chart', 'newChart', false, 'no newChart button on #/chart');
   } catch (err) {
@@ -404,6 +579,9 @@ window.__smoke = (async () => {
       record('tree', 'delProject + confirmDel (cleanup)', !document.querySelector(`.tn[data-pid="${pid}"]`), `node present: ${!!document.querySelector(`.tn[data-pid="${pid}"]`)}`);
     }
   }
+  removeEventListener('error', onError);
+  removeEventListener('unhandledrejection', onError);
+  record('app', 'no uncaught errors in the whole run', errors.length === 0, errors.slice(0, 3).join(' | '));
   const failed = rows.filter((r) => !r.ok);
   return { passed: rows.length - failed.length, failed: failed.length, failures: failed, rows };
 })();

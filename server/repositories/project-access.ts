@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
-import { isUnique, withTransaction } from '../db.js';
+import { isMissingReference, isUnique, withTransaction } from '../db.js';
 import { closeBatches, recordChanges } from '../project-changes.js';
 
 export type MemberRow = { project_id: string; user_id: string; name: string; role: 'owner' | 'editor' };
 export type RequestRow = { id: string; project_id: string; requester_id: string; requester_name: string; status: string; created_at: string };
-export type GrantOutcome = 'ok' | 'last_owner';
+export type GrantOutcome = 'ok' | 'last_owner' | 'missing';
 
 /** SQL for project grants, access requests, follows and their notifications. Authorization lives in the route. */
 export class ProjectAccessRepository {
@@ -25,9 +25,14 @@ export class ProjectAccessRepository {
     if (!row || (!row.wm && !row.om)) return null;
     return row.om || row.wm !== 'viewer' ? 'ok' : 'viewer';
   }
+  /** False when the project is gone. Holds the project until commit. Always taken before any lock on its rights: a save deletes in that order too, so the two cannot block each other. */
+  private async hold(client: pg.PoolClient, workspaceId: string, projectId: string): Promise<boolean> {
+    return ((await client.query('SELECT 1 FROM projects WHERE workspace_id=$1 AND id=$2 FOR KEY SHARE', [workspaceId, projectId])).rowCount ?? 0) > 0;
+  }
   /** Set a person's direct role on a project: owner, editor or none. A project may have several owners; its last owner cannot be demoted or removed. */
   setRole(workspaceId: string, projectId: string, userId: string, role: 'owner' | 'editor' | 'none', actorId: string): Promise<GrantOutcome> {
     return withTransaction(this.pool, async (client): Promise<GrantOutcome> => {
+      if (!await this.hold(client, workspaceId, projectId)) return 'missing';
       const owners = (await client.query<{ user_id: string }>("SELECT user_id FROM project_members WHERE workspace_id=$1 AND project_id=$2 AND role='owner' FOR UPDATE", [workspaceId, projectId])).rows.map(row => row.user_id);
       const isOwner = owners.includes(userId);
       if (role !== 'owner' && isOwner && owners.length === 1) return 'last_owner';
@@ -74,8 +79,9 @@ export class ProjectAccessRepository {
     return rows[0].n;
   }
   /** One pending request per (person, project). Also notifies the owner in the same transaction. */
-  createRequest(workspaceId: string, projectId: string, projectName: string, requester: { id: string; name: string }, recipientId: string): Promise<{ id: string } | 'duplicate'> {
+  createRequest(workspaceId: string, projectId: string, projectName: string, requester: { id: string; name: string }, recipientId: string): Promise<{ id: string } | 'duplicate' | 'missing'> {
     return withTransaction(this.pool, async client => {
+      if (!await this.hold(client, workspaceId, projectId)) return 'missing' as const;
       const id = randomUUID();
       try {
         await client.query('SAVEPOINT r');
@@ -95,8 +101,10 @@ export class ProjectAccessRepository {
     return rows[0] ?? null;
   }
   /** Decide a pending request. Approval creates the editor row unless the person already holds a row. */
-  decide(workspaceId: string, id: string, approve: boolean, deciderId: string): Promise<'ok' | 'gone'> {
-    return withTransaction(this.pool, async (client): Promise<'ok' | 'gone'> => {
+  decide(workspaceId: string, id: string, approve: boolean, deciderId: string): Promise<'ok' | 'gone' | 'missing'> {
+    return withTransaction(this.pool, async (client): Promise<'ok' | 'gone' | 'missing'> => {
+      const asked = await client.query<{ project_id: string }>('SELECT project_id FROM project_access_requests WHERE id=$1 AND workspace_id=$2', [id, workspaceId]);
+      if (!asked.rows[0] || !await this.hold(client, workspaceId, asked.rows[0].project_id)) return 'missing';
       const found = await client.query<{ project_id: string; requester_id: string }>("SELECT project_id, requester_id FROM project_access_requests WHERE id=$1 AND workspace_id=$2 AND status='pending' FOR UPDATE", [id, workspaceId]);
       const row = found.rows[0];
       if (!row) return 'gone';
@@ -111,9 +119,12 @@ export class ProjectAccessRepository {
     return rows;
   }
 
-  async follow(workspaceId: string, projectId: string, userId: string, on: boolean): Promise<void> {
-    if (on) await this.pool.query('INSERT INTO project_follows(workspace_id,project_id,user_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', [workspaceId, projectId, userId]);
-    else await this.pool.query('DELETE FROM project_follows WHERE workspace_id=$1 AND project_id=$2 AND user_id=$3', [workspaceId, projectId, userId]);
+  async follow(workspaceId: string, projectId: string, userId: string, on: boolean): Promise<'ok' | 'missing'> {
+    try {
+      if (on) await this.pool.query('INSERT INTO project_follows(workspace_id,project_id,user_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', [workspaceId, projectId, userId]);
+      else await this.pool.query('DELETE FROM project_follows WHERE workspace_id=$1 AND project_id=$2 AND user_id=$3', [workspaceId, projectId, userId]);
+      return 'ok';
+    } catch (error) { if (isMissingReference(error)) return 'missing'; throw error; }
   }
   async follows(workspaceId: string, userId: string): Promise<string[]> {
     const { rows } = await this.pool.query<{ project_id: string }>('SELECT project_id FROM project_follows WHERE workspace_id=$1 AND user_id=$2', [workspaceId, userId]);

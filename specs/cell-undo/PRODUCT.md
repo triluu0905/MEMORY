@@ -1,5 +1,7 @@
 # Hoàn tác khi sửa ô trong bảng mẫu
 
+Đã thay thế 2026-12-24 bởi D-71 (hoàn tác và làm lại chung cho mọi thay đổi, 30 bước, `src/lib/undo-history.ts`). Nội dung dưới đây chỉ còn là lịch sử.
+
 Trạng thái: đã duyệt và đã làm 2026-12-19. Nguồn: chủ dự án xác nhận ngày 2026-12-19 là đã gặp lỗi này: sửa một ô, bấm ra ngoài, bấm `Ctrl/⌘+Z` nhưng không lấy lại được giá trị cũ. Ngày: 2026-12-19. Mở rộng tính năng hoàn tác hiện có (tối đa 20 thao tác) và lịch sử mẫu (FR-SM-07). Tham khảo: [[Spreadsheet Fast Entry Grist Lab Samples]].
 
 ## Tóm tắt

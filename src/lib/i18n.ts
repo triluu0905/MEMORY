@@ -7,6 +7,22 @@ export type Language = 'vi' | 'en';
 const enToVi = Object.fromEntries(Object.entries(translations).map(([vi, en]) => [en, vi]));
 let currentLanguage: Language = 'vi';
 
+// Text the user typed, which page translation must leave alone. Empty outside a DOM pass, so translateText is unaffected.
+const NOTHING: ReadonlySet<string> = new Set();
+let keptSource: () => ReadonlySet<string> = () => NOTHING;
+let kept = NOTHING;
+export function keepUserText(source: () => ReadonlySet<string>): void {
+  keptSource = source;
+}
+function withUserText<T>(run: () => T): T {
+  kept = keptSource();
+  try {
+    return run();
+  } finally {
+    kept = NOTHING;
+  }
+}
+
 // Sentences that embed numbers or user data. Each pair is [Vietnamese, English].
 // `{0}` captures text as-is (names, numbers); `{t0}` captures text and translates it as well.
 const patternPairs: Array<[string, string]> = [
@@ -30,6 +46,7 @@ const patternPairs: Array<[string, string]> = [
   ['Hoàn thành bước {#1} của mẫu {0}', 'Completed step {#1} of sample {0}'],
   ['Bỏ hoàn thành bước {#1} của mẫu {0}', 'Marked step {#1} of sample {0} not done'],
   ['Khôi phục {0}', 'Restore {0}'],
+  ['Xóa vĩnh viễn “{0}”', 'Delete “{0}” forever'],
   ['Xóa vĩnh viễn {0}', 'Permanently delete {0}'],
   ['Mô hình bậc {#1}', 'Order {#1} model'],
   ['Sơ đồ {#1}', 'Flowchart {#1}'],
@@ -45,19 +62,31 @@ const patternPairs: Array<[string, string]> = [
   ['{#1} lần lưu · {0}', '{#1} saves · {0}'],
   ['{#1} lần lưu ·', '{#1} saves ·'],
   ['Không đọc được công thức (nguyên tố "{0}").', 'Could not read the formula (element "{0}").'],
-  ['Quy trình còn {#1} mẫu. Xóa hoặc chuyển các mẫu trước', 'The procedure still has {#1} samples. Delete or move the samples first'],
+  [
+    'Quy trình còn {#1} mẫu. Xóa hoặc chuyển các mẫu trước',
+    'The procedure still has {#1} samples. Delete or move the samples first',
+  ],
   ['Xóa bước {#1} khỏi quy trình', 'Delete step {#1} from the procedure'],
   ['Dọn sạch thùng rác ({#1} mục)', 'Emptied the trash ({#1} items)'],
   ['Đã chuyển “{0}” vào Lưu trữ', 'Moved “{0}” to the archive'],
-  ['{#1} trong {#2} lần thử đã có số liệu và sẽ bị xóa. Có thể hoàn tác ngay sau đó.', '{#1} of {#2} trials have data and will be deleted. You can undo right after.'],
-  ['Chưa có lần thử nào có số liệu. Có thể hoàn tác ngay sau đó.', 'No trial has data yet. You can undo right after.'],
+  [
+    '{#1} trong {#2} lần thử đã có số liệu và sẽ bị xóa. Có thể hoàn tác ngay sau đó.',
+    '{#1} of {#2} trials have data and will be deleted. You can undo right after.',
+  ],
+  [
+    'Chưa có lần thử nào có số liệu. Có thể hoàn tác ngay sau đó.',
+    'No trial has data yet. You can undo right after.',
+  ],
   ['Phụ trách · bước {#1}', 'Owner · step {#1}'],
   ['Hạn chót · bước {#1}', 'Deadline · step {#1}'],
   ['cho chưa ai, hạn {0}', 'to nobody, due {0}'],
   ['cho chưa ai', 'to nobody'],
   ['cho {0}, hạn {1}', 'to {0}, due {1}'],
   ['cho {0}', 'to {0}'],
-  ['Thùng rác của một dự án đã đầy ({#1} mục). Xóa vĩnh viễn bớt mục cũ.', 'The trash of one project is full ({#1} items). Permanently delete some old items.'],
+  [
+    'Thùng rác của một dự án đã đầy ({#1} mục). Xóa vĩnh viễn bớt mục cũ.',
+    'The trash of one project is full ({#1} items). Permanently delete some old items.',
+  ],
   ['Chào buổi sáng, {0}.', 'Good morning, {0}.'],
   ['Chào buổi trưa, {0}.', 'Good afternoon, {0}.'],
   ['Chào buổi chiều, {0}.', 'Good afternoon, {0}.'],
@@ -70,7 +99,10 @@ const patternPairs: Array<[string, string]> = [
   // More specific patterns first: the first match wins, so '{0} bước' must not shadow this one.
   ['{t0} · {#1} bước', '{t0} · {#1} steps'],
   ['Nhập vào “{0}”', 'Import into “{0}”'],
-  ['Kiểm tra {#1} bước. Sửa tên, cách thực hiện, gộp hoặc xóa trước khi áp dụng.', 'Review {#1} steps. Edit names and instructions, merge or delete them before applying.'],
+  [
+    'Kiểm tra {#1} bước. Sửa tên, cách thực hiện, gộp hoặc xóa trước khi áp dụng.',
+    'Review {#1} steps. Edit names and instructions, merge or delete them before applying.',
+  ],
   ['Áp dụng {#1} bước', 'Apply {#1} steps'],
   ['Đã nhập {#1} bước', 'Imported {#1} steps'],
   ['Nhập {#1} bước vào quy trình {0}', 'Imported {#1} steps into procedure {0}'],
@@ -89,11 +121,19 @@ const patternPairs: Array<[string, string]> = [
   ['{#1} tệp', '{#1} files'],
   ['Tối đa {#1} tệp cho mỗi kết quả', 'At most {#1} files per result'],
   ['Cập nhật {0}', 'Updated {0}'],
-  ['{0} ngày', '{0} days'],
   ['Lưu trữ ngày {0}', 'Archived on {0}'],
-  ['Có {0} dự án con. Bạn vẫn có thể thêm mẫu tại đây.', 'Has {0} sub-projects. You can still add samples here.'],
-  ['Toàn bộ mẫu và {0} dự án con trong dự án này sẽ bị xóa. Không thể hoàn tác.', 'All samples and {0} sub-projects in this project will be deleted. This cannot be undone.'],
-  ['Toàn bộ mẫu trong dự án này sẽ bị xóa. Không thể hoàn tác.', 'All samples in this project will be deleted. This cannot be undone.'],
+  [
+    'Có {0} dự án con. Bạn vẫn có thể thêm mẫu tại đây.',
+    'Has {0} sub-projects. You can still add samples here.',
+  ],
+  [
+    'Toàn bộ mẫu và {0} dự án con trong dự án này sẽ bị xóa. Không thể hoàn tác.',
+    'All samples and {0} sub-projects in this project will be deleted. This cannot be undone.',
+  ],
+  [
+    'Toàn bộ mẫu trong dự án này sẽ bị xóa. Không thể hoàn tác.',
+    'All samples in this project will be deleted. This cannot be undone.',
+  ],
   ['Tạo dự án con {0}', 'Created sub-project {0}'],
   ['Tạo dự án {0}', 'Created project {0}'],
   ['Thêm mẫu {0} vào {t1}', 'Added sample {0} to {t1}'],
@@ -107,9 +147,13 @@ const patternPairs: Array<[string, string]> = [
   ['Đã xóa dự án “{0}”', 'Project “{0}” deleted'],
   ['Đã xuất PDF · {0} trang', 'PDF exported · {0} pages'],
   ['Đã hoàn tác: {0}', 'Undone: {0}'],
+  ['Đã làm lại: {0}', 'Redone: {0}'],
   ['Không thể hoàn tác: {0}', 'Cannot undo: {0}'],
   ['Upload thất bại: {0}', 'Upload failed: {0}'],
-  ['Xuất từ MEMORY · {0} · Dữ liệu thuộc {t1}', 'Exported from MEMORY · {0} · Data belongs to {t1}'],
+  [
+    'Xuất từ MEMORY · {0} · Dữ liệu thuộc {t1}',
+    'Exported from MEMORY · {0} · Data belongs to {t1}',
+  ],
   ['Xuất {0}', 'Export {0}'],
   ['Nhà nghiên cứu · {0}', 'Researcher · {0}'],
   ['Mẫu {0}', 'Sample {0}'],
@@ -128,17 +172,23 @@ const patternPairs: Array<[string, string]> = [
   ['C đo ({0})', 'C measured ({0})'],
   ['Đường chuẩn {0}', 'Calibration curve {0}'],
   ['Chuẩn {0}', 'Standard {0}'],
-  ['Bậc {0}', 'Order {0}'],
   ['Động học bậc {0}', 'Order {0} kinetics'],
+  ['Bậc {0}', 'Order {0}'],
   ['Tuần T-{0}', 'Week T-{0}'],
   ['{0} bước', '{0} steps'],
   ['Số {0} phân ly', 'Number of {0} dissociated'],
   ['nhập {t0}', 'enter {t0}'],
   ['Cần nhập: {0}', 'Required: {0}'],
-  ['Dữ liệu phù hợp với bậc {0} hơn (R² cao hơn). Thử mẫu', 'Data fits order {0} better (higher R²). Try the'],
+  [
+    'Dữ liệu phù hợp với bậc {0} hơn (R² cao hơn). Thử mẫu',
+    'Data fits order {0} better (higher R²). Try the',
+  ],
   ['Không nhận ra nguyên tố “{0}”.', 'Unrecognized element “{0}”.'],
   ['Không nhận ra nguyên tố "{0}".', 'Unrecognized element "{0}".'],
-  ['Lấy {0} mL dung dịch gốc, thêm dung môi đến {1} mL (thêm ≈ {2} mL).', 'Take {0} mL of stock solution and add solvent to {1} mL (add ≈ {2} mL).'],
+  [
+    'Lấy {0} mL dung dịch gốc, thêm dung môi đến {1} mL (thêm ≈ {2} mL).',
+    'Take {0} mL of stock solution and add solvent to {1} mL (add ≈ {2} mL).',
+  ],
   ['{0} thành viên, {1} admin · {2}', '{0} members, {1} admins · {2}'],
   ['MEMORY – {t0}', 'MEMORY – {t0}'],
   ['MEMORY · {t0}', 'MEMORY · {t0}'],
@@ -158,7 +208,7 @@ const patternPairs: Array<[string, string]> = [
   ['Đem {0} vào bước này', 'Bring {0} to this step'],
   ['Thêm mẫu vào bước {#0}', 'Add sample to step {#0}'],
   ['Đem mẫu đã có ở bước khác vào bước {#0}', 'Bring a sample from another step to step {#0}'],
-  ['Đã bỏ mẫu {0} khỏi bước {#0}', 'Removed sample {0} from step {#0}'],
+  ['Đã bỏ mẫu {0} khỏi bước {#1}', 'Removed sample {0} from step {#1}'],
   ['{#0}/{#1} mẫu thử', '{#0}/{#1} samples'],
   ['{#0} có số liệu', '{#0} with data'],
   ['Tên bước {#0}', 'Step name {#0}'],
@@ -168,22 +218,26 @@ const patternPairs: Array<[string, string]> = [
   ['So sánh với {0} khác', 'Compare with other {0}'],
   ['Kết quả phân tích · {0} / bước {1}', 'Analysis results · {0} / step {1}'],
   ['Đã gỡ tệp {0}', 'Removed file {0}'],
+  ['Không tải được {0} · tối đa 20 MB mỗi ảnh', 'Could not upload {0} · 20 MB maximum per image'],
+  ['Không tải được {0}', 'Could not upload {0}'],
   ['Đã xóa kết quả {0}', 'Deleted result {0}'],
   ['Kết quả phân tích · {0} · {1}', 'Analysis results · {0} · {1}'],
   ['Kết quả phân tích · {0}', 'Analysis results · {0}'],
   ['Bước {#0}', 'Step {#0}'],
   ['Bước tiếp theo · mẫu {0}', 'Next step · sample {0}'],
   ['Quá hạn {#0} ngày', 'Overdue {#0} days'],
-  ['Chưa bắt đầu {#0} · Đang làm {#1} · Hoàn thành {#2} · Quá hạn {#3}', 'Not started {#0} · In progress {#1} · Completed {#2} · Overdue {#3}'],
+  ['Chưa bắt đầu {#0}', 'Not started {#0}'],
+  ['Đang làm {#0}', 'In progress {#0}'],
+  ['Hoàn thành {#0}', 'Completed {#0}'],
+  ['Quá hạn {#0}', 'Overdue {#0}'],
   ['Chưa bắt đầu {#0}/{#1}', 'Not started {#0}/{#1}'],
   ['Đang làm {#0}/{#1}', 'In progress {#0}/{#1}'],
   ['Hoàn thành {#0}/{#1}', 'Completed {#0}/{#1}'],
   ['Bỏ hoàn thành cả bước {#0} của {t1}', 'Undid completion of step {#0} in {t1}'],
   ['Hoàn thành cả bước {#0} của {t1}', 'Completed step {#0} in {t1}'],
-  ['Bỏ hoàn thành cả bước {#0} của', 'Undid completion of step {#0} in'],
-  ['Hoàn thành cả bước {#0} của', 'Completed step {#0} in'],
   ['Còn {#0} ngày', '{#0} days left'],
   ['{#0} ngày', '{#0} days'],
+  ['{0} ngày', '{0} days'],
   ['Dọn sạch ({#0})', 'Empty trash ({#0})'],
   ['+ {#0} việc nữa', '+ {#0} more'],
   ['Bước {#0} · {t1}', 'Step {#0} · {t1}'],
@@ -205,7 +259,6 @@ const patternPairs: Array<[string, string]> = [
   ['Đưa bước {#0} xuống', 'Move step {#0} down'],
   ['Xóa bước {#0}', 'Delete step {#0}'],
   ['Khôi phục “{0}”', 'Restore “{0}”'],
-  ['Xóa vĩnh viễn “{0}”', 'Delete “{0}” forever'],
   ['✓ {t0}', '✓ {t0}'],
   ['{0} · bước {#1}', '{0} · step {#1}'],
   // Generic joins last: they only change text whose parts are already known.
@@ -214,32 +267,44 @@ const patternPairs: Array<[string, string]> = [
   ['{t0}: {1}', '{t0}: {1}'],
 ];
 
-function escapeRegExp(value: string): string { return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 type Pattern = { regex: RegExp; order: string[]; out: string };
 
 function compilePattern(from: string, to: string): Pattern {
   const order: string[] = [];
-  const source = from.split(/(\{[t#]?\d+\})/).map(part => {
-    const token = /^\{([t#]?\d+)\}$/.exec(part);
-    if (!token) return escapeRegExp(part);
-    order.push(token[1]);
-    return token[1].startsWith('#') ? '(\\d+)' : '(.+?)';
-  }).join('');
+  const source = from
+    .split(/(\{[t#]?\d+\})/)
+    .map((part) => {
+      const token = /^\{([t#]?\d+)\}$/.exec(part);
+      if (!token) return escapeRegExp(part);
+      order.push(token[1]);
+      return token[1].startsWith('#') ? '(\\d+)' : '(.+?)';
+    })
+    .join('');
   return { regex: new RegExp('^' + source + '$'), order, out: to };
 }
 
 const toEnPatterns = patternPairs.map(([vi, en]) => compilePattern(vi, en));
 const toViPatterns = patternPairs.map(([vi, en]) => compilePattern(en, vi));
 
-function applyPatterns(value: string, patterns: Pattern[], dict: Record<string, string>): string | undefined {
+function applyPatterns(
+  value: string,
+  patterns: Pattern[],
+  dict: Record<string, string>,
+): string | undefined {
   for (const pattern of patterns) {
     const match = pattern.regex.exec(value);
     if (!match) continue;
     const captured: Record<string, string> = {};
     pattern.order.forEach((name, index) => {
       const raw = match[index + 1];
-      captured[name.replace(/^[t#]/, '')] = name.startsWith('t') ? lookup(raw, dict) ?? applyPatterns(raw, patterns, dict) ?? raw : raw;
+      captured[name.replace(/^[t#]/, '')] =
+        name.startsWith('t') && !kept.has(raw)
+          ? (lookup(raw, dict) ?? applyPatterns(raw, patterns, dict) ?? raw)
+          : raw;
     });
     return pattern.out.replace(/\{[t#]?(\d+)\}/g, (_all, n: string) => captured[n] ?? '');
   }
@@ -256,16 +321,21 @@ function lookup(value: string, dict: Record<string, string>): string | undefined
 
 function translated(value: string): string {
   const trimmed = value.trim();
-  if (!trimmed) return value;
+  if (!trimmed || kept.has(trimmed)) return value;
   const english = currentLanguage === 'en';
   const dict = english ? translations : enToVi;
-  const replacement = lookup(trimmed, dict) ?? applyPatterns(trimmed, english ? toEnPatterns : toViPatterns, dict);
+  const replacement =
+    lookup(trimmed, dict) ?? applyPatterns(trimmed, english ? toEnPatterns : toViPatterns, dict);
   return replacement === undefined ? value : value.replace(trimmed, replacement);
 }
 
-export function locale(): string { return currentLanguage === 'en' ? 'en-GB' : 'vi-VN'; }
+export function locale(): string {
+  return currentLanguage === 'en' ? 'en-GB' : 'vi-VN';
+}
 
-export function translateText(value: string): string { return translated(value); }
+export function translateText(value: string): string {
+  return withUserText(() => translated(value));
+}
 
 function translateTree(root: Node): void {
   if (root.nodeType === Node.TEXT_NODE && root.nodeValue) {
@@ -293,45 +363,65 @@ function translateTree(root: Node): void {
     const result = translated(element.value);
     if (result !== element.value) element.value = result;
   };
-  if (root instanceof Element) { translateAttributes(root); translateField(root); }
+  if (root instanceof Element) {
+    translateAttributes(root);
+    translateField(root);
+  }
   const elements = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
   while ((node = elements.nextNode())) {
-    if (node instanceof Element) { translateAttributes(node); translateField(node); }
+    if (node instanceof Element) {
+      translateAttributes(node);
+      translateField(node);
+    }
   }
 }
 
 const STORAGE_KEY = 'memory.lang';
 
 export function storedLanguage(): Language {
-  try { return localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'vi'; } catch { return 'vi'; }
+  try {
+    return localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'vi';
+  } catch {
+    return 'vi';
+  }
 }
 
 export function setLanguage(language: Language): void {
   currentLanguage = language === 'en' ? 'en' : 'vi';
-  try { localStorage.setItem(STORAGE_KEY, currentLanguage); } catch { /* storage may be blocked */ }
+  try {
+    localStorage.setItem(STORAGE_KEY, currentLanguage);
+  } catch {
+    /* storage may be blocked */
+  }
   document.documentElement.lang = currentLanguage;
-  document.title = translated(document.title);
-  translateTree(document.body);
+  withUserText(() => {
+    document.title = translated(document.title);
+    translateTree(document.body);
+  });
 }
 
-export function language(): Language { return currentLanguage; }
+export function language(): Language {
+  return currentLanguage;
+}
 
 export function languageMapping(): Array<{ vi: string; en: string }> {
   return Object.entries(translations).map(([vi, en]) => ({ vi, en }));
 }
 
 export function installTranslations(): void {
-  const observer = new MutationObserver(records => {
-    for (const record of records) {
-      if (record.type === 'characterData' && record.target.nodeValue) {
-        const original = record.target.nodeValue;
-        const result = translated(original);
-        if (result !== original) record.target.nodeValue = result;
+  const observer = new MutationObserver((records) =>
+    withUserText(() => {
+      for (const record of records) {
+        if (record.type === 'characterData' && record.target.nodeValue) {
+          const original = record.target.nodeValue;
+          const result = translated(original);
+          if (result !== original) record.target.nodeValue = result;
+        }
+        record.addedNodes.forEach((node) => translateTree(node));
       }
-      record.addedNodes.forEach(node => translateTree(node));
-    }
-  });
+    }),
+  );
   observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-  translateTree(document.body);
+  withUserText(() => translateTree(document.body));
 }
 import '../ui/cookie-banner';

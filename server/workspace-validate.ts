@@ -5,7 +5,7 @@ const TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 const ID_KEYS = new Set(['id', 'project', 'tpl', 'status', 'sid', 'pid']);
 const MAX_DEPTH = 24;
 const MAX_NODES = 400_000;
-const SAFE_SRC = /^(data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]*|\/api\/files\/[A-Za-z0-9_-]{1,64})$/;
+const SAFE_SRC = /^(data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]*|\/api\/files\/[A-Za-z0-9_-]{1,64}(\?view=1)?)$/;
 
 export type ValidationResult = { ok: true } | { ok: false; reason: string };
 
@@ -13,7 +13,7 @@ export type ValidationResult = { ok: true } | { ok: false; reason: string };
 export const FLOW_LIMITS = { nodes: 60, edges: 120, text: 500, coordinate: 100_000 } as const;
 const FLOW_NODE_TYPES = new Set(['step', 'decision', 'product', 'start']);
 const FLOW_LABELS = new Set(['', 'yes', 'no']);
-const NODE_KEYS = new Set(['id', 'type', 'x', 'y', 'title', 'params', 'equip', 'w', 'stepId']);
+const NODE_KEYS = new Set(['id', 'type', 'x', 'y', 'title', 'params', 'equip', 'w', 'fs', 'stepId']);
 const EDGE_KEYS = new Set(['id', 'fromId', 'toId', 'label', 'bend']);
 const TEXT_KEYS = ['title', 'params', 'equip'] as const;
 
@@ -40,6 +40,7 @@ export function flowProblem(flow: unknown): string | null {
     if (typeof node.type !== 'string' || !FLOW_NODE_TYPES.has(node.type)) return 'bad flow node type';
     if (!coordinate(node.x) || !coordinate(node.y)) return 'bad flow coordinate';
     if (node.w !== undefined && !(typeof node.w === 'number' && Number.isFinite(node.w) && node.w >= 100 && node.w <= 600)) return 'bad flow width';
+    if (node.fs !== undefined && !(typeof node.fs === 'number' && Number.isFinite(node.fs) && node.fs >= 8 && node.fs <= 32)) return 'bad flow text size';
     for (const key of TEXT_KEYS) {
       const text = node[key];
       if (text === undefined) continue;

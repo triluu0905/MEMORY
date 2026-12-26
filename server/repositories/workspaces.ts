@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { withTransaction, isUnique } from '../db.js';
+import { splitWorkspace } from '../project-rows.js';
 import { diffSamples } from '../sample-history.js';
+import { readWorkspace, writeWorkspace } from './workspace-rows.js';
 import type { Role } from '../http.js';
 import type { ProjectRole, ProjectSync } from '../project-access.js';
 
@@ -62,8 +64,8 @@ export class PgWorkspaceRepository implements WorkspaceRepository {
       ORDER BY o.name,r.created_at`, [userId])).rows;
   }
   async load(ownerId: string): Promise<{ data: unknown; revision: string } | null> {
-    const { rows } = await this.pool.query('SELECT data,revision FROM workspaces WHERE user_id=$1', [ownerId]);
-    return rows[0] ? { data: rows[0].data, revision: String(rows[0].revision) } : null;
+    const saved = await readWorkspace(this.pool, ownerId);
+    return saved && { data: saved.data, revision: saved.revision };
   }
   async sampleHistory(ownerId: string, sampleId: string): Promise<unknown[]> {
     return (await this.pool.query(`SELECT id,sample_code,actor_id,actor_name,type,changes,created_at
@@ -77,36 +79,29 @@ export class PgWorkspaceRepository implements WorkspaceRepository {
   async save(ownerId: string, revision: number, data: unknown, actor: { id: string; name: string }, sync?: ProjectSync): Promise<SaveResult> {
     try {
       return await withTransaction(this.pool, async (client): Promise<SaveResult> => {
-        const current = await client.query('SELECT data,revision FROM workspaces WHERE user_id=$1 FOR UPDATE', [ownerId]);
+        // The lock makes saves of one workspace take turns; rows are read after it, so they are the current ones.
+        const current = await client.query('SELECT revision FROM workspaces WHERE user_id=$1 FOR UPDATE', [ownerId]);
         if (Number(current.rows[0]?.revision || 0) !== revision || (!current.rows.length && revision !== 0)) return { conflict: true };
-        const json = JSON.stringify(data);
+        const parts = splitWorkspace(data);
+        if (parts.problems.length) throw new Error(`Workspace cannot be stored: ${parts.problems.join('; ')}`);
+        const before = await readWorkspace(client, ownerId);
+        const rest = JSON.stringify(parts.rest);
         const next = current.rows.length
-          ? await client.query('UPDATE workspaces SET data=$2::jsonb,revision=revision+1,updated_at=now() WHERE user_id=$1 RETURNING revision', [ownerId, json])
-          : await client.query('INSERT INTO workspaces(user_id,data,revision) VALUES($1,$2::jsonb,1) RETURNING revision', [ownerId, json]);
-        for (const change of diffSamples(current.rows[0]?.data, data)) {
+          ? await client.query('UPDATE workspaces SET data=$2::jsonb,revision=revision+1,updated_at=now() WHERE user_id=$1 RETURNING revision', [ownerId, rest])
+          : await client.query('INSERT INTO workspaces(user_id,data,revision) VALUES($1,$2::jsonb,1) RETURNING revision', [ownerId, rest]);
+        await writeWorkspace(client, ownerId, before, parts);
+        for (const change of diffSamples(before?.data, data)) {
           await client.query(`INSERT INTO sample_history(id,workspace_owner_id,sample_id,sample_code,actor_id,actor_name,type,changes)
             VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb)`, [randomUUID(), ownerId, change.sampleId, change.sampleCode, actor.id, actor.name, change.type, JSON.stringify(change.changes)]);
         }
-        if (sync) await this.syncProjects(client, ownerId, actor.id, sync);
+        for (const id of sync?.created ?? []) {
+          await client.query("INSERT INTO project_members(workspace_id,project_id,user_id,role) VALUES($1,$2,$3,'owner') ON CONFLICT DO NOTHING", [ownerId, id, actor.id]);
+        }
         return { conflict: false, revision: String(next.rows[0].revision) };
       });
     } catch (error) {
       if (isUnique(error)) return { conflict: true };
       throw error;
-    }
-  }
-  /** Keep project_state and project_members in step with the blob just written. Same transaction as the save. */
-  private async syncProjects(client: pg.PoolClient, workspaceId: string, actorId: string, sync: ProjectSync): Promise<void> {
-    for (const project of sync.upsert) {
-      await client.query(`INSERT INTO project_state(workspace_id,project_id,parent_id,hash) VALUES($1,$2,$3,$4)
-        ON CONFLICT (workspace_id,project_id) DO UPDATE SET parent_id=$3,hash=$4,rev=project_state.rev+1,updated_at=now()`, [workspaceId, project.id, project.parentId, project.hash]);
-    }
-    for (const id of sync.created) {
-      await client.query("INSERT INTO project_members(workspace_id,project_id,user_id,role) VALUES($1,$2,$3,'owner') ON CONFLICT DO NOTHING", [workspaceId, id, actorId]);
-    }
-    if (sync.remove.length) {
-      await client.query('DELETE FROM project_members WHERE workspace_id=$1 AND project_id = ANY($2)', [workspaceId, sync.remove]);
-      await client.query('DELETE FROM project_state WHERE workspace_id=$1 AND project_id = ANY($2)', [workspaceId, sync.remove]);
     }
   }
 }

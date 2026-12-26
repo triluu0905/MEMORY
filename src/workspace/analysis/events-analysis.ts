@@ -1,15 +1,8 @@
 /** Clicks and edits of the analysis results screens. Actions use data-an (not data-act) so viewers keep search, open and compare. */
 import { go, route } from '../core/route';
-import { findP, touch } from '../core/tree';
+import { touch } from '../core/tree';
 import { S, STORE, save, saveT } from '../core/state';
-import {
-  commitFileRemove,
-  delFiles,
-  pushUndo,
-  removeFileLater,
-  restoreFile,
-  toast,
-} from '../core/feedback';
+import { commitFileRemove, delFiles, pushUndo, removeFileLater, toast } from '../core/feedback';
 import { closeDlg } from '../dialogs/dialogs';
 import { render } from '../core/render';
 import { choose } from '../events/events-input';
@@ -55,19 +48,12 @@ async function saveThenRemove(files: Array<{ id: string }>): Promise<void> {
 function removeFile(k: number): void {
   const e = editable();
   if (!e) return;
-  const old = e.a.files.splice(k, 1)[0],
-    aid = e.a.id;
+  const old = e.a.files.splice(k, 1)[0];
   if (!old) return;
   AS.file = -1;
   AS.overlay = [];
   removeFileLater(old);
-  pushUndo('Đã gỡ tệp ' + old.name, () => {
-    const x = findAnalysis(aid);
-    if (!x || !restoreFile(old)) return false;
-    x.a.files.splice(Math.min(k, x.a.files.length), 0, old);
-    touch(x.p);
-    return true;
-  });
+  pushUndo('Đã gỡ tệp ' + old.name);
   touch(e.p);
   void saveThenRemove([old]);
 }
@@ -76,18 +62,10 @@ function deleteAnalysis(): void {
   if (!e) return;
   const list = e.p.analyses,
     at = list.indexOf(e.a),
-    a = e.a,
-    pid = e.p.id;
+    a = e.a;
   list.splice(at, 1);
   a.files.forEach(removeFileLater);
-  pushUndo('Đã xóa kết quả ' + (a.title || ''), () => {
-    const p = findP(pid);
-    if (!p || !a.files.every((f) => restoreFile(f))) return false;
-    const back = p.analyses || (p.analyses = []);
-    back.splice(Math.min(at, back.length), 0, a);
-    touch(p);
-    return true;
-  });
+  pushUndo('Đã xóa kết quả ' + (a.title || ''));
   touch(e.p);
   go('analysis');
   void saveThenRemove(a.files);

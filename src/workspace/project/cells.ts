@@ -1,7 +1,9 @@
+import { resultRows } from '../../lib/result-fields';
+import type { TrialStep } from '../../lib/workspace-types';
 import { esc, ext, opts } from '../core/util';
 import { STORE } from '../core/state';
 import { COND, U } from '../core/constants';
-function detailLines(d) {
+function detailLines(d: unknown) {
   return String(d || '')
     .split(/\n+/)
     .map(function (x) {
@@ -9,7 +11,7 @@ function detailLines(d) {
     })
     .filter(Boolean);
 }
-function stepGuide(pst) {
+function stepGuide(pst: { detail?: string } | null | undefined) {
   var L = pst ? detailLines(pst.detail) : [];
   if (!L.length) return '';
   return (
@@ -24,7 +26,7 @@ function stepGuide(pst) {
     '</ol></details>'
   );
 }
-function procCell(st, pst?: any) {
+function procCell(st: TrialStep, pst?: any) {
   var f = st.procFile;
   return (
     '<div class="pw">' +
@@ -47,9 +49,9 @@ function procCell(st, pst?: any) {
     '</textarea></div>'
   );
 }
-function concSum(st, aligned?: boolean) {
+function concSum(st: TrialStep, aligned?: boolean) {
   var c = st.cond || {},
-    conc = [];
+    conc: [string, string, string][] = [];
   /* Full table: one editable row per chemical, same grid as the chemical column. An empty value means "no concentration"; it is never stored as 0. */
   if (aligned)
     return (
@@ -121,7 +123,7 @@ function concSum(st, aligned?: boolean) {
     '</div>'
   );
 }
-var DEFU = { temp: '°C', time: 'min', pres: 'atm' };
+var DEFU: Record<string, string> = { temp: '°C', time: 'min', pres: 'atm' };
 /* Read view of a conditions or results cell: one row per value, framed like a field. The whole frame is the edit button; the pencil shows on hover or focus. */
 function pline(act: string, id: string, label: string, rows: string[][]) {
   var txt = rows
@@ -149,9 +151,9 @@ function pline(act: string, id: string, label: string, rows: string[][]) {
     '</span></button>'
   );
 }
-function condSum(st) {
+function condSum(st: TrialStep) {
   var c = st.cond || {},
-    env = [];
+    env: [string, string, unknown, string][] = [];
   COND.forEach(function (k) {
     var v = k[0] === 'pH' ? c.pH : c[k[0]] && c[k[0]].v;
     if (v !== undefined && v !== '' && v != null)
@@ -184,9 +186,14 @@ function condSum(st) {
     }),
   );
 }
-function resSum(st) {
-  var r = st.res || {},
-    has = (r.m0 && r.m0.v) || (r.m1 && r.m1.v) || r.yield;
+function resSum(st: TrialStep) {
+  const rows = resultRows(st.res)
+    .sort((a, b) => Number(b.key === 'yield') - Number(a.key === 'yield'))
+    .map((r) => [
+      r.key === 'm0' ? 'Ban đầu' : r.key === 'm1' ? 'Sau phản ứng' : r.label,
+      r.value + (r.unit ? ' ' + r.unit : ''),
+    ]);
+  const has = rows.length > 0;
   var btn =
     '<button class="pbtn" data-act="res" data-step="' +
     esc(st.id) +
@@ -200,13 +207,9 @@ function resSum(st) {
       : '<svg class="i"><use href="#i-plus"/></svg>') +
     '</button>';
   if (!has) return '<div class="pcard empty">' + btn + '</div>';
-  var rows: string[][] = [];
-  if (r.yield) rows.push(['Hiệu suất', r.yield + ' %']);
-  if (r.m0 && r.m0.v) rows.push(['Ban đầu', r.m0.v + ' ' + (r.m0.u || 'g')]);
-  if (r.m1 && r.m1.v) rows.push(['Sau phản ứng', r.m1.v + ' ' + (r.m1.u || 'g')]);
   return pline('res', st.id, 'Sửa kết quả', rows);
 }
-function imgCell(st) {
+function imgCell(st: TrialStep) {
   return (
     (st.images.length
       ? '<div class="imgs">' +

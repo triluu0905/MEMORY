@@ -3,6 +3,22 @@ import { $, esc } from '../core/util';
 import { language, locale, translateText } from '../../lib/i18n';
 import { S, STORE, saveT } from '../core/state';
 /* ---------- sample history ---------- */
+/* One row of GET /api/samples/:id/history. */
+type HistoryChange = { field: string; before: string; after: string };
+type HistoryEntry = {
+  created_at: string;
+  actor_id: string | null;
+  actor_name: string;
+  type: string;
+  changes: HistoryChange[];
+};
+type HistoryGroup = {
+  actorId: string | null;
+  actor: string;
+  newest: number;
+  oldest: number;
+  entries: HistoryEntry[];
+};
 var historyFocus: HTMLElement | null = null;
 var historyRequest = 0;
 function closeHistory() {
@@ -14,8 +30,8 @@ function closeHistory() {
   historyFocus?.focus();
   historyFocus = null;
 }
-function historyGroups(entries) {
-  var groups: any[] = [];
+function historyGroups(entries: HistoryEntry[]) {
+  var groups: HistoryGroup[] = [];
   entries.forEach(function (entry) {
     var prior = groups[groups.length - 1],
       time = new Date(entry.created_at).getTime();
@@ -38,7 +54,7 @@ function historyGroups(entries) {
   });
   return groups;
 }
-function historyChanges(entries) {
+function historyChanges(entries: HistoryEntry[]) {
   var changes = new Map<string, { field: string; before: string; after: string }>();
   entries
     .slice()
@@ -59,7 +75,7 @@ function historyChanges(entries) {
     return change.before !== change.after;
   });
 }
-function historyTime(time) {
+function historyTime(time: number | string) {
   return new Date(time).toLocaleString(locale(), {
     day: '2-digit',
     month: '2-digit',
@@ -68,7 +84,7 @@ function historyTime(time) {
     minute: '2-digit',
   });
 }
-function historyField(field) {
+function historyField(field: string) {
   return field
     .split(' · ')
     .map(function (part) {
@@ -80,7 +96,7 @@ function historyField(field) {
     })
     .join(' · ');
 }
-async function openHistory(id, trigger) {
+async function openHistory(id: string, trigger: HTMLElement) {
   var request = ++historyRequest;
   historyFocus = trigger;
   $('historyShade').classList.add('on');
@@ -91,7 +107,7 @@ async function openHistory(id, trigger) {
     '</small><h2>' +
     (language() === 'en' ? 'Sample' : 'Mẫu') +
     ' ' +
-    esc(trigger.closest('td').querySelector('input').value) +
+    esc(trigger.closest('td')!.querySelector('input')!.value) +
     '</h2></div><button class="history-close" data-close-history aria-label="' +
     esc(translateText('Đóng lịch sử')) +
     '">×</button></div><div class="history-body">' +
@@ -168,7 +184,8 @@ async function openHistory(id, trigger) {
         .join('');
   } catch (error) {
     if (request === historyRequest)
-      panel.querySelector('.history-body').textContent = error.message || 'Không tải được lịch sử.';
+      panel.querySelector('.history-body')!.textContent =
+        (error as Error).message || 'Không tải được lịch sử.';
   }
 }
 

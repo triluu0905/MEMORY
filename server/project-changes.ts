@@ -82,11 +82,13 @@ async function closeOne(client: pg.PoolClient, rows: Open[]): Promise<boolean> {
   const first = rows[0]!, batchId = randomUUID();
   await client.query('UPDATE project_changes SET batch_id=$2 WHERE id = ANY($1)', [rows.map(row => row.id), batchId]);
   if (!first.actor_id) return false;
-  const saved = await client.query('SELECT data FROM workspaces WHERE user_id=$1', [first.workspace_id]);
-  const flat = new Map(flattenProjects((saved.rows[0]?.data as { projects?: unknown } | undefined)?.projects).map(project => [project.id, project]));
-  if (!flat.has(first.project_id)) return false;
-  const chain: string[] = [];
-  for (let at: string | null = first.project_id; at && flat.has(at) && !chain.includes(at); at = flat.get(at)!.parentId) chain.push(at);
+  // The project and everything above it, nearest first. Empty when the project is gone.
+  const { rows: line } = await client.query<{ id: string; name: string | null }>(`WITH RECURSIVE line AS (
+      SELECT id, parent_id, data->>'name' AS name, 0 AS up FROM projects WHERE workspace_id=$1 AND id=$2
+      UNION ALL SELECT p.id, p.parent_id, p.data->>'name', line.up+1 FROM line JOIN projects p ON p.workspace_id=$1 AND p.id=line.parent_id
+    ) SELECT id, name FROM line ORDER BY up`, [first.workspace_id, first.project_id]);
+  if (!line.length) return false;
+  const chain = line.map(project => project.id);
   const owners = await client.query<{ project_id: string; user_id: string }>("SELECT project_id, user_id FROM project_members WHERE workspace_id=$1 AND role='owner' AND project_id = ANY($2)", [first.workspace_id, chain]);
   let recipient: string | null = null;
   for (const id of chain) { recipient = owners.rows.find(row => row.project_id === id)?.user_id ?? null; if (recipient) break; }
@@ -98,7 +100,7 @@ async function closeOne(client: pg.PoolClient, rows: Open[]): Promise<boolean> {
   const actor = await client.query<{ name: string }>('SELECT name FROM users WHERE id=$1', [first.actor_id]);
   const parts = [...new Set(rows.flatMap(row => row.parts))];
   await client.query("INSERT INTO notifications(id,user_id,kind,payload) VALUES($1,$2,'project_changes_batch',$3::jsonb)", [randomUUID(), recipient, JSON.stringify({
-    workspaceId: first.workspace_id, projectId: first.project_id, projectName: String(flat.get(first.project_id)!.own.name ?? first.project_id),
+    workspaceId: first.workspace_id, projectId: first.project_id, projectName: line[0]!.name ?? first.project_id,
     actorId: first.actor_id, actorName: actor.rows[0]?.name ?? '', saves: rows.length, parts, from: first.saved_at, to: rows.at(-1)!.saved_at, batchId
   })]);
   return true;

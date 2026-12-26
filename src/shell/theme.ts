@@ -2,7 +2,12 @@ const KEY = 'memory.theme';
 type Theme = 'light' | 'dark';
 
 function stored(): Theme | null {
-  try { const v = localStorage.getItem(KEY); return v === 'dark' || v === 'light' ? v : null; } catch { return null; }
+  try {
+    const v = localStorage.getItem(KEY);
+    return v === 'dark' || v === 'light' ? v : null;
+  } catch {
+    return null;
+  }
 }
 
 function current(): Theme {
@@ -21,7 +26,9 @@ function apply(t: Theme): void {
 }
 
 /** Applies the saved or system theme. Call early to avoid a flash. */
-export function initTheme(): void { apply(current()); }
+export function initTheme(): void {
+  apply(current());
+}
 
 /** Wires the topbar theme button. The choice is remembered in the browser. */
 export function bindThemeToggle(): void {
@@ -30,7 +37,11 @@ export function bindThemeToggle(): void {
   apply(current());
   btn.onclick = () => {
     const next: Theme = current() === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem(KEY, next); } catch { /* storage unavailable */ }
+    try {
+      localStorage.setItem(KEY, next);
+    } catch {
+      /* storage unavailable */
+    }
     apply(next);
   };
 }

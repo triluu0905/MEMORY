@@ -4,8 +4,10 @@ import { $ } from '../core/util';
 import { toast } from '../core/feedback';
 import { exportXlsx } from './zip-xlsx';
 import { dl } from './export-io';
-function fname(ext) {
-  var p = findP(XO.pid);
+/** Report canvas plus the y offsets (CSS px) where a PDF page may break. */
+type PageCanvas = HTMLCanvasElement & { brk?: number[] };
+function fname(ext: string) {
+  var p = findP(XO.pid)!;
   return (
     'MEMORY_' +
     codeOf(p) +
@@ -22,7 +24,7 @@ function fname(ext) {
   );
 }
 /* -- render report to canvas via SVG foreignObject -- */
-function reportCanvas(cb) {
+function reportCanvas(cb: (c: PageCanvas | null, err?: unknown) => void) {
   var src = $('paper'),
     W = 794,
     clone = src.cloneNode(true);
@@ -33,12 +35,14 @@ function reportCanvas(cb) {
   document.body.appendChild(hold);
   var H = Math.ceil(clone.getBoundingClientRect().height),
     top0 = clone.getBoundingClientRect().top,
-    brk = [];
-  clone.querySelectorAll('.rp-tb tr,.rp-c,.rp-bars div,.rp-k,.rp-h,h2').forEach(function (e) {
+    brk: number[] = [];
+  clone.querySelectorAll('.rp-tb tr,.rp-c,.rp-bars div,.rp-k,.rp-h,h2').forEach(function (
+    e: Element,
+  ) {
     var r = e.getBoundingClientRect();
     brk.push(Math.round((e.tagName === 'H2' ? r.top : r.bottom) - top0));
   });
-  clone.querySelectorAll('svg').forEach(function (s) {
+  clone.querySelectorAll('svg').forEach(function (s: SVGElement) {
     s.setAttribute('width', '100%');
     s.removeAttribute('height');
   });
@@ -57,17 +61,17 @@ function reportCanvas(cb) {
   var img = new Image();
   img.onload = function () {
     var sc = 2,
-      c = document.createElement('canvas');
+      c: PageCanvas = document.createElement('canvas');
     c.width = W * sc;
     c.height = H * sc;
-    var x = c.getContext('2d');
+    var x = c.getContext('2d')!;
     x.fillStyle = '#fff';
     x.fillRect(0, 0, c.width, c.height);
     x.scale(sc, sc);
     x.drawImage(img, 0, 0);
     try {
       c.toDataURL();
-      c['brk'] = brk;
+      c.brk = brk;
       cb(c);
     } catch (e) {
       cb(null, e);
@@ -78,19 +82,19 @@ function reportCanvas(cb) {
   };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
-function b64bin(d) {
+function b64bin(d: string) {
   var s = atob(d.split(',')[1]),
     u = new Uint8Array(s.length);
   for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   return u;
 }
-function pdfFromCanvas(c) {
+function pdfFromCanvas(c: PageCanvas) {
   var pw = 595.28,
     ph = 841.89,
     pxPage = Math.floor((c.width * ph) / pw),
     pages = [],
     enc = new TextEncoder();
-  var brk = (c['brk'] || []).map(function (v) {
+  var brk = (c.brk || []).map(function (v) {
       return v * 2;
     }),
     y = 0;
@@ -108,7 +112,7 @@ function pdfFromCanvas(c) {
       pc = document.createElement('canvas');
     pc.width = c.width;
     pc.height = pxPage;
-    var x = pc.getContext('2d');
+    var x = pc.getContext('2d')!;
     x.fillStyle = '#fff';
     x.fillRect(0, 0, pc.width, pc.height);
     x.drawImage(c, 0, y, c.width, h, 0, 0, c.width, h);
@@ -128,16 +132,16 @@ function pdfFromCanvas(c) {
     '] /Count ' +
     n +
     ' >>';
-  var chunks = [],
+  var chunks: Uint8Array<ArrayBuffer>[] = [],
     off = 0,
-    xref = [];
-  function add(s) {
+    xref: number[] = [];
+  function add(s: string | Uint8Array<ArrayBuffer>) {
     var b = typeof s === 'string' ? enc.encode(s) : s;
     chunks.push(b);
     off += b.length;
   }
   add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
-  var put = function (id, body) {
+  var put = function (id: number, body: string | (string | Uint8Array<ArrayBuffer>)[]) {
     xref[id] = off;
     add(id + ' 0 obj\n');
     if (typeof body === 'string') add(body + '\nendobj\n');
@@ -218,7 +222,7 @@ function doExport() {
     }
     if (XO.fmt === 'png') {
       c.toBlob(function (bl) {
-        dl(fname('png'), bl);
+        if (bl) dl(fname('png'), bl);
         done();
       }, 'image/png');
     } else {

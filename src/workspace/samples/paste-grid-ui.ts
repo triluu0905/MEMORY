@@ -1,4 +1,5 @@
 // Paste a range from Excel into the sample table (specs/paste-grid). Preview dialog, apply through the same fields as hand input, one Undo.
+import { autoYield } from '../../lib/yield';
 import { translateText as t } from '../../lib/i18n';
 import { paCanEdit } from '../../access/project-access-ui';
 import {
@@ -387,6 +388,9 @@ function setOf(p: any, st: any, set: SampleSet): void {
     if (typeof v === 'string') st.res[k] = v;
     else st.res[k] = Object.assign({}, st.res[k], v);
   });
+  // A pasted yield is the person's own number; pasted masses recalculate one the app wrote or left empty.
+  if (set.res.yield !== undefined) delete st.res.yAuto;
+  else if (set.res.m0 !== undefined || set.res.m1 !== undefined) autoYield(st.res);
   if (set.note !== undefined) st.note = set.note;
   st.upd = Date.now();
   void p;
@@ -432,21 +436,7 @@ function apply(): void {
   save();
   closeDlg();
   render();
-  pushUndo(t('Đã dán') + ' ' + n + ' ' + t('mẫu'), () => {
-    const q = findP(p.id);
-    if (!q) return false;
-    q.samples = q.samples.filter((s: any) => made.indexOf(s.id) < 0);
-    snap.forEach((x) => {
-      const s = q.samples.find((y: any) => y.id === x.sid);
-      const k = s ? stepIdx(s, x.stepId) : -1;
-      if (s && k >= 0) {
-        s.code = x.code;
-        s.steps[k] = x.step;
-      }
-    });
-    touch(q);
-    return true;
-  });
+  pushUndo(t('Đã dán') + ' ' + n + ' ' + t('mẫu'));
   if (pr.skipped.some((s) => s.level === 'skip')) toast(t('Một số ô không dán được'));
 }
 

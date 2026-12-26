@@ -1,7 +1,8 @@
 import { jsonBody, send } from '../http.js';
 import { addedAssignees } from '../assignee-check.js';
 import { checkProjectWrite } from '../project-access.js';
-import { mergeWorkspace, workspaceHashes, type Hashes } from '../project-merge.js';
+import { heldHashes, mergeWorkspace, sameHashes, workspaceHashes, type Hashes } from '../project-merge.js';
+import { workspaceProblems } from '../project-rows.js';
 import { validateWorkspace } from '../workspace-validate.js';
 import { route, type AccountCtx, type Route } from './route.js';
 
@@ -69,7 +70,8 @@ async function put({ req, res, url, deps, account }: AccountCtx): Promise<void> 
   const input = await jsonBody(req);
   const data = input.data as { projects?: unknown; charts?: unknown } | null;
   if (!data || !Array.isArray(data.projects) || !Array.isArray(data.charts)) return send(res, 400, { error: 'Invalid workspace' });
-  if (!validateWorkspace(data).ok) return send(res, 400, { error: 'Invalid workspace' });
+  // Without its own id a project or chart has no row to live in, so it would vanish without a trace.
+  if (!validateWorkspace(data).ok || workspaceProblems(data).length) return send(res, 400, { error: 'Invalid workspace' });
   const revision = Number(input.revision);
   if (!Number.isSafeInteger(revision) || revision < 0) return send(res, 400, { error: 'Invalid revision' });
   const row = await deps.repos.workspaces.accessRow(access.ownerId, account.id);
@@ -81,12 +83,14 @@ async function put({ req, res, url, deps, account }: AccountCtx): Promise<void> 
     const current = await deps.repos.workspaces.load(access.ownerId);
     const currentRevision = Number(current?.revision ?? 0);
     let next: unknown = input.data, stale: string[] = [];
-    if (currentRevision !== revision) {
+    // D-69: an equal revision does not prove the client holds the current content. After a merge the client gets the new
+    // revision but still holds old copies, so the base hashes decide too.
+    if (currentRevision !== revision || (baseHashes && !sameHashes(baseHashes, workspaceHashes(current?.data ?? null)))) {
       // P34: a client without base hashes cannot be merged, so the old revision rule applies.
       if (!baseHashes) return send(res, 409, { error: 'Workspace changed elsewhere' });
       const merged = mergeWorkspace(current?.data ?? { projects: [], charts: [] }, input.data, baseHashes);
       if (!merged.ok) return send(res, 409, { error: 'Workspace changed elsewhere', conflicts: merged.conflicts });
-      if (!validateWorkspace(merged.data).ok) return send(res, 409, { error: 'Workspace changed elsewhere' });
+      if (!validateWorkspace(merged.data).ok || workspaceProblems(merged.data).length) return send(res, 409, { error: 'Workspace changed elsewhere' });
       next = merged.data; stale = merged.stale;
     }
     // D-27: only the project owner, granted editors and the workspace owner or business admin may change a project.
@@ -98,7 +102,7 @@ async function put({ req, res, url, deps, account }: AccountCtx): Promise<void> 
     const saved = await deps.repos.workspaces.save(access.ownerId, currentRevision, next, account, verdict.sync);
     if (saved.conflict) continue;
     await deps.repos.projects.recordChanges(access.ownerId, account.id, current?.data ?? null, next, verdict.sync.upsert.map(item => item.id));
-    return send(res, 200, { revision: saved.revision, hashes: workspaceHashes(next), stale });
+    return send(res, 200, { revision: saved.revision, hashes: baseHashes ? heldHashes(input.data, baseHashes, next) : workspaceHashes(next), stale });
   }
   return send(res, 409, { error: 'Workspace changed elsewhere' });
 }

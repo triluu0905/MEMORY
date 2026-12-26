@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
+import { testDatabaseUrl } from './helpers/test-database.mjs';
+import { prepareRows, putDocument, readDocument } from './helpers/workspace-rows.mjs';
 
 // project-tasks step 5 (R1): several owners per project, last-owner rule, task clean-up on revoke. Disposable database only; schema.sql drops the one-owner index (step 6).
 const proj = (id, extra = {}) => ({ id, name: id, status: 'active', samples: [], processes: [], children: [], ...extra });
 test('several owners and task clean-up', async () => {
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl || databaseUrl === process.env.DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a separate disposable PostgreSQL database');
+  const databaseUrl = testDatabaseUrl();
   const pool = new pg.Pool({ connectionString: databaseUrl });
   const uploadDir = await mkdtemp(join(tmpdir(), 'memory-pa-'));
   const port = 25000 + Math.floor(Math.random() * 10000);
@@ -19,7 +20,7 @@ test('several owners and task clean-up', async () => {
   const userIds = [], orgIds = [];
   let server;
   try {
-    await pool.query(await readFile(new URL('../server/schema.sql', import.meta.url), 'utf8'));
+    await prepareRows(pool);
     server = spawn(process.execPath, ['dist-server/server/server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, DATABASE_URL: databaseUrl, UPLOAD_DIR: uploadDir, PORT: String(port), NODE_ENV: 'development' }, stdio: 'ignore' });
     let ready = false;
     for (let attempt = 0; attempt < 40 && !ready; attempt += 1) {
@@ -53,7 +54,7 @@ test('several owners and task clean-up', async () => {
     await pool.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'admin')", [org, P.admin.id]);
     for (const who of [P.alice, P.bob, P.carol, P.viewer]) await pool.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'member')", [org, who.id]);
     for (const [who, role] of [[P.alice, 'editor'], [P.bob, 'editor'], [P.carol, 'editor'], [P.viewer, 'viewer']]) await pool.query('INSERT INTO workspace_members(workspace_owner_id,user_id,role) VALUES($1,$2,$3)', [biz, who.id, role]);
-    await pool.query("INSERT INTO workspaces(user_id,data,revision) VALUES($1,$2,1)", [biz, JSON.stringify({ projects: [], charts: [] })]);
+    await putDocument(pool, biz, { projects: [], charts: [] });
 
     const url = path => `${path}${path.includes('?') ? '&' : '?'}workspace=${biz}`;
     const api = (who, method, path, payload) => call(url(path), method, payload, who.cookie);
@@ -67,7 +68,7 @@ test('several owners and task clean-up', async () => {
     const owners = async id => (await rows(id)).filter(r => r.role === 'owner').map(r => r.user_id).sort();
     const setRole = (actor, projectId, who, role) => api(actor, 'PUT', '/api/project-members', { projectId, userId: who.id, role });
     const step = (id, assigneeIds) => ({ id, name: id, assigneeIds, due: null, taskNote: '' });
-    const stored = async () => (await pool.query('SELECT data FROM workspaces WHERE user_id=$1', [biz])).rows[0].data;
+    const stored = async () => (await readDocument(pool, biz)).data;
     const assignees = async (pid, sid) => { const p = find((await stored()).projects, pid); return p.processes.flatMap(x => x.steps).find(s => s.id === sid).assigneeIds ?? []; };
 
     const withSteps = (id, steps, children = []) => proj(id, { processes: [{ id: `${id}-pr`, name: 'pr', steps }], children });
@@ -130,11 +131,11 @@ test('several owners and task clean-up', async () => {
     // AC-32: a revoke while another person saves: neither edit is lost
     assert.equal((await setRole(P.alice, 'pa', P.bob, 'editor')).status, 200);
     assert.equal((await save(P.alice, d => { find(d.projects, 'pa').processes[0].steps[1].assigneeIds = [P.bob.id]; })).status, 200);
-    const [r1, r2] = await Promise.all([
-      setRole(P.alice, 'pa', P.bob, 'none'),
-      save(P.alice, d => { find(d.projects, 'pa').name = 'renamed during revoke'; })
-    ]);
-    assert.equal(r1.status, 200); assert.equal(r2.status, 200);
+    // The revoke edits pa's tasks too. When it lands between alice's load and her save, she is told (409) and saves again on the new copy.
+    const rename = () => save(P.alice, d => { find(d.projects, 'pa').name = 'renamed during revoke'; });
+    const [r1, r2] = await Promise.all([setRole(P.alice, 'pa', P.bob, 'none'), rename()]);
+    assert.equal(r1.status, 200);
+    if (r2.status !== 200) { assert.equal(r2.status, 409); assert.equal((await rename()).status, 200); }
     const after = await stored();
     assert.equal(find(after.projects, 'pa').name, 'renamed during revoke', 'concurrent edit kept');
     assert.deepEqual(await assignees('pa', 's2'), [], 'assignee removed');

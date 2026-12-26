@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
+import { testDatabaseUrl } from './helpers/test-database.mjs';
+import { fingerprint, prepareRows, putDocument } from './helpers/workspace-rows.mjs';
 
 // D-27 step 2: P1 to P11. Who may change which project. Disposable database only.
 const proj = (id, extra = {}) => ({ id, name: id, status: 'active', samples: [], processes: [], children: [], ...extra });
 test('per-project write rules', async () => {
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl || databaseUrl === process.env.DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a separate disposable PostgreSQL database');
+  const databaseUrl = testDatabaseUrl();
   const pool = new pg.Pool({ connectionString: databaseUrl });
   const uploadDir = await mkdtemp(join(tmpdir(), 'memory-pa-'));
   const port = 25000 + Math.floor(Math.random() * 10000);
@@ -19,7 +20,7 @@ test('per-project write rules', async () => {
   const userIds = [], orgIds = [];
   let server;
   try {
-    await pool.query(await readFile(new URL('../server/schema.sql', import.meta.url), 'utf8'));
+    await prepareRows(pool);
     server = spawn(process.execPath, ['dist-server/server/server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, DATABASE_URL: databaseUrl, UPLOAD_DIR: uploadDir, PORT: String(port), NODE_ENV: 'development' }, stdio: 'ignore' });
     let ready = false;
     for (let attempt = 0; attempt < 40 && !ready; attempt += 1) {
@@ -52,8 +53,8 @@ test('per-project write rules', async () => {
     await pool.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'admin')", [org, P.admin.id]);
     for (const who of [P.alice, P.bob, P.viewer]) await pool.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'member')", [org, who.id]);
     for (const [who, role] of [[P.alice, 'editor'], [P.bob, 'editor'], [P.viewer, 'viewer']]) await pool.query('INSERT INTO workspace_members(workspace_owner_id,user_id,role) VALUES($1,$2,$3)', [biz, who.id, role]);
-    // legacy project: in the blob, no project_members row (pre-migration data)
-    await pool.query("INSERT INTO workspaces(user_id,data,revision) VALUES($1,$2,1)", [biz, JSON.stringify({ projects: [proj('legacy')], charts: [] })]);
+    // legacy project: stored, but nobody has a right on it (pre-migration data)
+    await putDocument(pool, biz, { projects: [proj('legacy')], charts: [] });
 
     const url = `/api/workspace?workspace=${biz}`;
     const get = who => call(url, 'GET', undefined, who.cookie);
@@ -66,12 +67,13 @@ test('per-project write rules', async () => {
       return call(url, 'PUT', { data, revision: loaded.data.revision }, who.cookie);
     };
     const find = (list, id) => { for (const item of list) { if (item.id === id) return item; const hit = find(item.children ?? [], id); if (hit) return hit; } return null; };
-    const state = async () => (await pool.query('SELECT md5(data::text) AS h, revision FROM workspaces WHERE user_id=$1', [biz])).rows[0];
+    /** Covers every table a save can write to, so a refused save is proven to change none of them. */
+    const state = () => fingerprint(pool, biz);
     const denied = async (who, change, label) => {
       const before = await state();
       const response = await edit(who, change);
       assert.equal(response.status, 403, `${label}: expected 403, got ${response.status}`);
-      assert.deepEqual(await state(), before, `${label}: blob and revision must not change`);
+      assert.deepEqual(await state(), before, `${label}: no row may change`);
     };
     const owners = async id => (await pool.query("SELECT user_id,role FROM project_members WHERE workspace_id=$1 AND project_id=$2 ORDER BY role", [biz, id])).rows;
 
@@ -156,8 +158,8 @@ test('per-project write rules', async () => {
     // reorder of own project among strangers' projects is allowed
     assert.equal((await edit(P.bob, d => { const mine = d.projects.splice(d.projects.findIndex(p => p.id === 'pb-fresh'), 1)[0]; d.projects.unshift(mine); })).status, 200);
 
-    // project_state follows the blob
-    const stored = (await pool.query("SELECT count(*)::int AS n FROM project_state WHERE workspace_id=$1 AND project_id='pb-fresh'", [biz])).rows[0].n;
+    // the project row follows the save
+    const stored = (await pool.query("SELECT count(*)::int AS n FROM projects WHERE workspace_id=$1 AND id='pb-fresh'", [biz])).rows[0].n;
     assert.equal(stored, 1);
 
     // P9: a member removed from the workspace loses access; a suspended business is read only for everyone

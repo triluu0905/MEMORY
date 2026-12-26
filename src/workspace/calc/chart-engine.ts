@@ -1,8 +1,9 @@
 import { esc, fmt, num } from '../core/util';
 import { sci } from './calc-math';
+import type { Cell, ChartTable, Engine, Pt, Series, Tpl } from './chart-types';
 /* ---------- CHART ---------- */
 var PAL = ['#2E5C57', '#1FB5BD', '#C9962E', '#5F78BE', '#C1654E', '#7A5BA8', '#3DBE8B', '#8A6420'];
-function lin(xs, ys) {
+function lin(xs: number[], ys: number[]) {
   var n = xs.length;
   if (n < 2) return null;
   var mx = 0,
@@ -35,12 +36,12 @@ function lin(xs, ys) {
     r2: sst ? 1 - sr / sst : 1,
     se: n > 2 ? Math.sqrt(sr / (n - 2)) : 0,
     n: n,
-    f: function (x) {
+    f: function (x: number) {
       return a * x + b;
     },
   };
 }
-function poly2(xs, ys) {
+function poly2(xs: number[], ys: number[]) {
   var n = xs.length;
   if (n < 3) return null;
   var s = [0, 0, 0, 0, 0],
@@ -88,24 +89,24 @@ function poly2(xs, ys) {
   return {
     c: [c0, c1, c2],
     r2: sst ? 1 - sr / sst : 1,
-    f: function (x) {
+    f: function (x: number) {
       return c0 + c1 * x + c2 * x * x;
     },
   };
 }
-function r2f(v) {
+function r2f(v: number) {
   return (+v).toFixed(4);
 }
-function sgn(v, d = 4) {
-  return (v < 0 ? ' − ' : ' + ') + fmt(Math.abs(v), d == null ? 4 : d);
+function sgn(v: number, d = 4) {
+  return (fmt(v, d) !== '0' && v < 0 ? ' − ' : ' + ') + fmt(Math.abs(v), d);
 }
-function eqLin(L, xv = 'x', yv = 'y') {
+function eqLin(L: { a: number; b: number }, xv = 'x', yv = 'y') {
   return (yv || 'y') + ' = ' + fmt(L.a, 4) + (xv || 'x') + sgn(L.b);
 }
-function cols(t) {
+function cols(t: ChartTable) {
   return t.cols;
 }
-var TPL = {
+var TPL: Record<string, Tpl> = {
   tpc: {
     eng: 'calib',
     grp: 'Định lượng hợp chất',
@@ -194,10 +195,10 @@ var TPL = {
     desc: 'Nhiều chuỗi dữ liệu, dạng điểm, đường hoặc cột, có đường xu hướng.',
   },
 };
-var ENG = {
+var ENG: Record<string, Engine> = {
   calib: {
     tables: function (ch) {
-      var t = TPL[ch.tpl];
+      var t = TPL[ch!.tpl];
       return [
         {
           k: 'std',
@@ -221,7 +222,7 @@ var ENG = {
       ];
     },
     seed: function (id) {
-      var S1 = {
+      var S1 = (<Record<string, number[][]>>{
         tpc: [
           [0, 0.012],
           [20, 0.215],
@@ -246,7 +247,7 @@ var ENG = {
           [600, 0.571],
           [800, 0.746],
         ],
-      }[id];
+      })[id];
       return {
         std: S1.map(function (r) {
           return r.map(String);
@@ -266,7 +267,7 @@ var ENG = {
     },
     run: function (ch, t) {
       var d = ch.data,
-        P = [];
+        P: Pt[] = [];
       (d.std || []).forEach(function (r) {
         var x = num(r[0]),
           y = num(r[1]);
@@ -296,12 +297,12 @@ var ENG = {
       out.eq = [eqLin(L), 'R² = ' + r2f(L.r2)];
       var lod = (3.3 * L.se) / L.a,
         loq = (10 * L.se) / L.a,
-        SP = [],
+        SP: Pt[] = [],
         rows = '';
       (d.smp || []).forEach(function (r) {
         var a = num(r[1]);
         if (a == null) return;
-        var c = (a - L.b) / L.a,
+        var c = (a - L!.b) / L!.a,
           df = num(r[2]) || 1,
           v = num(r[3]),
           m = num(r[4]),
@@ -398,7 +399,7 @@ var ENG = {
     run: function (ch, t) {
       var a0 = num(ch.params.a0),
         cu = ch.params.cu || '',
-        P = [],
+        P: Pt[] = [],
         rows = '';
       var out: any = {
         xl: 'Nồng độ (' + cu + ')',
@@ -424,7 +425,7 @@ var ENG = {
             return v != null;
           })
           .map(function (a) {
-            return ((a0 - a) / a0) * 100;
+            return ((a0! - a) / a0!) * 100;
           });
         if (!I.length) return;
         var m =
@@ -482,8 +483,8 @@ var ENG = {
         out.fits.push({
           f:
             mode === 'log'
-              ? function (x) {
-                  return x > 0 ? L.a * Math.log10(x) + L.b : NaN;
+              ? function (x: number) {
+                  return x > 0 ? L!.a * Math.log10(x) + L!.b : NaN;
                 }
               : L.f,
           s: 0,
@@ -573,25 +574,25 @@ var ENG = {
     run: function (ch, t) {
       var tu = ch.params.tu || '',
         cu = ch.params.cu || '',
-        P = [];
+        P: Pt[] = [];
       (ch.data.d || []).forEach(function (r) {
         var x = num(r[0]),
           y = num(r[1]);
         if (x != null && y != null && y > 0) P.push({ x: x, y: y });
       });
       var tr = [
-          function (c) {
+          function (c: number) {
             return c;
           },
-          function (c) {
+          function (c: number) {
             return Math.log(c);
           },
-          function (c) {
+          function (c: number) {
             return 1 / c;
           },
         ],
         lab = ['[A]', 'ln[A]', '1/[A]'],
-        o = t.order,
+        o = t.order as number,
         fits = [0, 1, 2].map(function (k) {
           return lin(
             P.map(function (p) {
@@ -628,14 +629,14 @@ var ENG = {
         out.fits.push({
           f:
             o === 0
-              ? function (x) {
+              ? function (x: number) {
                   return A0 - k * x;
                 }
               : o === 1
-                ? function (x) {
+                ? function (x: number) {
                     return A0 * Math.exp(-k * x);
                   }
-                : function (x) {
+                : function (x: number) {
                     return 1 / (1 / A0 + k * x);
                   },
           s: 0,
@@ -748,7 +749,7 @@ var ENG = {
     run: function (ch) {
       var su = ch.params.su || '',
         vu = ch.params.vu || '',
-        P = [];
+        P: { s: number; v: number }[] = [];
       (ch.data.d || []).forEach(function (r) {
         var s = num(r[0]),
           v = num(r[1]);
@@ -785,7 +786,7 @@ var ENG = {
           }),
         });
         out.fits.push({
-          f: function (x) {
+          f: function (x: number) {
             return (Vm * x) / (Km + x);
           },
           s: 0,
@@ -823,7 +824,7 @@ var ENG = {
   xy: {
     tables: function (ch) {
       var c = [['x', (ch && ch.params.xn) || 'X']];
-      (ch ? ch.params.sn : ['Chuỗi 1', 'Chuỗi 2']).forEach(function (n, i) {
+      (ch ? ch.params.sn : ['Chuỗi 1', 'Chuỗi 2']).forEach(function (n: string, i: number) {
         c.push(['y' + i, n]);
       });
       return [{ k: 'd', name: 'Dữ liệu', cols: c, dyn: true }];
@@ -845,9 +846,9 @@ var ENG = {
       return { xn: 'Nhiệt độ (°C)', sn: ['Ethanol 96%', 'Methanol'] };
     },
     run: function (ch) {
-      var cats = [],
-        ser = (ch.params.sn || []).map(function (n, i) {
-          var P = [];
+      var cats: Cell[] = [],
+        ser: Series[] = ((ch.params.sn || []) as string[]).map(function (n, i) {
+          var P: Pt[] = [];
           (ch.data.d || []).forEach(function (r, j) {
             var x = num(r[0]),
               y = num(r[i + 1]);
@@ -901,8 +902,8 @@ var ENG = {
               var A = Math.exp(G.b);
               F = {
                 r2: G.r2,
-                f: function (x) {
-                  return A * Math.exp(G.a * x);
+                f: function (x: number) {
+                  return A * Math.exp(G!.a * x);
                 },
               };
               e = 'y = ' + fmt(A, 4) + '·e^(' + fmt(G.a, 4) + 'x)';
@@ -922,8 +923,8 @@ var ENG = {
             if (H) {
               F = {
                 r2: H.r2,
-                f: function (x) {
-                  return x > 0 ? H.a * Math.log(x) + H.b : NaN;
+                f: function (x: number) {
+                  return x > 0 ? H!.a * Math.log(x) + H!.b : NaN;
                 },
               };
               e = 'y = ' + fmt(H.a, 4) + '·ln x' + sgn(H.b);

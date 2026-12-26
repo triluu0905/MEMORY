@@ -5,7 +5,7 @@ import { findP, touch } from '../../core/tree';
 import { S, STORE, logA, save } from '../../core/state';
 import { removeEntry, fileIds } from '../../../lib/trash';
 import { render } from '../../core/render';
-import { toast } from '../../core/feedback';
+import { forgetHistory, toast } from '../../core/feedback';
 import { esc } from '../../core/util';
 import { restoreFromTrash } from '../../trash/trash-ops';
 import { blockedText, trashRows } from '../../trash/trash-view';
@@ -72,6 +72,7 @@ register('trashPurge', async (ctx) => {
   touch(p);
   logA('Xóa vĩnh viễn <b>' + esc(gone.label) + '</b>', p.id);
   save();
+  forgetHistory();
   render();
   dropFiles(fileIds(gone));
 });
@@ -97,6 +98,7 @@ register('trashEmpty', async () => {
   });
   logA('Dọn sạch thùng rác (' + rows.length + ' mục)', null);
   save();
+  forgetHistory();
   render();
   dropFiles(files);
 });

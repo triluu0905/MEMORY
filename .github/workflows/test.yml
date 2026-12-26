@@ -27,4 +27,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run test:integration
+      # Everything that needs no database: format, types, i18n, unit tests, build.
+      - run: npm run check
+      # Database suites. Runs even when check fails, so one red step does not hide the other.
+      - run: npm run test:db
+        if: ${{ !cancelled() }}

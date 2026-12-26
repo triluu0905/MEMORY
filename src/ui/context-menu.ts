@@ -83,7 +83,8 @@ export function openContextMenu(
       b.setAttribute('aria-checked', String(item.checked));
       const cb = document.createElement('span');
       cb.className = 'ctx-cb' + (item.checked ? ' on' : '');
-      cb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+      cb.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
       b.appendChild(cb);
     }
     b.tabIndex = -1;
@@ -143,7 +144,9 @@ export function openContextMenu(
 }
 
 function enabledItems(): HTMLButtonElement[] {
-  return menu ? Array.from(menu.querySelectorAll<HTMLButtonElement>('.ctx-item:not(:disabled)')) : [];
+  return menu
+    ? Array.from(menu.querySelectorAll<HTMLButtonElement>('.ctx-item:not(:disabled)'))
+    : [];
 }
 
 function onOutside(e: Event): void {

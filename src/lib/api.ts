@@ -1,8 +1,26 @@
-export interface Account { id: string; email: string; name: string; lab: string; language: 'vi' | 'en'; username?: string | null; emailVerified?: boolean; emailVerificationRequired?: boolean }
-export interface Workspace { projects: unknown[]; charts: unknown[]; [key: string]: unknown }
+export interface Account {
+  id: string;
+  email: string;
+  name: string;
+  lab: string;
+  language: 'vi' | 'en';
+  username?: string | null;
+  emailVerified?: boolean;
+  emailVerificationRequired?: boolean;
+}
+export interface Workspace {
+  projects: unknown[];
+  charts: unknown[];
+  [key: string]: unknown;
+}
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string) { super(message); }
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -14,8 +32,10 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   }
   const data: unknown = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = typeof data === 'object' && data !== null && 'error' in data
-      ? String(data.error) : 'Yêu cầu không thành công.';
+    const message =
+      typeof data === 'object' && data !== null && 'error' in data
+        ? String(data.error)
+        : 'Yêu cầu không thành công.';
     throw new ApiError(response.status, message);
   }
   return data as T;

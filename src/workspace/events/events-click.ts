@@ -7,7 +7,7 @@ import './actions/all';
 document.addEventListener('click', function (e) {
   var g = (e.target as HTMLInputElement).closest('[data-go]');
   if (g) {
-    go(g.dataset.go);
+    go(g.dataset.go as string);
     closeSide();
     return;
   }
@@ -19,7 +19,7 @@ document.addEventListener('click', function (e) {
   }
   var gs = (e.target as HTMLInputElement).closest<HTMLElement>('[data-gosample]');
   if (gs) {
-    pickHit({ p: gs.dataset.pp, sid: gs.dataset.gosample });
+    pickHit({ p: gs.dataset.pp as string, sid: gs.dataset.gosample });
     return;
   }
   var gt = (e.target as HTMLInputElement).closest<HTMLElement>('[data-gotab]');

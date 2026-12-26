@@ -1,8 +1,10 @@
+import { resultText } from '../../lib/result-fields';
 import { COND } from '../core/constants';
 import { XO, concTxt, reportHTML, xList, xLoad, xSave } from './report';
 import { $, fdate } from '../core/util';
 import { isPresent } from '../../lib/trial-progress';
-function dl(name, data, type = 'application/octet-stream') {
+import type { Project } from '../../lib/workspace-types';
+function dl(name: string, data: BlobPart, type = 'application/octet-stream') {
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: type }));
   a.download = name;
@@ -13,9 +15,9 @@ function dl(name, data, type = 'application/octet-stream') {
     a.remove();
   }, 500);
 }
-function csv(p) {
-  var q = function (v) {
-    v = String(v == null ? '' : v);
+function csv(p: Project) {
+  var q = function (x: unknown) {
+    var v = String(x == null ? '' : x);
     return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   };
   var rows = [
@@ -32,6 +34,7 @@ function csv(p) {
       'm0',
       'm1',
       'Hiệu suất (%)',
+      'Kết quả',
       'Hình ảnh',
       'Ghi chú',
     ],
@@ -73,7 +76,8 @@ function csv(p) {
         env,
         r.m0 && r.m0.v ? r.m0.v + ' ' + r.m0.u : '',
         r.m1 && r.m1.v ? r.m1.v + ' ' + r.m1.u : '',
-        r.yield || '',
+        r.yield ?? '',
+        resultText(r).join('; '),
         st.images
           .map(function (x) {
             return x.name;
@@ -91,7 +95,7 @@ function csv(p) {
 }
 
 var xTimer: any = 0;
-function xEvents(e) {
+function xEvents(e: Event) {
   var t = e.target as HTMLInputElement;
   if (t.dataset.xt) {
     XO[t.dataset.xt] = t.value;
@@ -112,7 +116,7 @@ function xEvents(e) {
     XO.pid = t.value;
     xLoad();
     document.querySelectorAll<HTMLTextAreaElement>('[data-xt]').forEach(function (a) {
-      a.value = XO[a.dataset.xt];
+      a.value = XO[a.dataset.xt as string];
     });
     $('paper').innerHTML = reportHTML();
     $('xinfo').textContent = xList().length + ' dự án · A4';

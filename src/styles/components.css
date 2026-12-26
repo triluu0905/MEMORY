@@ -1,5 +1,6 @@
 /* ============ GENERIC ============ */
-.view{padding:22.4px;display:flex;flex-direction:column;gap:17.6px;max-width:1875px;width:100%;animation:fade .35s ease}
+.view{padding:22.4px;display:flex;flex-direction:column;gap:17.6px;width:100%;margin-inline:auto;animation:fade .35s ease}
+@media (min-width:1600px){.view{width:90%}.verifybar{margin-inline:calc(5% + 22.4px)}}
 @keyframes fade{from{opacity:0;transform:translateY(4.8px)}to{opacity:1;transform:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
 /* Title text, subtitle and card body share one left edge; the accent bar sits in the card padding. */

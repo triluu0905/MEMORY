@@ -13,7 +13,7 @@ import { TPL } from '../../calc/chart-engine';
 
 register('newChart', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  var nc = newChart(b.dataset.k, S.lastP && findP(S.lastP) ? S.lastP : null);
+  var nc = newChart(b.dataset.k as string, S.lastP && findP(S.lastP) ? S.lastP : null);
   charts().unshift(nc);
   save();
   go('chart', nc.id);
@@ -22,7 +22,7 @@ register('newChart', (ctx) => {
 register('addRow', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   var cc1 = findC(route.id);
-  cc1.data[b.dataset.t].push([]);
+  cc1.data[b.dataset.t as string].push([]);
   $('sheets').innerHTML = sheetHTML(cc1);
   redraw();
 });
@@ -30,7 +30,7 @@ register('addRow', (ctx) => {
 register('delRow', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   var cc2 = findC(route.id);
-  cc2.data[b.dataset.t].splice(+b.dataset.i, 1);
+  cc2.data[b.dataset.t as string].splice(Number(b.dataset.i), 1);
   $('sheets').innerHTML = sheetHTML(cc2);
   redraw();
 });
@@ -38,7 +38,7 @@ register('delRow', (ctx) => {
 register('clrSheet', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   var cc3 = findC(route.id);
-  cc3.data[b.dataset.t] = [[], [], [], [], []];
+  cc3.data[b.dataset.t as string] = [[], [], [], [], []];
   $('sheets').innerHTML = sheetHTML(cc3);
   redraw(true);
 });
@@ -54,9 +54,9 @@ register('addSer', (ctx) => {
 register('delSer', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   var cc5 = findC(route.id),
-    j = +b.dataset.j;
+    j = Number(b.dataset.j);
   cc5.params.sn.splice(j, 1);
-  cc5.data.d.forEach(function (r) {
+  cc5.data.d.forEach(function (r: unknown[]) {
     r.splice(j + 1, 1);
   });
   $('sheets').innerHTML = sheetHTML(cc5);
@@ -93,13 +93,7 @@ register('confirmDelChart', (ctx) => {
   save();
   closeDlg();
   go('chart');
-  if (cdel)
-    pushUndo('Đã xóa biểu đồ “' + cdel.name + '”', function () {
-      var l3 = charts();
-      l3.splice(Math.min(cdi, l3.length), 0, cdel);
-      S.charts = l3;
-      return true;
-    });
+  if (cdel) pushUndo('Đã xóa biểu đồ “' + cdel.name + '”');
 });
 
 register('chartPng', (ctx) => {
@@ -138,7 +132,7 @@ register('fromProj', (ctx) => {
     toast('Hãy gắn biểu đồ với một dự án trước');
     return;
   }
-  var rows = [];
+  var rows: string[][] = [];
   walk([pp], function (x) {
     x.samples.forEach(function (sm) {
       var tv = condVal(sm, 'temp'),
@@ -153,7 +147,7 @@ register('fromProj', (ctx) => {
   cc10.params.xn = 'Nhiệt độ (°C)';
   cc10.params.sn = ['Hiệu suất (%)'];
   cc10.data.d = rows.sort(function (a, b2) {
-    return a[0] - b2[0];
+    return Number(a[0]) - Number(b2[0]);
   });
   save();
   render();
@@ -164,7 +158,7 @@ register('switchTpl', (ctx) => {
   e.preventDefault();
   var cc11 = findC(route.id);
   cc11.tpl = b.dataset.k;
-  cc11.name = TPL[b.dataset.k].name;
+  cc11.name = TPL[b.dataset.k as keyof typeof TPL].name;
   save();
   render();
 });
