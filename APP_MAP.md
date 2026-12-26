@@ -18,13 +18,12 @@ App là Vite multi-page: thư mục này là `root` của Vite nên các file HT
 | `server/` | API Node.js: `routes/`, `repositories/`, `schema.sql`. Schema chạy lại khi server khởi động. |
 | `tests/`, `specs/` | Test chạy bằng `npm run test:*`; `specs/` là spec từng tính năng. `npm run check:density` chạy quy tắc độ gọn và ảnh đối chiếu cho bảng Thí nghiệm (cần máy chủ đang chạy; xem M14 trong Memory UI Checks). |
 | `assets/` | Logo và hình tĩnh (hiện chỉ `index.html` tham chiếu). |
-| `demo/` | Bản demo chạy trình duyệt, dữ liệu trong `localStorage`, đăng lên GitHub Pages. Tách riêng khỏi app thật; không dùng chung code với `src/`. |
 | `ops/` | Script và systemd unit để sao lưu, xóa bản cũ, thử khôi phục trên server. |
 | `backups/`, `uploads/` | Dữ liệu cục bộ, bị gitignore. Không commit. |
 | `dist/`, `dist-server/` | Kết quả build, tự sinh, bị gitignore. Sửa ở `src/` và `server/`, không sửa ở đây. |
 | `.env`, `.env.example` | Cấu hình local. `.env` bị gitignore. |
 
-Ngoài `app/` (trong thư mục `memory/` của vault) còn có `ops/docker-compose.yml` (database thật, mật khẩu ở `ops/.env`), `backups/` (SQL dump thủ công trước mỗi thay đổi lớn) và `source/` (bản HTML/JS cũ của prototype, gần giống `demo/`). Ba thư mục này không thuộc build.
+Ngoài `app/` (trong thư mục `memory/` của vault) còn có `ops/docker-compose.yml` (database thật, mật khẩu ở `ops/.env`) và `backups/` (SQL dump thủ công trước mỗi thay đổi lớn). Hai thư mục này không thuộc build.
 
 ## Tìm mã giao diện nhanh
 
