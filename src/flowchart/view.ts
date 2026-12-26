@@ -332,8 +332,8 @@ export function openFlowView(input: ViewInput): void {
   if (!embedded) document.body.appendChild(shade);
   const ro = new ResizeObserver(() => apply());
   ro.observe(stage);
-  // The main flowchart view fills the page height from its top edge down. The small read-only preview keeps its own height.
-  const fills = embedded && input.mount?.id !== 'flowMountRO';
+  // An embedded flowchart fills the page height from its top edge down.
+  const fills = embedded;
   // Space taken by the sticky page header, so the chart can start right under it.
   const topGap = () =>
     (document.querySelector('header.top')?.getBoundingClientRect().bottom ?? 0) + 8;

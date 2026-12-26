@@ -2,9 +2,9 @@
 const TYPED_FIELDS = new Set(
   'name title code purpose detail note taskNote procText lab username srcName'.split(' '),
 );
-// Names the app gives new or unnamed items. They are interface text, so they keep translating.
+// Names the app gives new or unnamed items, and copies of them. They are interface text, so they keep translating.
 const APP_NAMES =
-  /^(Dự án( mới( \d+)?| chưa đặt tên)?|Mẫu|Mẫu cần xác định|Sơ đồ( \d+)?|Quy trình( chung)?)$/;
+  /^(Dự án( mới( \d+)?| chưa đặt tên)?|Mẫu|Mẫu cần xác định|Sơ đồ( \d+)?|Quy trình( chung)?)( \(bản sao\))*$/;
 
 export function userText(data: unknown, appNames: string[] = []): Set<string> {
   const skip = new Set(appNames);
