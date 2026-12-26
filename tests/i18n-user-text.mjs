@@ -49,5 +49,9 @@ test('a user name stays as written inside a joined sentence', () => {
 test('names the app gives and interface text still translate', () => {
   assert.equal(i18n.translateText('Dự án mới'), 'New project');
   assert.equal(i18n.translateText('Quy trình chung'), 'General procedure');
+  assert.equal(
+    i18n.translateText('Quy trình chung (bản sao) (bản sao) · 3 bước'),
+    'General procedure (copy) (copy) · 3 steps',
+  );
   assert.equal(i18n.translateText('Xóa'), 'Delete');
 });

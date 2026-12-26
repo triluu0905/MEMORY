@@ -42,7 +42,7 @@ table.lab{border-collapse:separate;border-spacing:0;width:100%;min-width:1280px;
 .flow-shade{position:fixed;inset:0;z-index:80;background:#15302c66}
 .flow-panel{position:absolute;top:0;right:0;width:min(720px,100vw);height:100%;display:flex;flex-direction:column;background:var(--card);box-shadow:-8px 0 24px #102a2933;padding:16px 19.2px}
 .flow-panel.flow-embed{position:static;width:auto;height:min(70vh,512px);padding:0;box-shadow:none}
-.flow-panel.flow-fill{min-height:420px}.flow-fill .flow-side{width:272px}.flowro .flow-panel.flow-embed{height:288px}.wsflow{margin-top:9.6px}.wsflow summary{cursor:pointer;font-weight:600;font-size:10.4px}.flowmount{margin-top:6.4px}
+.flow-panel.flow-fill{min-height:420px}.flow-fill .flow-side{width:272px}.flowmount{margin-top:6.4px}
 .flow-head{display:flex;align-items:start;justify-content:space-between;gap:12.8px;padding-bottom:9.6px;border-bottom:1px solid var(--line)}
 .flow-head h2{margin:3.2px 0 0;font-size:16.8px}
 .flow-tools{display:flex;flex-wrap:wrap;gap:6.4px;padding:9.6px 0}

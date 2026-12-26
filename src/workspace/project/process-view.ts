@@ -5,7 +5,7 @@ import { PEOPLE, procAsk, procSamples, procSel, stStyle, stepHasData } from './p
 import { detailLines } from './cells';
 import { esc } from '../core/util';
 import { presentTrials, trialProgress } from '../../lib/trial-progress';
-import { flowBox, hasFlow, procView, wsFlowOpen } from './flows';
+import { flowBox, procView } from './flows';
 import { crumb } from '../shell/topbar';
 /* Where the Quy trình panel sits on the Thí nghiệm tab: hidden (default, so the table gets the full width), left, top or right.
    The key is new so every user starts hidden once; the panel opens from Tùy chỉnh > Vị trí quy trình. */
@@ -75,11 +75,9 @@ function procPanel(p: Project) {
     (bare
       ? '<button type="button" class="wsnone" data-ptab="process"><b>Chưa mô tả quy trình</b><span>Gõ tên bước ở trên, hoặc mở tab Quy trình để nhập từ file hay dán văn bản.</span></button>'
       : '') +
-    (hasFlow(pr)
-      ? '<details class="wsflow"' +
-        (wsFlowOpen ? ' open' : '') +
-        '><summary>Sơ đồ quy trình</summary><div id="flowMountRO" class="flowro"></div></details>'
-      : '') +
+    (bare
+      ? ''
+      : '<div class="prow"><button type="button" class="btn sm" data-ptab="process"><svg class="i"><use href="#i-sub"/></svg>Mở tab Quy trình</button></div>') +
     '<div class="wsl">Ghi chú chung</div><textarea class="ta wsnote" data-pnote="' +
     esc(pr.id) +
     '" placeholder="Nguyên tắc chung, lưu ý an toàn, điều cần nhớ cho cả quy trình…" aria-label="Ghi chú chung của quy trình">' +
