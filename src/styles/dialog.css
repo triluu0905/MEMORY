@@ -25,6 +25,8 @@
 .hint{font-size:10px;color:var(--muted);padding:8px 9.6px;border-radius:8px;background:var(--g50);border:1px solid var(--line2)}
 .calcy{display:flex;align-items:center;justify-content:space-between;gap:9.6px;padding:9.6px 11.2px;border-radius:9.6px;background:var(--g50);border:1px solid var(--line2)}
 .calcy b{font-family:var(--head);font-size:20.8px;color:var(--gt)}
+.calcy .btn[hidden]{display:none}
+.hint.warn{color:var(--amber-t);background:var(--amber2);border-color:var(--amber-line)}
 .df{display:flex;justify-content:flex-end;gap:6.4px;padding:11.2px 16px;border-top:1px solid var(--line2)}
 .lightbox .dlg{width:min(688px,100%)}
 .lb-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px;font-variant-numeric:tabular-nums}

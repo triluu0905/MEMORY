@@ -7,6 +7,7 @@ import { xEvents } from '../export/export-io';
 import { all, findP, findStep, pathOf, touch, walk } from '../core/tree';
 import { $, esc, setPath, today, uid } from '../core/util';
 import { sugY } from '../dialogs/dialogs';
+import { autoYield } from '../../lib/yield';
 import { breakdown, ownerName, procById, procSel, stColClose, stCtx } from '../project/process';
 import { IMP, impOpen, readProc } from '../dialogs/import-doc';
 import { renderTree } from '../shell/sidebar';
@@ -78,10 +79,12 @@ document.addEventListener('input', function (e) {
       if (dx && dx.u == null)
         dx.u = { temp: '°C', time: 'min', pres: 'atm', stir: 'rpm', m0: 'g', m1: 'g' }[dp[1]];
     }
+    if (t.dataset.path === 'res.yield') delete f.st.res.yAuto;
+    if (/^res\.m[01]\./.test(t.dataset.path)) autoYield(f.st.res);
     if (t.dataset.path !== 'date') f.st.upd = Date.now();
     touch(f.p);
     save();
-    if (/^res\.m/.test(t.dataset.path)) sugY(t.dataset.step);
+    if (/^res\.(m|y)/.test(t.dataset.path)) sugY(t.dataset.step);
     return;
   }
   if (t.dataset.sample) {
@@ -197,6 +200,7 @@ document.addEventListener('change', function (e) {
     var f = findStep(t.dataset.step);
     if (!f) return;
     setPath(f.st, t.dataset.path, t.value);
+    if (/^res\.m[01]\./.test(t.dataset.path)) autoYield(f.st.res);
     f.st.upd = Date.now();
     save();
     sugY(t.dataset.step);

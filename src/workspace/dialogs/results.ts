@@ -1,6 +1,6 @@
 import { RESULT_FIELDS, type ResultValue } from '../../lib/result-fields';
-import type { TrialStep } from '../../lib/workspace-types';
-import { $, MASSF, esc, fmt, isVol, num, opts } from '../core/util';
+import { autoYield, calcYield, yieldText, yieldWarning } from '../../lib/yield';
+import { $, esc, opts } from '../core/util';
 import { findStep, touch } from '../core/tree';
 import { save } from '../core/state';
 import { render } from '../core/render';
@@ -127,10 +127,18 @@ export function resDlg(id: string) {
     if (hasRows) html += '</div>';
     if (r.yield !== undefined)
       html +=
-        '<div class="calcy"><div><span class="tagm">Gợi ý · η = m₁ / m₀ × 100</span><div id="ySug"></div></div><button class="btn cy sm" data-act="applyY" data-step="' +
+        '<label class="result-picker"><span>Hiệu suất cho</span><select class="ipt" data-menu="1" data-step="' +
+        esc(id) +
+        '" data-path="res.ytype" aria-label="Hiệu suất cho"><option value="synth"' +
+        (r.ytype === 'extract' ? '' : ' selected') +
+        '>Tổng hợp</option><option value="extract"' +
+        (r.ytype === 'extract' ? ' selected' : '') +
+        '>Tách chiết</option></select></label>' +
+        '<div class="calcy"><div><span class="tagm">η = m₁ / m₀ × 100</span><div id="ySug"></div></div><button class="btn cy sm" id="yUse" data-act="applyY" data-step="' +
         esc(id) +
         '">Dùng giá trị</button></div>' +
-        '<div class="hint">Với phản ứng tổng hợp, hãy nhập <b>m₀</b> là khối lượng lý thuyết của sản phẩm để η là hiệu suất thực tế.</div>';
+        '<div class="hint warn" id="yWarn" role="status" hidden></div>' +
+        '<div class="hint" id="yHint"></div>';
     body.innerHTML = html;
     sugY(id);
   }
@@ -145,6 +153,7 @@ export function resDlg(id: string) {
       if (!field || st.res[key] !== undefined) return;
       st.res[key] = key === 'yield' ? '' : { v: '', u: field.units[0] };
     }
+    autoYield(st.res);
     persist();
     paint();
     const path =
@@ -159,6 +168,10 @@ export function resDlg(id: string) {
     const key = button.dataset.resultRemove!;
     if (key.startsWith('custom.')) st.res.custom.splice(Number(key.split('.')[1]), 1);
     else delete st.res[key];
+    if (key === 'yield') {
+      delete st.res.yAuto;
+      delete st.res.ytype;
+    } else autoYield(st.res);
     persist();
     paint();
     // select-menu enhances asynchronously; restore focus to its button when ready.
@@ -167,24 +180,29 @@ export function resDlg(id: string) {
   paint();
   setTimeout(() => body.querySelector<HTMLButtonElement>('.result-picker .sm-btn')?.focus(), 80);
 }
-function calcY(st: TrialStep): number | null {
-  const r = st.res || {};
-  const a = num(r.m0?.v),
-    b = num(r.m1?.v);
-  if (a == null || b == null || !a) return null;
-  const ua = r.m0.u || 'g',
-    ub = r.m1.u || 'g';
-  if (isVol(ua) !== isVol(ub) || !MASSF[ua] || !MASSF[ub]) return null;
-  return ((b * MASSF[ub]) / (a * MASSF[ua])) * 100;
-}
+/** Brings the yield row in line with the trial: value, lock, suggestion, warning and the name of m₀. */
 export function sugY(id: string) {
   const el = $('ySug');
   if (!el) return;
-  const f = findStep(id),
-    y = f ? calcY(f.st) : null;
+  const f = findStep(id);
+  if (!f) return;
+  const r = f.st.res || {},
+    y = calcYield(r),
+    extract = r.ytype === 'extract',
+    input = $('yIn') as HTMLInputElement;
   el.textContent =
-    y == null
-      ? 'Nhập m₀ và m₁ cùng loại đơn vị (khối lượng hoặc thể tích).'
-      : '≈ ' + fmt(y, 2) + ' %';
-  el.dataset.v = y == null ? '' : fmt(y, 2);
+    y == null ? 'Nhập m₀ và m₁ cùng loại đơn vị để tự tính.' : '≈ ' + yieldText(y) + ' %';
+  el.dataset.v = y == null ? '' : yieldText(y);
+  input.value = String(r.yield ?? '');
+  input.readOnly = !!r.yAuto;
+  // Only a value typed earlier can differ from the calculation; the app's own value follows it.
+  $('yUse').hidden = y == null || !!r.yAuto;
+  const warning = yieldWarning(r);
+  $('yWarn').textContent = warning;
+  $('yWarn').hidden = !warning;
+  $('yHint').textContent = extract
+    ? 'η tự tính khi nhập m₀ và m₁. Với tách chiết, m₀ là khối lượng nguyên liệu ban đầu.'
+    : 'η tự tính khi nhập m₀ và m₁. Với phản ứng tổng hợp, m₀ là khối lượng lý thuyết của sản phẩm, tính từ chất hết.';
+  const m0 = $('result-label-m0');
+  if (m0) m0.textContent = extract ? 'Khối lượng ban đầu' : 'Khối lượng lý thuyết của sản phẩm';
 }
