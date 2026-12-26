@@ -29,20 +29,33 @@ function walk(list: unknown, where: string, problems: string[], positions: Map<s
   });
 }
 
+/** What would be lost or ambiguous as rows, and where every project stands among its siblings. */
+function survey(document: Json): { problems: string[]; positions: Map<string, number> } {
+  const problems: string[] = [], positions = new Map<string, number>(), chartIds = new Set<string>();
+  walk(document.projects, 'projects', problems, positions);
+  const { charts } = document;
+  if (charts !== undefined && !Array.isArray(charts)) problems.push('charts không phải danh sách');
+  for (const [index, chart] of (Array.isArray(charts) ? charts : []).entries()) {
+    const id = idOf(chart);
+    if (id === null) { problems.push(`biểu đồ thiếu id: charts[${index}]`); continue; }
+    if (chartIds.has(id)) problems.push(`biểu đồ trùng id "${id}": charts[${index}]`);
+    chartIds.add(id);
+  }
+  return { problems, positions };
+}
+/** Reasons a document cannot be stored as rows. Empty when it can. */
+export const workspaceProblems = (document: unknown): string[] => (isObject(document) ? survey(document).problems : ['tài liệu không phải một đối tượng']);
+
 export function splitWorkspace(document: unknown): SplitResult {
   const result: SplitResult = { rest: {}, projects: [], charts: [], problems: [], detachedCharts: [] };
   if (!isObject(document)) { result.problems.push('tài liệu không phải một đối tượng'); return result; }
   const { projects, charts, ...rest } = document;
   result.rest = rest;
-  const positions = new Map<string, number>();
-  walk(projects, 'projects', result.problems, positions);
-  if (charts !== undefined && !Array.isArray(charts)) result.problems.push('charts không phải danh sách');
-  const chartIds = new Set<string>();
+  const { problems, positions } = survey(document);
+  result.problems = problems;
   for (const [index, chart] of (Array.isArray(charts) ? charts : []).entries()) {
     const id = idOf(chart);
-    if (id === null) { result.problems.push(`biểu đồ thiếu id: charts[${index}]`); continue; }
-    if (chartIds.has(id)) result.problems.push(`biểu đồ trùng id "${id}": charts[${index}]`);
-    chartIds.add(id);
+    if (id === null) continue;
     const wanted = typeof chart.project === 'string' && chart.project !== '' ? chart.project : null;
     const projectId = wanted !== null && positions.has(wanted) ? wanted : null;
     if (wanted !== null && projectId === null) result.detachedCharts.push(id);

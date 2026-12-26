@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
 import { testDatabaseUrl } from './helpers/test-database.mjs';
+import { prepareRows, putDocument } from './helpers/workspace-rows.mjs';
 
 // D-27 step 4: P12, P13, P15, P24, P25. Grants, access requests, follows, hand-over when a person leaves. Disposable database only.
 const proj = (id, extra = {}) => ({ id, name: id, status: 'active', samples: [], processes: [], children: [], ...extra });
@@ -19,7 +20,7 @@ test('grants and requests', async () => {
   const userIds = [], orgIds = [];
   let server;
   try {
-    await pool.query(await readFile(new URL('../server/schema.sql', import.meta.url), 'utf8'));
+    await prepareRows(pool);
     server = spawn(process.execPath, ['dist-server/server/server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, DATABASE_URL: databaseUrl, UPLOAD_DIR: uploadDir, PORT: String(port), NODE_ENV: 'development' }, stdio: 'ignore' });
     let ready = false;
     for (let attempt = 0; attempt < 40 && !ready; attempt += 1) {
@@ -53,7 +54,7 @@ test('grants and requests', async () => {
     await pool.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'admin'),($3,$4,'admin')", [org, P.admin.id, org2, P.eve.id]);
     for (const who of [P.alice, P.bob, P.carol, P.viewer]) await pool.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'member')", [org, who.id]);
     for (const [who, role] of [[P.alice, 'editor'], [P.bob, 'editor'], [P.carol, 'editor'], [P.viewer, 'viewer']]) await pool.query('INSERT INTO workspace_members(workspace_owner_id,user_id,role) VALUES($1,$2,$3)', [biz, who.id, role]);
-    await pool.query("INSERT INTO workspaces(user_id,data,revision) VALUES($1,$2,1),($3,$2,1)", [biz, JSON.stringify({ projects: [], charts: [] }), biz2]);
+    for (const id of [biz, biz2]) await putDocument(pool, id, { projects: [], charts: [] });
 
     const url = (path, ws = biz) => `${path}${path.includes('?') ? '&' : '?'}workspace=${ws}`;
     const api = (who, method, path, payload, ws = biz) => call(url(path, ws), method, payload, who.cookie);

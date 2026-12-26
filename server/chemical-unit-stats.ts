@@ -43,7 +43,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const out = process.argv[2];
   if (!out) { console.error('Usage: npm run stats:chemical-units -- <out.json>'); process.exit(2); }
   const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
-  pool.query("SELECT user_id AS id, data->'projects' AS projects FROM workspaces")
+  pool.query('SELECT workspace_id AS id, jsonb_agg(data) AS projects FROM projects GROUP BY workspace_id')
     .then(async ({ rows }) => { const stats = countUnits(rows); await writeFile(out, JSON.stringify({ minLabs: MIN_LABS, rows: stats }, null, 1)); console.log(`wrote ${stats.length} rows to ${out}`); return pool.end(); })
     .catch(error => { console.error(error); process.exit(1); });
 }

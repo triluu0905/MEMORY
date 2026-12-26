@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import pg from 'pg';
 import { testDatabaseUrl } from './helpers/test-database.mjs';
+import { prepareRows, putDocument, readDocument } from './helpers/workspace-rows.mjs';
 
 // D-27 step 3: P21, P29 to P34. Per-project merge on concurrent saves. Disposable database only.
 const proj = (id, extra = {}) => ({ id, name: id, status: 'active', samples: [], processes: [], children: [], ...extra });
@@ -19,7 +20,7 @@ test('per-project merge', async () => {
   const userIds = [], orgIds = [];
   let server;
   try {
-    await pool.query(await readFile(new URL('../server/schema.sql', import.meta.url), 'utf8'));
+    await prepareRows(pool);
     server = spawn(process.execPath, ['dist-server/server/server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, DATABASE_URL: databaseUrl, UPLOAD_DIR: uploadDir, PORT: String(port), NODE_ENV: 'development' }, stdio: 'ignore' });
     let ready = false;
     for (let attempt = 0; attempt < 40 && !ready; attempt += 1) {
@@ -52,13 +53,13 @@ test('per-project merge', async () => {
     await pool.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'admin')", [org, P.admin.id]);
     for (const who of [P.alice, P.bob, P.viewer]) await pool.query("INSERT INTO organization_members(organization_id,user_id,role) VALUES($1,$2,'member')", [org, who.id]);
     for (const [who, role] of [[P.alice, 'editor'], [P.bob, 'editor'], [P.viewer, 'viewer']]) await pool.query('INSERT INTO workspace_members(workspace_owner_id,user_id,role) VALUES($1,$2,$3)', [biz, who.id, role]);
-    await pool.query("INSERT INTO workspaces(user_id,data,revision) VALUES($1,$2,1)", [biz, JSON.stringify({ projects: [], charts: [] })]);
+    await putDocument(pool, biz, { projects: [], charts: [] });
 
     const url = `/api/workspace?workspace=${biz}`;
     const snap = async who => { const r = await call(url, 'GET', undefined, who.cookie); assert.equal(r.status, 200); assert.ok(r.data.hashes, 'GET returns hashes'); return { data: structuredClone(r.data.data), revision: r.data.revision, hashes: r.data.hashes }; };
     const put = (who, s, change, withHashes = true) => { change(s.data); return call(url, 'PUT', { data: s.data, revision: s.revision, ...(withHashes ? { baseHashes: s.hashes } : {}) }, who.cookie); };
     const find = (list, id) => { for (const item of list) { if (item.id === id) return item; const hit = find(item.children ?? [], id); if (hit) return hit; } return null; };
-    const blob = async () => (await pool.query('SELECT data, revision FROM workspaces WHERE user_id=$1', [biz])).rows[0];
+    const blob = () => readDocument(pool, biz);
     const ids = data => data.projects.map(p => p.id);
 
     // setup: alice owns pa, bob owns pb
