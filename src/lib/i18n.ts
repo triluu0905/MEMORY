@@ -380,7 +380,7 @@ export function translateText(value: string): string {
   return withUserText(() => translated(value));
 }
 
-const TRANSLATED_ATTRIBUTES = ['placeholder', 'title', 'aria-label'];
+const TRANSLATED_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'data-label'];
 
 function translateTree(root: Node): void {
   if (root.nodeType === Node.TEXT_NODE && root.nodeValue) {

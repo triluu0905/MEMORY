@@ -17,69 +17,71 @@ function vArchive() {
   var list = ar.filter(function (p) {
     return !q || p.name.toLowerCase().indexOf(q) > -1;
   });
-  var card = function (p: Project) {
-    var ns = 0,
-      ch = -1;
-    walk([p], function (x) {
-      ch++;
-      ns += x.samples.length;
-    });
-    var dn = Math.max(0, Math.floor((Date.now() - new Date(p.archived || 0).getTime()) / 864e5));
-    var dt = new Date(p.archived || 0).toLocaleDateString(locale(), {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-    return {
-      dn: dn,
-      t: new Date(p.archived || 0).getTime(),
-      h:
-        '<div class="rrow ar"><span class="code">' +
-        codeOf(p) +
-        '</span><div class="anm"><b>' +
-        esc(p.name) +
-        '</b><span class="rs">Lưu trữ ngày ' +
-        dt +
-        '</span></div><span class="rs">' +
-        ns +
-        ' mẫu</span><span class="rs">' +
-        ch +
-        ' dự án con</span><span class="rs rel">' +
-        (dn ? dn + ' ngày trước' : 'Hôm nay') +
-        '</span><div class="arb"><button class="btn sm" data-act="archOpen" data-pid="' +
-        esc(p.id) +
-        '">Mở xem</button><button class="btn sm pri" data-act="unarchive" data-pid="' +
-        esc(p.id) +
-        '"><svg class="i"><use href="#i-unarchive"/></svg>Khôi phục</button></div></div>',
-    };
-  };
-  var cards = list.map(card).sort(function (x: any, y: any) {
-      return y.t - x.t;
-    }),
-    grp = function (t: string, f: (n: number) => boolean) {
-      var g = cards.filter(function (c: any) {
-        return f(c.dn);
+  var rows = list
+    .map(function (p: Project) {
+      var samples = 0,
+        subs = -1;
+      walk([p], function (x) {
+        subs++;
+        samples += x.samples.length;
       });
-      return g.length
-        ? '<div class="agh">' +
-            t +
-            '</div>' +
-            g
-              .map(function (c: any) {
-                return c.h;
-              })
-              .join('')
-        : '';
-    };
-  var body =
-    grp('Trong 30 ngày qua', function (n) {
-      return n <= 30;
-    }) +
-    grp('Cũ hơn', function (n) {
-      return n > 30;
+      var at = new Date(p.archived || 0).getTime();
+      return {
+        p: p,
+        at: at,
+        samples: samples,
+        subs: subs,
+        days: Math.floor((Date.now() - at) / 864e5),
+      };
+    })
+    .sort(function (x, y) {
+      return y.at - x.at;
     });
+  // A count column with no value in any row is left out.
+  var hasSamples = rows.some((r) => r.samples),
+    hasSubs = rows.some((r) => r.subs),
+    span = 4 + (hasSamples ? 1 : 0) + (hasSubs ? 1 : 0);
+  var count = (label: string, n: number) => '<td data-label="' + label + '">' + (n || '') + '</td>';
+  var row = function (r: (typeof rows)[number]) {
+    var id = esc(r.p.id);
+    return (
+      '<tr><td data-label="Mã"><span class="code">' +
+      codeOf(r.p) +
+      '</span></td><td data-label="Tên"><b>' +
+      esc(r.p.name) +
+      '</b></td><td data-label="Lưu trữ lúc">' +
+      new Date(r.at).toLocaleDateString(locale(), {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      }) +
+      '</td>' +
+      (hasSamples ? count('Số mẫu', r.samples) : '') +
+      (hasSubs ? count('Dự án con', r.subs) : '') +
+      '<td class="ra"><div class="ract"><button class="btn sm" data-act="archOpen" data-pid="' +
+      id +
+      '">Mở xem</button><button class="btn sm" data-act="unarchive" data-pid="' +
+      id +
+      '"><svg class="i"><use href="#i-unarchive"/></svg>Khôi phục</button></div></td></tr>'
+    );
+  };
+  // Group names only help when there are two groups.
+  var recent = rows.filter((r) => r.days <= 30),
+    older = rows.filter((r) => r.days > 30);
+  var group = (title: string, g: typeof rows) =>
+    (g.length && g.length < rows.length
+      ? '<tr><td class="agh" colspan="' + span + '">' + title + '</td></tr>'
+      : '') + g.map(row).join('');
+  var table =
+    '<div class="ovtw"><table class="ovt rowtbl"><thead><tr><th>Mã</th><th>Tên</th><th>Lưu trữ lúc</th>' +
+    (hasSamples ? '<th>Số mẫu</th>' : '') +
+    (hasSubs ? '<th>Dự án con</th>' : '') +
+    '<th aria-label="Thao tác"></th></tr></thead><tbody>' +
+    group('Trong 30 ngày qua', recent) +
+    group('Cũ hơn', older) +
+    '</tbody></table></div>';
   return (
-    '<div class="view"><div class="phead"><div><h1>Lưu trữ</h1><p>Dự án đã hoàn thành. Dữ liệu vẫn xem và xuất được, và có thể khôi phục.</p></div>' +
+    '<div class="view arch"><div class="phead"><div><h1>Lưu trữ</h1><p>Dự án đã hoàn thành. Dữ liệu vẫn xem và xuất được, và có thể khôi phục.</p></div>' +
     (ar.length
       ? '<input class="ipt" type="search" data-archq placeholder="Tìm dự án đã lưu trữ" value="' +
         esc(S.open.archQ || '') +
@@ -87,9 +89,7 @@ function vArchive() {
       : '') +
     '</div>' +
     (list.length
-      ? '<div class="card"><div class="ch"><div><h3>Các dự án lưu trữ</h3></div></div><div class="resume">' +
-        body +
-        '</div></div>'
+      ? '<div class="card">' + table + '</div>'
       : '<div class="card">' +
         (ar.length
           ? emptyBlock('search', 'Không có dự án khớp', 'Thử từ khóa khác.', '')
