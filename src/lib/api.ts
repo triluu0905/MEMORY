@@ -1,3 +1,4 @@
+export type Features = { tableLayout: boolean };
 export interface Account {
   id: string;
   email: string;

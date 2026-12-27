@@ -1,11 +1,16 @@
-import { ApiError, json, request, type Account } from './api';
+import { ApiError, json, request, type Account, type Features } from './api';
 
 let current: Account | null = null;
+/** Switches the server turned on. Read with the session; everything is off until then. */
+let features: Features = { tableLayout: false };
 export const auth = {
   session: () => current,
+  features: () => features,
   async restore(): Promise<Account | null> {
     try {
-      current = (await request<{ user: Account }>('/me')).user;
+      const me = await request<{ user: Account; features?: Partial<Features> }>('/me');
+      current = me.user;
+      features = { tableLayout: me.features?.tableLayout === true };
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) current = null;
       else throw error;
