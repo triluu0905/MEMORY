@@ -58,6 +58,8 @@ const patternPairs: Array<[string, string]> = [
   ['{t0} là bắt buộc', '{t0} is required'],
   // Sample history labels: "Bước 2 · Hóa chất 1 · Nồng độ".
   ['Hóa chất {#0} · {t1}', 'Chemical {#0} · {t1}'],
+  // `{0}`, not `{t0}`: the name of a custom field is the user's own text.
+  ['Trường riêng · {0}', 'Custom field · {0}'],
   ['{t0} tối đa {#1} ký tự', '{t0} can be at most {#1} characters'],
   ['Tối đa {#1} từ đồng nghĩa', 'At most {#1} synonyms'],
   ['{0} dự án không nối được về gốc', '{0} projects cannot be linked back to a root'],

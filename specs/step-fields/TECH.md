@@ -1,6 +1,6 @@
 # Kế hoạch kỹ thuật: trường tự tạo theo bước
 
-Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Đã xong bước 0 đến 2; bước 3 chưa bắt đầu. Hành vi: `PRODUCT.md`. Kiểm: `ACCEPTANCE.md`. Quyết định: D-74. Mức rủi ro: R1, vì thay đổi dữ liệu dự án đã lưu.
+Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Đã xong bước 0 đến 3; bước 4 chưa bắt đầu. Hành vi: `PRODUCT.md`. Kiểm: `ACCEPTANCE.md`. Quyết định: D-74. Mức rủi ro: R1, vì thay đổi dữ liệu dự án đã lưu.
 
 ## Thiết kế
 

@@ -1,5 +1,6 @@
 /** Checks a workspace document before it is stored. Identifier fields must be plain tokens so they can never carry markup. */
 import { projectAnalysisProblem } from './analysis-validate.js';
+import { FIELDS_MAX, FIELD_NAME_MAX, FIELD_UNIT_MAX, FIELD_VALUE_MAX, isFieldId } from '../src/lib/step-fields.js';
 import { TRASH_MAX } from '../src/lib/trash.js';
 const TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 const ID_KEYS = new Set(['id', 'project', 'tpl', 'status', 'sid', 'pid']);
@@ -100,6 +101,42 @@ export function taskProblem(step: Record<string, unknown>): string | null {
   return null;
 }
 
+const FIELD_KEYS = new Set(['id', 'name', 'unit', 'hidden']);
+const VALUE_KEYS = new Set(['v']);
+
+/**
+ * Checks the user's own fields of a procedure step (specs/step-fields). Returns a reason or null.
+ * Two equal names are accepted: refusing them would block every save, and the dialog already prevents it.
+ */
+export function stepFieldsProblem(step: Record<string, unknown>): string | null {
+  if (step.fields === undefined) return null;
+  if (!Array.isArray(step.fields) || step.fields.length > FIELDS_MAX) return 'bad step fields';
+  const seen = new Set<string>();
+  for (const field of step.fields) {
+    if (!plain(field) || !onlyKeys(field, FIELD_KEYS)) return 'bad step field';
+    if (!isFieldId(field.id) || seen.has(field.id)) return 'bad step field id';
+    if (typeof field.name !== 'string' || !field.name.trim() || field.name.length > FIELD_NAME_MAX) return 'bad step field name';
+    if (typeof field.unit !== 'string' || field.unit.length > FIELD_UNIT_MAX) return 'bad step field unit';
+    if (field.hidden !== undefined && typeof field.hidden !== 'boolean') return 'bad step field hidden';
+    seen.add(field.id);
+  }
+  return null;
+}
+
+/** Checks the field values of a list of trials. A value whose field is gone is accepted, so no save loses it. */
+export function trialValuesProblem(trials: unknown): string | null {
+  if (!Array.isArray(trials)) return null;
+  for (const trial of trials) {
+    if (!plain(trial) || trial.values === undefined) continue;
+    if (!plain(trial.values)) return 'bad field values';
+    for (const [id, value] of Object.entries(trial.values)) {
+      if (!isFieldId(id)) return 'bad field value id';
+      if (!plain(value) || !onlyKeys(value, VALUE_KEYS) || typeof value.v !== 'string' || value.v.length > FIELD_VALUE_MAX) return 'bad field value';
+    }
+  }
+  return null;
+}
+
 const TRASH_KINDS = new Set(['sample', 'procedure', 'flow', 'pstep']);
 
 /** Checks a project's trash list (specs/trash/TECH.md). Returns a reason or null. */
@@ -121,9 +158,11 @@ export function trashProblem(trash: unknown): string | null {
     const item = entry.item;
     if (entry.kind !== 'pstep' && item.flow !== undefined) { const bad = flowProblem(item.flow); if (bad) return bad; }
     if (entry.kind === 'procedure' && Array.isArray(item.steps)) {
-      for (const step of item.steps) { if (plain(step)) { const bad = taskProblem(step); if (bad) return bad; } }
+      for (const step of item.steps) { if (plain(step)) { const bad = taskProblem(step) || stepFieldsProblem(step); if (bad) return bad; } }
     }
-    if (entry.kind === 'pstep') { const bad = taskProblem(item); if (bad) return bad; }
+    if (entry.kind === 'pstep') { const bad = taskProblem(item) || stepFieldsProblem(item); if (bad) return bad; }
+    const valuesBad = (entry.kind === 'sample' && trialValuesProblem(item.steps)) || trialValuesProblem(entry.perSample?.map((x: { step: unknown }) => x.step));
+    if (valuesBad) return valuesBad;
   }
   return null;
 }
@@ -136,7 +175,10 @@ function flowProblems(projects: unknown, depth: number): string | null {
     if (project.purpose !== undefined && (typeof project.purpose !== 'string' || project.purpose.length > TASK_LIMITS.purpose)) return 'bad purpose';
     if (Array.isArray(project.samples)) {
       for (const sample of project.samples) {
-        if (!plain(sample) || sample.flow === undefined) continue;
+        if (!plain(sample)) continue;
+        const valuesBad = trialValuesProblem(sample.steps);
+        if (valuesBad) return valuesBad;
+        if (sample.flow === undefined) continue;
         const bad = flowProblem(sample.flow);
         if (bad) return bad;
       }
@@ -146,7 +188,7 @@ function flowProblems(projects: unknown, depth: number): string | null {
         if (plain(process) && Array.isArray(process.steps)) {
           for (const step of process.steps) {
             if (plain(step) && step.color !== undefined && step.color !== '' && !(typeof step.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(step.color))) return 'bad step color';
-            if (plain(step)) { const bad = taskProblem(step); if (bad) return bad; }
+            if (plain(step)) { const bad = taskProblem(step) || stepFieldsProblem(step); if (bad) return bad; }
           }
         }
         if (plain(process)) {

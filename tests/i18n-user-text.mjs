@@ -23,7 +23,13 @@ async function load(path) {
   return import(`data:text/javascript,${encodeURIComponent(code)}`);
 }
 
-globalThis.document = { documentElement: {}, title: '', querySelector: () => null, querySelectorAll: () => [], body: { nodeType: 3, nodeValue: ' ' } };
+globalThis.document = {
+  documentElement: {},
+  title: '',
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  body: { nodeType: 3, nodeValue: ' ' },
+};
 globalThis.Node = { TEXT_NODE: 3 };
 const i18n = await load(new URL('../src/lib/i18n.ts', import.meta.url).pathname);
 const { userText } = await load(new URL('../src/lib/user-text.ts', import.meta.url).pathname);
@@ -31,7 +37,15 @@ const { userText } = await load(new URL('../src/lib/user-text.ts', import.meta.u
 const workspace = {
   projects: [
     { name: 'Chuẩn độ', samples: [{ code: 'Kết quả', steps: [{ note: 'Hiệu suất' }] }] },
-    { name: 'Dự án mới', processes: [{ name: 'Quy trình chung' }] },
+    {
+      name: 'Dự án mới',
+      processes: [
+        {
+          name: 'Quy trình chung',
+          steps: [{ fields: [{ id: 'fa', name: 'Nhiệt độ', unit: '' }] }],
+        },
+      ],
+    },
   ],
 };
 i18n.setLanguage('en');
@@ -54,4 +68,15 @@ test('names the app gives and interface text still translate', () => {
     'General procedure (copy) (copy) · 3 steps',
   );
   assert.equal(i18n.translateText('Xóa'), 'Delete');
+});
+
+test('a custom field in the sample history keeps its name, even an interface word', () => {
+  assert.equal(
+    i18n.translateText('Bước 2 · Trường riêng · Nhiệt độ'),
+    'Step 2 · Custom field · Nhiệt độ',
+  );
+  assert.equal(
+    i18n.translateText('Step 2 · Custom field · Nhiệt độ'),
+    'Step 2 · Custom field · Nhiệt độ',
+  );
 });

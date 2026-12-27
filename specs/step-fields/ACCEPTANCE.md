@@ -1,6 +1,6 @@
 # Tiêu chí nghiệm thu: trường tự tạo theo bước
 
-Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Viết trước khi viết mã. `[lõi]` nghĩa là quy tắc đã đạt ở `tests/step-fields.mjs`, nhưng giao diện, máy chủ và tệp xuất chưa dùng tới; chưa tiêu chí nào đạt trọn vẹn. Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`.
+Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Viết trước khi viết mã. `[lõi]` nghĩa là quy tắc đã đạt ở `tests/step-fields.mjs`, nhưng giao diện và tệp xuất chưa dùng tới. `[máy chủ]` nghĩa là phần máy chủ đã đạt, phần giao diện chưa làm. `[đạt]` nghĩa là đạt đủ mọi cách kiểm đã ghi (2026-12-27: `npm run check`, `npm run test:db`, trong đó có `tests/step-fields-server.mjs`). Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`.
 
 Cột "Mục" trỏ tới quy tắc R, câu hỏi Q hoặc trường hợp biên trong `PRODUCT.md`, hoặc mối nguy M ở dưới.
 
@@ -31,7 +31,7 @@ Vì có phần R1, mọi tiêu chí phải đạt, không chấp nhận "một p
 |---|---|---|---|---|
 | F1 | R1 | Thêm trường ở bước có mẫu: mọi mẫu có ở bước đó có ô trống; mẫu thêm sau cũng có; mẫu không có ở bước thì không có ô, đem sang bước thì có | Test đơn vị, Kiểm tay | [chưa] |
 | F2 | Biên | Mở dự án cũ chưa có trường: bảng như trước, không phát sinh lần lưu, dữ liệu gửi lên không có khóa mới | Test đơn vị, Kiểm tay | [lõi] |
-| F3 | R4 | Lưu rồi tải lại: `12`, `12,5`, `12.5`, `-3`, `0`, `<0,5`, `không đo` còn đúng chữ đã gõ. `0` được tính là có giá trị | Test đơn vị, Test máy chủ | [lõi] |
+| F3 | R4 | Lưu rồi tải lại: `12`, `12,5`, `12.5`, `-3`, `0`, `<0,5`, `không đo` còn đúng chữ đã gõ. `0` được tính là có giá trị | Test đơn vị, Test máy chủ | [đạt] |
 | F4 | R4 | Xóa hết chữ trong ô: khóa giá trị biến mất, trường được coi là chưa có giá trị ở lần thử đó | Test đơn vị | [lõi] |
 | F5 | R5 | Đổi tên trường: mọi giá trị giữ nguyên, tên mới hiện ở bảng, Output và tệp xuất | Test đơn vị, Kiểm tay | [lõi] |
 | F6 | R3 | Chặn tên trống và trùng tên sau khi bỏ khác biệt hoa thường và dấu cách thừa, kể cả trùng với trường đã ẩn; dòng lỗi chưa được lưu | Test đơn vị | [lõi] |
@@ -42,7 +42,7 @@ Vì có phần R1, mọi tiêu chí phải đạt, không chấp nhận "một p
 | F11 | Biên | Đổi thứ tự bước: trường và giá trị đi theo bước | Test đơn vị | [chưa] |
 | F12 | Biên | Giá trị không còn định nghĩa trường: không hiện cột, vẫn còn sau khi lưu và tải lại | Test đơn vị, Test máy chủ | [lõi] |
 | F13 | R13 | Mỗi việc thêm, sửa, ẩn, xóa, chép, đổi thứ tự, nhập giá trị hoàn tác và làm lại được; các ô khác không đổi | Test đơn vị | [chưa] |
-| F14 | R19 | Lịch sử ghi tên trường, giá trị cũ và mới. Đổi tên hoặc đổi thứ tự trường không tạo dòng lịch sử mẫu. Thêm hoặc ẩn trường có một dòng ở Hoạt động | Test đơn vị, Kiểm tay | [chưa] |
+| F14 | R19 | Lịch sử ghi tên trường, giá trị cũ và mới. Đổi tên hoặc đổi thứ tự trường không tạo dòng lịch sử mẫu. Thêm hoặc ẩn trường có một dòng ở Hoạt động | Test đơn vị, Kiểm tay | [máy chủ] |
 | F15 | Giới hạn | Đúng 20 trường, tên 60, đơn vị 20, giá trị 40 ký tự thì nhận; hơn một thì giao diện chặn và báo | Test đơn vị | [lõi] |
 
 ## Bảng và hộp thoại
@@ -80,14 +80,14 @@ Vì có phần R1, mọi tiêu chí phải đạt, không chấp nhận "một p
 
 | ID | Mục | Tiêu chí | Cách kiểm | Trạng thái |
 |---|---|---|---|---|
-| F37 | M1 | Người chỉ xem gửi thẳng yêu cầu sửa trường và giá trị: 403, dữ liệu trong cơ sở dữ liệu không đổi | Test máy chủ | [chưa] |
-| F38 | M1 | Người ở business khác gửi yêu cầu vào dự án này: bị từ chối, câu trả lời không lộ tên trường hay giá trị | Test máy chủ | [chưa] |
-| F39 | M1 | Bị thu quyền khi hộp thoại đang mở: lần lưu sau bị từ chối và có thông báo | Test máy chủ, Kiểm tay | [chưa] |
-| F40 | M2 | Người A nhập giá trị, người B ẩn hoặc xóa trường từ bản cũ hơn: B nhận 409, giá trị của A còn nguyên | Test máy chủ | [chưa] |
+| F37 | M1 | Người chỉ xem gửi thẳng yêu cầu sửa trường và giá trị: 403, dữ liệu trong cơ sở dữ liệu không đổi | Test máy chủ | [đạt] |
+| F38 | M1 | Người ở business khác gửi yêu cầu vào dự án này: bị từ chối, câu trả lời không lộ tên trường hay giá trị | Test máy chủ | [đạt] |
+| F39 | M1 | Bị thu quyền khi hộp thoại đang mở: lần lưu sau bị từ chối và có thông báo | Test máy chủ, Kiểm tay | [máy chủ] |
+| F40 | M2 | Người A nhập giá trị, người B ẩn hoặc xóa trường từ bản cũ hơn: B nhận 409, giá trị của A còn nguyên | Test máy chủ | [đạt] |
 | F41 | M3 | Tên trường, đơn vị và giá trị là `<img src=x onerror=alert(1)>` hoặc có dấu nháy: hiện thành chữ ở bảng, hộp thoại, Output, lịch sử, Hoạt động và báo cáo, không chạy mã | Test đơn vị, Kiểm tay | [chưa] |
 | F42 | M4 | Tên trường hoặc giá trị bắt đầu bằng `=`, `+`, `@`, ký tự tab, hoặc `-` mà không phải số (ví dụ `-1+1`): bảng tính mở CSV hoặc XLSX không chạy công thức. Số âm như `-3` vẫn là số | Test đơn vị, mở tệp thật | [chưa] |
-| F43 | M5 | Máy chủ trả 400 và không lưu gì với từng dạng sai: hơn 20 trường, trùng mã, khóa lạ, tên trống, vượt độ dài, `hidden` sai kiểu, giá trị là số hoặc mảng | Test máy chủ | [chưa] |
-| F44 | M5 | Các dạng sai trên nằm trong Thùng rác (mẫu, quy trình, bước) cũng bị từ chối | Test máy chủ | [chưa] |
+| F43 | M5 | Máy chủ trả 400 và không lưu gì với từng dạng sai: hơn 20 trường, trùng mã, khóa lạ, tên trống, vượt độ dài, `hidden` sai kiểu, giá trị là số hoặc mảng | Test máy chủ | [đạt] |
+| F44 | M5 | Các dạng sai trên nằm trong Thùng rác (mẫu, quy trình, bước) cũng bị từ chối | Test máy chủ | [đạt] |
 | F45 | M6 | Mã trường `__proto__` bị từ chối; mã `constructor` không làm hỏng bảng và không bị coi là có giá trị | Test đơn vị, Test máy chủ | [lõi] |
 | F46 | Biên | Dự án lưu trữ: mở hộp thoại hoặc nhập giá trị thì hỏi khôi phục trước; chọn giữ nguyên thì không có gì đổi | Kiểm tay | [chưa] |
 | F47 | Biên | Chế độ chỉ xem: không có nút `Trường`, ô trường là chữ | Kiểm tay | [chưa] |

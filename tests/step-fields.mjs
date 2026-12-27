@@ -198,3 +198,16 @@ test('F45: ids that are JavaScript names do no harm', () => {
   assert.equal(fieldValue(t, 'constructor'), '7');
   assert.equal(removeField(p, s, 'constructor'), null);
 });
+
+// Server checks (F43 to F45), in every place that can hold fields or values.
+import { validateWorkspace } from '../dist-server/server/workspace-validate.js';
+import { badFields, badValues, fieldPlaces, goodFields, goodValues, valuePlaces } from './helpers/bad-step-fields.mjs';
+
+test('F43 F44 F45 the server accepts good fields and values and refuses malformed ones, Trash included', () => {
+  const inside = (part) => validateWorkspace({ projects: [{ id: 'r', children: [{ id: 'p1', ...part }] }], charts: [] }).ok;
+  for (const [places, good, bad] of [[fieldPlaces, goodFields, badFields], [valuePlaces, goodValues, badValues]])
+    for (const [place, put] of Object.entries(places)) {
+      for (const [name, x] of good) assert.equal(inside(put(x)), true, `${place}: ${name}`);
+      for (const [name, x] of bad) assert.equal(inside(put(x)), false, `${place}: ${name}`);
+    }
+});

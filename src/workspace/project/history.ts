@@ -85,6 +85,8 @@ function historyTime(time: number | string) {
   });
 }
 function historyField(field: string) {
+  // A custom field's name is the user's own text: the whole label has a pattern that leaves the name alone.
+  if (/^Bước \d+ · Trường riêng · /.test(field)) return translateText(field);
   return field
     .split(' · ')
     .map(function (part) {
