@@ -83,9 +83,9 @@ function vArchive() {
   return (
     '<div class="view arch"><div class="phead"><div><h1>Lưu trữ</h1><p>Dự án đã hoàn thành. Dữ liệu vẫn xem và xuất được, và có thể khôi phục.</p></div>' +
     (ar.length
-      ? '<input class="ipt" type="search" data-archq placeholder="Tìm dự án đã lưu trữ" value="' +
+      ? '<div class="ptools"><input class="ipt" type="search" data-archq placeholder="Tìm dự án đã lưu trữ" value="' +
         esc(S.open.archQ || '') +
-        '" aria-label="Tìm dự án đã lưu trữ">'
+        '" aria-label="Tìm dự án đã lưu trữ"></div>'
       : '') +
     '</div>' +
     (list.length
