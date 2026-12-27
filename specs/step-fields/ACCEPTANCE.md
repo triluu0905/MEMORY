@@ -1,6 +1,6 @@
 # Tiêu chí nghiệm thu: trường tự tạo theo bước
 
-Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Viết trước khi viết mã. `[đạt]` nghĩa là đạt đủ mọi cách kiểm đã ghi, trên bản dựng sạch và cơ sở dữ liệu thử (2026-12-27: `npm run check`, `npm run test:db`, trình duyệt ở 1280px, 375px, 320px). Còn lại: F49 chờ chủ dự án duyệt trước khi phát hành. Giới hạn đã biết ở bản tiếng Anh: nếu một trường trùng tên nhãn có sẵn (ví dụ "Nồng độ"), nhãn có sẵn đó trong lịch sử mẫu và tiêu đề cột tệp xuất có thể vẫn là tiếng Việt. Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`.
+Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Viết trước khi viết mã. `[đạt]` nghĩa là đạt đủ mọi cách kiểm đã ghi, trên bản dựng sạch và cơ sở dữ liệu thử (2026-12-27: `npm run check`, `npm run test:db`, trình duyệt ở 1280px, 375px, 320px). Mọi tiêu chí đã đạt; F49 ghi lần sao lưu ngày 2026-12-27, sao lưu lại nếu phát hành sau ngày đó. Giới hạn đã biết ở bản tiếng Anh: nếu một trường trùng tên nhãn có sẵn (ví dụ "Nồng độ"), nhãn có sẵn đó trong lịch sử mẫu và tiêu đề cột tệp xuất có thể vẫn là tiếng Việt. Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`.
 
 Cột "Mục" trỏ tới quy tắc R, câu hỏi Q hoặc trường hợp biên trong `PRODUCT.md`, hoặc mối nguy M ở dưới.
 
@@ -97,7 +97,7 @@ Vì có phần R1, mọi tiêu chí phải đạt, không chấp nhận "một p
 | ID | Mục | Tiêu chí | Cách kiểm | Trạng thái |
 |---|---|---|---|---|
 | F48 | Quay lui | Trên dữ liệu thử: lưu bằng bản mới, mở và sửa bằng bản trước, mở lại bằng bản mới; trường và giá trị còn đủ | Test máy chủ, Kiểm tay | [đạt] |
-| F49 | Sao lưu | Sao lưu `memory` và `uploads`, khôi phục vào cơ sở dữ liệu trống, đối chiếu số dự án và số mẫu. Làm trước khi áp dụng, có chủ dự án duyệt | Kiểm tay | [chưa] |
+| F49 | Sao lưu | Sao lưu `memory` và `uploads`, khôi phục vào cơ sở dữ liệu trống, đối chiếu số dự án và số mẫu. Làm trước khi áp dụng, có chủ dự án duyệt | Kiểm tay | [đạt] 2026-12-27, chủ dự án duyệt trong chat. Bản sao lưu `memory-20261227-155954-step-fields`; khôi phục khớp 31 bảng (2710 dòng, so cả nội dung), 22 dự án, 43 mẫu, 18 tệp. Quy tắc kiểm mới nhận đủ 22 dự án thật |
 
 ## Lệnh kiểm
 
