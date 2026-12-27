@@ -1,6 +1,6 @@
 /** Text the user typed. The language switch must show it as written, even when it equals an interface string. */
 const TYPED_FIELDS = new Set(
-  'name title code purpose detail note taskNote procText lab username srcName'.split(' '),
+  'name title code purpose detail note taskNote procText lab username srcName unit'.split(' '),
 );
 // Names the app gives new or unnamed items, and copies of them. They are interface text, so they keep translating.
 const APP_NAMES =

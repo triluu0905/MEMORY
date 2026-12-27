@@ -1,3 +1,4 @@
+import { stepFieldsButton } from '../dialogs/step-fields';
 import type { Project, TrialStep } from '../../lib/workspace-types';
 import { S } from '../core/state';
 import { soloP, taskCell } from './task-ui';
@@ -203,6 +204,7 @@ function vProcess(p: Project) {
       '%"></i></div><small>' +
       data +
       ' có số liệu</small></td><td class="pa">' +
+      stepFieldsButton(p, pr, i) +
       '<button type="button" class="x" data-act="pstepUp" data-proc="' +
       pid +
       '" data-ps="' +

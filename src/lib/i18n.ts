@@ -60,6 +60,30 @@ const patternPairs: Array<[string, string]> = [
   ['Hóa chất {#0} · {t1}', 'Chemical {#0} · {t1}'],
   // `{0}`, not `{t0}`: the name of a custom field is the user's own text.
   ['Trường riêng · {0}', 'Custom field · {0}'],
+  // Fields of a step (specs/step-fields).
+  ['Trường của bước {#0} · {1}', 'Fields of step {#0} · {1}'],
+  ['Trường của bước {#0}', 'Fields of step {#0}'],
+  [
+    'Mỗi bước tối đa {#0} trường, tính cả trường đã ẩn',
+    'At most {#0} fields per step, hidden ones included',
+  ],
+  [
+    'Đổi thứ tự trường {#0}. Kéo, hoặc dùng phím mũi tên lên và xuống',
+    'Reorder field {#0}. Drag, or use the up and down arrow keys',
+  ],
+  ['Đơn vị của trường {#0}', 'Unit of field {#0}'],
+  ['Tên trường {#0}', 'Name of field {#0}'],
+  ['Tên trường tối đa {#0} ký tự', 'A field name can be at most {#0} characters'],
+  ['Đơn vị tối đa {#0} ký tự', 'A unit can be at most {#0} characters'],
+  ['Đã ẩn ({#0})', 'Hidden ({#0})'],
+  ['{#0} giá trị', 'Values: {#0}'],
+  ['Bỏ qua {#0} trường trùng tên', 'Fields skipped because the name is already used: {#0}'],
+  [
+    'Không chép trường nào vì bước sẽ có hơn {#0} trường',
+    'Nothing copied: the step would have more than {#0} fields',
+  ],
+  ['Đã chép {#0} trường', 'Fields copied: {#0}'],
+  ['Chép {#0} trường vào bước {#1}', 'Fields copied into step {#1}: {#0}'],
   ['{t0} tối đa {#1} ký tự', '{t0} can be at most {#1} characters'],
   ['Tối đa {#1} từ đồng nghĩa', 'At most {#1} synonyms'],
   ['{0} dự án không nối được về gốc', '{0} projects cannot be linked back to a root'],

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   FIELDS_MAX, addField, carryValues, cloneFields, copyFields, countValues, editField, fieldColumns,
-  fieldNumber, fieldValue, hasFieldValue, isFieldId, removeField, sameUnit, setFieldValue,
+  fieldNumber, fieldValue, hasFieldValue, isFieldId, moveField, removeField, sameUnit, setFieldHidden, setFieldValue,
 } from '../dist-server/src/lib/step-fields.js';
 
 let n = 0;
@@ -210,4 +210,27 @@ test('F43 F44 F45 the server accepts good fields and values and refuses malforme
       for (const [name, x] of good) assert.equal(inside(put(x)), true, `${place}: ${name}`);
       for (const [name, x] of bad) assert.equal(inside(put(x)), false, `${place}: ${name}`);
     }
+});
+
+test('F7: reorder counts active fields only; a hidden field keeps its place', () => {
+  const s = step('s', field('a', 'A'), field('h', 'H', '', true), field('b', 'B'), field('c', 'C'));
+  const ids = () => s.fields.map((f) => f.id).join('');
+  assert.equal(moveField(s, 'c', 0), true);
+  assert.equal(ids(), 'chab');
+  assert.equal(moveField(s, 'c', 2), true);
+  assert.equal(ids(), 'ahbc');
+  for (const [id, to] of [['a', 0], ['a', -1], ['c', 3], ['h', 0], ['zz', 1]])
+    assert.equal(moveField(s, id, to), false, `${id} to ${to}`);
+  assert.equal(ids(), 'ahbc');
+});
+
+test('F8: hide and show keep the field, its place and its values', () => {
+  const s = step('s', field('a', 'A'), field('b', 'B')), t = trial({ a: { v: '1' } });
+  const before = structuredClone(s);
+  assert.equal(setFieldHidden(s, 'a', true), null);
+  assert.deepEqual(fieldColumns([s]).map((c) => c.name), ['B']);
+  assert.equal(countValues(project([t]), 'a'), 1);
+  assert.equal(setFieldHidden(s, 'a', false), null);
+  assert.deepEqual(s, before);
+  assert.equal(setFieldHidden(s, 'zz', true), 'missing');
 });

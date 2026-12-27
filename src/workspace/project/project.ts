@@ -8,6 +8,7 @@ import { emptyBlock, esc, fdate, opts } from '../core/util';
 import { loadPeople, ownerName, procSamples, procSel, stStyle } from './process';
 import { locale, translateText as tr } from '../../lib/i18n';
 import { groupTask } from './task-ui';
+import { stepFieldsButton } from '../dialogs/step-fields';
 import { ptabsBar, vOverview } from './overview';
 import { wsDock, procPanel, vProcess } from './process-view';
 import { vFlows } from './flows';
@@ -252,6 +253,7 @@ function vProject() {
           '" aria-label="Thêm mẫu vào bước ' +
           (gi + 1) +
           '"><svg class="i"><use href="#i-plus"/></svg></button>' +
+          (pst ? stepFieldsButton(p, pr, gi) : '') +
           (gskip.length
             ? '<button type="button" class="btn sm gback" data-act="stepRestore" data-proc="' +
               esc(pr.id) +

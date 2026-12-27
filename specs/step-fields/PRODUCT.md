@@ -1,6 +1,6 @@
 # Trường tự tạo theo bước
 
-Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Mới có phần xử lý lõi, người dùng chưa thấy gì. Kế hoạch: `TECH.md`. Nguồn: chủ dự án (chat 2026-12-27). Mở rộng: tab Thí nghiệm, tab Quy trình, `sample-view`, `paste-grid`, `trash`.
+Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Đã có hộp thoại trường; chưa có ô nhập giá trị ở bảng, Output và tệp xuất. Kế hoạch: `TECH.md`. Nguồn: chủ dự án (chat 2026-12-27). Mở rộng: tab Thí nghiệm, tab Quy trình, `sample-view`, `paste-grid`, `trash`.
 
 ## Tóm tắt
 

@@ -1,3 +1,4 @@
+import { cloneFields } from '../../../lib/step-fields';
 import { register } from '.';
 import type { FreeFlow, Process, ProcessStep, Sample } from '../../../lib/workspace-types';
 import { trashDelete } from '../../trash/trash-ops';
@@ -130,6 +131,7 @@ register('procClone', (ctx) => {
       cn = newProc(
         cs0.name + ' (bản sao)',
         cs0.steps.map(function (x: ProcessStep) {
+          const fields = cloneFields(x, uid);
           return {
             id: uid(),
             title: x.title,
@@ -138,6 +140,7 @@ register('procClone', (ctx) => {
             due: null,
             taskNote: x.taskNote || '',
             color: x.color || '',
+            ...(fields ? { fields } : {}),
           };
         }),
       );

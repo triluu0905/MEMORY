@@ -78,6 +78,16 @@ test('procedure step delete and restore keep each sample trial step', () => {
   assert.deepEqual(p.samples[1].steps.map(s => s.id), ['d', 'e', 'f']);
 });
 
+test('procedure step restore brings back its fields and every value (step-fields F10)', () => {
+  const p = mk();
+  p.processes[0].steps[1].fields = [{ id: 'fa', name: 'Điện áp', unit: 'V' }, { id: 'fb', name: 'pH đầu', unit: '', hidden: true }];
+  p.samples[0].steps[1].values = { fa: { v: '12' }, fb: { v: '0' } };
+  const before = structuredClone([p.processes, p.samples]);
+  assert.ok(moveToTrash(p, { kind: 'pstep', id: 'x2', procId: 'pr1' }, actor, 1, 't1').ok);
+  assert.ok(restoreEntry(p, 't1', { blankStep: blank }).ok);
+  assert.deepEqual([p.processes, p.samples], before);
+});
+
 test('procedure step restore: new sample gets blank step, procedure gone is blocked', () => {
   const p = mk();
   moveToTrash(p, { kind: 'pstep', id: 'x2', procId: 'pr1' }, actor, 1, 't1');

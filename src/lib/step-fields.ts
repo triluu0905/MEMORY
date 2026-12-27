@@ -101,6 +101,25 @@ export function removeField(project: ProjectLike, step: StepLike, id: string): F
   return null;
 }
 
+/** Hide a field or show it again. Its values stay (R8). */
+export function setFieldHidden(step: StepLike, id: string, hidden: boolean): FieldError | null {
+  const field = fieldsOf(step).find((f) => f.id === id);
+  if (!field) return 'missing';
+  if (hidden) field.hidden = true;
+  else delete field.hidden;
+  return null;
+}
+
+/** Move a field to a place among the active fields (R7). Hidden fields keep their places. False when nothing moved. */
+export function moveField(step: StepLike, id: string, to: number): boolean {
+  const active = activeFields(step);
+  const from = active.findIndex((f) => f.id === id);
+  if (from < 0 || to < 0 || to >= active.length || to === from) return false;
+  active.splice(to, 0, active.splice(from, 1)[0]);
+  step.fields = fieldsOf(step).map((f) => (f.hidden ? f : active.shift()!));
+  return true;
+}
+
 /* ---------- values ---------- */
 
 /** The text the user typed, or an empty string. */

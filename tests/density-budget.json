@@ -4,17 +4,17 @@
   "counts": {
     "desktop": {
       "toolbar": 5,
-      "groupRow": 3,
+      "groupRow": 4,
       "sampleRow": 5,
       "addRow": 0,
-      "screen": 47
+      "screen": 50
     },
     "phone": {
       "toolbar": 5,
-      "groupRow": 3,
+      "groupRow": 4,
       "sampleRow": 5,
       "addRow": 0,
-      "screen": 47
+      "screen": 50
     }
   }
 }

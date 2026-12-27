@@ -42,7 +42,7 @@ const workspace = {
       processes: [
         {
           name: 'Quy trình chung',
-          steps: [{ fields: [{ id: 'fa', name: 'Nhiệt độ', unit: '' }] }],
+          steps: [{ fields: [{ id: 'fa', name: 'Nhiệt độ', unit: 'ngày' }] }],
         },
       ],
     },
@@ -54,6 +54,10 @@ i18n.keepUserText(() => userText(workspace));
 test('translation leaves user text as written', () => {
   for (const typed of ['Chuẩn độ', 'Kết quả', 'Hiệu suất'])
     assert.equal(i18n.translateText(typed), typed);
+});
+
+test('the name and unit of a custom field stay as written', () => {
+  for (const typed of ['Nhiệt độ', 'ngày']) assert.equal(i18n.translateText(typed), typed);
 });
 
 test('a user name stays as written inside a joined sentence', () => {
