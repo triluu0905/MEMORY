@@ -140,6 +140,40 @@ function ptabsBar(p: Project, tab: string) {
     '</div>'
   );
 }
+function feedBlock(p: Project, tr: Project[], max: number) {
+  var ids = tr.map(function (x) {
+      return x.id;
+    }),
+    lg = S.log
+      .filter(function (l) {
+        return !!l.p && ids.indexOf(l.p) > -1;
+      })
+      .slice(0, max);
+  return (
+    '<section class="card ovc tk-blk" aria-labelledby="ovh-feed"><div class="ch"><div><h2 id="ovh-feed">Hoạt động gần đây</h2><p>Trong dự án này</p></div></div>' +
+    (lg.length
+      ? '<ul class="feed">' +
+        lg
+          .map(function (l) {
+            return (
+              '<li>' +
+              esc(
+                String(l.m || '')
+                  .replace(/<\/?b>/g, '')
+                  .replace(/&lt;/g, '<')
+                  .replace(/&gt;/g, '>'),
+              ) +
+              '<span class="t">' +
+              ago(l.t) +
+              '</span></li>'
+            );
+          })
+          .join('') +
+        '</ul>'
+      : '<p class="mt" style="margin:0 14.4px 14.4px">Chưa có hoạt động.</p>') +
+    '</section>'
+  );
+}
 function vOverview(p: Project) {
   var hid = ovHidden(),
     show = function (id: string) {
@@ -229,9 +263,15 @@ function vOverview(p: Project) {
       : '');
   var nk = ['kpiSamples', 'kpiDone', 'kpiYield', 'kpiSub'].filter(show).length;
   var top = (show('purpose') ? purposeBlock(p) : '') + (show('owners') ? ownersBlock(p) : '');
+  /* Recent activity sits beside the tasks card, so the row has no empty right side. */
+  var beside = show('tasks') && show('feed');
   var tkh =
     (show('purpose') && show('owners') ? '<div class="tk-pair">' + top + '</div>' : top) +
-    (show('tasks') ? tasksBlock(p) : '');
+    (beside
+      ? '<div class="tk-pair">' + tasksBlock(p) + feedBlock(p, tr, 12) + '</div>'
+      : show('tasks')
+        ? tasksBlock(p)
+        : '');
   var h = '' + tkh + (nk ? '<div class="ovgrid" style="--ovn:' + nk + '">' + kp + '</div>' : '');
   var mx = Math.max.apply(null, yl.concat([1]));
   var multi = tr.length > 1;
@@ -320,38 +360,7 @@ function vOverview(p: Project) {
         })
         .join('') +
       '</div></section>';
-  var ids = tr.map(function (x) {
-      return x.id;
-    }),
-    lg = S.log
-      .filter(function (l) {
-        return !!l.p && ids.indexOf(l.p) > -1;
-      })
-      .slice(0, 6);
-  if (show('feed'))
-    right +=
-      '<section class="card ovc" aria-labelledby="ovh-feed"><div class="ch"><div><h2 id="ovh-feed">Hoạt động gần đây</h2><p>Trong dự án này</p></div></div>' +
-      (lg.length
-        ? '<ul class="feed">' +
-          lg
-            .map(function (l) {
-              return (
-                '<li>' +
-                esc(
-                  String(l.m || '')
-                    .replace(/<\/?b>/g, '')
-                    .replace(/&lt;/g, '<')
-                    .replace(/&gt;/g, '>'),
-                ) +
-                '<span class="t">' +
-                ago(l.t) +
-                '</span></li>'
-              );
-            })
-            .join('') +
-          '</ul>'
-        : '<p class="mt" style="margin:0 14.4px 14.4px">Chưa có hoạt động.</p>') +
-      '</section>';
+  if (show('feed') && !beside) right += feedBlock(p, tr, 6).replace(' tk-blk', '');
   var L = show('samples') ? '<div class="ovL">' + left + '</div>' : '',
     R = right ? '<div class="ovR">' + right + '</div>' : '';
   if (!nk && !L && !R && !tkh)
