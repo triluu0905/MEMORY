@@ -1,7 +1,7 @@
 // Step fields in Output and exported files, and CSV cells that no spreadsheet runs (specs/step-fields F30, F31, F42).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { csvCell, csvText, fieldExport, fieldLines, numberOrText, trialStepOf } from '../dist-server/src/lib/field-export.js';
+import { csvCell, csvText, fieldExport, fieldLines, fieldLinesHtml, numberOrText, trialStepOf } from '../dist-server/src/lib/field-export.js';
 
 const field = (id, name, unit = '', extra = {}) => ({ id, name, unit, ...extra });
 const step = (id, fields) => ({ id, title: '', ...(fields ? { fields } : {}) });
@@ -13,6 +13,13 @@ test('F30 lines give name, value and unit; hidden, empty and unknown fields stay
   assert.deepEqual(fieldLines(s, values({ a: '12,5', b: '0', c: '9', d: ' ', gone: '1' })), ['Điện áp: 12,5 V', 'pH cuối: 0']);
   assert.deepEqual(fieldLines(s, {}), []);
   assert.deepEqual(fieldLines(undefined, values({ a: '1' })), []);
+});
+
+test('F36 on the page each line is marked as text English must not change, and is escaped', () => {
+  const esc = t => t.replace(/</g, '&lt;');
+  const s = step('s1', [field('a', 'Nồng độ muối', 'ngày'), field('b', '<b>')]);
+  assert.deepEqual(fieldLinesHtml(s, values({ a: '5', b: '1' }), esc),
+    ['<span translate="no">Nồng độ muối: 5 ngày</span>', '<span translate="no">&lt;b>: 1</span>']);
 });
 
 test('F31 one column per field over all steps; same name and unit share it; hidden fields have none', () => {

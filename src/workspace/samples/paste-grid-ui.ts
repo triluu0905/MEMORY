@@ -199,14 +199,12 @@ function ownOptions(fields: StepField[], cur: ColumnId): string {
     fields
       .map(
         (f) =>
-          '<option value="' +
+          '<option translate="no" value="' +
           esc(fieldColumnId(f.id)) +
           '"' +
           (f.id === columnFieldId(cur) ? ' selected' : '') +
           '>' +
-          // The empty comment keeps name and unit in separate nodes, so the language switch leaves the name as typed.
-          esc(f.name) +
-          (f.unit ? '<!---->' + esc(' (' + f.unit + ')') : '') +
+          esc(f.name + (f.unit ? ' (' + f.unit + ')' : '')) +
           '</option>',
       )
       .join('') +
@@ -308,7 +306,7 @@ function body(): string {
     ? '<tr>' +
       Array.from(
         { length: width },
-        (_, c) => '<td class="pgh">' + esc(g.raw[0][c] || '') + '</td>',
+        (_, c) => '<td class="pgh" translate="no">' + esc(g.raw[0][c] || '') + '</td>',
       ).join('') +
       '</tr>'
     : '';
@@ -319,7 +317,8 @@ function body(): string {
         '<tr>' +
         Array.from(
           { length: width },
-          (_, c) => '<td title="' + esc(r[c] || '') + '">' + esc(r[c] || '') + '</td>',
+          (_, c) =>
+            '<td translate="no" title="' + esc(r[c] || '') + '">' + esc(r[c] || '') + '</td>',
         ).join('') +
         '</tr>',
     )

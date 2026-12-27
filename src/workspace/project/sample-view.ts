@@ -67,7 +67,8 @@ function cell(col: Column, c: Cell | undefined): string {
   const unit = col.mixed && c.u ? ' ' + c.u : '';
   if (col.kind === 'note')
     return '<td class="' + cls + '"><span class="otx">' + esc(c.v) + '</span></td>';
-  return '<td class="' + cls + '">' + esc(c.v + unit) + '</td>';
+  const own = col.kind === 'field' ? ' translate="no"' : '';
+  return '<td class="' + cls + '"' + own + '>' + esc(c.v + unit) + '</td>';
 }
 
 function head(columns: Column[]): string {
@@ -76,7 +77,9 @@ function head(columns: Column[]): string {
     columns
       .map(
         (c) =>
-          '<th>' +
+          '<th' +
+          (c.kind === 'field' ? ' translate="no"' : '') +
+          '>' +
           (c.kind === 'conc' ? '<span>Nồng độ</span> ' : '') +
           '<span>' +
           esc(c.label) +

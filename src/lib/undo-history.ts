@@ -30,6 +30,8 @@ const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.i
 const isItems = (v: unknown): v is Item[] =>
   Array.isArray(v) && v.every((x) => isObj(x) && typeof x.id === 'string');
 const copy = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
+/** Own keys only: a field whose id is `constructor` must not read what every object inherits. */
+const own = (o: Obj, k: string): unknown => (Object.hasOwn(o, k) ? o[k] : undefined);
 const keysOf = (a: Obj, b: Obj) =>
   [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => !STAMPS.has(k));
 
@@ -37,7 +39,7 @@ function same(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (Array.isArray(a) && Array.isArray(b))
     return a.length === b.length && a.every((x, i) => same(x, b[i]));
-  if (isObj(a) && isObj(b)) return keysOf(a, b).every((k) => same(a[k], b[k]));
+  if (isObj(a) && isObj(b)) return keysOf(a, b).every((k) => same(own(a, k), own(b, k)));
   return false;
 }
 
@@ -77,7 +79,7 @@ function walkDiff(a: unknown, b: unknown, path: Seg[], out: Op[]): void {
     return;
   }
   if (isObj(a) && isObj(b)) {
-    keysOf(a, b).forEach((k) => walkDiff(a[k], b[k], [...path, k], out));
+    keysOf(a, b).forEach((k) => walkDiff(own(a, k), own(b, k), [...path, k], out));
     return;
   }
   out.push({ t: 'set', path, before: copy(a), after: copy(b) });
@@ -91,7 +93,7 @@ export function diff(before: unknown, after: unknown): Op[] {
 
 function resolve(root: unknown, path: Seg[]): unknown {
   return path.reduce<unknown>((node, seg) => {
-    if (typeof seg === 'string') return isObj(node) ? node[seg] : undefined;
+    if (typeof seg === 'string') return isObj(node) ? own(node, seg) : undefined;
     return isItems(node) ? node.find((x) => x.id === seg.id) : undefined;
   }, root);
 }
@@ -103,7 +105,7 @@ function applyOp(root: unknown, op: Op, dir: Direction): boolean {
     const to = dir === 'undo' ? op.before : op.after;
     const holder = resolve(root, op.path.slice(0, -1));
     const key = op.path[op.path.length - 1];
-    if (!isObj(holder) || typeof key !== 'string' || !same(holder[key], from)) return false;
+    if (!isObj(holder) || typeof key !== 'string' || !same(own(holder, key), from)) return false;
     if (to === undefined) delete holder[key];
     else holder[key] = copy(to);
     return true;

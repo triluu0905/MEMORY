@@ -85,8 +85,6 @@ function historyTime(time: number | string) {
   });
 }
 function historyField(field: string) {
-  // A custom field's name is the user's own text: the whole label has a pattern that leaves the name alone.
-  if (/^Bước \d+ · Trường riêng · /.test(field)) return translateText(field);
   return field
     .split(' · ')
     .map(function (part) {
@@ -97,6 +95,13 @@ function historyField(field: string) {
       return translateText(part);
     })
     .join(' · ');
+}
+/** A custom field: its name, unit and values are the user's own text, so English leaves them alone. */
+function customField(field: string): { label: string; name: string } | null {
+  const match = /^(Bước \d+) · Trường riêng · ([^]*)$/.exec(field);
+  if (!match) return null;
+  const kind = language() === 'en' ? 'Custom field' : 'Trường riêng';
+  return { label: historyField(match[1]) + ' · ' + kind + ' · ', name: match[2] };
 }
 async function openHistory(id: string, trigger: HTMLElement) {
   var request = ++historyRequest;
@@ -164,17 +169,22 @@ async function openHistory(id: string, trigger: HTMLElement) {
             (changes.length
               ? changes
                   .map(function (change) {
+                    const own = customField(change.field);
+                    const value = (text: string) =>
+                      own ? '<bdi translate="no">' + esc(text) + '</bdi>' : esc(text);
                     return (
                       '<div class="history-change"><b>' +
-                      esc(historyField(change.field)) +
+                      (own
+                        ? esc(own.label) + '<bdi translate="no">' + esc(own.name) + '</bdi>'
+                        : esc(historyField(change.field))) +
                       '</b><span>' +
                       esc(translateText('Trước')) +
                       ': ' +
-                      esc(change.before || '—') +
+                      value(change.before || '—') +
                       '</span><strong>' +
                       esc(translateText('Sau')) +
                       ': ' +
-                      esc(change.after || '—') +
+                      value(change.after || '—') +
                       '</strong></div>'
                     );
                   })

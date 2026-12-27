@@ -29,6 +29,15 @@ export function fieldLines(
     .map(({ f, v }) => f.name + ': ' + v + (f.unit ? ' ' + f.unit : ''));
 }
 
+/** The same lines for the page. Names, units and values are the user's own text, so English leaves them alone. */
+export function fieldLinesHtml(
+  step: FieldStep | undefined,
+  trial: Pick<TrialStep, 'values'>,
+  esc: (text: string) => string,
+): string[] {
+  return fieldLines(step, trial).map((x) => '<span translate="no">' + esc(x) + '</span>');
+}
+
 export interface FieldExport {
   /** One heading per field: "name (unit)". */
   heads: string[];

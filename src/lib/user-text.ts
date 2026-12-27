@@ -7,17 +7,28 @@ const TYPED_FIELDS = new Set(
 const APP_NAMES =
   /^(Dự án( mới( \d+)?| chưa đặt tên)?|Mẫu|Mẫu cần xác định|Sơ đồ( \d+)?|Quy trình( chung)?)( \(bản sao\))*$/;
 
-export function userText(data: unknown, appNames: string[] = []): Set<string> {
+/** `marked`: typed only in custom fields. The page shows it in elements with translate="no", see i18n.ts. */
+export type UserText = { typed: ReadonlySet<string>; marked: ReadonlySet<string> };
+
+export function userText(data: unknown, appNames: string[] = []): UserText {
   const skip = new Set(appNames);
-  const out = new Set<string>();
-  const walk = (value: unknown, key: string): void => {
+  const typed = new Set<string>();
+  const inFields = new Set<string>();
+  const elsewhere = new Set<string>();
+  const walk = (value: unknown, key: string, field: boolean): void => {
     if (typeof value === 'string') {
       const text = value.trim();
-      if (text && TYPED_FIELDS.has(key) && !APP_NAMES.test(text) && !skip.has(text)) out.add(text);
+      if (text && TYPED_FIELDS.has(key) && !APP_NAMES.test(text) && !skip.has(text)) {
+        typed.add(text);
+        (field ? inFields : elsewhere).add(text);
+      }
     } else if (value && typeof value === 'object') {
-      for (const [k, v] of Object.entries(value)) walk(v, Array.isArray(value) ? key : k);
+      for (const [k, v] of Object.entries(value)) {
+        const own = Array.isArray(value) ? key : k;
+        walk(v, own, field || own === 'fields' || own === 'values');
+      }
     }
   };
-  walk(data, '');
-  return out;
+  walk(data, '', false);
+  return { typed, marked: new Set([...inFields].filter((text) => !elsewhere.has(text))) };
 }

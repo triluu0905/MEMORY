@@ -1,5 +1,5 @@
 import { resultText } from '../../lib/result-fields';
-import { fieldLines, trialStepOf } from '../../lib/field-export';
+import { fieldLinesHtml, trialStepOf } from '../../lib/field-export';
 import { COND } from '../core/constants';
 import { all, codeOf, finalYield, findP, pathOf, walk } from '../core/tree';
 import { locale } from '../../lib/i18n';
@@ -328,8 +328,8 @@ function reportHTML() {
             condTxt(st).map(esc).join('<br>') +
             '</td><td>' +
             resTxt(st)
-              .concat(fieldLines(trialStepOf(p, s, i), st))
               .map(esc)
+              .concat(fieldLinesHtml(trialStepOf(p, s, i), st, esc))
               .join('<br>') +
             '</td><td>' +
             esc(st.note) +

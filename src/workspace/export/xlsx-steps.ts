@@ -201,13 +201,15 @@ async function projectSheet(
                 ? j === iCond
                   ? 'Điều kiện'
                   : ''
-                : c[0] === 'Định lượng'
-                  ? 'Định lượng - Đơn vị'
-                  : c[0] === 'Nồng độ'
-                    ? 'Nồng độ - Đơn vị'
-                    : j === 5 || j === 7
-                      ? ''
-                      : c[0],
+                : j >= iField && j < iField + fields.heads.length
+                  ? c[0]
+                  : c[0] === 'Định lượng'
+                    ? 'Định lượng - Đơn vị'
+                    : c[0] === 'Nồng độ'
+                      ? 'Nồng độ - Đơn vị'
+                      : j === 5 || j === 7
+                        ? ''
+                        : c[0],
             ST.head,
           );
         }),

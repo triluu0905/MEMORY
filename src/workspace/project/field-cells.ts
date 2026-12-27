@@ -20,12 +20,12 @@ export function tableFieldColumns(
   return hidden.includes(FIELD_COL) ? [] : fieldColumns(openSteps.filter((step) => !!step));
 }
 
-/** Name and unit are the user's text: separate nodes, so the language switch leaves them as typed. */
+/** Name and unit are the user's text: translate="no" keeps them as typed, whatever interface word they equal. */
 export function fieldHeads(columns: FieldColumn[]): string {
   return columns
     .map(
       (c, n) =>
-        '<th class="fc"><span id="fh-' +
+        '<th class="fc" translate="no"><span id="fh-' +
         n +
         '" title="' +
         esc(c.name) +
@@ -62,7 +62,7 @@ export function fieldCells(
           lock +
           '">' +
           (text
-            ? '<span class="fct">' + esc(text) + '</span>' + note(text)
+            ? '<span class="fct" translate="no">' + esc(text) + '</span>' + note(text)
             : '<span class="mut">–</span>') +
           '</td>'
         );
@@ -72,7 +72,7 @@ export function fieldCells(
         lock +
         '"' +
         (lock ? ' inert' : '') +
-        '><input class="fci" value="' +
+        '><input class="fci" translate="no" value="' +
         esc(text) +
         '" maxlength="' +
         FIELD_VALUE_MAX +

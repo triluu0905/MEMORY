@@ -1,6 +1,6 @@
 # Kế hoạch kỹ thuật: trường tự tạo theo bước
 
-Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Đã xong bước 0 đến 7; bước 8 chưa bắt đầu. Chủ dự án duyệt nâng giới hạn nút của bảng Thí nghiệm (chat 2026-12-27): hàng bước 3 lên 4, màn hình 47 lên 50. Hành vi: `PRODUCT.md`. Kiểm: `ACCEPTANCE.md`. Quyết định: D-74. Mức rủi ro: R1, vì thay đổi dữ liệu dự án đã lưu.
+Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Đã xong bước 0 đến 8. Còn mở: F27 (tốc độ vẽ bảng) và F49 (sao lưu trước khi phát hành). Chủ dự án duyệt nâng giới hạn nút của bảng Thí nghiệm (chat 2026-12-27): hàng bước 3 lên 4, màn hình 47 lên 50. Hành vi: `PRODUCT.md`. Kiểm: `ACCEPTANCE.md`. Quyết định: D-74. Mức rủi ro: R1, vì thay đổi dữ liệu dự án đã lưu.
 
 ## Thiết kế
 
@@ -86,5 +86,5 @@ Không phát hành khi mới xong bước 5: lúc đó người dùng nhập đ�
 ## Phát hành và quay lui
 
 1. Trước khi phát hành: sao lưu cơ sở dữ liệu `memory` và thư mục `uploads`, khôi phục thử vào một cơ sở dữ liệu trống, theo ghi chú "Memory Release And Recovery" của kho. Chủ dự án duyệt trước khi áp dụng.
-2. Quay lui: chạy lại bản trước. Bản trước bỏ qua hai khóa mới nhưng vẫn giữ chúng khi lưu, nên cài lại bản mới thì trường hiện lại. Cần chạy thử điều này ở bước 8.
+2. Quay lui: chạy lại bản trước. Bản trước bỏ qua hai khóa mới nhưng vẫn giữ chúng khi lưu, nên cài lại bản mới thì trường hiện lại. Đã chạy thử với bản `6212d53` ngày 2026-12-27: trường và giá trị còn nguyên (F48).
 3. Không cần khôi phục dữ liệu khi quay lui mã.

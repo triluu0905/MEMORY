@@ -135,3 +135,17 @@ test('F13: step fields and their values undo and redo without touching other cel
     same(n);
   }
 });
+
+test('F45: a field whose id is a built-in property name undoes and redoes like any other', () => {
+  const data = { projects: [{ id: 'p1', samples: [{ id: 's1', steps: [{ id: 't1' }] }] }] };
+  const h = new UndoHistory(() => data);
+  const trial = data.projects[0].samples[0].steps[0];
+  setFieldValue(trial, 'f1', '1');
+  h.commit();
+  setFieldValue(trial, 'constructor', '8');
+  h.commit();
+  assert.equal(h.run('undo').ok, true);
+  assert.deepEqual(trial.values, { f1: { v: '1' } });
+  assert.equal(h.run('redo').ok, true);
+  assert.equal(trial.values.constructor.v, '8');
+});

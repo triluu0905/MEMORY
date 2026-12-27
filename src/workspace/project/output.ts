@@ -2,7 +2,13 @@ import { wsCols, wsHidden } from './table-columns';
 import { zoomCtl } from './zoom';
 import { VIEW_MODES, viewMode } from './sample-view';
 import type { OutputConfig, Project, Sample, TrialStep } from '../../lib/workspace-types';
-import { csvText, fieldExport, fieldLines, trialStepOf } from '../../lib/field-export';
+import {
+  csvText,
+  fieldExport,
+  fieldLines,
+  fieldLinesHtml,
+  trialStepOf,
+} from '../../lib/field-export';
 import { condTxt, resTxt } from '../export/report';
 import { S } from '../core/state';
 import { projTree } from './overview';
@@ -79,13 +85,15 @@ function pinRows(p: Project) {
     return (b.st.out.t || 0) - (a.st.out.t || 0);
   });
 }
-function ochips(a: string[]) {
-  return a.length
+/** `own` holds chips that are already HTML: the custom fields, which English must not change. */
+function ochips(a: string[], own: string[] = []) {
+  return a.length + own.length
     ? '<div class="ochips">' +
         a
           .map(function (x) {
             return '<span>' + esc(x) + '</span>';
           })
+          .concat(own)
           .join('') +
         '</div>'
     : '';
@@ -105,7 +113,7 @@ function stepLbl(sm: Sample, i: number) {
 function outCell(k: string, o: OutRow) {
   var st = o.st;
   return k === 'res'
-    ? ochips(outRes(o))
+    ? ochips(resTxt(st), fieldLinesHtml(trialStepOf(o.p, o.s, o.i), st, esc))
     : k === 'cond'
       ? ochips(condTxt(st))
       : k === 'chems'

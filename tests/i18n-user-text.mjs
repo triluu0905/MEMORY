@@ -93,3 +93,61 @@ test('a custom field in the sample history keeps its name, even an interface wor
     'Step 2 · Custom field · Nhiệt độ',
   );
 });
+
+// Elements as the page translation sees them: text nodes, attributes, input values and a parent chain.
+class Element {
+  constructor({ no = false, attrs = {}, value, children = [] } = {}) {
+    Object.assign(this, { nodeType: 1, no, attrs, value, children, type: 'text', parentElement: null });
+    for (const child of children) child.parentElement = this;
+  }
+  closest() {
+    return this.no ? this : (this.parentElement?.closest() ?? null);
+  }
+  getAttribute(name) {
+    return this.attrs[name] ?? null;
+  }
+  setAttribute(name, value) {
+    this.attrs[name] = value;
+  }
+}
+class HTMLInputElement extends Element {}
+const text = (nodeValue) => ({ nodeType: 3, nodeValue, parentElement: null });
+const box = (value, no) => new Element({ no, children: [text(value)] });
+
+function translatePage(...children) {
+  const flat = (node) => (node.children ?? []).flatMap((child) => [child, ...flat(child)]);
+  Object.assign(globalThis, { Element, HTMLInputElement, NodeFilter: { SHOW_TEXT: 4, SHOW_ELEMENT: 1 } });
+  document.createTreeWalker = (root, show) => {
+    const nodes = flat(root).filter((node) => (show === 4) === (node.nodeType === 3));
+    return { nextNode: () => nodes.shift() ?? null };
+  };
+  const old = document.body;
+  document.body = new Element({ children });
+  i18n.setLanguage('en');
+  document.body = old;
+}
+
+test('a built-in label translates even when a custom field has the same name', () => {
+  const [label, name, unit] = [box('Nhiệt độ'), box('Nhiệt độ', true), box('ngày', true)];
+  translatePage(label, name, unit);
+  assert.notEqual(label.children[0].nodeValue, 'Nhiệt độ');
+  assert.equal(name.children[0].nodeValue, 'Nhiệt độ');
+  assert.equal(unit.children[0].nodeValue, 'ngày');
+});
+
+test('a field input keeps its value, saved or still being typed, and its hint translates', () => {
+  const input = (value, attrs) => new HTMLInputElement({ no: true, value, attrs });
+  const saved = input('Khối lượng', { placeholder: 'Tên trường' });
+  const draft = input('Ghi chú', { placeholder: 'Đơn vị' });
+  translatePage(saved, draft);
+  assert.equal(saved.value, 'Khối lượng');
+  assert.equal(draft.value, 'Ghi chú');
+  assert.equal(saved.attrs.placeholder, 'Field name');
+  assert.equal(draft.attrs.placeholder, 'Unit');
+});
+
+test('text also typed outside custom fields stays as written everywhere', () => {
+  const name = box('Chuẩn độ');
+  translatePage(name);
+  assert.equal(name.children[0].nodeValue, 'Chuẩn độ');
+});

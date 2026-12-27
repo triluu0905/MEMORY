@@ -1,4 +1,5 @@
 import viToEn from './language-map.json';
+import type { UserText } from './user-text';
 const translations: Record<string, string> = viToEn;
 
 export type Language = 'vi' | 'en';
@@ -9,17 +10,21 @@ let currentLanguage: Language = 'vi';
 
 // Text the user typed, which page translation must leave alone. Empty outside a DOM pass, so translateText is unaffected.
 const NOTHING: ReadonlySet<string> = new Set();
-let keptSource: () => ReadonlySet<string> = () => NOTHING;
+let keptSource: () => UserText = () => ({ typed: NOTHING, marked: NOTHING });
 let kept = NOTHING;
-export function keepUserText(source: () => ReadonlySet<string>): void {
+// Text of custom fields only. Every element showing it alone has translate="no", so the same words elsewhere on the
+// page are an interface label and translate: a field named "Ghi chú" must not leave the "Ghi chú" column in Vietnamese.
+let marked = NOTHING;
+export function keepUserText(source: () => UserText): void {
   keptSource = source;
 }
 function withUserText<T>(run: () => T): T {
-  kept = keptSource();
+  ({ typed: kept, marked } = keptSource());
   try {
     return run();
   } finally {
     kept = NOTHING;
+    marked = NOTHING;
   }
 }
 
@@ -392,14 +397,17 @@ function lookup(value: string, dict: Record<string, string>): string | undefined
   return hit === undefined ? undefined : hit.charAt(0).toLowerCase() + hit.slice(1);
 }
 
-function translated(value: string): string {
+/** `element` is the page element that holds the text; without it, text typed in a custom field is always kept. */
+function translated(value: string, element?: Element | null): string {
   const trimmed = value.trim();
-  if (!trimmed || kept.has(trimmed)) return value;
+  if (!trimmed || (kept.has(trimmed) && !(element && marked.has(trimmed)))) return value;
   const english = currentLanguage === 'en';
   const dict = english ? translations : enToVi;
   const replacement =
     lookup(trimmed, dict) ?? applyPatterns(trimmed, english ? toEnPatterns : toViPatterns, dict);
-  return replacement === undefined ? value : value.replace(trimmed, replacement);
+  // Last, because it walks up the page: only a text about to change needs it.
+  if (replacement === undefined || element?.closest('[translate="no"]')) return value;
+  return value.replace(trimmed, () => replacement);
 }
 
 export function locale(): string {
@@ -414,20 +422,21 @@ const TRANSLATED_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'data-label
 
 function translateTree(root: Node): void {
   if (root.nodeType === Node.TEXT_NODE && root.nodeValue) {
-    root.nodeValue = translated(root.nodeValue);
+    root.nodeValue = translated(root.nodeValue, root.parentElement);
     return;
   }
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node: Node | null;
   while ((node = walker.nextNode())) {
     const value = node.nodeValue || '';
-    const result = translated(value);
+    const result = translated(value, node.parentElement);
     if (result !== value) node.nodeValue = result;
   }
+  // translate="no" on an element covers its text and value; its own hints and labels are interface text.
   const translateAttributes = (element: Element) => {
     for (const attr of TRANSLATED_ATTRIBUTES) {
       const value = element.getAttribute(attr);
-      if (value) element.setAttribute(attr, translated(value));
+      if (value) element.setAttribute(attr, translated(value, element.parentElement));
     }
   };
   // The text of a field is its `value`, not a text node. Skip the field being typed in and password-like types.
@@ -435,7 +444,7 @@ function translateTree(root: Node): void {
   const translateField = (element: Element) => {
     if (!(element instanceof HTMLInputElement) || element === document.activeElement) return;
     if (!TEXT_FIELDS.has(element.type) || !element.value) return;
-    const result = translated(element.value);
+    const result = translated(element.value, element);
     if (result !== element.value) element.value = result;
   };
   if (root instanceof Element) {
@@ -489,13 +498,13 @@ export function installTranslations(): void {
       for (const record of records) {
         if (record.type === 'characterData' && record.target.nodeValue) {
           const original = record.target.nodeValue;
-          const result = translated(original);
+          const result = translated(original, record.target.parentElement);
           if (result !== original) record.target.nodeValue = result;
         }
         if (record.type === 'attributes' && record.target instanceof Element) {
           const name = record.attributeName!;
           const value = record.target.getAttribute(name);
-          const result = value && translated(value);
+          const result = value && translated(value, record.target.parentElement);
           if (result && result !== value) record.target.setAttribute(name, result);
         }
         record.addedNodes.forEach((node) => translateTree(node));

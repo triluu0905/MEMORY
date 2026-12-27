@@ -126,10 +126,10 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
       '<div class="sfrow" data-id="' +
       esc(field.id) +
       '"><button type="button" class="sfgrip" data-sf="grip">⋮⋮</button>' +
-      '<input class="ipt sfname" value="' +
+      '<input class="ipt sfname" translate="no" value="' +
       esc(field.name) +
       '" placeholder="Tên trường" autocomplete="off">' +
-      '<input class="ipt sfunit" value="' +
+      '<input class="ipt sfunit" translate="no" value="' +
       esc(field.unit) +
       '" placeholder="Đơn vị" autocomplete="off"' +
       (locked ? ' readonly title="' + ERRORS['unit-locked'] + '"' : '') +
@@ -144,7 +144,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
     return (
       '<li data-id="' +
       esc(field.id) +
-      '"><span class="sfold"><b>' +
+      '"><span class="sfold" translate="no"><b>' +
       esc(field.name) +
       '</b>' +
       (field.unit ? '<i>' + esc(field.unit) + '</i>' : '') +
@@ -193,15 +193,6 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
         : '');
     painted = signature(f);
     number();
-    /* The language switch rewrites input values that equal an interface word; put the user's own text back. */
-    setTimeout(() => {
-      for (const x of [...shown, ...(draft ? [{ ...draft, id: DRAFT }] : [])]) {
-        const row = rowOf(x.id);
-        if (!row) continue;
-        if (nameOf(row) !== document.activeElement) nameOf(row).value = x.name;
-        if (unitOf(row) !== document.activeElement) unitOf(row).value = x.unit;
-      }
-    });
   }
 
   /** Labels, handles and error lines, without redrawing the rows: the focused input must stay. */
