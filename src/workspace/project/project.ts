@@ -16,7 +16,8 @@ import { vFlows } from './flows';
 import { isPin, sumRow, vOutput, wsToolbar } from './output';
 import { wsHidden } from './table-columns';
 import { wsZoom } from './zoom';
-import { ownLayout } from './table-layout-store';
+import { editBar, editHead } from './table-layout-bar';
+import { editing, ownLayout } from './table-layout-store';
 import { ownTable, type OwnColumn } from '../../lib/table-layout-view';
 import type { BuiltIn } from '../../lib/table-layout';
 import { concSum, condSum, imgCell, procCell, resSum, unitSelect } from './cells';
@@ -187,9 +188,10 @@ function vProject() {
         builtIn('images', 'Hình ảnh'),
         builtIn('note', 'Ghi chú'),
       ],
-      own = layout && ownTable(layout, columns, wsZoom()),
+      edit = layout && editing(p.id),
+      own = layout && ownTable(layout, columns, wsZoom(), edit ? editHead(columns) : undefined),
       span = own ? own.span : columns.length;
-    h += wsToolbar(p);
+    h += edit ? editBar(p, columns, edit) : wsToolbar(p);
     h +=
       '<div class="tblwrap"><table class="lab' +
       (own ? ' ' + own.className : S.open.wsDense ? ' dense' : '') +
@@ -207,7 +209,8 @@ function vProject() {
               return c.head;
             })
             .join('')) +
-      '</tr></thead><tbody>';
+      // Data cells are locked while the layout is edited (R2).
+      (edit ? '</tr></thead><tbody inert>' : '</tr></thead><tbody>');
     for (var pj = 0; pj < procs.length; pj++) {
       var pr = procs[pj],
         pi = p.processes.indexOf(pr),

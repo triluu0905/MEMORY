@@ -74,6 +74,7 @@ const TEXT_ONLY = {
   'src/workspace/events/actions/tree.ts|data-act="close"': DIALOG,
   'src/workspace/events/actions/tree.ts|data-act="confirmDel"': DIALOG,
   'src/workspace/analysis/analysis-dialog.ts|data-an="open"': 'list row that names a result, not an action',
+  'src/workspace/project/table-layout-bar.ts|data-act="${act}"': 'the caller passes the label with its icon or arrow glyph',
 };
 
 const HAS_ICON = /<svg|\bico\(|\bicon\(|#i-/;

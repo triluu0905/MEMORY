@@ -357,6 +357,124 @@ export function missingFields(layout: Layout, steps: Pick<ProcessStep, 'fields'>
   return [...missing.values()];
 }
 
+/* ---------- editing ---------- */
+
+export const columnRefOf = (c: TableColumn): ColumnRef =>
+  'id' in c ? { id: c.id } : { field: shownName(c.name, c.unit) };
+
+/** Where an edit starts with no saved layout: what "Tùy chỉnh" hides now and its row density (R8). */
+export const startLayout = (hidden: ColumnRef[], dense: boolean): Layout => ({
+  ...emptyLayout(),
+  table: dense ? { padding: 3 } : {},
+  hide: [...new Map(hidden.map((ref) => [refKey(ref), ref])).values()],
+});
+
+/** Put one shown column where another is. "Mã mẫu" neither moves nor gives up the first place (R3). */
+export function moveColumn(
+  layout: Layout,
+  columns: readonly TableColumn[],
+  from: TableColumn,
+  to: TableColumn,
+): Layout {
+  const shown = new Map(
+    arrangeColumns(layout, columns).map(({ column }) => [keyOfColumn(column), column]),
+  );
+  const keys = [...shown.keys()];
+  const i = keys.indexOf(keyOfColumn(from));
+  const j = keys.indexOf(keyOfColumn(to));
+  if (i < 1 || j < 1 || i === j) return layout;
+  keys.splice(j, 0, ...keys.splice(i, 1));
+  const row = keys.map((key) => columnRefOf(shown.get(key)!));
+  // Entries with no column on screen now (a closed step, another process) stay after their neighbour.
+  layout.row.forEach((ref, n) => {
+    if (shown.has(refKey(ref))) return;
+    const before = n ? row.findIndex((r) => refKey(r) === refKey(layout.row[n - 1]!)) : -1;
+    row.splice(before < 0 ? row.length : before + 1, 0, ref);
+  });
+  return { ...layout, row };
+}
+
+export function hideColumn(layout: Layout, column: TableColumn): Layout {
+  const ref = columnRefOf(column);
+  const other = (r: ColumnRef) => refKey(r) !== refKey(ref);
+  if (refKey(ref) === 'sample_id') return layout;
+  return { ...layout, row: layout.row.filter(other), hide: [...layout.hide.filter(other), ref] };
+}
+
+/** A column shown again comes last (R4). */
+export const showColumn = (layout: Layout, column: TableColumn): Layout => ({
+  ...layout,
+  hide: layout.hide.filter((ref) => refKey(ref) !== keyOfColumn(column)),
+});
+
+/** A setting given as undefined goes back to the default look and leaves the code (R18). */
+function patched<T extends object>(base: T, patch: { [K in keyof T]?: T[K] | undefined }): T {
+  const out = { ...base, ...patch };
+  for (const key of Object.keys(out) as (keyof T)[]) if (out[key] === undefined) delete out[key];
+  return out as T;
+}
+
+export const setTable = (
+  layout: Layout,
+  patch: { [K in keyof TableStyle]?: TableStyle[K] | undefined },
+): Layout => ({ ...layout, table: patched(layout.table, patch) });
+
+export function setColumn(
+  layout: Layout,
+  column: TableColumn,
+  patch: { [K in keyof ColumnStyle]?: ColumnStyle[K] | undefined },
+): Layout {
+  const ref = columnRefOf(column);
+  const at = layout.styles.findIndex((s) => refKey(s.column) === refKey(ref));
+  const style = patched(at < 0 ? {} : layout.styles[at]!.style, {
+    ...patch,
+    ...(patch.label !== undefined && {
+      label: ('id' in column && tidy(patch.label).slice(0, NAME_MAX).trim()) || undefined,
+    }),
+  });
+  const styles = [...layout.styles];
+  const entry = Object.keys(style).length ? [{ column: ref, style }] : [];
+  styles.splice(at < 0 ? styles.length : at, at < 0 ? 0 : 1, ...entry);
+  return { ...layout, styles };
+}
+
+/* The edit's own undo (R11): it lives only while editing. */
+export interface LayoutEdit {
+  from: Layout;
+  now: Layout;
+  past: Layout[];
+  future: Layout[];
+}
+const same = (a: Layout, b: Layout) => writeLayout(a) === writeLayout(b);
+export const startHistory = (from: Layout): LayoutEdit => ({
+  from,
+  now: from,
+  past: [],
+  future: [],
+});
+export const changed = (edit: LayoutEdit, next: Layout): LayoutEdit =>
+  same(edit.now, next) ? edit : { ...edit, now: next, past: [...edit.past, edit.now], future: [] };
+export const undone = (edit: LayoutEdit): LayoutEdit =>
+  edit.past.length
+    ? {
+        ...edit,
+        now: edit.past[edit.past.length - 1]!,
+        past: edit.past.slice(0, -1),
+        future: [edit.now, ...edit.future],
+      }
+    : edit;
+export const redone = (edit: LayoutEdit): LayoutEdit =>
+  edit.future.length
+    ? {
+        ...edit,
+        now: edit.future[0]!,
+        past: [...edit.past, edit.now],
+        future: edit.future.slice(1),
+      }
+    : edit;
+/** Whether "Xong" has anything to keep (R18). */
+export const differs = (edit: LayoutEdit) => !same(edit.from, edit.now);
+
 /* ---------- colors ---------- */
 
 /** Black or white text, whichever reads better on this background (R10). */

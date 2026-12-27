@@ -51,8 +51,16 @@ function tableStyle({ padding, size, background, header }: Layout['table']): str
   return css;
 }
 
-/** `columns` comes in the order of the default table; `zoom` is in percent. */
-export function ownTable(layout: Layout, columns: readonly OwnColumn[], zoom: number): OwnTable {
+/**
+ * `columns` comes in the order of the default table; `zoom` is in percent. While editing, `headOf` draws each
+ * header around the one it replaces; `at` is the column's place in `columns`.
+ */
+export function ownTable(
+  layout: Layout,
+  columns: readonly OwnColumn[],
+  zoom: number,
+  headOf?: (th: string, at: number) => string,
+): OwnTable {
   const placed = arrangeColumns(layout, columns);
   const at = placed.map((p) => columns.indexOf(p.column));
   const width = (c: OwnColumn, s: ColumnStyle) =>
@@ -84,15 +92,16 @@ export function ownTable(layout: Layout, columns: readonly OwnColumn[], zoom: nu
       placed.map((p) => `<col style="width:${width(p.column, p.style)}px">`).join('') +
       '</colgroup>',
     head: placed
-      .map(({ column, style }) => {
+      .map(({ column, style }, n) => {
+        const draw = (th: string) => (headOf ? headOf(th, at[n]!) : th);
         const tag = 'id' in column && column.id === 'sample_id' ? '<th class="nar">' : '<th>';
         if (style.label === undefined || !('id' in column))
-          return column.head.replace(/^<th/, `<th${align(style)}`);
+          return draw(column.head.replace(/^<th/, `<th${align(style)}`));
         // The user's own name is never translated; the column's real name shows on hover (R6).
         const real = column.head.replace(/<[^>]*>/g, '');
-        return (
+        return draw(
           tag.replace('<th', `<th translate="no"${align(style)}`) +
-          `<span title="${real}">${esc(style.label)}</span></th>`
+            `<span title="${real}">${esc(style.label)}</span></th>`,
         );
       })
       .join(''),

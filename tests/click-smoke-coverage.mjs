@@ -18,6 +18,7 @@ const PICKER = 'opens the system file picker; a script cannot choose a file';
 const NEEDS_FILE = 'needs a file attached first, which the file picker row above prevents';
 const VIA_MENU = 'clicked through its menu row (menuItem in click-smoke.js), not by name';
 const NO_SCREEN = 'its button is drawn only on the Flows tab, which ptab() in core/route.ts does not open; cover it when that tab can open';
+const FLAG_OFF = 'drawn only when TABLE_LAYOUT is on, which is off by default; checked by hand with the flag on';
 
 const KNOWN = {
   logout: LEAVES,
@@ -35,6 +36,17 @@ const KNOWN = {
   flowNew: NO_SCREEN,
   flowPick: NO_SCREEN,
   flowDel: NO_SCREEN,
+  tlayOpen: FLAG_OFF,
+  tlayDone: FLAG_OFF,
+  tlayCancel: FLAG_OFF,
+  tlayUndo: FLAG_OFF,
+  tlayRedo: FLAG_OFF,
+  tlaySel: FLAG_OFF,
+  tlayMove: FLAG_OFF,
+  tlayHide: FLAG_OFF,
+  tlayShow: FLAG_OFF,
+  tlayReset: FLAG_OFF,
+  tlayClear: FLAG_OFF,
 };
 
 async function sources(dir) {

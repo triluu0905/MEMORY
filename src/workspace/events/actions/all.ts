@@ -11,3 +11,4 @@ import './chart';
 import './export';
 import './task';
 import './trash';
+import './table-layout';

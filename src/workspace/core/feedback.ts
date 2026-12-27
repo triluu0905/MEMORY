@@ -211,7 +211,8 @@ document.addEventListener(
     const dir = historyKey(e);
     const el = e.target as Element;
     if (!dir || !typing(el) || !el.closest('#view') || el.closest('dialog,[role="dialog"]')) return;
-    if (fieldValue(el) !== atFocus) return;
+    // The table layout editor keeps its own history (specs/table-layout, R11).
+    if (el.closest('[data-tlay]') || fieldValue(el) !== atFocus) return;
     e.preventDefault();
     e.stopPropagation();
     travel(dir);

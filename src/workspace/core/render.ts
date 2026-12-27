@@ -69,7 +69,9 @@ function render() {
     (v as HTMLElement)
       .querySelectorAll('input,textarea,select,button[data-act],button[data-step]')
       .forEach(function (el) {
-        if (!el.matches('[data-go],[data-goP]')) (el as HTMLInputElement).disabled = true;
+        // data-tlay arranges the person's own view and changes no data (specs/table-layout, Q4).
+        if (!el.matches('[data-go],[data-goP],[data-tlay]'))
+          (el as HTMLInputElement).disabled = true;
       });
   }
   mountFlow();

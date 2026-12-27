@@ -1,6 +1,6 @@
 # Tiêu chí nghiệm thu: tự chỉnh bố cục bảng Thí nghiệm
 
-Trạng thái: chủ dự án đã duyệt, gồm L1 đến L55 và C1 đến C12 (chat 2026-12-27: "Duyệt"). L56 đến L59 là phần bổ sung, đã duyệt sau đó cùng ngày (chat 2026-12-27: "Ghi duyệt L56 đến L59"). Viết trước khi viết mã. Sau bước 3: L8, L12, L16, L17 đạt (L16 so HTML với `39964f6`); các ca còn lại `[chưa]`. `[đạt]` nghĩa là đạt đủ mọi cách kiểm đã ghi, trên bản dựng sạch và cơ sở dữ liệu thử. Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`. Quyết định: D-81.
+Trạng thái: chủ dự án đã duyệt, gồm L1 đến L55 và C1 đến C12 (chat 2026-12-27: "Duyệt"). L56 đến L59 là phần bổ sung, đã duyệt sau đó cùng ngày (chat 2026-12-27: "Ghi duyệt L56 đến L59"). Viết trước khi viết mã. Sau bước 3: L8, L12, L16, L17 đạt (L16 so HTML với `39964f6`); sau bước 4: thêm L27 đạt (L18–L26, L29, L31 mới kiểm một phần; L28 chưa kiểm); các ca còn lại `[chưa]`. `[đạt]` nghĩa là đạt đủ mọi cách kiểm đã ghi, trên bản dựng sạch và cơ sở dữ liệu thử. Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`. Quyết định: D-81.
 
 Cột "Mục" trỏ tới quy tắc R, câu hỏi Q hoặc trường hợp biên trong `PRODUCT.md`, hoặc mối nguy M ở dưới. Cột "Bước" là bước trong `TECH.md`.
 
@@ -61,7 +61,7 @@ Cột "Mục" trỏ tới quy tắc R, câu hỏi Q hoặc trường hợp biên
 | L24 | R18, Trạng thái | Xong khi chưa đổi gì: bảng không đổi. Hủy trả về đúng bố cục trước. "Về mặc định" giữ nguyên "Mẫu của tôi" | Test đơn vị, Kiểm tay | 4 | [chưa] |
 | L25 | R21 | Cột 60 px và cỡ chữ 22: nội dung cuộn ngang trong ô, mọi nút và ô nhập còn dùng được | Ảnh chụp, `npm run check:clipped` | 3, 4 | [chưa] |
 | L26 | Biên | 375 px và 320 px: đổi thứ tự bằng nút mũi tên; nút từ 44 px; thanh chỉnh không tràn ngang; cột "Mã mẫu" đứng yên | Đo và ảnh chụp | 4 | [chưa] |
-| L27 | Q4, Biên | Người chỉ xem chỉnh được bố cục, ô số liệu vẫn không sửa được. Dự án lưu trữ: chỉnh được, không hỏi khôi phục | Kiểm tay | 4 | [chưa] |
+| L27 | Q4, Biên | Người chỉ xem chỉnh được bố cục, ô số liệu vẫn không sửa được. Dự án lưu trữ: chỉnh được, không hỏi khôi phục | Kiểm tay | 4 | [đạt] |
 | L28 | Biên | Người khác lưu số liệu khi đang chỉnh: số mới hiện, bố cục đang chỉnh không mất | Kiểm tay, hai trình duyệt | 4 | [chưa] |
 | L29 | D2 | Chỉnh bố cục không tạo lần lưu dự án, không vào lịch sử. Người khác mở cùng dự án vẫn thấy bảng của họ | Test đơn vị, Kiểm tay | 3, 4 | [chưa] |
 | L30 | Biên | Hai thẻ: lần Xong sau cùng được giữ. Hai người dùng trên một trình duyệt không thấy bố cục của nhau | Test đơn vị, Kiểm tay | 3 | [chưa] |

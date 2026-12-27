@@ -11,6 +11,18 @@ import {
   parseLayout,
   textOn,
   writeLayout,
+  changed,
+  differs,
+  hideColumn,
+  moveColumn,
+  redone,
+  refKey,
+  setColumn,
+  setTable,
+  showColumn,
+  startHistory,
+  startLayout,
+  undone,
 } from '../dist-server/src/lib/table-layout.js';
 
 const SPEC = `[table padding: 8, size: 12, background: #ffffff, header: #f1f5f9, lines: rows
@@ -281,4 +293,65 @@ test('L34: /api/me says the feature is off unless TABLE_LAYOUT is exactly true',
       String(value),
     );
   }
+});
+
+/* ---------- editing (step 4) ---------- */
+
+const built = (id) => ({ id });
+const volt = { key: 'volt\u0001v', name: 'Điện áp', unit: 'V' };
+const table = [built('sample_id'), built('method'), built('condition'), built('note'), volt];
+const order = (layout) =>
+  arrangeColumns(layout, table).map((s) => ('id' in s.column ? s.column.id : s.column.name));
+
+test('L11 the first edit starts from the hidden columns and row density', () => {
+  const l = startLayout([{ id: 'note' }, { field: 'Điện áp (V)' }, { id: 'note' }], true);
+  assert.equal(l.table.padding, 3);
+  assert.deepEqual(order(l), ['sample_id', 'method', 'condition']);
+  assert.deepEqual(read(writeLayout(l)), l);
+  assert.deepEqual(startLayout([], false), emptyLayout());
+});
+
+test('moving: any column but "Mã mẫu", which stays first; hidden and absent entries keep their place', () => {
+  const l = moveColumn(emptyLayout(), table, volt, built('method'));
+  assert.deepEqual(order(l), ['sample_id', 'Điện áp', 'method', 'condition', 'note']);
+  assert.equal(moveColumn(l, table, built('sample_id'), volt), l);
+  assert.equal(moveColumn(l, table, volt, built('sample_id')), l);
+  const away = { ...emptyLayout(), row: [{ id: 'method' }, { field: 'Không còn' }] };
+  const moved = moveColumn(away, table, built('note'), built('method'));
+  const row = moved.row.map(refKey);
+  assert.equal(row.indexOf(refKey({ field: 'Không còn' })), row.indexOf('method') + 1);
+  assert.deepEqual(read(writeLayout(moved)), moved);
+});
+
+test('L18 hide and show: a shown column comes last, "Mã mẫu" cannot be hidden', () => {
+  const l = hideColumn(moveColumn(emptyLayout(), table, built('note'), built('method')), built('note'));
+  assert.deepEqual(order(l), ['sample_id', 'method', 'condition', 'Điện áp']);
+  assert.deepEqual(order(showColumn(l, built('note'))).at(-1), 'note');
+  assert.equal(hideColumn(l, built('sample_id')), l);
+});
+
+test('settings: undefined goes back to default, a label is tidied and only for built-ins', () => {
+  let l = setColumn(emptyLayout(), built('method'), { label: '  Cách\u202e   làm ', width: 200 });
+  assert.deepEqual(l.styles[0].style, { label: 'Cách làm', width: 200 });
+  l = setColumn(l, built('method'), { label: 'x'.repeat(99) });
+  assert.equal(l.styles[0].style.label.length, 60);
+  l = setColumn(l, built('method'), { label: '', width: undefined });
+  assert.deepEqual(l, emptyLayout());
+  assert.deepEqual(setColumn(emptyLayout(), volt, { label: 'Khác' }), emptyLayout());
+  const t = setTable(emptyLayout(), { size: 14 });
+  assert.deepEqual(setTable(t, { size: undefined }), emptyLayout());
+});
+
+test('L20 the edit has its own undo; a step that changes nothing is not recorded', () => {
+  let e = startHistory(emptyLayout());
+  assert.equal(changed(e, emptyLayout()), e);
+  e = changed(e, setTable(e.now, { size: 14 }));
+  e = changed(e, hideColumn(e.now, built('note')));
+  assert.equal(differs(e), true);
+  e = undone(undone(undone(e)));
+  assert.equal(differs(e), false);
+  e = redone(e);
+  assert.equal(e.now.table.size, 14);
+  assert.equal(e.future.length, 1);
+  assert.equal(changed(e, setTable(e.now, { size: 15 })).future.length, 0);
 });

@@ -1,6 +1,8 @@
 import { wsCols, wsHidden } from './table-columns';
 import { zoomCtl } from './zoom';
 import { ownLayout } from './table-layout-store';
+import { hiddenCount, layoutButtons } from './table-layout-bar';
+import { auth } from '../../lib/auth';
 import { VIEW_MODES, viewMode } from './sample-view';
 import type { OutputConfig, Project, Sample, TrialStep } from '../../lib/workspace-types';
 import {
@@ -436,25 +438,32 @@ function wsTray(p: Project, columns: boolean): string {
       );
     })
     .join('');
+  // An own layout replaces the column chooser and the row density (R9).
+  const layouts = auth.features().tableLayout && viewMode(p) === 'full';
+  const own = layouts && !!ownLayout(p.id);
   return (
     '<div class="wtray" id="wsTray" role="group" aria-label="Tùy chỉnh bảng thí nghiệm">' +
-    (columns
+    (layouts ? layoutButtons(own) : '') +
+    (columns && !own
       ? '<div class="tcols"><div class="chips" role="group" aria-label="Cột hiển thị">' +
         cols +
         '</div></div>'
       : '') +
-    '<div class="tg"><span class="wtl">Mật độ hàng</span>' +
-    seg(
-      'wsDense',
-      'v',
-      [
-        ['0', 'Thoải mái', 'i-rows'],
-        ['1', 'Gọn', 'i-rows-dense'],
-      ],
-      dense ? '1' : '0',
-      'Mật độ hàng',
-    ) +
-    '</div><div class="tg">' +
+    (own
+      ? ''
+      : '<div class="tg"><span class="wtl">Mật độ hàng</span>' +
+        seg(
+          'wsDense',
+          'v',
+          [
+            ['0', 'Thoải mái', 'i-rows'],
+            ['1', 'Gọn', 'i-rows-dense'],
+          ],
+          dense ? '1' : '0',
+          'Mật độ hàng',
+        ) +
+        '</div>') +
+    '<div class="tg">' +
     zoomCtl() +
     '</div><div class="tg"><span class="wtl">Vị trí quy trình</span>' +
     seg(
@@ -482,7 +491,8 @@ function wsToolbar(p: Project) {
       return gall.indexOf(k) > -1;
     }).length;
   // An own layout draws the full view, so there the count is the columns it hides.
-  const hidden = ((wm === 'full' && ownLayout(p.id)) || { hide: wsHidden(p) }).hide.length;
+  const layout = wm === 'full' ? ownLayout(p.id) : null;
+  const hidden = layout ? hiddenCount(p, layout) : wsHidden(p).length;
   return (
     '<div class="wtool">' +
     (p.processes.length > 1
@@ -507,7 +517,10 @@ function wsToolbar(p: Project) {
       );
     }).join('') +
     '</div>' +
-    '<span class="wtanc"><button type="button" class="btn sm" data-act="wsTools" aria-expanded="' +
+    // A viewer may arrange their own view, so this button stays usable for them (Q4).
+    '<span class="wtanc"><button type="button" class="btn sm" data-act="wsTools"' +
+    (auth.features().tableLayout ? ' data-tlay="tools"' : '') +
+    ' aria-expanded="' +
     !!S.open.wsTools +
     '" aria-controls="wsTray" aria-haspopup="true" title="Chọn cột, mật độ hàng, thu phóng, vị trí quy trình"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh' +
     (wm !== 'sample' && hidden ? ' <small>(' + hidden + ' cột ẩn)</small>' : '') +

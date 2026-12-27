@@ -58,7 +58,8 @@ function archivedTarget(event: Event): { id: string; el: HTMLElement } | null {
   const root = project && archivedRoot(project.id);
   if (!project || !root || !paCanEdit(project.id)) return null;
   const el = event.target instanceof HTMLElement ? event.target : null;
-  if (!el || !el.closest('#view')) return null;
+  // The person's own table layout changes nothing in the project (specs/table-layout).
+  if (!el || !el.closest('#view') || el.closest('[data-tlay]')) return null;
   const field = el.closest<HTMLElement>('input:not([type=search]),textarea,select');
   if (field && !field.closest('[data-go]')) return { id: root.id, el: field };
   const button = el.closest<HTMLElement>('[data-act]');
