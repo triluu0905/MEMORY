@@ -1,4 +1,5 @@
 import viToEn from './language-map.json';
+import type { UserText } from './user-text';
 const translations: Record<string, string> = viToEn;
 
 export type Language = 'vi' | 'en';
@@ -9,17 +10,21 @@ let currentLanguage: Language = 'vi';
 
 // Text the user typed, which page translation must leave alone. Empty outside a DOM pass, so translateText is unaffected.
 const NOTHING: ReadonlySet<string> = new Set();
-let keptSource: () => ReadonlySet<string> = () => NOTHING;
+let keptSource: () => UserText = () => ({ typed: NOTHING, marked: NOTHING });
 let kept = NOTHING;
-export function keepUserText(source: () => ReadonlySet<string>): void {
+// Text of custom fields only. Every element showing it alone has translate="no", so the same words elsewhere on the
+// page are an interface label and translate: a field named "Ghi chú" must not leave the "Ghi chú" column in Vietnamese.
+let marked = NOTHING;
+export function keepUserText(source: () => UserText): void {
   keptSource = source;
 }
 function withUserText<T>(run: () => T): T {
-  kept = keptSource();
+  ({ typed: kept, marked } = keptSource());
   try {
     return run();
   } finally {
     kept = NOTHING;
+    marked = NOTHING;
   }
 }
 
@@ -58,6 +63,32 @@ const patternPairs: Array<[string, string]> = [
   ['{t0} là bắt buộc', '{t0} is required'],
   // Sample history labels: "Bước 2 · Hóa chất 1 · Nồng độ".
   ['Hóa chất {#0} · {t1}', 'Chemical {#0} · {t1}'],
+  // `{0}`, not `{t0}`: the name of a custom field is the user's own text.
+  ['Trường riêng · {0}', 'Custom field · {0}'],
+  // Fields of a step (specs/step-fields).
+  ['Trường của bước {#0} · {1}', 'Fields of step {#0} · {1}'],
+  ['Trường của bước {#0}', 'Fields of step {#0}'],
+  [
+    'Mỗi bước tối đa {#0} trường, tính cả trường đã ẩn',
+    'At most {#0} fields per step, hidden ones included',
+  ],
+  [
+    'Đổi thứ tự trường {#0}. Kéo, hoặc dùng phím mũi tên lên và xuống',
+    'Reorder field {#0}. Drag, or use the up and down arrow keys',
+  ],
+  ['Đơn vị của trường {#0}', 'Unit of field {#0}'],
+  ['Tên trường {#0}', 'Name of field {#0}'],
+  ['Tên trường tối đa {#0} ký tự', 'A field name can be at most {#0} characters'],
+  ['Đơn vị tối đa {#0} ký tự', 'A unit can be at most {#0} characters'],
+  ['Đã ẩn ({#0})', 'Hidden ({#0})'],
+  ['{#0} giá trị', 'Values: {#0}'],
+  ['Bỏ qua {#0} trường trùng tên', 'Fields skipped because the name is already used: {#0}'],
+  [
+    'Không chép trường nào vì bước sẽ có hơn {#0} trường',
+    'Nothing copied: the step would have more than {#0} fields',
+  ],
+  ['Đã chép {#0} trường', 'Fields copied: {#0}'],
+  ['Chép {#0} trường vào bước {#1}', 'Fields copied into step {#1}: {#0}'],
   ['{t0} tối đa {#1} ký tự', '{t0} can be at most {#1} characters'],
   ['Tối đa {#1} từ đồng nghĩa', 'At most {#1} synonyms'],
   ['{0} dự án không nối được về gốc', '{0} projects cannot be linked back to a root'],
@@ -84,6 +115,10 @@ const patternPairs: Array<[string, string]> = [
   ['Đã gỡ tệp quy trình {0}', 'Procedure file {0} removed'],
   ['Đã hoàn thành bước {#1}', 'Step {#1} completed'],
   ['Đã bỏ hoàn thành bước {#1}', 'Step {#1} marked not done'],
+  [
+    'Đã dán mẫu {0}. {#1} giá trị không dán vì bước không có trường cùng tên và đơn vị',
+    'Sample {0} pasted. Values not pasted, because the step has no field with the same name and unit: {#1}',
+  ],
   ['Đã dán mẫu {0}', 'Sample {0} pasted'],
   ['Thêm bước {#1} vào quy trình', 'Add step {#1} to the procedure'],
   ['Hoàn thành cả bước {#1} của', 'Completed all of step {#1} in'],
@@ -362,14 +397,17 @@ function lookup(value: string, dict: Record<string, string>): string | undefined
   return hit === undefined ? undefined : hit.charAt(0).toLowerCase() + hit.slice(1);
 }
 
-function translated(value: string): string {
+/** `element` is the page element that holds the text; without it, text typed in a custom field is always kept. */
+function translated(value: string, element?: Element | null): string {
   const trimmed = value.trim();
-  if (!trimmed || kept.has(trimmed)) return value;
+  if (!trimmed || (kept.has(trimmed) && !(element && marked.has(trimmed)))) return value;
   const english = currentLanguage === 'en';
   const dict = english ? translations : enToVi;
   const replacement =
     lookup(trimmed, dict) ?? applyPatterns(trimmed, english ? toEnPatterns : toViPatterns, dict);
-  return replacement === undefined ? value : value.replace(trimmed, replacement);
+  // Last, because it walks up the page: only a text about to change needs it.
+  if (replacement === undefined || element?.closest('[translate="no"]')) return value;
+  return value.replace(trimmed, () => replacement);
 }
 
 export function locale(): string {
@@ -380,24 +418,25 @@ export function translateText(value: string): string {
   return withUserText(() => translated(value));
 }
 
-const TRANSLATED_ATTRIBUTES = ['placeholder', 'title', 'aria-label'];
+const TRANSLATED_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'data-label'];
 
 function translateTree(root: Node): void {
   if (root.nodeType === Node.TEXT_NODE && root.nodeValue) {
-    root.nodeValue = translated(root.nodeValue);
+    root.nodeValue = translated(root.nodeValue, root.parentElement);
     return;
   }
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node: Node | null;
   while ((node = walker.nextNode())) {
     const value = node.nodeValue || '';
-    const result = translated(value);
+    const result = translated(value, node.parentElement);
     if (result !== value) node.nodeValue = result;
   }
+  // translate="no" on an element covers its text and value; its own hints and labels are interface text.
   const translateAttributes = (element: Element) => {
     for (const attr of TRANSLATED_ATTRIBUTES) {
       const value = element.getAttribute(attr);
-      if (value) element.setAttribute(attr, translated(value));
+      if (value) element.setAttribute(attr, translated(value, element.parentElement));
     }
   };
   // The text of a field is its `value`, not a text node. Skip the field being typed in and password-like types.
@@ -405,7 +444,7 @@ function translateTree(root: Node): void {
   const translateField = (element: Element) => {
     if (!(element instanceof HTMLInputElement) || element === document.activeElement) return;
     if (!TEXT_FIELDS.has(element.type) || !element.value) return;
-    const result = translated(element.value);
+    const result = translated(element.value, element);
     if (result !== element.value) element.value = result;
   };
   if (root instanceof Element) {
@@ -459,13 +498,13 @@ export function installTranslations(): void {
       for (const record of records) {
         if (record.type === 'characterData' && record.target.nodeValue) {
           const original = record.target.nodeValue;
-          const result = translated(original);
+          const result = translated(original, record.target.parentElement);
           if (result !== original) record.target.nodeValue = result;
         }
         if (record.type === 'attributes' && record.target instanceof Element) {
           const name = record.attributeName!;
           const value = record.target.getAttribute(name);
-          const result = value && translated(value);
+          const result = value && translated(value, record.target.parentElement);
           if (result && result !== value) record.target.setAttribute(name, result);
         }
         record.addedNodes.forEach((node) => translateTree(node));

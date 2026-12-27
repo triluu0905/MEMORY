@@ -142,6 +142,17 @@ try {
     shots.push({ name, share });
     if (share > MAX_DIFF) problems.push(`${v.name} ảnh khác ảnh đã duyệt ${(share * 100).toFixed(2)}%: xem tests/ui-snapshots/compare.html, rồi chạy --update nếu thay đổi là đúng`);
   }
+  // Overview layout (M20). 1920 is here because an empty right side only shows on wide screens.
+  const layout = readFileSync(file('tests/overview-layout.js'), 'utf8').replace(/^\/\*[\s\S]*?\*\/\s*/, '').trim();
+  for (const w of [1920, 1280, 375]) {
+    cli('resize', String(w), '900');
+    cli('goto', `${base}/app.html#/project/${project.id}/overview`);
+    await sleep(1500);
+    const out = result(cli('eval', layout));
+    if (!out || out.cards < 3) problems.push(`tổng quan ${w}px: chỉ đọc được ${out?.cards ?? 0} thẻ, sửa tests/overview-layout.js trước khi tin kết quả`);
+    for (const f of out?.findings ?? []) problems.push(`tổng quan ${w}px ${f}`);
+    cli('screenshot', `--filename=${SNAP}current/overview-${w}.png`, '--full-page');
+  }
   // A debt line that no longer matches anything was fixed: remove it so the gap cannot come back unnoticed.
   for (const d of budget.debt) if (!found.has(`${d.rule}|${d.where}`)) problems.push(`tồn đọng ${d.rule} [${d.where}] không còn xuất hiện: xóa dòng này khỏi tests/density-budget.json`);
   // Self-test on the desktop page, after its clean screenshot.

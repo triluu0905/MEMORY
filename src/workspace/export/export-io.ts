@@ -1,4 +1,5 @@
 import { resultText } from '../../lib/result-fields';
+import { csvText, fieldExport, trialStepOf } from '../../lib/field-export';
 import { COND } from '../core/constants';
 import { XO, concTxt, reportHTML, xList, xLoad, xSave } from './report';
 import { $, fdate } from '../core/util';
@@ -16,10 +17,7 @@ function dl(name: string, data: BlobPart, type = 'application/octet-stream') {
   }, 500);
 }
 function csv(p: Project) {
-  var q = function (x: unknown) {
-    var v = String(x == null ? '' : x);
-    return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  };
+  var fields = fieldExport([p]);
   var rows = [
     [
       'No.',
@@ -37,6 +35,7 @@ function csv(p: Project) {
       'Kết quả',
       'Hình ảnh',
       'Ghi chú',
+      ...fields.heads,
     ],
   ];
   p.samples.forEach(function (s) {
@@ -84,14 +83,11 @@ function csv(p: Project) {
           })
           .join('; '),
         st.note,
+        ...fields.texts(trialStepOf(p, s, i), st),
       ]);
     });
   });
-  return rows
-    .map(function (r) {
-      return r.map(q).join(',');
-    })
-    .join('\n');
+  return csvText(rows);
 }
 
 var xTimer: any = 0;

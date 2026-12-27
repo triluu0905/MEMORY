@@ -1,3 +1,4 @@
+import { hasFieldValue } from '../../lib/step-fields';
 import type { Process, ProcessStep, Project, Sample, TrialStep } from '../../lib/workspace-types';
 import { STORE } from '../core/state';
 import { render } from '../core/render';
@@ -109,7 +110,8 @@ function stepHasData(st: TrialStep) {
       return c.name || c.amount;
     }) ||
     has(st.cond) ||
-    has(st.res)
+    has(st.res) ||
+    Object.keys(st.values || {}).some((id) => hasFieldValue(st, id))
   );
 }
 function bkHead(l: string): string | null {

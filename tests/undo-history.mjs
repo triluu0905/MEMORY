@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {
+  addField,
+  editField,
+  moveField,
+  removeField,
+  setFieldHidden,
+  setFieldValue,
+} from '../dist-server/src/lib/step-fields.js';
 import { UndoHistory, UNDO_LIMIT } from '../dist-server/src/lib/undo-history.js';
 
 const mk = () => ({
@@ -81,4 +89,63 @@ test('keeps 30 steps, a new change drops redo, reset drops all', () => {
   assert.equal(h.run('redo'), null);
   h.reset();
   assert.equal(h.run('undo'), null);
+});
+
+test('F13: step fields and their values undo and redo without touching other cells', () => {
+  const data = {
+    projects: [
+      {
+        id: 'p1',
+        name: 'A',
+        updated: 'x',
+        processes: [{ id: 'q1', steps: [{ id: 'b1' }] }],
+        samples: [
+          { id: 's1', steps: [{ id: 't1', note: 'n' }] },
+          { id: 's2', steps: [{ id: 't2', values: { old: { v: '1' } } }] },
+        ],
+      },
+    ],
+    charts: [],
+  };
+  const h = new UndoHistory(() => data);
+  const step = data.projects[0].processes[0].steps[0];
+  const trial = data.projects[0].samples[0].steps[0];
+  const id = (n) => () => n;
+  const states = [JSON.stringify(data)];
+  const change = (run) => {
+    run();
+    h.commit();
+    states.push(JSON.stringify(data));
+  };
+  change(() => addField(step, { name: 'Điện áp', unit: 'V' }, id('f1')));
+  change(() => addField(step, { name: 'Tốc độ', unit: 'rpm' }, id('f2')));
+  change(() => setFieldValue(trial, 'f1', '<0,5'));
+  change(() => editField(data.projects[0], step, 'f1', { name: 'Thế', unit: 'V' }));
+  change(() => moveField(step, 'f2', 0));
+  change(() => setFieldHidden(step, 'f1', true));
+  change(() => setFieldValue(trial, 'f1', ''));
+  change(() => removeField(data.projects[0], step, 'f2'));
+  const same = (n) => assert.deepEqual(data, JSON.parse(states[n]), `state ${n}`);
+  for (let n = states.length - 2; n >= 0; n--) {
+    assert.equal(h.run('undo').ok, true);
+    same(n);
+  }
+  for (let n = 1; n < states.length; n++) {
+    assert.equal(h.run('redo').ok, true);
+    same(n);
+  }
+});
+
+test('F45: a field whose id is a built-in property name undoes and redoes like any other', () => {
+  const data = { projects: [{ id: 'p1', samples: [{ id: 's1', steps: [{ id: 't1' }] }] }] };
+  const h = new UndoHistory(() => data);
+  const trial = data.projects[0].samples[0].steps[0];
+  setFieldValue(trial, 'f1', '1');
+  h.commit();
+  setFieldValue(trial, 'constructor', '8');
+  h.commit();
+  assert.equal(h.run('undo').ok, true);
+  assert.deepEqual(trial.values, { f1: { v: '1' } });
+  assert.equal(h.run('redo').ok, true);
+  assert.equal(trial.values.constructor.v, '8');
 });

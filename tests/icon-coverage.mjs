@@ -38,6 +38,8 @@ const TEXT_ONLY = {
   'src/workspace/analysis/analysis-dialog.ts|data-act="close"': DIALOG,
   'src/workspace/analysis/analysis-dialog.ts|data-an="create"': DIALOG,
   'src/workspace/analysis/analysis-view.ts|data-an="back"': DIALOG,
+  'src/workspace/dialogs/step-fields.ts|data-sf="done"': DIALOG,
+  'src/workspace/dialogs/step-fields.ts|data-sf="show"': NO_ICON,
   'src/workspace/shell/menu.ts|data-act="archOpen"': NO_ICON,
   'src/workspace/shell/menu.ts|data-gosample': 'ends with an arrow glyph already',
   'src/workspace/shell/menu.ts|data-goP': 'ends with an arrow glyph already',

@@ -1,4 +1,6 @@
 /** Reads a spectrum from the original file and draws it. Nothing here is stored: points and peaks are recomputed every time a result is opened. */
+import { csvText } from '../../lib/field-export';
+
 export type Spec = { x: number[]; y: number[] };
 export type Peak = { x: number; y: number };
 export type Series = { name: string; color: string; spec: Spec };
@@ -189,8 +191,7 @@ export function findPeaks(spec: Spec): Peak[] {
 }
 
 export function peaksCsv(peaks: Peak[], xLabel: string, yLabel: string): string {
-  const q = (s: string) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
-  return [q(xLabel) + ',' + q(yLabel)].concat(peaks.map((p) => p.x + ',' + p.y)).join('\n');
+  return csvText([[xLabel, yLabel], ...peaks.map((p) => [p.x, p.y])]);
 }
 
 function ticks(lo: number, hi: number, count = 6): number[] {

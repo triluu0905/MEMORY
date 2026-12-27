@@ -91,7 +91,9 @@ body{background:#F4FBF8}
 .cta:active,.soc:active{transform:translateY(0)}
 .soc:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(46,92,87,.14)}
 .agree{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;color:#4A5F5A;cursor:pointer}
-.agree input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:#2E5C57}
+html input[type=checkbox]{appearance:none;flex:none;width:14px;height:14px;min-width:0;min-height:0;margin:0;padding:0;box-sizing:border-box;border:1.5px solid #5E9C8F;border-radius:4px;background:#fff;cursor:pointer}
+html input[type=checkbox]:checked{background:#5E9C8F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 7.2 6 9.7l4.5-5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px 14px no-repeat}
+html .agree input{margin-top:1px}
 .agree a{color:#2E5C57;font-weight:600;text-decoration:none}
 .agree a:hover{text-decoration:underline}
 .panel>:nth-child(8){animation-delay:.64s}
@@ -155,7 +157,6 @@ body{background:#F4FBF8}
 .msg.ok{background:#E3F6F7;color:#0F5F65;border:1px solid #BFE6E9}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:#3B5550}
 .row label{display:flex;align-items:center;gap:8px;cursor:pointer}
-.row input{width:17px;height:17px;margin:0;accent-color:#2E5C57}
 .row a{color:#2E5C57;font-weight:600;text-decoration:none}
 .row a:hover{text-decoration:underline}
 .demo{padding:10px 12px;border:1px dashed #9FD8DC;border-radius:10px;background:rgba(227,246,247,.6);font-size:12.5px;color:#0F5F65;line-height:1.5}

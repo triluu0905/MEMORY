@@ -1,6 +1,14 @@
 // Paste a range from Excel into the sample table (specs/paste-grid). Pure: no DOM, no store.
-// parseGrid splits clipboard text, guessColumns guesses what each column is, plan turns a grid plus a column mapping into changes.
+// lib/paste-text splits clipboard text, guessColumns guesses what each column is, plan turns a grid plus a column mapping into changes.
 import { normalizeSearch, type Chemical } from '../chemicals/chemicals.js';
+import {
+  columnFieldId,
+  fieldColumnId,
+  fieldTexts,
+  headerStepField,
+  type ColumnId,
+} from './paste-fields.js';
+import type { StepField } from './workspace-types.js';
 
 export type FieldId =
   | 'skip'
@@ -50,46 +58,6 @@ export const FIELDS: {
 ];
 
 /* ---------- text ---------- */
-
-/** Split clipboard text into rows and cells. Handles CRLF, quoted cells with tabs or line breaks, and a trailing line break. */
-export function parseGrid(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let quoted = false;
-  const src = text.replace(/\r\n?/g, '\n');
-  for (let i = 0; i < src.length; i++) {
-    const ch = src[i];
-    if (quoted) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          cell += '"';
-          i++;
-        } else quoted = false;
-      } else cell += ch;
-    } else if (ch === '"' && cell === '') quoted = true;
-    else if (ch === '\t') {
-      row.push(cell);
-      cell = '';
-    } else if (ch === '\n') {
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = '';
-    } else cell += ch;
-  }
-  if (cell !== '' || row.length) {
-    row.push(cell);
-    rows.push(row);
-  }
-  while (rows.length && rows[rows.length - 1].every((c) => c.trim() === '')) rows.pop();
-  return rows;
-}
-
-/** True when the clipboard text is a range (a tab or a line break), not a single cell. */
-export function isRange(text: string): boolean {
-  return /[\t\n]/.test(text.replace(/\r\n?/g, '\n').replace(/\n+$/, ''));
-}
 
 function fold(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase();
@@ -149,8 +117,8 @@ function headerField(cell: string): FieldId | null {
 }
 
 /** The first row is a header when at least one cell names a field and the row has no unit-bearing numbers. */
-export function looksLikeHeader(row: string[]): boolean {
-  const hits = row.filter((c) => headerField(c) !== null).length;
+export function looksLikeHeader(row: string[], fields: StepField[] = []): boolean {
+  const hits = row.filter((c) => headerField(c) || headerStepField(c, fields, true)).length;
   return hits > 0 && !row.some((c) => parseQty(c, 'amt').ok && c.trim() !== '' && /\d/.test(c));
 }
 
@@ -283,12 +251,24 @@ function roundYield(v: string): string {
 
 /* ---------- guess columns ---------- */
 
-/** Guess a field per column from the header cell, then from the values. Unsure columns stay `skip`. */
-export function guessColumns(header: string[] | null, rows: string[][], width: number): FieldId[] {
-  const out: FieldId[] = [];
+/** Guess a field per column from the header cell (the step's own fields first), then from the values. Unsure columns stay `skip`. */
+export function guessColumns(
+  header: string[] | null,
+  rows: string[][],
+  width: number,
+  fields: StepField[] = [],
+): ColumnId[] {
+  const out: ColumnId[] = [];
   for (let c = 0; c < width; c++) {
     const values = rows.map((r) => (r[c] || '').trim()).filter(Boolean);
-    let f: FieldId | null = header ? headerField(header[c] || '') : null;
+    const head = header?.[c] || '';
+    let f: FieldId | null = headerField(head);
+    const own = headerStepField(head, fields) || (!f && headerStepField(head, fields, true));
+    if (own) {
+      const id = fieldColumnId(own.id);
+      out.push(out.includes(id) ? 'skip' : id);
+      continue;
+    }
     if (f === 'amount' || f === 'unit') {
       if (
         f === 'amount' &&
@@ -342,18 +322,22 @@ export interface SampleSet {
   cond: Record<string, { v: string; u?: string } | string>;
   res: Record<string, { v: string; u: string } | string>;
   note?: string;
+  /** Text per field id of the target step. */
+  values?: Record<string, string>;
 }
 export interface Skip {
   row: number;
   col: number;
-  field: FieldId;
+  field: ColumnId;
   reason: string;
   value: string;
   level: 'skip' | 'info';
 }
 export interface PlanInput {
   grid: string[][];
-  columns: FieldId[];
+  columns: ColumnId[];
+  /** Active fields of the target step. A column for any other field is skipped. */
+  fields?: StepField[];
   layout: Layout;
   samples: SampleCtx[];
   startSample: number;
@@ -389,6 +373,10 @@ const COND_KIND: Record<string, UnitKind | null> = {
   pres: 'pres',
 };
 
+const NOT_SCALAR = new Set<ColumnId>(
+  FIELDS.filter((f) => /^(skip|sample|chem)$/.test(f.group)).map((f) => f.id),
+);
+
 function masterIndex(master: Chemical[]): Map<string, Chemical> {
   const idx = new Map<string, Chemical>();
   for (const c of master) {
@@ -405,7 +393,11 @@ function blankSet(): SampleSet {
 }
 
 export function plan(input: PlanInput): Plan {
-  const { grid, columns, layout, samples, master, usedCodes } = input;
+  const { grid, layout, samples, master, usedCodes } = input;
+  const known = new Set((input.fields || []).map((f) => f.id));
+  const columns = input.columns.map((c) =>
+    columnFieldId(c) && !known.has(columnFieldId(c)) ? 'skip' : c,
+  );
   if (grid.length > LIMITS.rows) return { ok: false, reason: 'limit-rows' };
   if (columns.length > LIMITS.cols) return { ok: false, reason: 'limit-cols' };
   if (!columns.some((c) => c !== 'skip')) return { ok: false, reason: 'no-columns' };
@@ -479,17 +471,10 @@ export function plan(input: PlanInput): Plan {
 
   /** One value per column for the whole trial or the row: first non-empty, report when later cells differ. */
   const scalarsOf = (rows: number[], set: SampleSet): void => {
+    const values = fieldTexts(columns, rows, cell, add);
+    if (values) set.values = values;
     columns.forEach((f, c) => {
-      if (
-        f === 'skip' ||
-        f === 'code' ||
-        f === 'chemName' ||
-        f === 'amount' ||
-        f === 'unit' ||
-        f === 'amountUnit' ||
-        f === 'conc'
-      )
-        return;
+      if (NOT_SCALAR.has(f) || columnFieldId(f)) return;
       const filled = rows.map((r) => ({ r, v: cell(r, c) })).filter((x) => x.v);
       if (!filled.length) return;
       if (f === 'note') {

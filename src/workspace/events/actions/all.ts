@@ -5,6 +5,7 @@ import './app';
 import './tree';
 import './sample';
 import './process';
+import './step-fields';
 import './output';
 import './chart';
 import './export';

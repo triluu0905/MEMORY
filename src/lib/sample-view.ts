@@ -2,11 +2,13 @@
 // by sample, one column per value name. Reads only; nothing here is stored.
 // Compiled for unit tests (tests/sample-view.mjs) and bundled into the app. No DOM.
 
-import { resultRows } from './result-fields.js';
+import { resultRows, strictNumber } from './result-fields.js';
+import { fieldColumns, fieldNumber, fieldValue } from './step-fields.js';
+import type { FieldColumn } from './step-fields.js';
 import { isPresent, trialProgress } from './trial-progress.js';
-import type { Sample, TrialStep } from './workspace-types.js';
+import type { ProcessStep, Sample, TrialStep } from './workspace-types.js';
 
-export type ColumnKind = 'chem' | 'conc' | 'cond' | 'res' | 'note';
+export type ColumnKind = 'chem' | 'conc' | 'cond' | 'res' | 'field' | 'note';
 /** A condition the lab can record: key in `cond`, its label, and the unit used when none is stored. */
 export interface Condition {
   key: string;
@@ -45,6 +47,8 @@ export interface Average {
   codes: string[];
   excluded: string[];
   values: Record<string, number>;
+  /** Per field column: counted samples whose value is not a number, so it is not in the average. */
+  notNumber: Record<string, string[]>;
 }
 export interface SampleView {
   columns: Column[];
@@ -52,17 +56,11 @@ export interface SampleView {
   average: Average | null;
 }
 
-const KINDS: ColumnKind[] = ['chem', 'conc', 'cond', 'res', 'note'];
+const KINDS: ColumnKind[] = ['chem', 'conc', 'cond', 'res', 'field', 'note'];
 /** Kinds whose sample row takes the last recorded value (R7). Conditions stay with their step. */
-const SUMMED: ColumnKind[] = ['chem', 'res', 'note'];
+const SUMMED: ColumnKind[] = ['chem', 'res', 'field', 'note'];
 
 const text = (v: unknown): string => (v === undefined || v === null ? '' : String(v).trim());
-
-/** A whole number or decimal written with a dot or a comma; anything else is not averaged. */
-function strictNumber(v: string): number | null {
-  const s = v.replace(',', '.');
-  return /^-?(\d+(\.\d*)?|\.\d+)$/.test(s) ? Number(s) : null;
-}
 
 function trialValues(trial: TrialStep, conditions: Condition[]) {
   const out: { id: string; kind: ColumnKind; label: string; v: string; u: string }[] = [];
@@ -90,8 +88,21 @@ function trialValues(trial: TrialStep, conditions: Condition[]) {
   return out;
 }
 
-/** The sample groups, columns and average of one procedure's samples. */
-export function sampleView(samples: Sample[], conditions: Condition[]): SampleView {
+const fieldKey = (column: FieldColumn) => 'field:' + column.key;
+
+/** The sample groups, columns and average of one procedure's samples. `steps` gives the fields of each step. */
+export function sampleView(
+  samples: Sample[],
+  conditions: Condition[],
+  steps: Pick<ProcessStep, 'id' | 'fields'>[] = [],
+): SampleView {
+  const fields = fieldColumns(steps);
+  const fieldCells = (trial: TrialStep, index: number) =>
+    fields.flatMap((f) => {
+      const id = steps[index] && f.fields.get(steps[index].id);
+      const v = id ? fieldValue(trial, id).trim() : '';
+      return v ? [{ id: fieldKey(f), kind: 'field' as const, label: f.name, v, u: f.unit }] : [];
+    });
   const columns = new Map<string, Column & { units: Set<string>; order: number }>();
   const lastStep = samples.reduce((n, s) => Math.max(n, s.steps.length), 0) - 1;
 
@@ -100,7 +111,7 @@ export function sampleView(samples: Sample[], conditions: Condition[]): SampleVi
     sample.steps.forEach((trial, index) => {
       if (!isPresent(trial)) return;
       const cells: Cells = {};
-      for (const x of trialValues(trial, conditions)) {
+      for (const x of [...trialValues(trial, conditions), ...fieldCells(trial, index)]) {
         let col = columns.get(x.id);
         if (!col) {
           col = {
@@ -110,7 +121,9 @@ export function sampleView(samples: Sample[], conditions: Condition[]): SampleVi
             unit: '',
             mixed: false,
             units: new Set(),
-            order: columns.size,
+            // Fields keep the order of the procedure, not the order in which values appear.
+            order:
+              x.kind === 'field' ? fields.findIndex((f) => fieldKey(f) === x.id) : columns.size,
           };
           columns.set(x.id, col);
         }
@@ -149,16 +162,22 @@ function average(groups: Group[], columns: Column[], lastStep: number): Average 
   );
   if (!counted.length) return null;
   const values: Record<string, number> = {};
+  const notNumber: Record<string, string[]> = {};
   for (const col of columns) {
-    if (col.mixed || (col.kind !== 'chem' && col.kind !== 'res')) continue;
+    if (col.mixed || !['chem', 'res', 'field'].includes(col.kind)) continue;
     const nums = counted
       .map((g) => (g.cells[col.id] ? strictNumber(g.cells[col.id].v) : null))
       .filter((n): n is number => n !== null);
+    if (col.kind === 'field') {
+      const bad = counted.filter((g) => g.cells[col.id] && fieldNumber(g.cells[col.id].v) === null);
+      if (bad.length) notNumber[col.id] = bad.map((g) => g.sample.code);
+    }
     if (nums.length) values[col.id] = nums.reduce((a, b) => a + b, 0) / nums.length;
   }
   return {
     codes: counted.map((g) => g.sample.code),
     excluded: groups.filter((g) => !counted.includes(g)).map((g) => g.sample.code),
     values,
+    notNumber,
   };
 }

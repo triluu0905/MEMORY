@@ -8,15 +8,19 @@ import { emptyBlock, esc, fdate, opts } from '../core/util';
 import { loadPeople, ownerName, procSamples, procSel, stStyle } from './process';
 import { locale, translateText as tr } from '../../lib/i18n';
 import { groupTask } from './task-ui';
+import { canEditFields, stepFieldsButton } from '../dialogs/step-fields';
+import { fieldCells, fieldHeads, tableFieldColumns } from './field-cells';
 import { ptabsBar, vOverview } from './overview';
 import { wsDock, procPanel, vProcess } from './process-view';
 import { vFlows } from './flows';
-import { isPin, sumRow, vOutput, wsHidden, wsToolbar } from './output';
+import { isPin, sumRow, vOutput, wsToolbar } from './output';
+import { wsHidden } from './table-columns';
 import { wsZoom } from './zoom';
 import { concSum, condSum, imgCell, procCell, resSum } from './cells';
 import { U } from '../core/constants';
 import { sampleTable, viewMode } from './sample-view';
 import { isPresent, trialProgress } from '../../lib/trial-progress';
+import type { Process, Project } from '../../lib/workspace-types';
 function vProject() {
   var p = findP(route.id);
   if (!p) {
@@ -148,14 +152,24 @@ function vProject() {
   } else if (viewMode(p) === 'sample') {
     h += wsToolbar(p) + sampleTable(p, procSel(p), !!S.open.wsDense, wsZoom()) + '</div>';
   } else {
+    var wm = S.open.wsView === 'sum' ? 'sum' : 'full',
+      gcol = grpCollapsed(p.id),
+      procs = p.processes.length > 1 ? [procSel(p)] : p.processes,
+      off = wsHidden(p),
+      fcols = tableFieldColumns(openSteps(p, procs, gcol), off),
+      fedit = wm === 'full' && canEditFields(p),
+      span = 8 + fcols.length,
+      css =
+        (wsZoom() !== 100 ? 'zoom:' + wsZoom() / 100 + ';' : '') +
+        (fcols.length ? '--fcn:' + fcols.length : '');
     h += wsToolbar(p);
     h +=
       '<div class="tblwrap"><table class="lab' +
       (S.open.wsDense ? ' dense' : '') +
       '" data-hide="' +
-      wsHidden().join(' ') +
+      off.join(' ') +
       '"' +
-      (wsZoom() !== 100 ? ' style="zoom:' + wsZoom() / 100 + '"' : '') +
+      (css ? ' style="' + css + '"' : '') +
       '><thead><tr>' +
       [
         ['Mã mẫu', '', 1],
@@ -164,10 +178,12 @@ function vProject() {
         ['Nồng độ', ''],
         ['Điều kiện', ''],
         ['Kết quả', ''],
+        null,
         ['Hình ảnh', ''],
         ['Ghi chú', ''],
       ]
         .map(function (c) {
+          if (!c) return fieldHeads(fcols);
           return (
             '<th' +
             (c[2] ? ' class="nar"' : '') +
@@ -179,16 +195,15 @@ function vProject() {
         })
         .join('') +
       '</tr></thead><tbody>';
-    var wm = S.open.wsView === 'sum' ? 'sum' : 'full',
-      gcol = grpCollapsed(p.id),
-      procs = p.processes.length > 1 ? [procSel(p)] : p.processes;
     for (var pj = 0; pj < procs.length; pj++) {
       var pr = procs[pj],
         pi = p.processes.indexOf(pr),
         ps = procSamples(p, pr);
       if (!ps.length) {
         h +=
-          '<tr><td colspan="8" class="nosamp">Quy trình này chưa có mẫu. Bấm "Thêm mẫu" để bắt đầu. <button type="button" class="btn sm" data-act="addSample" data-proc="' +
+          '<tr><td colspan="' +
+          span +
+          '" class="nosamp">Quy trình này chưa có mẫu. Bấm "Thêm mẫu" để bắt đầu. <button type="button" class="btn sm" data-act="addSample" data-proc="' +
           esc(pr.id) +
           '"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button></td></tr>';
         continue;
@@ -211,7 +226,9 @@ function vProject() {
         h +=
           '<tr class="grp" style="' +
           stStyle(pr, gi) +
-          '"><td colspan="8"><div class="gwrap"><button type="button" class="gdone' +
+          '"><td colspan="' +
+          span +
+          '"><div class="gwrap"><button type="button" class="gdone' +
           (here.length && gdone === here.length ? ' on' : '') +
           '" data-act="grpDone" data-proc="' +
           esc(pr.id) +
@@ -225,7 +242,7 @@ function vProject() {
           (here.length && gdone === here.length
             ? 'Bỏ hoàn thành cả bước'
             : 'Đánh dấu cả bước đã hoàn thành') +
-          '"><svg class="i"><use href="#i-ok"/></svg></button><button type="button" class="gt" data-act="grpToggle" data-gi="' +
+          '"><svg class="i"><use href="#i-check"/></svg></button><button type="button" class="gt" data-act="grpToggle" data-gi="' +
           gk +
           '" aria-expanded="' +
           (gc ? 'false' : 'true') +
@@ -252,6 +269,7 @@ function vProject() {
           '" aria-label="Thêm mẫu vào bước ' +
           (gi + 1) +
           '"><svg class="i"><use href="#i-plus"/></svg></button>' +
+          (pst ? stepFieldsButton(p, pr, gi) : '') +
           (gskip.length
             ? '<button type="button" class="btn sm gback" data-act="stepRestore" data-proc="' +
               esc(pr.id) +
@@ -267,9 +285,10 @@ function vProject() {
         if (gc) continue;
         here.forEach(function (s) {
           var i = gi,
-            st = s.steps[gi];
+            st = s.steps[gi],
+            fcells = fieldCells(fcols, pst, st, fedit);
           if (wm === 'sum') {
-            h += sumRow(s, st, i, stStyle(pr, gi));
+            h += sumRow(s, st, i, stStyle(pr, gi), fcells);
             return;
           }
           var lk = st.done ? ' inert class="lk"' : '',
@@ -283,12 +302,7 @@ function vProject() {
             (st.done ? ' class="done"' : '') +
             '>';
           h +=
-            '<td class="no"><input value="' +
-            esc(s.code) +
-            '" data-sample="' +
-            esc(s.id) +
-            '" aria-label="Mã mẫu">' +
-            '<div class="na"><button class="x dn' +
+            '<td class="no"><div class="idl"><button type="button" class="sdone' +
             (st.done ? ' on' : '') +
             '" data-act="stepDone" data-step="' +
             esc(st.id) +
@@ -296,7 +310,14 @@ function vProject() {
             (st.done ? 'true' : 'false') +
             '" aria-label="' +
             (st.done ? 'Bỏ hoàn thành để chỉnh sửa lại' : 'Hoàn thành lần thử') +
-            '"><svg class="i" style="width:11.2px;height:11.2px"><use href="#i-ok"/></svg></button>' +
+            '"><svg class="i"><use href="#i-check"/></svg></button><input id="sc-' +
+            esc(st.id) +
+            '" value="' +
+            esc(s.code) +
+            '" data-sample="' +
+            esc(s.id) +
+            '" aria-label="Mã mẫu"></div>' +
+            '<div class="na">' +
             '<button class="x pinb' +
             (isPin(st) ? ' on' : '') +
             '" data-act="pin" data-step="' +
@@ -362,6 +383,7 @@ function vProject() {
           h += '<td' + lk + ' style="width:152px">' + concSum(st, true) + '</td>';
           h += '<td' + lk + ' style="width:184px">' + condSum(st) + '</td>';
           h += '<td' + lk + ' style="width:184px">' + resSum(st) + '</td>';
+          h += fcells;
           h += '<td' + lk + ' style="width:136px">' + imgCell(st) + '</td>';
           h +=
             '<td' +
@@ -378,6 +400,21 @@ function vProject() {
     h += '</tbody></table></div></div>';
   }
   return h + '</div></div></div>';
+}
+/** Steps whose rows are on screen: field columns come from these only (R2). */
+function openSteps(p: Project, procs: Process[], collapsed: number[]) {
+  return procs.flatMap(function (pr) {
+    var pi = p.processes.indexOf(pr),
+      ps = procSamples(p, pr);
+    return pr.steps.filter(function (_, gi) {
+      return (
+        collapsed.indexOf(pi * 1000 + gi) < 0 &&
+        ps.some(function (s) {
+          return s.steps.length > gi;
+        })
+      );
+    });
+  });
 }
 function grpKey(pid: string) {
   return 'memory.grp.' + pid;

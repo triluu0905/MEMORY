@@ -369,6 +369,26 @@ window.__smoke = (async () => {
     await act('pstepDown', { proc: procId, ps: lastPs });
     const psIds3 = $$('[data-act="pstepDel"]').map((x) => x.dataset.ps);
     record('process', 'pstepDown', psIds3.indexOf(lastPs) === psIds.length - 1, psIds3.join(','));
+    /* Fields of a step: add one to the first step, copy it into the new step, then take it off the first step again. */
+    const sf = (name) => $$(`#dlg [data-sf="${name}"]`);
+    const sfNames = () => $$('#dlg .sfname').map((x) => x.value);
+    await act('pstepFields', { proc: procId, ps: psIds3[0] });
+    sf('add')[0]?.click();
+    const sfNew = $$('#dlg .sfname').pop();
+    if (sfNew) sfNew.value = 'Smoke field';
+    sf('done')[0]?.click();
+    await wait(250);
+    record('process', 'pstepFields adds a field', !!sfNew && !dialogOpen(), '');
+    await act('pstepFields', { proc: procId, ps: lastPs });
+    await act('pstepFieldsCopy', { ps: psIds3[0] });
+    record('process', 'pstepFieldsCopy copies the field', sfNames().includes('Smoke field'), sfNames().join(','));
+    sf('done')[0]?.click();
+    await wait(250);
+    await act('pstepFields', { proc: procId, ps: psIds3[0] });
+    $$('#dlg .sfrow').find((r) => r.querySelector('.sfname').value === 'Smoke field')?.querySelector('[data-sf="del"]')?.click();
+    record('process', 'a field without values can be deleted', !sfNames().includes('Smoke field'), sfNames().join(','));
+    sf('done')[0]?.click();
+    await wait(250);
     await act('pstepDel', { proc: procId, ps: lastPs });
     record('process', 'pstepDel asks first', !!document.querySelector('[data-act="pstepDelOk"]') && stepsN() === ps0 + 1, '');
     await act('pstepDelNo', { proc: procId, ps: lastPs });

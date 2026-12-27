@@ -37,7 +37,7 @@ function showInviteCard(info: InviteInfo | null): Promise<'join' | 'declined' | 
     const box = document.createElement('div');
     box.setAttribute('role', 'dialog');
     box.style.cssText =
-      'background:#fff;color:#111;max-width:420px;width:100%;padding:20px;border-radius:12px;overflow-wrap:anywhere;font:16px system-ui,sans-serif';
+      'background:var(--card,#fff);color:var(--ink,#111);max-width:420px;width:100%;padding:20px;border-radius:12px;overflow-wrap:anywhere;font:16px system-ui,sans-serif';
     const p = (text: string, heading = false) => {
       const e = document.createElement(heading ? 'h2' : 'p');
       e.textContent = text;

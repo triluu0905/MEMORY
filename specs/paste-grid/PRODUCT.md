@@ -46,6 +46,7 @@ Ngoài phạm vi:
 | Điều kiện (theo cả lần thử) | pH, Nhiệt độ, Thời gian, Tốc độ khuấy, Độ ẩm, Áp suất |
 | Kết quả (theo cả lần thử) | Khối lượng ban đầu, Khối lượng sau, Hiệu suất |
 | Ghi chú | Ghi chú |
+| Trường riêng (theo cả lần thử) | Các trường đang dùng của bước đích (R18 của `step-fields`). Đoán khi tiêu đề trùng tên, và trùng đơn vị nếu tiêu đề có ghi đơn vị. Chữ dài hơn 40 ký tự bị bỏ qua và báo |
 | Không dán | Bỏ qua |
 
 ## Thay đổi dữ liệu

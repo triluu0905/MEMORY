@@ -61,7 +61,7 @@ function row(r: TrashRow): string {
     '</td>' +
     '<td class="ra"><div class="ract">' +
     (edit
-      ? '<button class="btn sm pri" data-act="trashRestore" data-pid="' +
+      ? '<button class="btn sm" data-act="trashRestore" data-pid="' +
         esc(p.id) +
         '" data-eid="' +
         esc(e.id) +
@@ -140,7 +140,7 @@ export function vTrash(): string {
       )
     : !rows.length
       ? emptyBlock('search', 'Không có mục khớp', 'Thử đổi bộ lọc dự án hoặc loại.', '')
-      : '<div class="ovtw"><table class="ovt trash-tbl"><thead><tr><th>Loại</th><th>Tên</th><th>Xóa lúc</th><th>Còn lại</th><th aria-label="Thao tác"></th></tr></thead><tbody>' +
+      : '<div class="ovtw"><table class="ovt rowtbl"><thead><tr><th>Loại</th><th>Tên</th><th>Xóa lúc</th><th>Còn lại</th><th aria-label="Thao tác"></th></tr></thead><tbody>' +
         rows.map(row).join('') +
         '</tbody></table></div>';
   const full = every.some((r) => ((r.project as any).trash || []).length >= TRASH_MAX)

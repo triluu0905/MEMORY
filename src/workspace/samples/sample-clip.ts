@@ -10,11 +10,14 @@ import { newSample } from '../events/events-input';
 import { procSel } from '../project/process';
 import { copyText } from './sample-menu';
 import { isPresent } from '../../lib/trial-progress';
+import { trialStepOf } from '../../lib/field-export';
+import { carryValues, fieldsOf } from '../../lib/step-fields';
+import type { StepField } from '../../lib/workspace-types';
 /* ---------- copy and paste a whole sample (button, Ctrl/Cmd+C, Ctrl/Cmd+V) ----------
    The copy lives in memory, so it can be pasted into another project too.
    The sample code is also written to the system clipboard; a paste event whose text still equals
    that code means "paste the sample", any other clipboard text pastes as normal text. */
-type Clip = { code: string; steps: any[] };
+type Clip = { code: string; steps: any[]; fields: StepField[][] };
 let clip: Clip | null = null;
 let hoverSid = '';
 /** Copy of one trial: new ids, nothing finished or pinned, and no uploaded files (those belong to the source). */
@@ -38,7 +41,14 @@ function hasClip(): boolean {
 function copySample(sid: string): void {
   const f = findSample(sid);
   if (!f) return;
-  setClip({ code: f.s.code, steps: f.s.steps.map((st: any) => JSON.parse(JSON.stringify(st))) });
+  setClip({
+    code: f.s.code,
+    steps: JSON.parse(JSON.stringify(f.s.steps)),
+    // Field ids mean nothing in another procedure, so the names and units go along as they are now.
+    fields: f.s.steps.map((_, i) =>
+      JSON.parse(JSON.stringify(fieldsOf(trialStepOf(f.p, f.s, i) || {}))),
+    ),
+  });
   void copyText(f.s.code);
   toast('Đã sao chép mẫu. Dán bằng nút dán hoặc Ctrl/⌘+V.');
 }
@@ -59,9 +69,20 @@ async function pasteSample(afterSid: string | null): Promise<void> {
   const ns = newSample(p);
   const pr = (at && p.processes.find((x: any) => x.id === at.s.processId)) || procSel(p);
   ns.processId = pr.id;
-  ns.steps = pr.steps.map((_: any, i: number) =>
-    clip!.steps[i] ? cloneStep(clip!.steps[i]) : step({ chems: [chem('', '', 'g')], skip: true }),
+  const { steps, fields } = clip;
+  ns.steps = pr.steps.map((_, i: number) =>
+    steps[i] ? cloneStep(steps[i]) : step({ chems: [chem('', '', 'g')], skip: true }),
   );
+  /* Values follow fields with the same name and unit; the rest are counted, also those of steps this procedure lacks. */
+  let left = 0;
+  steps.forEach((st, i) => {
+    const { values, dropped } = carryValues(st, { fields: fields[i] }, pr.steps[i] || {});
+    left += dropped;
+    const to = ns.steps[i];
+    if (!to) return;
+    if (values) to.values = values;
+    else delete to.values;
+  });
   if (ns.steps.length && ns.steps.every((x: any) => !isPresent(x))) delete ns.steps[0].skip;
   const pos = at ? p.samples.indexOf(at.s) + 1 : p.samples.length;
   p.samples.splice(pos, 0, ns);
@@ -69,7 +90,10 @@ async function pasteSample(afterSid: string | null): Promise<void> {
   logA('Dán mẫu <b>' + esc(ns.code) + '</b> từ ' + esc(clip.code), p.id);
   const nid = ns.id,
     code = ns.code;
-  pushUndo('Đã dán mẫu ' + code);
+  pushUndo(
+    'Đã dán mẫu ' + code,
+    left ? '. ' + left + ' giá trị không dán vì bước không có trường cùng tên và đơn vị' : '',
+  );
   save();
   render();
   showRow(nid);

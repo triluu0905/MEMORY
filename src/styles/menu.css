@@ -27,7 +27,7 @@
 .chart svg{display:block;width:100%}
 .chart text{font-family:var(--mono);font-size:8px;fill:var(--soft)}
 .chart .gl{stroke:var(--line2)}
-.tip{position:absolute;pointer-events:none;padding:5.6px 8px;border-radius:6.4px;background:var(--ink);color:#fff;font-family:var(--mono);font-size:8.8px;line-height:1.5;opacity:0;transform:translate(-50%,-115%);transition:opacity .12s;white-space:nowrap;z-index:2}
+.tip{position:absolute;pointer-events:none;padding:5.6px 8px;border-radius:6.4px;background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:8.8px;line-height:1.5;opacity:0;transform:translate(-50%,-115%);transition:opacity .12s;white-space:nowrap;z-index:2}
 .tip.on{opacity:1}
 .hb{display:flex;flex-direction:column;gap:9.6px;padding:12.8px 16px 16px}
 .hb .r{display:grid;grid-template-columns:96px 1fr 41.6px;align-items:center;gap:8px;font-size:10px}
@@ -69,9 +69,10 @@
 .rrow .rs{font-size:10px;color:var(--muted)}
 .rrow .rd{font-size:9.2px;color:var(--soft)}
 .rrow svg.i{width:12.8px;height:12.8px;color:var(--soft)}
-.rrow.ar{grid-template-columns:auto minmax(0,1fr) 64px 88px 96px auto;cursor:default}.rrow.ar:hover{background:none}.rrow.ar .rs{font-size:11.2px}.rrow.ar .anm{display:flex;flex-direction:column;gap:2px;min-width:0}.rrow.ar .rel{color:var(--gt);font-weight:600}.rrow.ar .arb{display:flex;gap:6.4px;justify-content:flex-end}.agh{margin:6px 0 2px;padding:6px 8px;border-radius:6px;background:var(--g50);color:var(--muted);font-size:10px;font-weight:700}
-@media(max-width:900px){.rrow.ar{grid-template-columns:auto minmax(0,1fr)}.rrow.ar>.rs,.rrow.ar>.arb{grid-column:2}.rrow.ar .arb{justify-content:flex-start}}
+/* Archive list: capped width keeps a name and its buttons close. The table itself is `.rowtbl` in project-tools.css. */
+.view.arch{max-width:960px;margin-inline:0}.arch .phead>.ipt{width:240px}.ovt td.agh{background:var(--g50);color:var(--muted);font-size:10px;font-weight:700}
 @media(max-width:640px){.rrow{grid-template-columns:auto minmax(0,1fr) 14.4px}.rrow .rs,.rrow .rd{display:none}}
+@media(max-width:640px){.arch .phead>.ipt{width:100%}}
 .mm.one{grid-template-columns:minmax(0,1fr)}
 .mmgo .gobody{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:6px 20px 18px}
 .mmgo .gotxt{min-width:0;flex:1;display:flex;flex-direction:column;gap:10px}
@@ -96,7 +97,7 @@
 .trow .tt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:var(--muted)}
 .trow .rs{font-size:10px;color:var(--muted);white-space:nowrap}
 .dchip{font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--line2);color:var(--muted);white-space:nowrap}
-.dchip.late{background:#FBE4E1;color:#B42318}
+.dchip.late{background:var(--rose2);color:var(--rose-t)}
 .dchip.soon{background:var(--amber2);color:var(--amber)}
 
 .tmore{margin:0;padding:0 16px 12px;font-size:10px;color:var(--soft)}

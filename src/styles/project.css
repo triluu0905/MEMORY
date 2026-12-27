@@ -94,7 +94,7 @@ table.lab{border-collapse:separate;border-spacing:0;width:100%;min-width:1280px;
 .lab .gt .gc.all{background:var(--g100);border-color:var(--g200);color:var(--gt);font-weight:600}
 /* step colors */
 .lab tr.grp{--sc:var(--g700);--st:var(--g50)}.lab tr.grp td{background:linear-gradient(90deg,var(--st),var(--card) 70%);box-shadow:inset 4px 0 0 var(--sc)}
-.lab td.lk{background:var(--g50,var(--s1))}.lab .gdone{flex:none;display:inline-flex;align-items:center;gap:4.8px;width:22.4px;height:22.4px;margin:0 4.8px 0 11.2px;padding:0;justify-content:center;border:1.6px solid var(--sc,var(--line));border-radius:799.2px;background:var(--card);color:var(--muted);font:inherit;font-size:9.6px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}.lab .gdone .i{width:12px;height:12px}.lab .gdone:hover{color:var(--sc,var(--g700));background:var(--st,var(--s1))}.lab .gdone.on{background:var(--sc,#2E9E73);border-color:var(--sc,#2E9E73);color:#fff}
+.lab td.lk{background:var(--g50,var(--s1))}.lab .gdone{flex:none;display:inline-flex;align-items:center;gap:4.8px;width:18px;height:18px;margin:0 6px 0 11.2px;padding:0;justify-content:center;border:1.6px solid var(--sc,var(--line));border-radius:5px;background:var(--card);color:transparent;font:inherit;font-size:9.6px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}.lab .gdone .i{width:12px;height:12px}.lab .gdone:hover{color:var(--sc,var(--gt));background:var(--st,var(--s1))}.lab .gdone.on{background:var(--sc,#2E9E73);border-color:var(--sc,#2E9E73);color:#fff}
 .lab .gwrap{display:flex;align-items:center;gap:0;position:sticky;left:0;width:max-content}.lab .gwrap .gt{flex:none;min-width:0;width:auto}.lab .gwrap .gadd,.lab .gwrap .gback{flex:none;margin-left:8px;white-space:nowrap}
 .stc{font-style:normal;display:inline-block;padding:1.6px 7.2px;border-radius:799.2px;background:var(--st);color:var(--sc);font-weight:700;white-space:nowrap}
 .stpop{position:fixed;z-index:210;width:236px;padding:9.6px;display:flex;flex-direction:column;gap:8px;background:var(--raised);border:1px solid var(--line);border-radius:11.2px;box-shadow:0 12.8px 28.8px rgba(var(--shade),.2)}
@@ -199,8 +199,8 @@ body:has(.pdrag){cursor:grabbing;user-select:none}
 .ovsub .nm{flex:1;min-width:0;font-size:10.4px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ovsub .mt{font-size:9.2px;color:var(--soft);white-space:nowrap}
 @media (max-width:860px){.ovgrid{grid-template-columns:repeat(2,1fr)}.ovmain{grid-template-columns:1fr}.ptab{min-width:120px}.ptab .pl small{display:none}}
-.lab td.no .x.dn:hover{color:var(--gt)}
-.lab td.no .x.dn.on{opacity:1;color:var(--gt)}
+
+
 .lab tr.done td:not(.no){background:var(--st,var(--s1))}.lab tr.done td.lk .ta,.lab tr.done td.lk input{background:transparent}
 @media(pointer:coarse){.lab td.no .x{min-width:44px;min-height:44px}}
 .ta{display:block;width:100%;min-height:73.6px;padding:8.8px 11.2px;border:1px solid var(--line);border-radius:7.2px;background:var(--g50);font-size:10px;line-height:1.45;resize:vertical}
@@ -261,6 +261,8 @@ body:has(.pdrag){cursor:grabbing;user-select:none}
 .imgs .th button{position:absolute;top:1.6px;right:1.6px;display:none;width:14.4px;height:14.4px;border:0;border-radius:50%;background:rgba(19,41,42,.7);color:#fff;font-size:9.6px;line-height:14.4px;padding:0}
 .imgs .th:hover button{display:block}
 table.lab:not(.otb) .imgs{grid-template-columns:repeat(2,1fr)}table.lab:not(.otb) .imgs .th{border:1px solid var(--line)}table.lab:not(.otb) .imgs .th:only-child{grid-column:1/-1;aspect-ratio:auto;height:88px}
+/* Many step fields wrap inside the result cell instead of making one very long line. */
+.otb .ochips{width:max-content;max-width:min(520px,70vw)}
 .otb .imgs,.orw .imgs{display:flex;flex-wrap:wrap;gap:6px;margin:0}.otb .imgs{width:max-content;max-width:402px}.otb .imgs .th{width:96px;height:96px}.orw .imgs .th{width:64px;height:64px}
 .empty{padding:28px 16px;text-align:center;color:var(--muted)}
 .empty.sm{padding:16px 12px}
@@ -322,7 +324,7 @@ table.lab:not(.otb) .imgs{grid-template-columns:repeat(2,1fr)}table.lab:not(.otb
 
 .lab td.procd{height:1px}.procd .pw{display:flex;flex-direction:column;gap:6px;height:100%}.procd .pw .ta{flex:1 1 auto;resize:none}
 .wtool .gctl{display:inline-flex;gap:4px}.wtool .gctl .btn[disabled]{opacity:.45;cursor:default}
-.lab tr[data-sid] td.no::before{content:'';position:absolute;left:0;top:0;bottom:-1px;width:4px;background:var(--st,transparent);pointer-events:none}.lab tr.done[data-sid] td.no::before{background:var(--sc,var(--g700))}.lab td.no .x.dn.on{background:var(--sc,var(--g700));color:#fff;border-radius:50%}
+.lab tr[data-sid] td.no::before{content:'';position:absolute;left:0;top:0;bottom:-1px;width:4px;background:var(--st,transparent);pointer-events:none}.lab tr.done[data-sid] td.no::before{background:var(--sc,var(--g700))}
 /* step color: tint the green boxes of a sample row with its own step color */
 .lab tr[data-sid] td.no{background:var(--st,var(--s1))}
 .lab tr[data-sid] .ta{background:var(--st,var(--g50));border-color:color-mix(in srgb,var(--sc,var(--g500)) 28%,var(--card))}
@@ -358,3 +360,34 @@ body.has-clip .lab tr:hover td.no .pastb,body.has-clip .lab tr:focus-within td.n
 .lab:not(.otb) td .gt .gc,.lab:not(.otb) td .gown{font-size:var(--tb-meta);font-weight:400}
 .lab:not(.otb) td.no input,.lab:not(.otb) td.no b{font-size:var(--tb-body);font-weight:600}
 .lab:not(.otb) td.no input.dts{font-weight:400}
+/* Same scale for the Experiments toolbar: controls 10.4/600, the progress sentence 400 with its count in 600. */
+.wtool .wtanc .btn{font-size:10.4px}
+.wtool .stprog{font-weight:400}
+.wtool .stprog b{font-weight:600}
+/* Same scale for what surrounds the table: project header, tabs and the Procedure panel. */
+.pjbar .ptitle,.pjbar .tagm .code{font-weight:600}
+.pjbar .pact .btn,.pjbar .pact .sel{font-size:10.4px}
+.ptab .pl b{font-weight:400}
+.ptab.on .pl b{font-weight:600}
+.ptab .cnt{font-size:9.6px;font-weight:600}
+.wsp .wsh h3{font-size:11.2px;font-weight:600}
+.wsp .wsh p{font-size:9.6px}
+.wsp .wst .wsn{font-size:9.6px;font-weight:600}
+.wsp .wst .wsti{font-weight:600}
+.wsp .wst .wsti::placeholder{font-weight:400}
+.wsp .wst ol{font-size:10.4px}
+.wsp .wsnone b{font-weight:600}
+.wsp .wsl{font-size:9.6px;font-weight:600}
+.wsp .wsnote{font-size:10.4px}
+.wsp.mini span{font-size:10.4px;font-weight:600}
+.wsp.mini em{font-size:9.6px;font-weight:600}
+/* sample done box sits on the code line; same square as the step box (.gdone) */
+.lab td.no .idl{display:flex;align-items:center;justify-content:center;gap:4.8px}
+.lab .sdone{flex:none;display:grid;place-items:center;position:relative;width:18px;height:18px;margin:0;padding:0;border:1.6px solid var(--sc,var(--g700));border-radius:5px;background:var(--card);color:transparent;cursor:pointer}
+.lab .sdone .i{display:block;width:12px;height:12px}
+.lab .sdone:hover{color:var(--sc,var(--gt))}
+.lab .sdone.on{background:var(--sc,var(--g700));color:#fff}
+/* Touch: a 44px target around the 18px box; the row makes room so it never covers the code or the buttons below. */
+@media(pointer:coarse){.lab td.no .idl{gap:0;min-height:44px}.lab .sdone{margin:0 13px}.lab .sdone::after{content:'';position:absolute;top:50%;left:50%;width:44px;height:44px;transform:translate(-50%,-50%)}}
+.chm:has(>.addc){position:relative;padding-right:24px}.chm:has(>.addc)>.addc{position:absolute;right:0;bottom:4.6px;width:20px;height:20px;padding:0;opacity:0}.chm:has(>.addc)>.addc:only-child{position:static;width:100%;height:29.2px;opacity:1}.lab tr:hover td:not(.lk) .addc,.lab td:not(.lk):focus-within .addc,.lab tr:focus-within td:not(.lk) .addc{opacity:1}
+@supports (field-sizing:content){.lab tr[data-sid] .ta{field-sizing:content;min-height:29.2px;padding:6.4px 8px;resize:none}}

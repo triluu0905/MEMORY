@@ -1,6 +1,14 @@
+import { wsCols, wsHidden } from './table-columns';
 import { zoomCtl } from './zoom';
 import { VIEW_MODES, viewMode } from './sample-view';
 import type { OutputConfig, Project, Sample, TrialStep } from '../../lib/workspace-types';
+import {
+  csvText,
+  fieldExport,
+  fieldLines,
+  fieldLinesHtml,
+  trialStepOf,
+} from '../../lib/field-export';
 import { condTxt, resTxt } from '../export/report';
 import { S } from '../core/state';
 import { projTree } from './overview';
@@ -22,8 +30,10 @@ var OCOLS = [
 function isPin(st: TrialStep) {
   return !!(st.out && st.out.on);
 }
-function hasRes(st: TrialStep) {
-  return resTxt(st).length > 0;
+type OutRow = { p: Project; s: Sample; st: TrialStep; i: number; pin?: boolean };
+/** Results, then the active fields of the step that have a value. */
+function outRes(o: OutRow) {
+  return resTxt(o.st).concat(fieldLines(trialStepOf(o.p, o.s, o.i), o.st));
 }
 function outCfg(p: Project) {
   // A copy, never a write: a write while showing a screen would become an undo step.
@@ -55,9 +65,8 @@ function outRows(p: Project) {
     x.samples.forEach(function (sm) {
       sm.steps.forEach(function (st, i) {
         if (!isPresent(st)) return;
-        var pin = isPin(st);
-        if (pin || (c.mode === 'all' && hasRes(st)))
-          rows.push({ p: x, s: sm, st: st, i: i, pin: pin });
+        var o = { p: x, s: sm, st: st, i: i, pin: isPin(st) };
+        if (o.pin || (c.mode === 'all' && outRes(o).length)) rows.push(o);
       });
     });
   });
@@ -76,13 +85,15 @@ function pinRows(p: Project) {
     return (b.st.out.t || 0) - (a.st.out.t || 0);
   });
 }
-function ochips(a: string[]) {
-  return a.length
+/** `own` holds chips that are already HTML: the custom fields, which English must not change. */
+function ochips(a: string[], own: string[] = []) {
+  return a.length + own.length
     ? '<div class="ochips">' +
         a
           .map(function (x) {
             return '<span>' + esc(x) + '</span>';
           })
+          .concat(own)
           .join('') +
         '</div>'
     : '';
@@ -99,9 +110,10 @@ function chemTxt(st: TrialStep) {
 function stepLbl(sm: Sample, i: number) {
   return sm.code + ' · bước ' + (i + 1);
 }
-function outCell(k: string, st: TrialStep) {
+function outCell(k: string, o: OutRow) {
+  var st = o.st;
   return k === 'res'
-    ? ochips(resTxt(st))
+    ? ochips(resTxt(st), fieldLinesHtml(trialStepOf(o.p, o.s, o.i), st, esc))
     : k === 'cond'
       ? ochips(condTxt(st))
       : k === 'chems'
@@ -215,7 +227,7 @@ function vOutput(p: Project) {
                   ? st.procText
                     ? '<span class="otx">' + esc(st.procText) + '</span>'
                     : ''
-                  : outCell(k, st);
+                  : outCell(k, o);
               if (v)
                 body += '<div class="orw"><span>' + nm[k] + '</span><div>' + v + '</div></div>';
             });
@@ -285,7 +297,7 @@ function vOutput(p: Project) {
                 '</td>' +
                 cols
                   .map(function (c) {
-                    return '<td>' + (outCell(c[0], st) || '<span class="mut">–</span>') + '</td>';
+                    return '<td>' + (outCell(c[0], o) || '<span class="mut">–</span>') + '</td>';
                   })
                   .join('') +
                 '</tr>'
@@ -300,17 +312,14 @@ function vOutput(p: Project) {
 }
 function outCsv(p: Project) {
   var C = outCfg(p).cols,
-    q = function (raw: unknown) {
-      var v = String(raw == null ? '' : raw);
-      return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-    },
+    fields = fieldExport(C.res ? outScope(p) : []),
     hd = ['Dự án', 'Mẫu', 'Bước', 'Ngày', 'Ghim', 'Ghi chú nhắc'];
   if (C.res) hd.push('Kết quả');
   if (C.cond) hd.push('Điều kiện');
   if (C.chems) hd.push('Hóa chất');
   if (C.img) hd.push('Số tệp');
   if (C.note) hd.push('Ghi chú');
-  var out = [hd];
+  var out = [hd.concat(fields.heads)];
   outRows(p).forEach(function (o) {
     var st = o.st,
       r: any[] = [
@@ -326,13 +335,9 @@ function outCsv(p: Project) {
     if (C.chems) r.push(chemTxt(st).join('; '));
     if (C.img) r.push(st.images.length);
     if (C.note) r.push(st.note || '');
-    out.push(r);
+    out.push(r.concat(fields.texts(trialStepOf(o.p, o.s, o.i), st)));
   });
-  return out
-    .map(function (r) {
-      return r.map(q).join(',');
-    })
-    .join('\n');
+  return csvText(out);
 }
 function pinDlg(id: string) {
   var f = findStep(id);
@@ -377,28 +382,9 @@ function pinDlg(id: string) {
       '</button></div>',
   );
 }
-var WCOLS = [
-  ['3', 'Cách làm'],
-  ['4', 'Hóa chất & định lượng'],
-  ['5', 'Nồng độ'],
-  ['6', 'Điều kiện'],
-  ['7', 'Kết quả'],
-  ['8', 'Hình ảnh'],
-  ['9', 'Ghi chú'],
-];
-function wsHidden(): string[] {
-  const h = S.open.wsHide;
-  return Array.isArray(h)
-    ? WCOLS.map(function (c) {
-        return c[0];
-      }).filter(function (k) {
-        return h.indexOf(k) > -1;
-      })
-    : [];
-}
-function wsTray(columns: boolean): string {
+function wsTray(p: Project, columns: boolean): string {
   if (!S.open.wsTools) return '';
-  var h = wsHidden(),
+  var h = wsHidden(p),
     dense = !!S.open.wsDense,
     dk = S.open.wspPos,
     dock = dk === 'left' || dk === 'top' || dk === 'right' ? (dk as string) : 'hide';
@@ -433,20 +419,22 @@ function wsTray(columns: boolean): string {
       '</div>'
     );
   };
-  var cols = WCOLS.map(function (c) {
-    var on = h.indexOf(c[0]) === -1;
-    return (
-      '<button type="button" class="chipt' +
-      (on ? ' on' : '') +
-      '" data-act="wsCol" data-col="' +
-      c[0] +
-      '" aria-pressed="' +
-      on +
-      '">' +
-      c[1] +
-      '</button>'
-    );
-  }).join('');
+  var cols = wsCols(p)
+    .map(function (c) {
+      var on = h.indexOf(c[0]) === -1;
+      return (
+        '<button type="button" class="chipt' +
+        (on ? ' on' : '') +
+        '" data-act="wsCol" data-col="' +
+        c[0] +
+        '" aria-pressed="' +
+        on +
+        '">' +
+        c[1] +
+        '</button>'
+      );
+    })
+    .join('');
   return (
     '<div class="wtray" id="wsTray" role="group" aria-label="Tùy chỉnh bảng thí nghiệm">' +
     (columns
@@ -459,8 +447,8 @@ function wsTray(columns: boolean): string {
       'wsDense',
       'v',
       [
-        ['0', 'Thoải mái', 'i-dense-comfy'],
-        ['1', 'Gọn', 'i-dense-compact'],
+        ['0', 'Thoải mái', 'i-rows'],
+        ['1', 'Gọn', 'i-rows-dense'],
       ],
       dense ? '1' : '0',
       'Mật độ hàng',
@@ -472,10 +460,10 @@ function wsTray(columns: boolean): string {
       'wsDockSet',
       'dock',
       [
-        ['left', 'Trái', 'i-dock-left'],
-        ['top', 'Trên', 'i-dock-top'],
-        ['right', 'Phải', 'i-dock-right'],
-        ['hide', 'Ẩn', 'i-dock-hide'],
+        ['left', 'Trái', 'i-panel-left'],
+        ['top', 'Trên', 'i-panel-top'],
+        ['right', 'Phải', 'i-panel-right'],
+        ['hide', 'Ẩn', 'i-eye-off'],
       ],
       dock,
       'Vị trí quy trình',
@@ -519,11 +507,11 @@ function wsToolbar(p: Project) {
     '<span class="wtanc"><button type="button" class="btn sm" data-act="wsTools" aria-expanded="' +
     !!S.open.wsTools +
     '" aria-controls="wsTray" aria-haspopup="true" title="Chọn cột, mật độ hàng, thu phóng, vị trí quy trình"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh' +
-    (wm !== 'sample' && wsHidden().length
-      ? ' <small>(' + wsHidden().length + ' cột ẩn)</small>'
+    (wm !== 'sample' && wsHidden(p).length
+      ? ' <small>(' + wsHidden(p).length + ' cột ẩn)</small>'
       : '') +
     '</button>' +
-    wsTray(wm !== 'sample') +
+    wsTray(p, wm !== 'sample') +
     '</span>' +
     '<span class="sp"></span><span class="stprog' +
     (tot && dn === tot ? ' all' : '') +
@@ -536,7 +524,7 @@ function wsToolbar(p: Project) {
     '</b> mẫu thử hoàn thành</span><button type="button" class="btn sm" data-act="wsMore" aria-haspopup="menu" title="Mở rộng, thu nhỏ, xuất dữ liệu"><svg class="i"><use href="#i-dots"/></svg>Thêm</button></div>'
   );
 }
-function sumRow(s: Sample, st: TrialStep, i: number, sty?: string) {
+function sumRow(s: Sample, st: TrialStep, i: number, sty: string, fields: string) {
   var ch = st.chems
       .filter(function (c) {
         return c.name || c.amount;
@@ -566,7 +554,9 @@ function sumRow(s: Sample, st: TrialStep, i: number, sty?: string) {
     condSum(st) +
     '</td><td>' +
     resSum(st) +
-    '</td><td>' +
+    '</td>' +
+    fields +
+    '<td>' +
     imgCell(st) +
     '</td><td>' +
     (st.note ? '<span class="otx">' + esc(st.note) + '</span>' : no) +
@@ -618,7 +608,6 @@ export {
   outCsv,
   pinDlg,
   wsToolbar,
-  wsHidden,
   sumRow,
   grpExpandAll,
   grpCollapseAll,

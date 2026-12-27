@@ -7,15 +7,25 @@ import {
   LIMITS,
   guessColumns,
   headerSignature,
-  isRange,
   looksLikeHeader,
-  parseGrid,
   plan,
-  type FieldId,
   type Layout,
   type Plan,
   type SampleSet,
 } from '../../lib/paste-grid';
+import {
+  columnFieldId,
+  fieldColumnId,
+  pasteFields,
+  restoreColumns,
+  savedColumns,
+  type ColumnId,
+  type SavedColumns,
+} from '../../lib/paste-fields';
+import { isRange, parseGrid } from '../../lib/paste-text';
+import { trialStepOf } from '../../lib/field-export';
+import { isFieldId, setFieldValue } from '../../lib/step-fields';
+import type { StepField } from '../../lib/workspace-types';
 import { request } from '../../lib/api';
 import { chem as newChem, logA, S, STORE, save } from '../core/state';
 import { closeDlg, dhead, openDlg } from '../dialogs/dialogs';
@@ -40,7 +50,7 @@ interface State {
   gi: number;
   raw: string[][];
   hasHeader: boolean;
-  cols: FieldId[];
+  cols: ColumnId[];
   layout: Layout;
   sig: string;
   master: Chemical[];
@@ -49,12 +59,15 @@ let G: State | null = null;
 let newSampleFn: ((p: any, k?: number) => any) | null = null;
 
 const MAPS_KEY = () => 'memory.pasteMaps.v1.' + ((S.user && S.user.email) || '');
-const FIELD_IDS = new Set(FIELDS.map((f) => f.id));
-interface Saved {
+const FIELD_IDS = new Set<unknown>(FIELDS.map((f) => f.id));
+interface Saved extends SavedColumns {
   sig: string;
-  cols: FieldId[];
   layout: Layout;
 }
+const isColumn = (c: unknown): c is ColumnId =>
+  FIELD_IDS.has(c) || (typeof c === 'string' && c.startsWith('f:') && isFieldId(c.slice(2)));
+const optionalTexts = (v: unknown): boolean =>
+  v === undefined || (Array.isArray(v) && v.every((x) => typeof x === 'string'));
 
 function loadMaps(): Saved[] {
   try {
@@ -67,7 +80,9 @@ function loadMaps(): Saved[] {
         (x.layout === 'samples' || x.layout === 'trial') &&
         Array.isArray(x.cols) &&
         x.cols.length <= LIMITS.cols &&
-        x.cols.every((c: unknown) => FIELD_IDS.has(c as FieldId)),
+        x.cols.every(isColumn) &&
+        optionalTexts(x.head) &&
+        optionalTexts(x.off),
     );
   } catch {
     return [];
@@ -124,12 +139,25 @@ function usedCodes(): Set<string> {
   return codes;
 }
 
+/** Fields of the step pasted into. Read from the project each time: a field may change while the dialog is open. */
+function targetFields(g: Pick<State, 'pid' | 'rows' | 'at' | 'gi'>): StepField[] {
+  const p = findP(g.pid);
+  const s = p && p.samples.find((x: any) => x.id === g.rows[g.at].sid);
+  return p && s ? pasteFields(trialStepOf(p, s, g.gi)) : [];
+}
+
+const dataOf = (g: Pick<State, 'raw' | 'hasHeader'>) => (g.hasHeader ? g.raw.slice(1) : g.raw);
+
+function guess(g: Omit<State, 'cols' | 'layout' | 'sig' | 'master'>, width: number): ColumnId[] {
+  return guessColumns(g.hasHeader ? g.raw[0] : null, dataOf(g), width, targetFields(g));
+}
+
 function currentPlan(): Plan {
   const g = G as State;
-  const grid = g.hasHeader ? g.raw.slice(1) : g.raw;
   return plan({
-    grid,
+    grid: dataOf(g),
     columns: g.cols,
+    fields: targetFields(g),
     layout: g.layout,
     samples: g.rows.map((r) => ({ id: r.stepId, code: r.code, stepDone: r.done, chemCount: 0 })),
     startSample: g.at,
@@ -146,6 +174,8 @@ const REASON: Record<string, string> = {
   done: 'bước đã xong, không ghi',
   'code-dup': 'mã mẫu đã có',
   'code-in-trial': 'cột Mã mẫu bị bỏ qua ở kiểu một lần thử',
+  'too-long': 'dài hơn 40 ký tự, không ghi',
+  'field-twice': 'trường này đã lấy từ cột khác',
   mixed: 'các dòng có giá trị khác nhau, lấy dòng đầu',
   'not-in-master': 'chưa có trong danh mục hóa chất, lưu như văn bản',
   assumed: '% hiểu là % v/v',
@@ -159,7 +189,30 @@ const LIMIT_MSG: Record<string, string> = {
   'no-sample': 'Không có mẫu để dán vào',
 };
 
-function fieldSelect(c: number, cur: FieldId): string {
+/** The step's own fields in their own group: one may have the same name as a built-in column. */
+function ownOptions(fields: StepField[], cur: ColumnId): string {
+  if (!fields.length) return '';
+  return (
+    '<optgroup label="' +
+    esc(t('Trường riêng')) +
+    '">' +
+    fields
+      .map(
+        (f) =>
+          '<option translate="no" value="' +
+          esc(fieldColumnId(f.id)) +
+          '"' +
+          (f.id === columnFieldId(cur) ? ' selected' : '') +
+          '>' +
+          esc(f.name + (f.unit ? ' (' + f.unit + ')' : '')) +
+          '</option>',
+      )
+      .join('') +
+    '</optgroup>'
+  );
+}
+
+function fieldSelect(c: number, cur: ColumnId, fields: StepField[]): string {
   return (
     '<select data-pgcol="' +
     c +
@@ -176,6 +229,7 @@ function fieldSelect(c: number, cur: FieldId): string {
         esc(t(f.vi)) +
         '</option>',
     ).join('') +
+    ownOptions(fields, cur) +
     '</select>'
   );
 }
@@ -183,7 +237,8 @@ function fieldSelect(c: number, cur: FieldId): string {
 function body(): string {
   const g = G as State;
   const width = g.cols.length;
-  const dataRows = g.hasHeader ? g.raw.slice(1) : g.raw;
+  const dataRows = dataOf(g);
+  const fields = targetFields(g);
   const pr = currentPlan();
   let sum = '';
   if ('reason' in pr)
@@ -244,12 +299,14 @@ function body(): string {
       '</div>';
   }
   const head =
-    '<tr>' + g.cols.map((_, c) => '<th>' + fieldSelect(c, g.cols[c]) + '</th>').join('') + '</tr>';
+    '<tr>' +
+    g.cols.map((_, c) => '<th>' + fieldSelect(c, g.cols[c], fields) + '</th>').join('') +
+    '</tr>';
   const hdr = g.hasHeader
     ? '<tr>' +
       Array.from(
         { length: width },
-        (_, c) => '<td class="pgh">' + esc(g.raw[0][c] || '') + '</td>',
+        (_, c) => '<td class="pgh" translate="no">' + esc(g.raw[0][c] || '') + '</td>',
       ).join('') +
       '</tr>'
     : '';
@@ -260,7 +317,8 @@ function body(): string {
         '<tr>' +
         Array.from(
           { length: width },
-          (_, c) => '<td title="' + esc(r[c] || '') + '">' + esc(r[c] || '') + '</td>',
+          (_, c) =>
+            '<td translate="no" title="' + esc(r[c] || '') + '">' + esc(r[c] || '') + '</td>',
         ).join('') +
         '</tr>',
     )
@@ -318,14 +376,14 @@ function open(
 ): void {
   const raw = parseGrid(text);
   const width = Math.min(Math.max(...raw.map((r) => r.length)), LIMITS.cols + 1);
-  const hasHeader = looksLikeHeader(raw[0]);
-  const data = hasHeader ? raw.slice(1) : raw;
+  const at = { pid, rows: grp.rows, at: grp.at, gi: grp.gi, chemAt, raw };
+  const fields = targetFields(at);
+  const hasHeader = looksLikeHeader(raw[0], fields);
+  const data = dataOf({ raw, hasHeader });
   const sig = hasHeader ? headerSignature(raw[0]) : '';
   const saved = sig ? loadMaps().find((m) => m.sig === sig) : undefined;
-  let cols =
-    saved && saved.cols.length === width
-      ? saved.cols.slice()
-      : guessColumns(hasHeader ? raw[0] : null, data, width);
+  let cols = guess({ ...at, hasHeader }, width);
+  if (saved && saved.cols.length === width) cols = restoreColumns(saved, raw[0], cols, fields);
   let layout: Layout = saved
     ? saved.layout
     : cols.includes('code')
@@ -334,19 +392,7 @@ function open(
         ? 'trial'
         : 'samples';
   if (cols.length > LIMITS.cols) cols = cols.slice(0, LIMITS.cols);
-  G = {
-    pid,
-    rows: grp.rows,
-    at: grp.at,
-    gi: grp.gi,
-    chemAt,
-    raw,
-    hasHeader,
-    cols,
-    layout,
-    sig,
-    master,
-  };
+  G = { ...at, hasHeader, cols, layout, sig, master };
   openDlg(
     dhead(t('Dán từ Excel'), t('Ghép cột trước khi dán')) +
       '<div class="db"></div>' +
@@ -392,6 +438,7 @@ function setOf(p: any, st: any, set: SampleSet): void {
   if (set.res.yield !== undefined) delete st.res.yAuto;
   else if (set.res.m0 !== undefined || set.res.m1 !== undefined) autoYield(st.res);
   if (set.note !== undefined) st.note = set.note;
+  Object.entries(set.values || {}).forEach(([id, text]) => setFieldValue(st, id, text));
   st.upd = Date.now();
   void p;
 }
@@ -426,7 +473,17 @@ function apply(): void {
     if (st) setOf(p, st, set);
     made.push(ns.id);
   });
-  if (g.sig && g.hasHeader) saveMap({ sig: g.sig, cols: g.cols.slice(), layout: g.layout });
+  if (g.sig && g.hasHeader)
+    saveMap({
+      sig: g.sig,
+      layout: g.layout,
+      ...savedColumns(
+        g.cols,
+        g.raw[0],
+        guess(g, g.cols.length),
+        loadMaps().find((m) => m.sig === g.sig),
+      ),
+    });
   touch(p);
   const n = pr.existing.length + pr.created.length;
   logA(
@@ -491,11 +548,10 @@ export function installPasteGrid(newSample: (p: any, k?: number) => any): void {
     if (!G) return;
     const el = e.target as HTMLInputElement;
     if (!el.closest || !el.closest('#dlg')) return;
-    if (el.dataset.pgcol !== undefined) G.cols[Number(el.dataset.pgcol)] = el.value as FieldId;
+    if (el.dataset.pgcol !== undefined) G.cols[Number(el.dataset.pgcol)] = el.value as ColumnId;
     else if (el.dataset.pghdr !== undefined) {
       G.hasHeader = el.checked;
-      const data = G.hasHeader ? G.raw.slice(1) : G.raw;
-      G.cols = guessColumns(G.hasHeader ? G.raw[0] : null, data, G.cols.length);
+      G.cols = guess(G, G.cols.length);
       G.sig = G.hasHeader ? headerSignature(G.raw[0]) : '';
     } else if (el.dataset.pglay !== undefined) G.layout = el.value as Layout;
     else return;

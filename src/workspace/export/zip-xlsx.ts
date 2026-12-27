@@ -1,4 +1,5 @@
 import { resultText } from '../../lib/result-fields';
+import { fieldExport, numberOrText, trialStepOf } from '../../lib/field-export';
 import { fdate, num } from '../core/util';
 import { xList } from './report';
 import { codeOf } from '../core/tree';
@@ -314,6 +315,7 @@ async function exportXlsx() {
     ],
   ];
   sh.push({ name: 'Tổng quan', rows: ov, head: true });
+  var fields = fieldExport(list);
   var ex = [
     [
       'Mã dự án',
@@ -342,6 +344,7 @@ async function exportXlsx() {
       'Kết quả',
       'Hình ảnh',
       'Ghi chú',
+      ...fields.heads,
     ],
   ];
   var chm = [
@@ -397,6 +400,7 @@ async function exportXlsx() {
             })
             .join('; '),
           st.note,
+          ...fields.texts(trialStepOf(p, s, i), st).map(numberOrText),
         ]);
         st.chems.forEach(function (x) {
           var z = (c.conc && c.conc[x.id]) || {};

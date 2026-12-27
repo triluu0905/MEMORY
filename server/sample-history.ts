@@ -40,10 +40,44 @@ function fields(sample: RecordValue): Map<string, string> {
   });
   return result;
 }
-function samples(data: unknown): Map<string, RecordValue> {
-  const result = new Map<string, RecordValue>();
+/** Field definitions of one project by field id (specs/step-fields). */
+type FieldNames = Map<string, { name: string; unit: string }>;
+function fieldNames(project: RecordValue): FieldNames {
+  const result: FieldNames = new Map();
+  for (const process of list(project.processes)) for (const step of list(process.steps)) for (const field of list(step.fields))
+    result.set(value(field.id), { name: value(field.name), unit: value(field.unit) });
+  return result;
+}
+/** Values of the user's own fields. The key holds ids only, so renaming or reordering fields or steps is not a change (R19). */
+function ownValues(sample: RecordValue): Map<string, { step: number; fieldId: string; text: string }> {
+  const result = new Map<string, { step: number; fieldId: string; text: string }>();
+  list(sample.steps).forEach((step, index) => {
+    for (const [fieldId, stored] of Object.entries(object(step.values)))
+      result.set(`${value(step.id) || index}:${fieldId}`, { step: index + 1, fieldId, text: value(object(stored).v) });
+  });
+  return result;
+}
+type Found = { sample: RecordValue; names: FieldNames };
+function ownChanges(before: Found | undefined, after: Found | undefined): FieldChange[] {
+  const old = before ? ownValues(before.sample) : new Map<string, never>();
+  const now = after ? ownValues(after.sample) : new Map<string, never>();
+  const changes: FieldChange[] = [];
+  for (const key of new Set([...old.keys(), ...now.keys()])) {
+    const a = old.get(key), b = now.get(key), at = b || a;
+    if (!at || (a?.text || '') === (b?.text || '')) continue;
+    // The newest name wins; a field deleted in this save still has its old one, and a lost one shows its id.
+    const field = after?.names.get(at.fieldId) || before?.names.get(at.fieldId) || { name: at.fieldId, unit: '' };
+    const shown = (text?: string) => text ? [text, field.unit].filter(Boolean).join(' ') : '';
+    // "Trường riêng" keeps a field named "pH" apart from the built-in pH of the same step.
+    changes.push({ field: `Bước ${at.step} · Trường riêng · ${field.name}`, before: shown(a?.text), after: shown(b?.text) });
+  }
+  return changes;
+}
+function samples(data: unknown): Map<string, Found> {
+  const result = new Map<string, Found>();
   const visit = (projects: unknown) => list(projects).forEach(project => {
-    list(project.samples).forEach(sample => { if (typeof sample.id === 'string') result.set(sample.id, sample); });
+    const names = fieldNames(project);
+    list(project.samples).forEach(sample => { if (typeof sample.id === 'string') result.set(sample.id, { sample, names }); });
     visit(project.children);
   });
   visit(object(data).projects);
@@ -54,13 +88,15 @@ export function diffSamples(before: unknown, after: unknown): SampleChange[] {
   const oldSamples = samples(before), newSamples = samples(after);
   const changes: SampleChange[] = [];
   for (const id of new Set([...oldSamples.keys(), ...newSamples.keys()])) {
-    const oldSample = oldSamples.get(id), newSample = newSamples.get(id);
+    const oldFound = oldSamples.get(id), newFound = newSamples.get(id);
+    const oldSample = oldFound?.sample, newSample = newFound?.sample;
     const oldFields = oldSample ? fields(oldSample) : new Map<string, string>();
     const newFields = newSample ? fields(newSample) : new Map<string, string>();
     const changed = [...new Set([...oldFields.keys(), ...newFields.keys()])]
       .filter(field => (oldFields.get(field) || '') !== (newFields.get(field) || ''))
       .filter(field => !(oldSample && field === 'Ngày thực hiện' && !oldFields.get(field)))
-      .map(field => ({ field, before: oldFields.get(field) || '', after: newFields.get(field) || '' }));
+      .map(field => ({ field, before: oldFields.get(field) || '', after: newFields.get(field) || '' }))
+      .concat(ownChanges(oldFound, newFound));
     if (changed.length || !oldSample || !newSample) changes.push({
       sampleId: id, sampleCode: value((newSample || oldSample)?.code),
       type: !oldSample ? 'created' : !newSample ? 'deleted' : 'edited', changes: changed
