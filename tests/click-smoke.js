@@ -484,10 +484,8 @@ window.__smoke = (async () => {
     const mb = snap(); await act('more');
     record('app', 'more does nothing', snap() === mb, '');
     const dEx = dl0();
-    await act('exportLanguageMap');
-    record('export', 'exportLanguageMap downloads a file', dl0() === dEx + 1 && /\.json$/.test(downloads[dEx] || ''), downloads.slice(dEx).join(','));
     await act('csv');
-    record('export', 'csv downloads a file', dl0() === dEx + 2 && /\.csv$/.test(downloads[dEx + 1] || ''), downloads.slice(dEx).join(','));
+    record('export', 'csv downloads a file', dl0() === dEx + 1 && /\.csv$/.test(downloads[dEx] || ''), downloads.slice(dEx).join(','));
 
     /* export page */
     await go('#/export');

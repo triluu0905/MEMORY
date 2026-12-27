@@ -4,7 +4,7 @@ const translations: Record<string, string> = viToEn;
 
 export type Language = 'vi' | 'en';
 
-// Keep user-facing translations in one JSON map shared with the Settings export.
+// Keep user-facing translations in one JSON map.
 const enToVi = Object.fromEntries(Object.entries(translations).map(([vi, en]) => [en, vi]));
 let currentLanguage: Language = 'vi';
 
@@ -497,10 +497,6 @@ export function setLanguage(language: Language): void {
 
 export function language(): Language {
   return currentLanguage;
-}
-
-export function languageMapping(): Array<{ vi: string; en: string }> {
-  return Object.entries(translations).map(([vi, en]) => ({ vi, en }));
 }
 
 export function installTranslations(): void {

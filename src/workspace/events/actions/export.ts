@@ -4,7 +4,6 @@ import { S } from '../../core/state';
 import { fmt } from '../../core/util';
 import { render } from '../../core/render';
 import { csv, dl } from '../../export/export-io';
-import { languageMapping } from '../../../lib/i18n';
 import { XO } from '../../export/report';
 import { doExport } from '../../export/export-run';
 import { exportXlsx } from '../../export/zip-xlsx';
@@ -12,11 +11,6 @@ import { exportXlsx } from '../../export/zip-xlsx';
 register('exportJson', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   dl('memory-lab.json', JSON.stringify(S, null, 2), 'application/json');
-});
-
-register('exportLanguageMap', (ctx) => {
-  const { b, a, sid, f, p, e } = ctx;
-  dl('memory-language-map.json', JSON.stringify(languageMapping(), null, 2), 'application/json');
 });
 
 register('xlsx', (ctx) => {

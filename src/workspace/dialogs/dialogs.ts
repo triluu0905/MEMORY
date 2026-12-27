@@ -111,7 +111,7 @@ function settingsDlg() {
       ((S.user.language || 'vi') === 'vi' ? ' selected' : '') +
       '>Tiếng Việt</option><option value="en"' +
       (S.user.language === 'en' ? ' selected' : '') +
-      '>English</option></select><button class="btn sm" data-act="exportLanguageMap"><svg class="i"><use href="#i-down"/></svg>Tải bản dịch EN–VI</button></div><div class="fr"><label>Phiên đăng nhập</label><button class="btn sm" data-act="logoutAll"><svg class="i"><use href="#i-out"/></svg>Đăng xuất mọi thiết bị</button></div></div>' +
+      '>English</option></select></div><div class="fr"><label>Phiên đăng nhập</label><button class="btn sm" data-act="logoutAll"><svg class="i"><use href="#i-out"/></svg>Đăng xuất mọi thiết bị</button></div></div>' +
       '<div class="fs"><small>Dữ liệu</small><div class="hint">Dữ liệu gắn với tài khoản này.</div><div style="display:flex;gap:6.4px;flex-wrap:wrap"><button class="btn" data-act="exportJson"><svg class="i"><use href="#i-down"/></svg>Xuất JSON</button></div></div></div>' +
       '<div class="df"><button class="btn" data-act="close">Hủy</button><button class="btn pri" data-act="saveSettings">Lưu</button></div>',
   );
