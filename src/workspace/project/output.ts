@@ -2,6 +2,7 @@ import { wsCols, wsHidden } from './table-columns';
 import { zoomCtl } from './zoom';
 import { VIEW_MODES, viewMode } from './sample-view';
 import type { OutputConfig, Project, Sample, TrialStep } from '../../lib/workspace-types';
+import { csvText, fieldExport, fieldLines, trialStepOf } from '../../lib/field-export';
 import { condTxt, resTxt } from '../export/report';
 import { S } from '../core/state';
 import { projTree } from './overview';
@@ -23,8 +24,10 @@ var OCOLS = [
 function isPin(st: TrialStep) {
   return !!(st.out && st.out.on);
 }
-function hasRes(st: TrialStep) {
-  return resTxt(st).length > 0;
+type OutRow = { p: Project; s: Sample; st: TrialStep; i: number; pin?: boolean };
+/** Results, then the active fields of the step that have a value. */
+function outRes(o: OutRow) {
+  return resTxt(o.st).concat(fieldLines(trialStepOf(o.p, o.s, o.i), o.st));
 }
 function outCfg(p: Project) {
   // A copy, never a write: a write while showing a screen would become an undo step.
@@ -56,9 +59,8 @@ function outRows(p: Project) {
     x.samples.forEach(function (sm) {
       sm.steps.forEach(function (st, i) {
         if (!isPresent(st)) return;
-        var pin = isPin(st);
-        if (pin || (c.mode === 'all' && hasRes(st)))
-          rows.push({ p: x, s: sm, st: st, i: i, pin: pin });
+        var o = { p: x, s: sm, st: st, i: i, pin: isPin(st) };
+        if (o.pin || (c.mode === 'all' && outRes(o).length)) rows.push(o);
       });
     });
   });
@@ -100,9 +102,10 @@ function chemTxt(st: TrialStep) {
 function stepLbl(sm: Sample, i: number) {
   return sm.code + ' · bước ' + (i + 1);
 }
-function outCell(k: string, st: TrialStep) {
+function outCell(k: string, o: OutRow) {
+  var st = o.st;
   return k === 'res'
-    ? ochips(resTxt(st))
+    ? ochips(outRes(o))
     : k === 'cond'
       ? ochips(condTxt(st))
       : k === 'chems'
@@ -216,7 +219,7 @@ function vOutput(p: Project) {
                   ? st.procText
                     ? '<span class="otx">' + esc(st.procText) + '</span>'
                     : ''
-                  : outCell(k, st);
+                  : outCell(k, o);
               if (v)
                 body += '<div class="orw"><span>' + nm[k] + '</span><div>' + v + '</div></div>';
             });
@@ -286,7 +289,7 @@ function vOutput(p: Project) {
                 '</td>' +
                 cols
                   .map(function (c) {
-                    return '<td>' + (outCell(c[0], st) || '<span class="mut">–</span>') + '</td>';
+                    return '<td>' + (outCell(c[0], o) || '<span class="mut">–</span>') + '</td>';
                   })
                   .join('') +
                 '</tr>'
@@ -301,17 +304,14 @@ function vOutput(p: Project) {
 }
 function outCsv(p: Project) {
   var C = outCfg(p).cols,
-    q = function (raw: unknown) {
-      var v = String(raw == null ? '' : raw);
-      return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-    },
+    fields = fieldExport(C.res ? outScope(p) : []),
     hd = ['Dự án', 'Mẫu', 'Bước', 'Ngày', 'Ghim', 'Ghi chú nhắc'];
   if (C.res) hd.push('Kết quả');
   if (C.cond) hd.push('Điều kiện');
   if (C.chems) hd.push('Hóa chất');
   if (C.img) hd.push('Số tệp');
   if (C.note) hd.push('Ghi chú');
-  var out = [hd];
+  var out = [hd.concat(fields.heads)];
   outRows(p).forEach(function (o) {
     var st = o.st,
       r: any[] = [
@@ -327,13 +327,9 @@ function outCsv(p: Project) {
     if (C.chems) r.push(chemTxt(st).join('; '));
     if (C.img) r.push(st.images.length);
     if (C.note) r.push(st.note || '');
-    out.push(r);
+    out.push(r.concat(fields.texts(trialStepOf(o.p, o.s, o.i), st)));
   });
-  return out
-    .map(function (r) {
-      return r.map(q).join(',');
-    })
-    .join('\n');
+  return csvText(out);
 }
 function pinDlg(id: string) {
   var f = findStep(id);

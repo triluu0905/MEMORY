@@ -261,6 +261,8 @@ body:has(.pdrag){cursor:grabbing;user-select:none}
 .imgs .th button{position:absolute;top:1.6px;right:1.6px;display:none;width:14.4px;height:14.4px;border:0;border-radius:50%;background:rgba(19,41,42,.7);color:#fff;font-size:9.6px;line-height:14.4px;padding:0}
 .imgs .th:hover button{display:block}
 table.lab:not(.otb) .imgs{grid-template-columns:repeat(2,1fr)}table.lab:not(.otb) .imgs .th{border:1px solid var(--line)}table.lab:not(.otb) .imgs .th:only-child{grid-column:1/-1;aspect-ratio:auto;height:88px}
+/* Many step fields wrap inside the result cell instead of making one very long line. */
+.otb .ochips{width:max-content;max-width:min(520px,70vw)}
 .otb .imgs,.orw .imgs{display:flex;flex-wrap:wrap;gap:6px;margin:0}.otb .imgs{width:max-content;max-width:402px}.otb .imgs .th{width:96px;height:96px}.orw .imgs .th{width:64px;height:64px}
 .empty{padding:28px 16px;text-align:center;color:var(--muted)}
 .empty.sm{padding:16px 12px}

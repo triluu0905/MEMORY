@@ -73,3 +73,35 @@ test('concentration and conditions stay on their step', () => {
 test('nothing finished: no average row', () => {
   assert.equal(sampleView([sample('A', [trial({ done: 0 })])], COND).average, null);
 });
+
+const volt = { id: 'fv', name: 'Điện áp', unit: 'V' };
+const typed = o => ({ values: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { v }])) });
+
+test('F28 fields: after results, before notes, in procedure order; sample row takes the last recorded value', () => {
+  const steps = [
+    { id: 's1', fields: [volt, { id: 'fm', name: 'Khuấy', unit: '' }, { id: 'fh', name: 'Ẩn', unit: '', hidden: true }] },
+    { id: 's2', fields: [{ id: 'fv2', name: 'Điện áp', unit: 'V' }] },
+    { id: 's3' },
+  ];
+  const s = sample('S1', [
+    trial({ ...typed({ fm: '300', fv: '10', fh: '1' }), note: 'x', res: { purity: { v: '9', u: '%' } } }),
+    trial(typed({ fv2: '12' })),
+    trial(typed({ fv: '99' })),
+  ]);
+  const later = sample('S2', [trial(typed({ fm: '200' }))]);
+  const { columns, groups } = sampleView([later, s], COND, steps);
+  assert.deepEqual(columns.map(c => c.label), ['Độ tinh khiết', 'Điện áp', 'Khuấy', 'Ghi chú']);
+  assert.equal(columns[1].unit, 'V');
+  assert.deepEqual(groups[1].cells[columns[1].id], { v: '12', u: 'V' });
+  assert.equal(groups[1].rows[2].cells[columns[1].id], undefined);
+  assert.deepEqual(sampleView([s], COND).columns.map(c => c.label), ['Độ tinh khiết', 'Ghi chú']);
+});
+
+test('F29 field average reads 12,5 as 12.5, skips other text and names those samples', () => {
+  const run = (code, v) => sample(code, [trial({ ...(v ? typed({ fv: v }) : {}), res: { yield: '50' } })]);
+  const { columns, average } = sampleView([run('A', '12,5'), run('B', '13.5'), run('C', 'đạt'), run('D')], COND, [{ id: 's1', fields: [volt] }]);
+  const id = columns.find(c => c.kind === 'field').id;
+  assert.equal(average.values[id], 13);
+  assert.deepEqual(average.notNumber, { [id]: ['C'] });
+  assert.deepEqual(average.codes, ['A', 'B', 'C', 'D']);
+});

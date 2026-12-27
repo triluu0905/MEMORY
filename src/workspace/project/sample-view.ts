@@ -136,7 +136,7 @@ function groupRows(g: Group, pr: Process, columns: Column[], shut: boolean): str
 
 /** The table of one procedure. `style` carries the zoom and density of the editing table. */
 export function sampleTable(p: Project, pr: Process, dense: boolean, zoom: number): string {
-  const view = sampleView(procSamples(p, pr), CONDITIONS);
+  const view = sampleView(procSamples(p, pr), CONDITIONS, pr.steps);
   if (!view.groups.length)
     return '<p class="svempty">Quy trình này chưa có mẫu. Chuyển sang chế độ Đầy đủ để thêm mẫu.</p>';
   const shut = closed(p.id);
@@ -163,7 +163,14 @@ export function sampleTable(p: Project, pr: Process, dense: boolean, zoom: numbe
       view.columns
         .map(
           (c) =>
-            '<td class="svnum">' + (c.id in avg.values ? format(avg.values[c.id]) : '') + '</td>',
+            '<td class="svnum">' +
+            (c.id in avg.values ? format(avg.values[c.id]) : '') +
+            (avg.notNumber[c.id]
+              ? '<div class="mut"><span>Chưa tính:</span> <span class="mono">' +
+                esc(avg.notNumber[c.id].join(', ')) +
+                '</span></div>'
+              : '') +
+            '</td>',
         )
         .join('') +
       '</tr></tfoot>';

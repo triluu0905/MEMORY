@@ -1,4 +1,5 @@
 import { resultText } from '../../lib/result-fields';
+import { fieldExport, numberOrText, trialStepOf } from '../../lib/field-export';
 import { codeOf } from '../core/tree';
 import { num } from '../core/util';
 import { isPresent } from '../../lib/trial-progress';
@@ -129,6 +130,11 @@ async function projectSheet(
     iImg = iRes + 1,
     iNote = iRes + 2;
   cols.push(['Kết quả', 24], ['Hình ảnh', colW(IMG_COL_W)], ['Ghi chú', 24]);
+  // One column per step field after the note; a step without the field leaves its column empty.
+  var fields = fieldExport([p]),
+    iField = cols.length,
+    fieldCols = fields.heads.map((_, k) => iField + k);
+  fields.heads.forEach((name) => cols.push([name, 16]));
   var last = cols.length - 1,
     cx = [0];
   cols.forEach(function (c) {
@@ -183,22 +189,25 @@ async function projectSheet(
         ),
       );
       merges.push('A' + tr + ':' + colL(last) + tr);
+      var has = fields.has(pr.steps[gi]);
       var hr = addRow(
-        30,
+        Math.max(30, ...fields.heads.map((name, k) => (has[k] ? lines(name, 16) * 15 : 0))),
         cols.map(function (c, j) {
           return cell(
             j,
-            j >= iCond && j < iRes
-              ? j === iCond
-                ? 'Điều kiện'
-                : ''
-              : c[0] === 'Định lượng'
-                ? 'Định lượng - Đơn vị'
-                : c[0] === 'Nồng độ'
-                  ? 'Nồng độ - Đơn vị'
-                  : j === 5 || j === 7
-                    ? ''
-                    : c[0],
+            j >= iField && !has[j - iField]
+              ? ''
+              : j >= iCond && j < iRes
+                ? j === iCond
+                  ? 'Điều kiện'
+                  : ''
+                : c[0] === 'Định lượng'
+                  ? 'Định lượng - Đơn vị'
+                  : c[0] === 'Nồng độ'
+                    ? 'Nồng độ - Đơn vị'
+                    : j === 5 || j === 7
+                      ? ''
+                      : c[0],
             ST.head,
           );
         }),
@@ -235,7 +244,8 @@ async function projectSheet(
                   : ''
                 : withUnit(c[k]);
         });
-        var res = resultText(r);
+        var res = resultText(r),
+          own = fields.texts(pr.steps[gi], st);
         var embedded = [],
           plain = [];
         for (var ii = 0; ii < st.images.length; ii++) {
@@ -256,6 +266,7 @@ async function projectSheet(
             lines(res.join('\n'), cols[iRes][1]),
             lines(imgText, cols[iImg][1]),
             lines(st.note, cols[iNote][1]),
+            ...own.map((t) => lines(t, 16)),
           ) * 15;
         var first = rows.length + 1;
         for (var k = 0; k < n; k++) {
@@ -283,6 +294,7 @@ async function projectSheet(
               cell(iRes, res.join('\n'), ST.body),
               cell(iImg, imgText, ST.body),
               cell(iNote, st.note, ST.body),
+              ...own.map((t, m) => cell(iField + m, numberOrText(t), ST.mid)),
             );
           } else {
             [0, 1, 2]
@@ -291,9 +303,10 @@ async function projectSheet(
                   return iCond + m;
                 }),
                 [iRes, iImg, iNote],
+                fieldCols,
               )
               .forEach(function (j) {
-                cells.push(cell(j, '', j === 2 || j >= iRes ? ST.body : ST.mid));
+                cells.push(cell(j, '', j === 2 || (j >= iRes && j < iField) ? ST.body : ST.mid));
               });
           }
           addRow(ht, cells);
@@ -305,6 +318,7 @@ async function projectSheet(
                 return iCond + m;
               }),
               [iRes, iImg, iNote],
+              fieldCols,
             )
             .forEach(function (j) {
               merges.push(colL(j) + first + ':' + colL(j) + (first + n - 1));
