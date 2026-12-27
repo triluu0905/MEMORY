@@ -28,6 +28,11 @@ function withUserText<T>(run: () => T): T {
 const patternPairs: Array<[string, string]> = [
   // Text built from several pieces: one pattern per whole text node. They sit first so a general pattern below cannot shadow them.
   // Undo and status toasts: the label joins a name or number, so the whole sentence needs a pattern (2026-12-19).
+  ['Ghim {0} · bước {#1} sang Output', 'Pin {0} · step {#1} to Output'],
+  // History lines: the number sits in the same text node as the words before it.
+  ['khỏi bước {#0}', 'from step {#0}'],
+  ['vào bước {#0}', 'into step {#0}'],
+  ['{0} theo t', '{0} vs t'],
   ['Đã xóa hóa chất {0}', 'Chemical {0} deleted'],
   ['Đã xóa mẫu {0}', 'Sample {0} deleted'],
   ['Đã sửa {t0} của mẫu {1}', '{t0} of sample {1} edited'],
