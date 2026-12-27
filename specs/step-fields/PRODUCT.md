@@ -1,6 +1,6 @@
 # Trường tự tạo theo bước
 
-Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Đã có hộp thoại trường, ô nhập trong bảng, "Theo mẫu", Output và tệp xuất; chưa có dán. Kế hoạch: `TECH.md`. Nguồn: chủ dự án (chat 2026-12-27). Mở rộng: tab Thí nghiệm, tab Quy trình, `sample-view`, `paste-grid`, `trash`.
+Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Đã có hộp thoại trường, ô nhập trong bảng, "Theo mẫu", Output, tệp xuất, dán từ Excel và dán mẫu. Kế hoạch: `TECH.md`. Nguồn: chủ dự án (chat 2026-12-27). Mở rộng: tab Thí nghiệm, tab Quy trình, `sample-view`, `paste-grid`, `trash`.
 
 ## Tóm tắt
 

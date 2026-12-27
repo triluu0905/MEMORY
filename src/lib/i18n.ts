@@ -110,6 +110,10 @@ const patternPairs: Array<[string, string]> = [
   ['Đã gỡ tệp quy trình {0}', 'Procedure file {0} removed'],
   ['Đã hoàn thành bước {#1}', 'Step {#1} completed'],
   ['Đã bỏ hoàn thành bước {#1}', 'Step {#1} marked not done'],
+  [
+    'Đã dán mẫu {0}. {#1} giá trị không dán vì bước không có trường cùng tên và đơn vị',
+    'Sample {0} pasted. Values not pasted, because the step has no field with the same name and unit: {#1}',
+  ],
   ['Đã dán mẫu {0}', 'Sample {0} pasted'],
   ['Thêm bước {#1} vào quy trình', 'Add step {#1} to the procedure'],
   ['Hoàn thành cả bước {#1} của', 'Completed all of step {#1} in'],

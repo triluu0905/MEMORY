@@ -9,7 +9,7 @@ table.dt{width:100%;border-collapse:collapse;font-size:10px}
 .dt td{padding:8px 11.2px;border-bottom:1px solid var(--line2);font-family:var(--mono)}
 .dt td:first-child{font-family:var(--sans)}
 
-.toast{position:fixed;left:50%;bottom:19.2px;z-index:60;transform:translate(-50%,16px);padding:8.8px 12.8px;border-radius:9.6px;background:var(--ink);color:var(--paper);font-size:10.4px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 9.6px 24px rgba(0,0,0,.2)}
+.toast{position:fixed;left:50%;width:max-content;max-width:calc(100vw - 24px);bottom:19.2px;z-index:60;transform:translate(-50%,16px);padding:8.8px 12.8px;border-radius:9.6px;background:var(--ink);color:var(--paper);font-size:10.4px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 9.6px 24px rgba(0,0,0,.2)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast.act{pointer-events:auto;display:flex;align-items:center;gap:11.2px}
 .toast-undo{border:0;border-radius:6.4px;padding:4px 8px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-weight:600;cursor:pointer}

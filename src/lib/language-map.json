@@ -1294,6 +1294,8 @@
   "bước đã xong, không ghi": "step is done, not written",
   "mã mẫu đã có": "sample code already exists",
   "cột Mã mẫu bị bỏ qua ở kiểu một lần thử": "the Sample code column is ignored in one-trial mode",
+  "dài hơn 40 ký tự, không ghi": "longer than 40 characters, not written",
+  "trường này đã lấy từ cột khác": "this field is already filled from another column",
   "các dòng có giá trị khác nhau, lấy dòng đầu": "rows have different values, the first row is used",
   "chưa có trong danh mục hóa chất, lưu như văn bản": "not in the chemical list, saved as plain text",
   "% hiểu là % v/v": "% is read as % v/v",

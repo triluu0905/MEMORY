@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseGrid, isRange, parseQty, parseNumber, matchUnit, guessColumns, looksLikeHeader, headerSignature, plan, LIMITS } from '../dist-server/src/lib/paste-grid.js';
+import { parseGrid, isRange } from '../dist-server/src/lib/paste-text.js';
+import { headerStepField, pasteFields, restoreColumns, savedColumns } from '../dist-server/src/lib/paste-fields.js';
+import { parseQty, parseNumber, matchUnit, guessColumns, looksLikeHeader, headerSignature, plan, LIMITS } from '../dist-server/src/lib/paste-grid.js';
 
 const T = '\t';
 const master = [{ id: 'm-hcl', scope: 'shared', formula: 'HCl', name_en: 'Hydrochloric acid', cas: null, synonyms: ['HCl', 'axit clohidric'] }];
@@ -151,4 +153,71 @@ test('limits and empty mapping', () => {
 test('plan is deterministic', () => {
   const i = base({ grid: [['NaCl', '5g']], columns: ['chemName', 'amountUnit'], samples: [S('s1', 'A1')] });
   assert.deepEqual(plan(i), plan(i));
+});
+
+/* ---------- step fields (specs/step-fields F33, F34) ---------- */
+const V = { id: 'fv', name: 'Điện áp', unit: 'V' };
+const RPM = { id: 'fr', name: 'Tốc độ khuấy', unit: 'vòng/phút' };
+const HID = { id: 'fh', name: 'Độ nhớt', unit: 'cP', hidden: true };
+const step = { fields: [V, RPM, HID] };
+const own = pasteFields(step);
+
+test('F33: a header names the field with the same name and unit', () => {
+  const id = (h, fields = own) => headerStepField(h, fields)?.id;
+  for (const h of ['Điện áp', ' điện  ÁP ', 'Điện áp (V)', 'Điện áp [V]', 'Điện áp'.normalize('NFD')]) assert.equal(id(h), 'fv', h);
+  for (const h of ['Điện áp (mV)', 'Điện áp (', '', '(V)', 'Dien ap', 'Độ nhớt (cP)']) assert.equal(id(h), undefined, h);
+  assert.equal(id('Tỉ lệ (A)', [{ id: 'x', name: 'Tỉ lệ (A)', unit: '' }]), 'x', 'brackets inside the name itself');
+  const twins = [{ id: 'a', name: 'Mạ', unit: '' }, { id: 'b', name: 'Má', unit: '' }];
+  assert.equal(headerStepField('Ma', twins, true), undefined, 'two fields without accents: no guess');
+});
+
+test('F33: guessing prefers the exact field, then the built-in column, then the field without accents', () => {
+  const g = (head, fields = own) => guessColumns(head, [], head.length, fields);
+  assert.deepEqual(g(['Mã mẫu', 'Điện áp (V)', 'Tốc độ khuấy', 'Dien ap']), ['code', 'f:fv', 'f:fr', 'skip'], 'a field is guessed once');
+  assert.deepEqual(g(['Tốc độ khuấy (rpm)'])[0], guessColumns(['Tốc độ khuấy (rpm)'], [], 1)[0]);
+  assert.deepEqual(g(['Mã'], [{ id: 'm', name: 'Mạ', unit: '' }]), ['code']);
+  assert.deepEqual(g(['Dien ap']), ['f:fv']);
+  assert.deepEqual(g(['Độ nhớt', 'Cột lạ']), ['skip', 'skip'], 'hidden or unknown: no field is chosen or created');
+  assert.equal(looksLikeHeader(['Điện áp', 'Tốc độ khuấy'], own), true);
+});
+
+test('F33: text is stored as typed; blanks never clear; done trials and unknown fields get nothing', () => {
+  const samples = [S('s1', 'A1'), S('s2', 'A2'), S('s3', 'A3', true), S('s4', 'A4')];
+  const r = plan(base({ fields: own, samples, columns: ['f:fv', 'note', 'f:gone', 'f:fh'], grid: [['12,5', 'a', 'x', 'y'], ['', 'b', 'x', 'y'], ['9', 'c', 'x', 'y'], ['<0,5', 'd', 'x', 'y']] }));
+  assert.ok(r.ok);
+  const got = Object.fromEntries(r.existing.map((e) => [e.sampleId, e.set.values]));
+  assert.deepEqual([got.s1, got.s2, got.s3, got.s4], [{ fv: '12,5' }, undefined, undefined, { fv: '<0,5' }]);
+  assert.ok(r.skipped.some((s) => s.reason === 'done'));
+  assert.deepEqual(plan(base({ fields: own, samples, columns: ['f:gone'], grid: [['1']] })), { ok: false, reason: 'no-columns' });
+});
+
+test('F33: too long, repeated field and different rows of one trial are reported', () => {
+  const one = (columns, grid, layout = 'samples') => plan(base({ fields: own, samples: [S('s1', 'A1')], columns, grid, layout }));
+  const long = one(['f:fv', 'note'], [['x'.repeat(41), 'n']]);
+  assert.equal(long.existing[0].set.values, undefined);
+  assert.ok(long.skipped.some((s) => s.reason === 'too-long' && s.level === 'skip'));
+  const twice = one(['f:fv', 'f:fv'], [['1', '2']]);
+  assert.deepEqual(twice.existing[0].set.values, { fv: '1' });
+  assert.ok(twice.skipped.some((s) => s.reason === 'field-twice'));
+  const rows = one(['f:fv', 'chemName'], [['', 'NaCl'], ['5', 'KCl'], ['6', 'HCl']], 'trial');
+  assert.deepEqual(rows.existing[0].set.values, { fv: '5' });
+  assert.ok(rows.skipped.some((s) => s.reason === 'mixed' && s.level === 'info'));
+  assert.deepEqual(one(['f:fv'], [['a\nb']]).existing[0].set.values, { fv: 'a b' });
+});
+
+test('F34: a saved mapping never selects a field the target step does not have', () => {
+  const head = ['Điện áp', 'Ghi chú'];
+  const saved = savedColumns(['f:fv', 'note'], head, ['f:fv', 'note']);
+  const other = [{ id: 'zz', name: 'Điện áp', unit: 'V' }];
+  const at = (fields, h = head, s = saved) => restoreColumns(s, h, guessColumns(h, [], 2, fields), fields);
+  assert.deepEqual(at(own), ['f:fv', 'note']);
+  assert.deepEqual(at([RPM]), ['skip', 'note'], 'no such field here');
+  assert.deepEqual(at(other), ['f:zz', 'note'], 'same name in another step: guessed again');
+  assert.deepEqual(at(own, ['Điện áp (mV)', 'Ghi chú']), ['skip', 'note'], 'the unit in the header changed');
+  const old = { cols: ['skip', 'note'] };
+  assert.deepEqual(at(own, head, old), ['f:fv', 'note'], 'saved before the field existed');
+  const refused = savedColumns(['skip', 'note'], head, ['f:fv', 'note']);
+  assert.deepEqual(at(own, head, refused), ['skip', 'note'], 'the user refused this guess');
+  const moved = savedColumns(['skip', 'f:fv'], head, ['f:fv', 'note']);
+  assert.deepEqual(at(own, head, moved), ['skip', 'f:fv'], 'never the same field twice');
 });

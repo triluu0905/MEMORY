@@ -97,10 +97,11 @@ onBeforeSave(() => {
 });
 
 /** Names the step the current action made and offers to undo it. */
-function pushUndo(label: string): void {
+/** `note` is shown once with the label, but is not part of the step's name when it is undone later. */
+function pushUndo(label: string, note = ''): void {
   const step = record() || fresh;
   if (step) step.label = label;
-  toastUndo(label);
+  toastUndo(label + note);
 }
 
 /** Why a step may not be applied now: archived projects and finished trials stay locked. */
