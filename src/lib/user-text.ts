@@ -1,6 +1,7 @@
+// `v` is a value: "đạt" typed in a step field must not turn into "passed" and be saved that way.
 /** Text the user typed. The language switch must show it as written, even when it equals an interface string. */
 const TYPED_FIELDS = new Set(
-  'name title code purpose detail note taskNote procText lab username srcName unit'.split(' '),
+  'name title code purpose detail note taskNote procText lab username srcName unit v'.split(' '),
 );
 // Names the app gives new or unnamed items, and copies of them. They are interface text, so they keep translating.
 const APP_NAMES =

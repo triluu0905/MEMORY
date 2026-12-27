@@ -1,3 +1,4 @@
+import { wsCols, wsHidden } from './table-columns';
 import { zoomCtl } from './zoom';
 import { VIEW_MODES, viewMode } from './sample-view';
 import type { OutputConfig, Project, Sample, TrialStep } from '../../lib/workspace-types';
@@ -377,28 +378,9 @@ function pinDlg(id: string) {
       '</button></div>',
   );
 }
-var WCOLS = [
-  ['3', 'Cách làm'],
-  ['4', 'Hóa chất & định lượng'],
-  ['5', 'Nồng độ'],
-  ['6', 'Điều kiện'],
-  ['7', 'Kết quả'],
-  ['8', 'Hình ảnh'],
-  ['9', 'Ghi chú'],
-];
-function wsHidden(): string[] {
-  const h = S.open.wsHide;
-  return Array.isArray(h)
-    ? WCOLS.map(function (c) {
-        return c[0];
-      }).filter(function (k) {
-        return h.indexOf(k) > -1;
-      })
-    : [];
-}
-function wsTray(columns: boolean): string {
+function wsTray(p: Project, columns: boolean): string {
   if (!S.open.wsTools) return '';
-  var h = wsHidden(),
+  var h = wsHidden(p),
     dense = !!S.open.wsDense,
     dk = S.open.wspPos,
     dock = dk === 'left' || dk === 'top' || dk === 'right' ? (dk as string) : 'hide';
@@ -433,20 +415,22 @@ function wsTray(columns: boolean): string {
       '</div>'
     );
   };
-  var cols = WCOLS.map(function (c) {
-    var on = h.indexOf(c[0]) === -1;
-    return (
-      '<button type="button" class="chipt' +
-      (on ? ' on' : '') +
-      '" data-act="wsCol" data-col="' +
-      c[0] +
-      '" aria-pressed="' +
-      on +
-      '">' +
-      c[1] +
-      '</button>'
-    );
-  }).join('');
+  var cols = wsCols(p)
+    .map(function (c) {
+      var on = h.indexOf(c[0]) === -1;
+      return (
+        '<button type="button" class="chipt' +
+        (on ? ' on' : '') +
+        '" data-act="wsCol" data-col="' +
+        c[0] +
+        '" aria-pressed="' +
+        on +
+        '">' +
+        c[1] +
+        '</button>'
+      );
+    })
+    .join('');
   return (
     '<div class="wtray" id="wsTray" role="group" aria-label="Tùy chỉnh bảng thí nghiệm">' +
     (columns
@@ -519,11 +503,11 @@ function wsToolbar(p: Project) {
     '<span class="wtanc"><button type="button" class="btn sm" data-act="wsTools" aria-expanded="' +
     !!S.open.wsTools +
     '" aria-controls="wsTray" aria-haspopup="true" title="Chọn cột, mật độ hàng, thu phóng, vị trí quy trình"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh' +
-    (wm !== 'sample' && wsHidden().length
-      ? ' <small>(' + wsHidden().length + ' cột ẩn)</small>'
+    (wm !== 'sample' && wsHidden(p).length
+      ? ' <small>(' + wsHidden(p).length + ' cột ẩn)</small>'
       : '') +
     '</button>' +
-    wsTray(wm !== 'sample') +
+    wsTray(p, wm !== 'sample') +
     '</span>' +
     '<span class="sp"></span><span class="stprog' +
     (tot && dn === tot ? ' all' : '') +
@@ -536,7 +520,7 @@ function wsToolbar(p: Project) {
     '</b> mẫu thử hoàn thành</span><button type="button" class="btn sm" data-act="wsMore" aria-haspopup="menu" title="Mở rộng, thu nhỏ, xuất dữ liệu"><svg class="i"><use href="#i-dots"/></svg>Thêm</button></div>'
   );
 }
-function sumRow(s: Sample, st: TrialStep, i: number, sty?: string) {
+function sumRow(s: Sample, st: TrialStep, i: number, sty: string, fields: string) {
   var ch = st.chems
       .filter(function (c) {
         return c.name || c.amount;
@@ -566,7 +550,9 @@ function sumRow(s: Sample, st: TrialStep, i: number, sty?: string) {
     condSum(st) +
     '</td><td>' +
     resSum(st) +
-    '</td><td>' +
+    '</td>' +
+    fields +
+    '<td>' +
     imgCell(st) +
     '</td><td>' +
     (st.note ? '<span class="otx">' + esc(st.note) + '</span>' : no) +
@@ -618,7 +604,6 @@ export {
   outCsv,
   pinDlg,
   wsToolbar,
-  wsHidden,
   sumRow,
   grpExpandAll,
   grpCollapseAll,

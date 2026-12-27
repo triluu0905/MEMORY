@@ -1,3 +1,5 @@
+import { setFieldValue } from '../../lib/step-fields';
+import { markFieldInput } from '../project/field-cells';
 import { S, chem, logA, save, step } from '../core/state';
 import type { Project, ProcessStep, Sample } from '../../lib/workspace-types';
 import { render } from '../core/render';
@@ -63,6 +65,15 @@ document.addEventListener('input', function (e) {
   }
   if (route.v === 'chart' && chartEvents(e)) return;
   if (route.v === 'export' && xEvents(e)) return;
+  if (t.dataset.step && t.dataset.field) {
+    const at = findStep(t.dataset.step);
+    if (!at || !setFieldValue(at.st, t.dataset.field, t.value)) return;
+    markFieldInput(t as HTMLInputElement);
+    at.st.upd = Date.now();
+    touch(at.p);
+    save();
+    return;
+  }
   if (t.dataset.step && t.dataset.path) {
     var f = findStep(t.dataset.step);
     if (!f) return;

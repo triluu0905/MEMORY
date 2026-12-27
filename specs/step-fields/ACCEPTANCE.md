@@ -1,6 +1,6 @@
 # Tiêu chí nghiệm thu: trường tự tạo theo bước
 
-Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Viết trước khi viết mã. `[lõi]` nghĩa là quy tắc đã đạt ở `tests/step-fields.mjs`, nhưng giao diện và tệp xuất chưa dùng tới. `[máy chủ]` nghĩa là phần máy chủ đã đạt, phần giao diện chưa làm. `[hộp thoại]` nghĩa là phần thuộc hộp thoại đã đạt (kiểm tay trên trình duyệt ở 1280px, 375px, 320px), phần bảng, Output và tệp xuất chưa làm. `[đạt]` nghĩa là đạt đủ mọi cách kiểm đã ghi (2026-12-27: `npm run check`, `npm run test:db`, trong đó có `tests/step-fields-server.mjs`). Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`.
+Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Viết trước khi viết mã. `[lõi]` nghĩa là quy tắc đã đạt ở `tests/step-fields.mjs`, nhưng giao diện và tệp xuất chưa dùng tới. `[máy chủ]` nghĩa là phần máy chủ đã đạt, phần giao diện chưa làm. `[hộp thoại]` nghĩa là phần thuộc hộp thoại đã đạt (kiểm tay trên trình duyệt ở 1280px, 375px, 320px), phần bảng, Output và tệp xuất chưa làm. `[bảng]` nghĩa là phần bảng "Đầy đủ" và "Tóm tắt" đã đạt trên trình duyệt, còn cách kiểm hoặc trường hợp khác chưa đủ. `[đạt]` nghĩa là đạt đủ mọi cách kiểm đã ghi (2026-12-27: `npm run check`, `npm run test:db`, trong đó có `tests/step-fields-server.mjs`). Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`.
 
 Cột "Mục" trỏ tới quy tắc R, câu hỏi Q hoặc trường hợp biên trong `PRODUCT.md`, hoặc mối nguy M ở dưới.
 
@@ -29,19 +29,19 @@ Vì có phần R1, mọi tiêu chí phải đạt, không chấp nhận "một p
 
 | ID | Mục | Tiêu chí | Cách kiểm | Trạng thái |
 |---|---|---|---|---|
-| F1 | R1 | Thêm trường ở bước có mẫu: mọi mẫu có ở bước đó có ô trống; mẫu thêm sau cũng có; mẫu không có ở bước thì không có ô, đem sang bước thì có | Test đơn vị, Kiểm tay | [chưa] |
+| F1 | R1 | Thêm trường ở bước có mẫu: mọi mẫu có ở bước đó có ô trống; mẫu thêm sau cũng có; mẫu không có ở bước thì không có ô, đem sang bước thì có | Test đơn vị, Kiểm tay | [bảng] |
 | F2 | Biên | Mở dự án cũ chưa có trường: bảng như trước, không phát sinh lần lưu, dữ liệu gửi lên không có khóa mới | Test đơn vị, Kiểm tay | [lõi] |
 | F3 | R4 | Lưu rồi tải lại: `12`, `12,5`, `12.5`, `-3`, `0`, `<0,5`, `không đo` còn đúng chữ đã gõ. `0` được tính là có giá trị | Test đơn vị, Test máy chủ | [đạt] |
-| F4 | R4 | Xóa hết chữ trong ô: khóa giá trị biến mất, trường được coi là chưa có giá trị ở lần thử đó | Test đơn vị | [lõi] |
+| F4 | R4 | Xóa hết chữ trong ô: khóa giá trị biến mất, trường được coi là chưa có giá trị ở lần thử đó | Test đơn vị | [đạt] |
 | F5 | R5 | Đổi tên trường: mọi giá trị giữ nguyên, tên mới hiện ở bảng, Output và tệp xuất | Test đơn vị, Kiểm tay | [hộp thoại] |
 | F6 | R3 | Chặn tên trống và trùng tên sau khi bỏ khác biệt hoa thường và dấu cách thừa, kể cả trùng với trường đã ẩn; dòng lỗi chưa được lưu | Test đơn vị | [đạt] |
 | F7 | R6 | Trường đã có giá trị: ô đơn vị bị khóa. Xóa hết giá trị thì sửa được | Test đơn vị, Kiểm tay | [hộp thoại] |
 | F8 | R8 | Ẩn rồi hiện lại: giá trị trở lại đủ. Khi ẩn, trường không có ở bảng, Output, tệp xuất, danh sách dán; lịch sử cũ vẫn còn | Test đơn vị, Kiểm tay | [hộp thoại] |
 | F9 | Biên | Không xóa được trường khi giá trị chỉ còn ở: lần thử đang thấy, mẫu đã bỏ khỏi bước, mẫu trong Thùng rác. Mỗi trường hợp một ca | Test đơn vị | [đạt] |
 | F10 | Biên | Xóa bước rồi khôi phục từ Thùng rác: trường và giá trị trở lại đủ | Test đơn vị | [đạt] |
-| F11 | Biên | Đổi thứ tự bước: trường và giá trị đi theo bước | Test đơn vị | [chưa] |
+| F11 | Biên | Đổi thứ tự bước: trường và giá trị đi theo bước | Test đơn vị | [bảng] |
 | F12 | Biên | Giá trị không còn định nghĩa trường: không hiện cột, vẫn còn sau khi lưu và tải lại | Test đơn vị, Test máy chủ | [lõi] |
-| F13 | R13 | Mỗi việc thêm, sửa, ẩn, xóa, chép, đổi thứ tự, nhập giá trị hoàn tác và làm lại được; các ô khác không đổi | Test đơn vị | [chưa] |
+| F13 | R13 | Mỗi việc thêm, sửa, ẩn, xóa, chép, đổi thứ tự, nhập giá trị hoàn tác và làm lại được; các ô khác không đổi | Test đơn vị | [bảng] |
 | F14 | R19 | Lịch sử ghi tên trường, giá trị cũ và mới. Đổi tên hoặc đổi thứ tự trường không tạo dòng lịch sử mẫu. Thêm hoặc ẩn trường có một dòng ở Hoạt động | Test đơn vị, Kiểm tay | [máy chủ] |
 | F15 | Giới hạn | Đúng 20 trường, tên 60, đơn vị 20, giá trị 40 ký tự thì nhận; hơn một thì giao diện chặn và báo | Test đơn vị | [hộp thoại] |
 
@@ -49,18 +49,18 @@ Vì có phần R1, mọi tiêu chí phải đạt, không chấp nhận "một p
 
 | ID | Mục | Tiêu chí | Cách kiểm | Trạng thái |
 |---|---|---|---|---|
-| F16 | R2 | Hai bước mở có trường cùng tên, cùng đơn vị: một cột. Cùng tên khác đơn vị: hai cột. Thứ tự cột đúng quy tắc | Test đơn vị | [lõi] |
-| F17 | R2 | Bước không có trường: ô nền xám, không nhập được. Thu gọn bước: cột chỉ của bước đó biến mất, cột chung vẫn còn | Test đơn vị, Kiểm tay | [lõi] |
-| F18 | R4 | Gõ `<0,5`: hiện "Không phải số" ngay, con trỏ không nhảy, giá trị vẫn lưu | Kiểm tay | [chưa] |
+| F16 | R2 | Hai bước mở có trường cùng tên, cùng đơn vị: một cột. Cùng tên khác đơn vị: hai cột. Thứ tự cột đúng quy tắc | Test đơn vị | [đạt] |
+| F17 | R2 | Bước không có trường: ô nền xám, không nhập được. Thu gọn bước: cột chỉ của bước đó biến mất, cột chung vẫn còn | Test đơn vị, Kiểm tay | [đạt] |
+| F18 | R4 | Gõ `<0,5`: hiện "Không phải số" ngay, con trỏ không nhảy, giá trị vẫn lưu | Kiểm tay | [đạt] |
 | F19 | R7 | Đổi thứ tự bằng kéo tay nắm và bằng phím mũi tên cho cùng kết quả; tay nắm giữ được tiêu điểm | Kiểm tay | [đạt] |
 | F20 | R9 | Chép từ bước khác: chỉ chép trường đang dùng, không chép giá trị; báo số trường trùng tên đã bỏ qua; sửa trường ở bước này không đổi bước kia. Chép quá 20 trường thì không chép gì và báo | Test đơn vị, Kiểm tay | [đạt] |
 | F21 | R10 | Nhân bản quy trình: đủ trường kể cả trường ẩn, không có giá trị; sửa bản sao không đổi bản gốc | Test đơn vị | [đạt] |
-| F22 | R12 | Lần thử đã Xong: ô bị khóa; vẫn thêm và ẩn trường được | Kiểm tay | [chưa] |
-| F23 | R14 | Từng nút cột ở Tùy chỉnh ẩn đúng cột của nó, nhất là "Hình ảnh" và "Ghi chú", khi có 0, 1 và 3 cột trường. "Trường riêng" tắt mọi cột trường | Kiểm tay | [chưa] |
-| F24 | R15 | "Tóm tắt" có các cột trường, không ô nào sửa được | Kiểm tay | [chưa] |
+| F22 | R12 | Lần thử đã Xong: ô bị khóa; vẫn thêm và ẩn trường được | Kiểm tay | [đạt] |
+| F23 | R14 | Từng nút cột ở Tùy chỉnh ẩn đúng cột của nó, nhất là "Hình ảnh" và "Ghi chú", khi có 0, 1 và 3 cột trường. "Trường riêng" tắt mọi cột trường | Kiểm tay | [đạt] |
+| F24 | R15 | "Tóm tắt" có các cột trường, không ô nào sửa được | Kiểm tay | [đạt] |
 | F25 | Màn hình | Ba trạng thái trống, có dữ liệu, lỗi của bảng và hộp thoại đúng như đặc tả | Kiểm tay, ảnh chụp | [hộp thoại] |
-| F26 | Biên | Ở 375px và 320px: bảng cuộn ngang, cột Mã mẫu đứng yên; hộp thoại không tràn ngang; tay nắm và nút từ 44px | Đo và ảnh chụp | [hộp thoại] |
-| F27 | Tốc độ | 30 mẫu, 5 bước, 20 trường mỗi bước: vẽ bảng "Đầy đủ" không quá 200 ms trên máy của chủ dự án | Đo trên bản thử | [chưa] |
+| F26 | Biên | Ở 375px và 320px: bảng cuộn ngang, cột Mã mẫu đứng yên; hộp thoại không tràn ngang; tay nắm và nút từ 44px | Đo và ảnh chụp | [đạt] |
+| F27 | Tốc độ | 30 mẫu, 5 bước, 20 trường mỗi bước: vẽ bảng "Đầy đủ" không quá 200 ms trên máy của chủ dự án | Đo trên bản thử | [không đạt] 225 ms; bảng không có trường 180 ms (máy chủ dự án, 2026-12-27) |
 
 ## Xem, xuất và dán
 
@@ -89,8 +89,8 @@ Vì có phần R1, mọi tiêu chí phải đạt, không chấp nhận "một p
 | F43 | M5 | Máy chủ trả 400 và không lưu gì với từng dạng sai: hơn 20 trường, trùng mã, khóa lạ, tên trống, vượt độ dài, `hidden` sai kiểu, giá trị là số hoặc mảng | Test máy chủ | [đạt] |
 | F44 | M5 | Các dạng sai trên nằm trong Thùng rác (mẫu, quy trình, bước) cũng bị từ chối | Test máy chủ | [đạt] |
 | F45 | M6 | Mã trường `__proto__` bị từ chối; mã `constructor` không làm hỏng bảng và không bị coi là có giá trị | Test đơn vị, Test máy chủ | [lõi] |
-| F46 | Biên | Dự án lưu trữ: mở hộp thoại hoặc nhập giá trị thì hỏi khôi phục trước; chọn giữ nguyên thì không có gì đổi | Kiểm tay | [hộp thoại] |
-| F47 | Biên | Chế độ chỉ xem: không có nút `Trường`, ô trường là chữ | Kiểm tay | [hộp thoại] |
+| F46 | Biên | Dự án lưu trữ: mở hộp thoại hoặc nhập giá trị thì hỏi khôi phục trước; chọn giữ nguyên thì không có gì đổi | Kiểm tay | [đạt] |
+| F47 | Biên | Chế độ chỉ xem: không có nút `Trường`, ô trường là chữ | Kiểm tay | [đạt] |
 
 ## Phát hành
 

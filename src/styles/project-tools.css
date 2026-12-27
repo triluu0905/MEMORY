@@ -5,8 +5,17 @@
 .lab[data-hide~="5"] thead th:nth-child(4),.lab[data-hide~="5"] tr[data-sid]>td:nth-child(4),
 .lab[data-hide~="6"] thead th:nth-child(5),.lab[data-hide~="6"] tr[data-sid]>td:nth-child(5),
 .lab[data-hide~="7"] thead th:nth-child(6),.lab[data-hide~="7"] tr[data-sid]>td:nth-child(6),
-.lab[data-hide~="8"] thead th:nth-child(7),.lab[data-hide~="8"] tr[data-sid]>td:nth-child(7),
-.lab[data-hide~="9"] thead th:nth-child(8),.lab[data-hide~="9"] tr[data-sid]>td:nth-child(8){display:none}
+.lab[data-hide~="8"] thead th:nth-last-child(2),.lab[data-hide~="8"] tr[data-sid]>td:nth-last-child(2),
+.lab[data-hide~="9"] thead th:nth-last-child(1),.lab[data-hide~="9"] tr[data-sid]>td:nth-last-child(1){display:none}
+/* Trường riêng: nằm giữa Kết quả và Hình ảnh nên hai cột cuối đếm từ cuối bảng. Bảng rộng thêm theo số cột (--fcn) để các cột cũ không bị ép. */
+.lab[style*="--fcn"]{min-width:calc(1280px + var(--fcn)*112px)}
+.lab th.fc,.lab td.fc{width:112px;min-width:112px;max-width:112px}
+.lab thead th.fc span{flex-direction:column;gap:0;line-height:1.15}.lab th.fc b,.lab th.fc em{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}.lab th.fc b{font-weight:600}
+.lab td.fc{text-align:center}.lab td.fcx{background:var(--s2)}
+.fci{display:block;width:100%;height:29.2px;padding:0 6.4px;border:1px solid color-mix(in srgb,var(--sc,var(--g500)) 28%,var(--card));border-radius:7.2px;background:var(--card);color:var(--ink);font-size:10.4px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.fci:focus{outline:0;border-color:var(--cyan);box-shadow:0 0 0 2.4px var(--cyan2)}
+.fct{font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.fcn{display:block;margin-top:3.2px;font-size:9.6px;color:var(--rose-t)}
+@media(pointer:coarse){.fci{height:44px}}
 .lab.dense td{padding-top:3.2px;padding-bottom:3.2px}.lab.dense td.no{padding-top:3.2px;padding-bottom:3.2px}
 
 .zoomctl{display:inline-flex;gap:4px;align-items:center}.zoomctl .zv{min-width:44px;font-variant-numeric:tabular-nums}.zoomctl .btn[disabled]{opacity:.45;cursor:default}

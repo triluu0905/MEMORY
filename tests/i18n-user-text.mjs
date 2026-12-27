@@ -36,7 +36,12 @@ const { userText } = await load(new URL('../src/lib/user-text.ts', import.meta.u
 
 const workspace = {
   projects: [
-    { name: 'Chuẩn độ', samples: [{ code: 'Kết quả', steps: [{ note: 'Hiệu suất' }] }] },
+    {
+      name: 'Chuẩn độ',
+      samples: [
+        { code: 'Kết quả', steps: [{ note: 'Hiệu suất', values: { fa: { v: 'Khối lượng' } } }] },
+      ],
+    },
     {
       name: 'Dự án mới',
       processes: [
@@ -58,6 +63,10 @@ test('translation leaves user text as written', () => {
 
 test('the name and unit of a custom field stay as written', () => {
   for (const typed of ['Nhiệt độ', 'ngày']) assert.equal(i18n.translateText(typed), typed);
+});
+
+test('text typed as the value of a custom field stays as written', () => {
+  assert.equal(i18n.translateText('Khối lượng'), 'Khối lượng');
 });
 
 test('a user name stays as written inside a joined sentence', () => {

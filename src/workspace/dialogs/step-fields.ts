@@ -26,12 +26,12 @@ import { closeDlg, dhead, openDlg } from './dialogs';
 
 /** Dialog "Trường của bước" (specs/step-fields, screen 2). */
 
-const canEdit = (p: Project) => STORE.role !== 'viewer' && paCanEdit(p.id);
+export const canEditFields = (p: Project) => STORE.role !== 'viewer' && paCanEdit(p.id);
 const icon = (id: string) => '<svg class="i"><use href="#i-' + id + '"/></svg>';
 
 /** Opens the dialog from the table and from the procedure tab. Not drawn for people who can only view. */
 export function stepFieldsButton(p: Project, pr: Process, i: number): string {
-  if (!canEdit(p)) return '';
+  if (!canEditFields(p)) return '';
   return (
     '<button type="button" class="btn sm sfopen" data-act="pstepFields" data-proc="' +
     esc(pr.id) +
@@ -73,7 +73,9 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
     const p = findP(pid) as Project | null;
     const pr = p && procById(p, proc);
     const index = pr ? pr.steps.findIndex((x) => x.id === stepId) : -1;
-    return p && pr && index >= 0 && canEdit(p) ? { p, pr, step: pr.steps[index], index } : null;
+    return p && pr && index >= 0 && canEditFields(p)
+      ? { p, pr, step: pr.steps[index], index }
+      : null;
   }
   const first = find();
   if (!first) return;
