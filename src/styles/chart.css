@@ -48,7 +48,6 @@ table.dt{width:100%;border-collapse:collapse;font-size:10px}
 .sf input[type=range]{accent-color:var(--g700)}
 .sf2{display:grid;grid-template-columns:1fr 1fr;gap:6.4px}
 .sw2{display:flex;align-items:center;gap:6.4px;font-size:10.4px;cursor:pointer}
-.sw2 input{width:12.8px;height:12.8px;accent-color:var(--g700)}
 .colors{display:flex;flex-direction:column;gap:4.8px}
 .colors label{display:flex;align-items:center;gap:8px;font-size:10px}
 .colors input{width:24px;height:19.2px;padding:0;border:1px solid var(--line);border-radius:4.8px;background:var(--card)}

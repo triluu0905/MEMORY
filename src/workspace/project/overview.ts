@@ -100,9 +100,6 @@ function ovBtn() {
   );
 }
 function ptabsBar(p: Project, tab: string) {
-  var ns = projTree(p).reduce(function (a, x) {
-    return a + x.samples.length;
-  }, 0);
   return (
     '<div class="ptabrow"><nav class="ptabs" role="tablist" aria-label="Các phần của dự án">' +
     PTABS.map(function (t) {
@@ -123,15 +120,13 @@ function ptabsBar(p: Project, tab: string) {
         '</b><small>' +
         t[3] +
         '</small></span>' +
-        (t[0] === 'work'
-          ? '<span class="cnt">' + ns + '</span>'
-          : t[0] === 'process'
-            ? '<span class="cnt">' + p.processes.length + '</span>'
-            : t[0] === 'flows'
-              ? '<span class="cnt">' + p.flows.length + '</span>'
-              : t[0] === 'output'
-                ? '<span class="cnt">' + outRows(p).length + '</span>'
-                : '') +
+        (t[0] === 'process'
+          ? '<span class="cnt">' + p.processes.length + '</span>'
+          : t[0] === 'flows'
+            ? '<span class="cnt">' + p.flows.length + '</span>'
+            : t[0] === 'output'
+              ? '<span class="cnt">' + outRows(p).length + '</span>'
+              : '') +
         '</a>'
       );
     }).join('') +

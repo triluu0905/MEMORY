@@ -389,3 +389,5 @@ body.has-clip .lab tr:hover td.no .pastb,body.has-clip .lab tr:focus-within td.n
 .lab .sdone.on{background:var(--sc,var(--g700));color:#fff}
 /* Touch: a 44px target around the 18px box; the row makes room so it never covers the code or the buttons below. */
 @media(pointer:coarse){.lab td.no .idl{gap:0;min-height:44px}.lab .sdone{margin:0 13px}.lab .sdone::after{content:'';position:absolute;top:50%;left:50%;width:44px;height:44px;transform:translate(-50%,-50%)}}
+.chm:has(>.addc){position:relative;padding-right:24px}.chm:has(>.addc)>.addc{position:absolute;right:0;bottom:4.6px;width:20px;height:20px;padding:0;opacity:0}.chm:has(>.addc)>.addc:only-child{position:static;width:100%;height:29.2px;opacity:1}.lab tr:hover td:not(.lk) .addc,.lab td:not(.lk):focus-within .addc,.lab tr:focus-within td:not(.lk) .addc{opacity:1}
+@supports (field-sizing:content){.lab tr[data-sid] .ta{field-sizing:content;min-height:29.2px;padding:6.4px 8px;resize:none}}

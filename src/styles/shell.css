@@ -66,9 +66,9 @@ a.nv{text-decoration:none}
 #chemlist{max-height:min(320px,50vh);overflow-y:auto}#chemlist .ctx-item{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:36px}@media(pointer:coarse){#chemlist .ctx-item{height:44px;line-height:44px}}
 .ctxmenu .ctx-item.danger:hover,.ctxmenu .ctx-item.danger:focus-visible{background:var(--rose2)}
 .ctxmenu .ctx-head{padding:5px 8px 6px;font-size:10px;font-weight:600;color:var(--soft)}
-.ctxmenu .ctx-cb{display:grid;place-items:center;flex:none;width:14px;height:14px;border:1.5px solid var(--g200);border-radius:4px;background:var(--card);color:#fff}
+.ctxmenu .ctx-cb{display:grid;place-items:center;flex:none;width:14px;height:14px;border:1.5px solid var(--g500);border-radius:4px;background:var(--card);color:#fff}
 .ctxmenu .ctx-cb svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
-.ctxmenu .ctx-cb.on{border-color:var(--g700);background:var(--g700)}
+.ctxmenu .ctx-cb.on{border-color:var(--g500);background:var(--g500)}
 .ctxmenu .ctx-cb.on svg{opacity:1}
 .ctxmenu .ctx-item.primary{justify-content:center;margin-top:2px;background:var(--g700);color:#fff;font-weight:600}
 .ctxmenu .ctx-item.primary:hover,.ctxmenu .ctx-item.primary:focus-visible{background:var(--g600)}

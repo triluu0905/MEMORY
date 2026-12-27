@@ -40,7 +40,7 @@
 .wtray .chipt{display:inline-flex;align-items:center;gap:6px;padding:2px 0;border:0;background:none;font:inherit;font-size:var(--fs-ctl);font-weight:600;color:var(--tx-off);cursor:pointer}
 .wtray .chipt::before{content:"";width:14px;height:14px;box-sizing:border-box;border:1.5px solid var(--g500);border-radius:4px;background:var(--card);flex:none}
 .wtray .chipt.on{color:var(--tx-ctl)}
-.wtray .chipt.on::before{background:var(--g500) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 7.2 6 9.7l4.5-5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+.wtray .chipt.on::before{background:var(--g500) var(--cb-tick) center/100% no-repeat}
 .wtray .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
 .wtray .seg button{border:0;border-radius:0;background:var(--card);box-shadow:none;transition:background .15s}
 .wtray .seg button+button{border-left:1px solid var(--line)}
