@@ -21,21 +21,19 @@ export function tableFieldColumns(
 }
 
 /** Name and unit are the user's text: translate="no" keeps them as typed, whatever interface word they equal. */
-export function fieldHeads(columns: FieldColumn[]): string {
-  return columns
-    .map(
-      (c, n) =>
-        '<th class="fc" translate="no"><span id="fh-' +
-        n +
-        '" title="' +
-        esc(c.name) +
-        '"><b>' +
-        esc(c.name) +
-        '</b>' +
-        (c.unit ? '<em>' + esc(c.unit) + '</em>' : '') +
-        '</span></th>',
-    )
-    .join('');
+export function fieldHeads(columns: FieldColumn[]): string[] {
+  return columns.map(
+    (c, n) =>
+      '<th class="fc" translate="no"><span id="fh-' +
+      n +
+      '" title="' +
+      esc(c.name) +
+      '"><b>' +
+      esc(c.name) +
+      '</b>' +
+      (c.unit ? '<em>' + esc(c.unit) + '</em>' : '') +
+      '</span></th>',
+  );
 }
 
 const notNumber = (text: string) => !!text && fieldNumber(text) === null;
@@ -49,47 +47,45 @@ export function fieldCells(
   step: ProcessStep | undefined,
   trial: TrialStep,
   edit: boolean,
-): string {
+): string[] {
   const lock = trial.done ? ' lk' : '';
-  return columns
-    .map((c, n) => {
-      const id = step && c.fields.get(step.id);
-      if (!id) return '<td class="fc fcx"></td>';
-      const text = fieldValue(trial, id);
-      if (!edit)
-        return (
-          '<td class="fc' +
-          lock +
-          '">' +
-          (text
-            ? '<span class="fct" translate="no">' + esc(text) + '</span>' + note(text)
-            : '<span class="mut">–</span>') +
-          '</td>'
-        );
-      // Labelled by the header and the sample code: no text is repeated in 3000 cells for the language switch to read.
+  return columns.map((c, n) => {
+    const id = step && c.fields.get(step.id);
+    if (!id) return '<td class="fc fcx"></td>';
+    const text = fieldValue(trial, id);
+    if (!edit)
       return (
         '<td class="fc' +
         lock +
-        '"' +
-        (lock ? ' inert' : '') +
-        '><input class="fci" translate="no" value="' +
-        esc(text) +
-        '" maxlength="' +
-        FIELD_VALUE_MAX +
-        '" autocomplete="off" data-step="' +
-        esc(trial.id) +
-        '" data-field="' +
-        esc(id) +
-        '" aria-labelledby="fh-' +
-        n +
-        ' sc-' +
-        esc(trial.id) +
         '">' +
-        note(text) +
+        (text
+          ? '<span class="fct" translate="no">' + esc(text) + '</span>' + note(text)
+          : '<span class="mut">–</span>') +
         '</td>'
       );
-    })
-    .join('');
+    // Labelled by the header and the sample code: no text is repeated in 3000 cells for the language switch to read.
+    return (
+      '<td class="fc' +
+      lock +
+      '"' +
+      (lock ? ' inert' : '') +
+      '><input class="fci" translate="no" value="' +
+      esc(text) +
+      '" maxlength="' +
+      FIELD_VALUE_MAX +
+      '" autocomplete="off" data-step="' +
+      esc(trial.id) +
+      '" data-field="' +
+      esc(id) +
+      '" aria-labelledby="fh-' +
+      n +
+      ' sc-' +
+      esc(trial.id) +
+      '">' +
+      note(text) +
+      '</td>'
+    );
+  });
 }
 
 /**

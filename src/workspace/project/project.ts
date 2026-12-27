@@ -16,6 +16,9 @@ import { vFlows } from './flows';
 import { isPin, sumRow, vOutput, wsToolbar } from './output';
 import { wsHidden } from './table-columns';
 import { wsZoom } from './zoom';
+import { ownLayout } from './table-layout-store';
+import { ownTable, type OwnColumn } from '../../lib/table-layout-view';
+import type { BuiltIn } from '../../lib/table-layout';
 import { concSum, condSum, imgCell, procCell, resSum, unitSelect } from './cells';
 import { U } from '../core/constants';
 import { sampleTable, viewMode } from './sample-view';
@@ -155,45 +158,55 @@ function vProject() {
     var wm = S.open.wsView === 'sum' ? 'sum' : 'full',
       gcol = grpCollapsed(p.id),
       procs = p.processes.length > 1 ? [procSel(p)] : p.processes,
-      off = wsHidden(p),
+      // An own layout draws the full view only; it says itself which columns show and how dense they are.
+      layout = wm === 'full' ? ownLayout(p.id) : null,
+      off = layout ? [] : wsHidden(p),
       fcols = tableFieldColumns(openSteps(p, procs, gcol), off),
       fedit = wm === 'full' && canEditFields(p),
-      span = 8 + fcols.length,
       css =
         (wsZoom() !== 100 ? 'zoom:' + wsZoom() / 100 + ';' : '') +
         (fcols.length ? '--fcn:' + fcols.length : '');
+    // Every column of the table by name, in the default order. The cells of a row come in the same order.
+    var builtIn = function (id: BuiltIn, text: string, narrow?: boolean) {
+        return {
+          id,
+          head: '<th' + (narrow ? ' class="nar"' : '') + '><span>' + text + '</span></th>',
+        };
+      },
+      fheads = fieldHeads(fcols),
+      columns: OwnColumn[] = [
+        builtIn('sample_id', 'Mã mẫu', true),
+        builtIn('method', 'Cách làm'),
+        builtIn('chemicals', 'Hóa chất & định lượng'),
+        builtIn('concentration', 'Nồng độ'),
+        builtIn('condition', 'Điều kiện'),
+        builtIn('result', 'Kết quả'),
+        ...fcols.map(function (c, n) {
+          return { key: c.key, name: c.name, unit: c.unit, head: fheads[n]! };
+        }),
+        builtIn('images', 'Hình ảnh'),
+        builtIn('note', 'Ghi chú'),
+      ],
+      own = layout && ownTable(layout, columns, wsZoom()),
+      span = own ? own.span : columns.length;
     h += wsToolbar(p);
     h +=
       '<div class="tblwrap"><table class="lab' +
-      (S.open.wsDense ? ' dense' : '') +
+      (own ? ' ' + own.className : S.open.wsDense ? ' dense' : '') +
       '" data-hide="' +
       off.join(' ') +
       '"' +
-      (css ? ' style="' + css + '"' : '') +
-      '><thead><tr>' +
-      [
-        ['Mã mẫu', '', 1],
-        ['Cách làm', ''],
-        ['Hóa chất & định lượng', ''],
-        ['Nồng độ', ''],
-        ['Điều kiện', ''],
-        ['Kết quả', ''],
-        null,
-        ['Hình ảnh', ''],
-        ['Ghi chú', ''],
-      ]
-        .map(function (c) {
-          if (!c) return fieldHeads(fcols);
-          return (
-            '<th' +
-            (c[2] ? ' class="nar"' : '') +
-            '><span>' +
-            c[0] +
-            (c[1] ? ' <em>' + c[1] + '</em>' : '') +
-            '</span></th>'
-          );
-        })
-        .join('') +
+      (own ? ' style="' + own.style + '"' : css ? ' style="' + css + '"' : '') +
+      '>' +
+      (own ? own.colgroup : '') +
+      '<thead><tr>' +
+      (own
+        ? own.head
+        : columns
+            .map(function (c) {
+              return c.head;
+            })
+            .join('')) +
       '</tr></thead><tbody>';
     for (var pj = 0; pj < procs.length; pj++) {
       var pr = procs[pj],
@@ -288,7 +301,7 @@ function vProject() {
             st = s.steps[gi],
             fcells = fieldCells(fcols, pst, st, fedit);
           if (wm === 'sum') {
-            h += sumRow(s, st, i, stStyle(pr, gi), fcells);
+            h += sumRow(s, st, i, stStyle(pr, gi), fcells.join(''));
             return;
           }
           var lk = st.done ? ' inert class="lk"' : '',
@@ -301,94 +314,100 @@ function vProject() {
             '"' +
             (st.done ? ' class="done"' : '') +
             '>';
-          h +=
+          var cells: string[] = [];
+          cells.push(
             '<td class="no"><div class="idl"><button type="button" class="sdone' +
-            (st.done ? ' on' : '') +
-            '" data-act="stepDone" data-step="' +
-            esc(st.id) +
-            '" aria-pressed="' +
-            (st.done ? 'true' : 'false') +
-            '" aria-label="' +
-            (st.done ? 'Bỏ hoàn thành để chỉnh sửa lại' : 'Hoàn thành lần thử') +
-            '"><svg class="i"><use href="#i-check"/></svg></button><input id="sc-' +
-            esc(st.id) +
-            '" value="' +
-            esc(s.code) +
-            '" data-sample="' +
-            esc(s.id) +
-            '" aria-label="Mã mẫu"></div>' +
-            '<div class="na">' +
-            '<button class="x pinb' +
-            (isPin(st) ? ' on' : '') +
-            '" data-act="pin" data-step="' +
-            esc(st.id) +
-            '" title="' +
-            (isPin(st) ? 'Đã ghim sang Output, bấm để sửa' : 'Ghim sang Output') +
-            '" aria-label="Ghim sang Output"><svg class="i" style="width:11.2px;height:11.2px"><use href="#i-pin"/></svg></button>' +
-            '<button class="x pastb" data-act="pasteSample" data-sample="' +
-            esc(s.id) +
-            '" title="Dán mẫu đã sao chép bên dưới" aria-label="Dán mẫu bên dưới"><svg class="i" style="width:11.2px;height:11.2px"><use href="#i-paste"/></svg></button>' +
-            '<button class="btn sm icon" data-act="sampleMenu" data-sample="' +
-            esc(s.id) +
-            '" aria-label="Tùy chọn mẫu" title="Tùy chọn mẫu" aria-haspopup="menu"><svg class="i"><use href="#i-dots"/></svg></button></div></td>';
-          h +=
+              (st.done ? ' on' : '') +
+              '" data-act="stepDone" data-step="' +
+              esc(st.id) +
+              '" aria-pressed="' +
+              (st.done ? 'true' : 'false') +
+              '" aria-label="' +
+              (st.done ? 'Bỏ hoàn thành để chỉnh sửa lại' : 'Hoàn thành lần thử') +
+              '"><svg class="i"><use href="#i-check"/></svg></button><input id="sc-' +
+              esc(st.id) +
+              '" value="' +
+              esc(s.code) +
+              '" data-sample="' +
+              esc(s.id) +
+              '" aria-label="Mã mẫu"></div>' +
+              '<div class="na">' +
+              '<button class="x pinb' +
+              (isPin(st) ? ' on' : '') +
+              '" data-act="pin" data-step="' +
+              esc(st.id) +
+              '" title="' +
+              (isPin(st) ? 'Đã ghim sang Output, bấm để sửa' : 'Ghim sang Output') +
+              '" aria-label="Ghim sang Output"><svg class="i" style="width:11.2px;height:11.2px"><use href="#i-pin"/></svg></button>' +
+              '<button class="x pastb" data-act="pasteSample" data-sample="' +
+              esc(s.id) +
+              '" title="Dán mẫu đã sao chép bên dưới" aria-label="Dán mẫu bên dưới"><svg class="i" style="width:11.2px;height:11.2px"><use href="#i-paste"/></svg></button>' +
+              '<button class="btn sm icon" data-act="sampleMenu" data-sample="' +
+              esc(s.id) +
+              '" aria-label="Tùy chọn mẫu" title="Tùy chọn mẫu" aria-haspopup="menu"><svg class="i"><use href="#i-dots"/></svg></button></div></td>',
+          );
+          cells.push(
             '<td' +
-            (st.done ? ' inert' : '') +
-            ' class="' +
-            lc +
-            '" style="width:176px">' +
-            procCell(st, pr.steps[gi]) +
-            '</td>';
-          h +=
+              (st.done ? ' inert' : '') +
+              ' class="' +
+              lc +
+              '" style="width:176px">' +
+              procCell(st, pr.steps[gi]) +
+              '</td>',
+          );
+          cells.push(
             '<td' +
-            lk +
-            ' style="width:264px"><div class="chm">' +
-            st.chems
-              .map(function (c, k) {
-                var sa = esc(st.id);
-                return (
-                  '<div class="cmr"><input value="' +
-                  esc(c.name) +
-                  '" placeholder="Hóa chất ' +
-                  (k + 1) +
-                  '" autocomplete="off" data-chem="1" data-step="' +
-                  sa +
-                  '" data-path="chems.' +
-                  k +
-                  '.name" aria-label="Hóa chất ' +
-                  (k + 1) +
-                  '"><input class="cma" value="' +
-                  esc(c.amount) +
-                  '" placeholder=" " inputmode="decimal" data-step="' +
-                  sa +
-                  '" data-path="chems.' +
-                  k +
-                  '.amount" aria-label="Định lượng">' +
-                  unitSelect(sa, 'chems.' + k + '.unit', 'Đơn vị', U.amt, c.unit) +
-                  '<button class="rm" data-act="delChem" data-step="' +
-                  sa +
-                  '" data-k="' +
-                  k +
-                  '" aria-label="Xóa"><svg class="i"><use href="#i-x"/></svg></button></div>'
-                );
-              })
-              .join('') +
-            '<button class="addc" data-act="addChem" data-step="' +
-            esc(st.id) +
-            '" title="Thêm hóa chất" aria-label="Thêm hóa chất"><svg class="i"><use href="#i-plus"/></svg></button></div></td>';
-          h += '<td' + lk + ' style="width:152px">' + concSum(st, true) + '</td>';
-          h += '<td' + lk + ' style="width:184px">' + condSum(st) + '</td>';
-          h += '<td' + lk + ' style="width:184px">' + resSum(st) + '</td>';
-          h += fcells;
-          h += '<td' + lk + ' style="width:136px">' + imgCell(st) + '</td>';
-          h +=
+              lk +
+              ' style="width:264px"><div class="chm">' +
+              st.chems
+                .map(function (c, k) {
+                  var sa = esc(st.id);
+                  return (
+                    '<div class="cmr"><input value="' +
+                    esc(c.name) +
+                    '" placeholder="Hóa chất ' +
+                    (k + 1) +
+                    '" autocomplete="off" data-chem="1" data-step="' +
+                    sa +
+                    '" data-path="chems.' +
+                    k +
+                    '.name" aria-label="Hóa chất ' +
+                    (k + 1) +
+                    '"><input class="cma" value="' +
+                    esc(c.amount) +
+                    '" placeholder=" " inputmode="decimal" data-step="' +
+                    sa +
+                    '" data-path="chems.' +
+                    k +
+                    '.amount" aria-label="Định lượng">' +
+                    unitSelect(sa, 'chems.' + k + '.unit', 'Đơn vị', U.amt, c.unit) +
+                    '<button class="rm" data-act="delChem" data-step="' +
+                    sa +
+                    '" data-k="' +
+                    k +
+                    '" aria-label="Xóa"><svg class="i"><use href="#i-x"/></svg></button></div>'
+                  );
+                })
+                .join('') +
+              '<button class="addc" data-act="addChem" data-step="' +
+              esc(st.id) +
+              '" title="Thêm hóa chất" aria-label="Thêm hóa chất"><svg class="i"><use href="#i-plus"/></svg></button></div></td>',
+          );
+          cells.push('<td' + lk + ' style="width:152px">' + concSum(st, true) + '</td>');
+          cells.push('<td' + lk + ' style="width:184px">' + condSum(st) + '</td>');
+          cells.push('<td' + lk + ' style="width:184px">' + resSum(st) + '</td>');
+          cells.push(...fcells);
+          cells.push('<td' + lk + ' style="width:136px">' + imgCell(st) + '</td>');
+          cells.push(
             '<td' +
-            lk +
-            ' style="width:160px"><textarea class="ta" placeholder="Ghi chú" data-step="' +
-            esc(st.id) +
-            '" data-path="note">' +
-            esc(st.note) +
-            '</textarea></td>';
+              lk +
+              ' style="width:160px"><textarea class="ta" placeholder="Ghi chú" data-step="' +
+              esc(st.id) +
+              '" data-path="note">' +
+              esc(st.note) +
+              '</textarea></td>',
+          );
+          h += own ? own.row(cells) : cells.join('');
           h += '</tr>';
         });
       }

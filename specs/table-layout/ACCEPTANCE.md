@@ -1,6 +1,6 @@
 # Tiêu chí nghiệm thu: tự chỉnh bố cục bảng Thí nghiệm
 
-Trạng thái: chủ dự án đã duyệt, gồm L1 đến L55 và C1 đến C12 (chat 2026-12-27: "Duyệt"). L56 đến L59 là phần bổ sung, đã duyệt sau đó cùng ngày (chat 2026-12-27: "Ghi duyệt L56 đến L59"). Viết trước khi viết mã; mọi ca đang `[chưa]`. `[đạt]` nghĩa là đạt đủ mọi cách kiểm đã ghi, trên bản dựng sạch và cơ sở dữ liệu thử. Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`. Quyết định: D-81.
+Trạng thái: chủ dự án đã duyệt, gồm L1 đến L55 và C1 đến C12 (chat 2026-12-27: "Duyệt"). L56 đến L59 là phần bổ sung, đã duyệt sau đó cùng ngày (chat 2026-12-27: "Ghi duyệt L56 đến L59"). Viết trước khi viết mã. Sau bước 3: L8, L12, L16, L17 đạt (L16 so HTML với `39964f6`); các ca còn lại `[chưa]`. `[đạt]` nghĩa là đạt đủ mọi cách kiểm đã ghi, trên bản dựng sạch và cơ sở dữ liệu thử. Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`. Quyết định: D-81.
 
 Cột "Mục" trỏ tới quy tắc R, câu hỏi Q hoặc trường hợp biên trong `PRODUCT.md`, hoặc mối nguy M ở dưới. Cột "Bước" là bước trong `TECH.md`.
 
@@ -37,11 +37,11 @@ Cột "Mục" trỏ tới quy tắc R, câu hỏi Q hoặc trường hợp biên
 | L5 | R13, M5 | Mục lạ, khóa lạ, thiếu ngoặc, cột lặp lại, chuỗi không đóng: từ chối, không áp dụng một phần | Test đơn vị | 2 | [đạt] |
 | L6 | M3 | Màu khác dạng sáu chữ số (`red`, `#fff`, `url(...)`, `#ffffff;position:fixed`) và đường kẻ ngoài ba giá trị: từ chối | Test đơn vị | 2 | [đạt] |
 | L7 | M6 | Trường tên `constructor`, `__proto__`, `toString` được xếp, ẩn, đổi độ rộng đúng như trường khác | Test đơn vị | 2 | [đạt] |
-| L8 | R3 | Mã ẩn "Mã mẫu" hoặc đặt nó sau cột khác: "Mã mẫu" vẫn hiện và đứng đầu | Test đơn vị | 2, 3 | [chưa] |
+| L8 | R3 | Mã ẩn "Mã mẫu" hoặc đặt nó sau cột khác: "Mã mẫu" vẫn hiện và đứng đầu | Test đơn vị | 2, 3 | [đạt] |
 | L9 | R4 | Cột không có trong `row` lẫn `hide`, kể cả trường tạo sau, hiện ở cuối | Test đơn vị, Kiểm tay | 2, 3 | [chưa] |
 | L10 | R5 | Mã nhắc trường dự án không có: bỏ qua cột đó và báo tên. Trường ở bước đang thu gọn và trường đang ẩn không bị báo là không có. Trường bị xóa sau này: cột biến mất, mở bảng không báo lỗi | Test đơn vị, Kiểm tay | 2, 3, 5 | [chưa] |
 | L11 | R6 | Đổi tên chỉ đổi trên bảng của người đó; rê chuột hoặc chọn cột thấy tên gốc; tên tự đặt không bị dịch; trường riêng không đổi tên được | Test đơn vị, Kiểm tay | 3, 4 | [chưa] |
-| L12 | R20 | Hai trường có tên hiện ra giống hệt: một dòng mã áp dụng cho cả hai, hai cột đứng cạnh nhau | Test đơn vị | 2, 3 | [chưa] |
+| L12 | R20 | Hai trường có tên hiện ra giống hệt: một dòng mã áp dụng cho cả hai, hai cột đứng cạnh nhau | Test đơn vị | 2, 3 | [đạt] |
 | L13 | R12, M7 | "Sao chép mã" và "Sao chép cho AI" chỉ có tên cột, cách trình bày và bảng hướng dẫn. Dự án thử có mã mẫu, số liệu, tên người dễ nhận ra: không chuỗi nào xuất hiện | Test đơn vị | 2, 5 | [chưa] |
 | L14 | R13, M3 | Tên và tên trường là `<img src=x onerror=alert(1)>` hoặc có dấu nháy: hiện thành chữ ở bảng, hộp thoại mã, "Mẫu của tôi", thông báo và xem thử, không chạy mã | Test đơn vị, Kiểm tay | 3, 5, 7 | [chưa] |
 | L15 | Q5 | Đưa mã và bảng hướng dẫn cho một AI thật, dán mã trả về: dùng được, hoặc báo đúng dòng sai | Kiểm tay | 5 | [chưa] |
@@ -50,8 +50,8 @@ Cột "Mục" trỏ tới quy tắc R, câu hỏi Q hoặc trường hợp biên
 
 | ID | Mục | Tiêu chí | Cách kiểm | Bước | Trạng thái |
 |---|---|---|---|---|---|
-| L16 | Biên, M8 | Chưa chỉnh lần nào: HTML bảng giống hệt trước khi tách ô, với dự án có trường riêng, bước đã khóa, "Tóm tắt" và nhiều quy trình | So HTML trước và sau | 3 | [chưa] |
-| L17 | M8 | Đổi thứ tự và ẩn cột: mỗi ô đứng dưới đúng tiêu đề; nhập ở ô đã đổi chỗ thì ghi đúng trường, đúng mẫu; nhãn ô nhập giữ đúng tên trường | Test đơn vị, Kiểm tay | 3 | [chưa] |
+| L16 | Biên, M8 | Chưa chỉnh lần nào: HTML bảng giống hệt trước khi tách ô, với dự án có trường riêng, bước đã khóa, "Tóm tắt" và nhiều quy trình | So HTML trước và sau | 3 | [đạt] |
+| L17 | M8 | Đổi thứ tự và ẩn cột: mỗi ô đứng dưới đúng tiêu đề; nhập ở ô đã đổi chỗ thì ghi đúng trường, đúng mẫu; nhãn ô nhập giữ đúng tên trường | Test đơn vị, Kiểm tay | 3 | [đạt] |
 | L18 | R2, M8 | Đang chỉnh: gõ, dán từ Excel, dán mẫu, menu chuột phải và phím hoàn tác đều không đổi số liệu | Kiểm tay | 4 | [chưa] |
 | L19 | R7 | Có cột ẩn thì "Tùy chỉnh" ghi đúng số cột ẩn | Kiểm tay | 3, 4 | [chưa] |
 | L20 | R8 | Lần chỉnh đầu bắt đầu từ cột đang ẩn và mật độ hàng hiện tại; mật độ "Gọn" ghi `padding: 3` | Test đơn vị, Kiểm tay | 4 | [chưa] |

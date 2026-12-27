@@ -1,5 +1,6 @@
 import { wsCols, wsHidden } from './table-columns';
 import { zoomCtl } from './zoom';
+import { ownLayout } from './table-layout-store';
 import { VIEW_MODES, viewMode } from './sample-view';
 import type { OutputConfig, Project, Sample, TrialStep } from '../../lib/workspace-types';
 import {
@@ -480,6 +481,8 @@ function wsToolbar(p: Project) {
     gcn = grpCollapsed(p.id).filter(function (k) {
       return gall.indexOf(k) > -1;
     }).length;
+  // An own layout draws the full view, so there the count is the columns it hides.
+  const hidden = ((wm === 'full' && ownLayout(p.id)) || { hide: wsHidden(p) }).hide.length;
   return (
     '<div class="wtool">' +
     (p.processes.length > 1
@@ -507,9 +510,7 @@ function wsToolbar(p: Project) {
     '<span class="wtanc"><button type="button" class="btn sm" data-act="wsTools" aria-expanded="' +
     !!S.open.wsTools +
     '" aria-controls="wsTray" aria-haspopup="true" title="Chọn cột, mật độ hàng, thu phóng, vị trí quy trình"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh' +
-    (wm !== 'sample' && wsHidden(p).length
-      ? ' <small>(' + wsHidden(p).length + ' cột ẩn)</small>'
-      : '') +
+    (wm !== 'sample' && hidden ? ' <small>(' + hidden + ' cột ẩn)</small>' : '') +
     '</button>' +
     wsTray(p, wm !== 'sample') +
     '</span>' +
