@@ -442,7 +442,7 @@ function drawAct() {
     y(0) +
     'Z" fill="url(#ag)"/><path d="' +
     esc(p) +
-    '" fill="none" stroke="#2E5C57" stroke-width="2.5" stroke-dasharray="2000" stroke-dashoffset="2000"><animate attributeName="stroke-dashoffset" to="0" dur="1.4s" fill="freeze" calcMode="spline" keySplines=".4 0 .2 1"/></path>';
+    '" fill="none" stroke="var(--gt)" stroke-width="2.5" stroke-dasharray="2000" stroke-dashoffset="2000"><animate attributeName="stroke-dashoffset" to="0" dur="1.4s" fill="freeze" calcMode="spline" keySplines=".4 0 .2 1"/></path>';
   d.forEach(function (v, i) {
     g +=
       '<circle cx="' +
@@ -453,7 +453,7 @@ function drawAct() {
       (i === d.length - 1 ? 5 : 3) +
       '" fill="' +
       (i === d.length - 1 ? '#1FB5BD' : '#fff') +
-      '" stroke="#2E5C57" stroke-width="2"/>';
+      '" stroke="var(--gt)" stroke-width="2"/>';
   });
   g += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent" id="actHit"/>';
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);

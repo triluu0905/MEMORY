@@ -94,7 +94,7 @@ table.lab{border-collapse:separate;border-spacing:0;width:100%;min-width:1280px;
 .lab .gt .gc.all{background:var(--g100);border-color:var(--g200);color:var(--gt);font-weight:600}
 /* step colors */
 .lab tr.grp{--sc:var(--g700);--st:var(--g50)}.lab tr.grp td{background:linear-gradient(90deg,var(--st),var(--card) 70%);box-shadow:inset 4px 0 0 var(--sc)}
-.lab td.lk{background:var(--g50,var(--s1))}.lab .gdone{flex:none;display:inline-flex;align-items:center;gap:4.8px;width:18px;height:18px;margin:0 6px 0 11.2px;padding:0;justify-content:center;border:1.6px solid var(--sc,var(--line));border-radius:5px;background:var(--card);color:transparent;font:inherit;font-size:9.6px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}.lab .gdone .i{width:12px;height:12px}.lab .gdone:hover{color:var(--sc,var(--g700));background:var(--st,var(--s1))}.lab .gdone.on{background:var(--sc,#2E9E73);border-color:var(--sc,#2E9E73);color:#fff}
+.lab td.lk{background:var(--g50,var(--s1))}.lab .gdone{flex:none;display:inline-flex;align-items:center;gap:4.8px;width:18px;height:18px;margin:0 6px 0 11.2px;padding:0;justify-content:center;border:1.6px solid var(--sc,var(--line));border-radius:5px;background:var(--card);color:transparent;font:inherit;font-size:9.6px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s}.lab .gdone .i{width:12px;height:12px}.lab .gdone:hover{color:var(--sc,var(--gt));background:var(--st,var(--s1))}.lab .gdone.on{background:var(--sc,#2E9E73);border-color:var(--sc,#2E9E73);color:#fff}
 .lab .gwrap{display:flex;align-items:center;gap:0;position:sticky;left:0;width:max-content}.lab .gwrap .gt{flex:none;min-width:0;width:auto}.lab .gwrap .gadd,.lab .gwrap .gback{flex:none;margin-left:8px;white-space:nowrap}
 .stc{font-style:normal;display:inline-block;padding:1.6px 7.2px;border-radius:799.2px;background:var(--st);color:var(--sc);font-weight:700;white-space:nowrap}
 .stpop{position:fixed;z-index:210;width:236px;padding:9.6px;display:flex;flex-direction:column;gap:8px;background:var(--raised);border:1px solid var(--line);border-radius:11.2px;box-shadow:0 12.8px 28.8px rgba(var(--shade),.2)}
@@ -385,7 +385,7 @@ body.has-clip .lab tr:hover td.no .pastb,body.has-clip .lab tr:focus-within td.n
 .lab td.no .idl{display:flex;align-items:center;justify-content:center;gap:4.8px}
 .lab .sdone{flex:none;display:grid;place-items:center;position:relative;width:18px;height:18px;margin:0;padding:0;border:1.6px solid var(--sc,var(--g700));border-radius:5px;background:var(--card);color:transparent;cursor:pointer}
 .lab .sdone .i{display:block;width:12px;height:12px}
-.lab .sdone:hover{color:var(--sc,var(--g700))}
+.lab .sdone:hover{color:var(--sc,var(--gt))}
 .lab .sdone.on{background:var(--sc,var(--g700));color:#fff}
 /* Touch: a 44px target around the 18px box; the row makes room so it never covers the code or the buttons below. */
 @media(pointer:coarse){.lab td.no .idl{gap:0;min-height:44px}.lab .sdone{margin:0 13px}.lab .sdone::after{content:'';position:absolute;top:50%;left:50%;width:44px;height:44px;transform:translate(-50%,-50%)}}

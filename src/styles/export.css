@@ -14,8 +14,8 @@
 .xfmt .fi{grid-row:span 2;display:grid;place-items:center;width:35.2px;height:35.2px;border-radius:8px;color:#fff;font-family:var(--mono);font-size:8.8px;font-weight:600}
 .xfmt b{font-size:10.8px}
 .xfmt small{font-size:9.2px;color:var(--soft)}
-.xprev{border-radius:14.4px;background:#E6ECEA;border:1px solid var(--line);overflow:hidden}
-.xbar{display:flex;justify-content:space-between;padding:8px 12.8px;background:#DCE4E1;border-bottom:1px solid var(--line)}
+.xprev{border-radius:14.4px;background:var(--g100);border:1px solid var(--line);overflow:hidden}
+.xbar{display:flex;justify-content:space-between;padding:8px 12.8px;background:var(--g200);border-bottom:1px solid var(--line)}
 .xscroll{padding:22.4px;overflow:auto;max-height:calc(100vh - 136px);max-height:calc(100dvh - 136px)}
 @media (max-width:1200px){.ced{grid-template-columns:1fr}.cset{position:static;max-height:none}.cset .sbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ced2{grid-template-columns:1fr}}
 @media (max-width:1000px){.xwrap{grid-template-columns:1fr}.xside{position:static}}

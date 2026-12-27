@@ -27,7 +27,7 @@
 .chart svg{display:block;width:100%}
 .chart text{font-family:var(--mono);font-size:8px;fill:var(--soft)}
 .chart .gl{stroke:var(--line2)}
-.tip{position:absolute;pointer-events:none;padding:5.6px 8px;border-radius:6.4px;background:var(--ink);color:#fff;font-family:var(--mono);font-size:8.8px;line-height:1.5;opacity:0;transform:translate(-50%,-115%);transition:opacity .12s;white-space:nowrap;z-index:2}
+.tip{position:absolute;pointer-events:none;padding:5.6px 8px;border-radius:6.4px;background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:8.8px;line-height:1.5;opacity:0;transform:translate(-50%,-115%);transition:opacity .12s;white-space:nowrap;z-index:2}
 .tip.on{opacity:1}
 .hb{display:flex;flex-direction:column;gap:9.6px;padding:12.8px 16px 16px}
 .hb .r{display:grid;grid-template-columns:96px 1fr 41.6px;align-items:center;gap:8px;font-size:10px}
@@ -97,7 +97,7 @@
 .trow .tt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:var(--muted)}
 .trow .rs{font-size:10px;color:var(--muted);white-space:nowrap}
 .dchip{font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--line2);color:var(--muted);white-space:nowrap}
-.dchip.late{background:#FBE4E1;color:#B42318}
+.dchip.late{background:var(--rose2);color:var(--rose-t)}
 .dchip.soon{background:var(--amber2);color:var(--amber)}
 
 .tmore{margin:0;padding:0 16px 12px;font-size:10px;color:var(--soft)}
