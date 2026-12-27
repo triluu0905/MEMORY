@@ -1,6 +1,6 @@
 import { resultRows } from '../../lib/result-fields';
 import type { TrialStep } from '../../lib/workspace-types';
-import { esc, ext, opts } from '../core/util';
+import { esc, ext } from '../core/util';
 import { STORE } from '../core/state';
 import { COND, U } from '../core/constants';
 function detailLines(d: unknown) {
@@ -49,6 +49,40 @@ function procCell(st: TrialStep, pst?: any) {
     '</textarea></div>'
   );
 }
+/**
+ * A unit picker as select-menu.ts leaves it: hidden select, then its button. The table has hundreds of these, so
+ * only the chosen unit is drawn; select-menu.ts fills in the rest from data-options when the list is opened.
+ * `step` and `path` are already escaped.
+ */
+function unitSelect(
+  step: string,
+  path: string,
+  label: string,
+  list: string[],
+  value: string | null | undefined,
+) {
+  // Without a match the browser shows the first option.
+  const shown = value != null && list.includes(value) ? value : list[0];
+  return (
+    '<select class="cmu" data-menu="1" data-step="' +
+    step +
+    '" data-path="' +
+    path +
+    '" aria-label="' +
+    label +
+    '" data-options="' +
+    esc(list.join('|')) +
+    '" style="display:none" tabindex="-1" aria-hidden="true"><option value="' +
+    esc(shown) +
+    '" selected>' +
+    esc(shown) +
+    '</option></select><button type="button" class="cmu sm-btn" aria-label="' +
+    label +
+    '" aria-haspopup="menu" aria-expanded="false"><span class="sm-txt">' +
+    esc(shown) +
+    '</span></button>'
+  );
+}
 function concSum(st: TrialStep, aligned?: boolean) {
   var c = st.cond || {},
     conc: [string, string, string][] = [];
@@ -71,13 +105,9 @@ function concSum(st: TrialStep, aligned?: boolean) {
             pa +
             '.v" aria-label="Nồng độ ' +
             esc(nm) +
-            '"><select class="cmu" data-menu="1" data-step="' +
-            sa +
-            '" data-path="' +
-            pa +
-            '.u" aria-label="Đơn vị nồng độ">' +
-            opts(U.conc, x.u || 'M') +
-            '</select></div>'
+            '">' +
+            unitSelect(sa, pa + '.u', 'Đơn vị nồng độ', U.conc, x.u || 'M') +
+            '</div>'
           );
         })
         .join('') +
@@ -242,4 +272,4 @@ function imgCell(st: TrialStep) {
   );
 }
 
-export { detailLines, procCell, concSum, condSum, resSum, imgCell };
+export { detailLines, procCell, unitSelect, concSum, condSum, resSum, imgCell };

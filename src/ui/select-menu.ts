@@ -22,7 +22,20 @@ function paint(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
     : '';
 }
 
+/**
+ * `data-options="g|mg"`: a select drawn with only its chosen option gets the others here. Each has its own value,
+ * so the language switch changes the label and never what is saved.
+ */
+function fill(sel: HTMLSelectElement): void {
+  const list = sel.dataset.options;
+  if (!list) return;
+  const value = sel.value;
+  sel.replaceChildren(...list.split('|').map((o) => new Option(o, o, false, o === value)));
+  delete sel.dataset.options;
+}
+
 function open(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
+  fill(sel);
   const items = Array.from(sel.options).map((o) => ({
     label: cleanLabel(o.textContent || ''),
     data: { 'sm-val': o.value },
@@ -70,6 +83,13 @@ function open(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
 
 function enhance(sel: HTMLSelectElement): void {
   sel.dataset.menuOn = '1';
+  // A big table draws the button itself (unitSelect in project/cells.ts); only the behaviour is missing.
+  const drawn = sel.nextElementSibling;
+  if (drawn instanceof HTMLButtonElement && drawn.classList.contains('sm-btn')) {
+    drawn.disabled = sel.disabled;
+    connect(sel, drawn);
+    return;
+  }
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = (sel.className + ' sm-btn').trim();
@@ -80,6 +100,14 @@ function enhance(sel: HTMLSelectElement): void {
   btn.setAttribute('aria-expanded', 'false');
   btn.disabled = sel.disabled;
   paint(btn, sel);
+  connect(sel, btn);
+  sel.style.display = 'none';
+  sel.tabIndex = -1;
+  sel.setAttribute('aria-hidden', 'true');
+  sel.after(btn);
+}
+
+function connect(sel: HTMLSelectElement, btn: HTMLButtonElement): void {
   btn.addEventListener('click', () => open(btn, sel));
   btn.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -88,10 +116,6 @@ function enhance(sel: HTMLSelectElement): void {
     }
   });
   sel.addEventListener('change', () => paint(btn, sel));
-  sel.style.display = 'none';
-  sel.tabIndex = -1;
-  sel.setAttribute('aria-hidden', 'true');
-  sel.after(btn);
 }
 
 function scan(): void {

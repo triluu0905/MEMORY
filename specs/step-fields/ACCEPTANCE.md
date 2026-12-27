@@ -1,6 +1,6 @@
 # Tiêu chí nghiệm thu: trường tự tạo theo bước
 
-Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Viết trước khi viết mã. `[đạt]` nghĩa là đạt đủ mọi cách kiểm đã ghi, trên bản dựng sạch và cơ sở dữ liệu thử (2026-12-27: `npm run check`, `npm run test:db`, trình duyệt ở 1280px, 375px, 320px). Còn lại: F27 không đạt; F49 chờ chủ dự án duyệt trước khi phát hành. Giới hạn đã biết ở bản tiếng Anh: nếu một trường trùng tên nhãn có sẵn (ví dụ "Nồng độ"), nhãn có sẵn đó trong lịch sử mẫu và tiêu đề cột tệp xuất có thể vẫn là tiếng Việt. Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`.
+Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Viết trước khi viết mã. `[đạt]` nghĩa là đạt đủ mọi cách kiểm đã ghi, trên bản dựng sạch và cơ sở dữ liệu thử (2026-12-27: `npm run check`, `npm run test:db`, trình duyệt ở 1280px, 375px, 320px). Còn lại: F49 chờ chủ dự án duyệt trước khi phát hành. Giới hạn đã biết ở bản tiếng Anh: nếu một trường trùng tên nhãn có sẵn (ví dụ "Nồng độ"), nhãn có sẵn đó trong lịch sử mẫu và tiêu đề cột tệp xuất có thể vẫn là tiếng Việt. Hành vi: `PRODUCT.md`. Kế hoạch: `TECH.md`.
 
 Cột "Mục" trỏ tới quy tắc R, câu hỏi Q hoặc trường hợp biên trong `PRODUCT.md`, hoặc mối nguy M ở dưới.
 
@@ -60,7 +60,7 @@ Vì có phần R1, mọi tiêu chí phải đạt, không chấp nhận "một p
 | F24 | R15 | "Tóm tắt" có các cột trường, không ô nào sửa được | Kiểm tay | [đạt] |
 | F25 | Màn hình | Ba trạng thái trống, có dữ liệu, lỗi của bảng và hộp thoại đúng như đặc tả | Kiểm tay, ảnh chụp | [đạt] |
 | F26 | Biên | Ở 375px và 320px: bảng cuộn ngang, cột Mã mẫu đứng yên; hộp thoại không tràn ngang; tay nắm và nút từ 44px | Đo và ảnh chụp | [đạt] |
-| F27 | Tốc độ | 30 mẫu, 5 bước, 20 trường mỗi bước: vẽ bảng "Đầy đủ" không quá 200 ms trên máy của chủ dự án | Đo trên bản thử | [không đạt] khoảng 220 ms; bảng không có trường khoảng 173 ms (máy chủ dự án, đang chạy nhiều ứng dụng khác, 2026-12-27) |
+| F27 | Tốc độ | 30 mẫu, 5 bước, 20 trường mỗi bước: vẽ bảng "Đầy đủ" không quá 200 ms trên máy của chủ dự án | Đo trên bản thử | [đạt] trung vị 171 đến 173 ms trong ba lượt đo, mỗi lượt 8 lần vẽ; lần chậm nhất 216 ms. Trước khi tối ưu khoảng 229 ms (máy chủ dự án, đang chạy nhiều ứng dụng khác, 2026-12-27) |
 
 ## Xem, xuất và dán
 

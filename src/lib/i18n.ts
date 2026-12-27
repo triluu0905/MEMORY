@@ -18,13 +18,18 @@ let marked = NOTHING;
 export function keepUserText(source: () => UserText): void {
   keptSource = source;
 }
+// Replacements found in this pass. A table repeats the same labels in every row, and trying every pattern is slow.
+// Per pass only: the result depends on the language and on the kept text.
+let found = new Map<string, string | undefined>();
 function withUserText<T>(run: () => T): T {
   ({ typed: kept, marked } = keptSource());
+  found = new Map();
   try {
     return run();
   } finally {
     kept = NOTHING;
     marked = NOTHING;
+    found = new Map();
   }
 }
 
@@ -397,14 +402,18 @@ function lookup(value: string, dict: Record<string, string>): string | undefined
   return hit === undefined ? undefined : hit.charAt(0).toLowerCase() + hit.slice(1);
 }
 
+function replacementOf(text: string): string | undefined {
+  const english = currentLanguage === 'en';
+  const dict = english ? translations : enToVi;
+  return lookup(text, dict) ?? applyPatterns(text, english ? toEnPatterns : toViPatterns, dict);
+}
+
 /** `element` is the page element that holds the text; without it, text typed in a custom field is always kept. */
 function translated(value: string, element?: Element | null): string {
   const trimmed = value.trim();
   if (!trimmed || (kept.has(trimmed) && !(element && marked.has(trimmed)))) return value;
-  const english = currentLanguage === 'en';
-  const dict = english ? translations : enToVi;
-  const replacement =
-    lookup(trimmed, dict) ?? applyPatterns(trimmed, english ? toEnPatterns : toViPatterns, dict);
+  if (!found.has(trimmed)) found.set(trimmed, replacementOf(trimmed));
+  const replacement = found.get(trimmed);
   // Last, because it walks up the page: only a text about to change needs it.
   if (replacement === undefined || element?.closest('[translate="no"]')) return value;
   return value.replace(trimmed, () => replacement);
@@ -436,7 +445,9 @@ function translateTree(root: Node): void {
   const translateAttributes = (element: Element) => {
     for (const attr of TRANSLATED_ATTRIBUTES) {
       const value = element.getAttribute(attr);
-      if (value) element.setAttribute(attr, translated(value, element.parentElement));
+      const result = value && translated(value, element.parentElement);
+      // Writing the same text back would make the observer run again for every label on the page.
+      if (result && result !== value) element.setAttribute(attr, result);
     }
   };
   // The text of a field is its `value`, not a text node. Skip the field being typed in and password-like types.

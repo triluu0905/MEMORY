@@ -47,6 +47,7 @@ const TEXT_ONLY = {
   'src/workspace/project/output.ts|data-act="pinOff"': DIALOG,
   'src/workspace/project/output.ts|data-act="close"': DIALOG,
   'src/workspace/project/zoom.ts|data-act="wsZoom"': 'shows the zoom percent',
+  'src/workspace/project/cells.ts|type="button" class="cmu sm-btn" aria-la': 'unit picker, shows the chosen unit',
   'src/workspace/project/process-view.ts|data-act="pstepDelOk"': DIALOG,
   'src/workspace/project/process-view.ts|data-act="pstepDelNo"': DIALOG,
   'src/workspace/project/overview.ts|data-act="ovReset"': DIALOG,

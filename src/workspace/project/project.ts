@@ -4,7 +4,7 @@ import { archivedRoot } from '../trash/archive-guard';
 import { S, saveBadge } from '../core/state';
 import { crumb } from '../shell/topbar';
 import { paBanner, paManageButton } from '../../access/project-access-ui';
-import { emptyBlock, esc, fdate, opts } from '../core/util';
+import { emptyBlock, esc, fdate } from '../core/util';
 import { loadPeople, ownerName, procSamples, procSel, stStyle } from './process';
 import { locale, translateText as tr } from '../../lib/i18n';
 import { groupTask } from './task-ui';
@@ -16,7 +16,7 @@ import { vFlows } from './flows';
 import { isPin, sumRow, vOutput, wsToolbar } from './output';
 import { wsHidden } from './table-columns';
 import { wsZoom } from './zoom';
-import { concSum, condSum, imgCell, procCell, resSum } from './cells';
+import { concSum, condSum, imgCell, procCell, resSum, unitSelect } from './cells';
 import { U } from '../core/constants';
 import { sampleTable, viewMode } from './sample-view';
 import { isPresent, trialProgress } from '../../lib/trial-progress';
@@ -363,13 +363,9 @@ function vProject() {
                   sa +
                   '" data-path="chems.' +
                   k +
-                  '.amount" aria-label="Định lượng"><select class="cmu" data-menu="1" data-step="' +
-                  sa +
-                  '" data-path="chems.' +
-                  k +
-                  '.unit" aria-label="Đơn vị">' +
-                  opts(U.amt, c.unit) +
-                  '</select><button class="rm" data-act="delChem" data-step="' +
+                  '.amount" aria-label="Định lượng">' +
+                  unitSelect(sa, 'chems.' + k + '.unit', 'Đơn vị', U.amt, c.unit) +
+                  '<button class="rm" data-act="delChem" data-step="' +
                   sa +
                   '" data-k="' +
                   k +
