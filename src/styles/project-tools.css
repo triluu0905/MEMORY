@@ -38,7 +38,7 @@
 .wtray .seg button:focus-visible{outline:2px solid var(--g500);outline-offset:-2px}
 .wtray .seg button.icn{width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--tx-off)}
 .wtray .seg button.icn .i{width:16px;height:16px}
-.wtray .seg button.icn.on,.wtray .seg button.icn.on:hover{background:var(--g100);color:var(--tx-ctl);box-shadow:inset 0 0 0 1.5px var(--g500)}
+.wtray .seg button.icn.on,.wtray .seg button.icn.on:hover{background:var(--g500);color:#fff}
 
 /* First column lines up with the card title (16px, see .ch). */
 .ovt th:first-child,.ovt td:first-child{padding-left:16px}

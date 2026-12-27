@@ -225,7 +225,7 @@ function vProject() {
           (here.length && gdone === here.length
             ? 'Bỏ hoàn thành cả bước'
             : 'Đánh dấu cả bước đã hoàn thành') +
-          '"><svg class="i"><use href="#i-ok"/></svg></button><button type="button" class="gt" data-act="grpToggle" data-gi="' +
+          '"><svg class="i"><use href="#i-check"/></svg></button><button type="button" class="gt" data-act="grpToggle" data-gi="' +
           gk +
           '" aria-expanded="' +
           (gc ? 'false' : 'true') +
@@ -283,12 +283,7 @@ function vProject() {
             (st.done ? ' class="done"' : '') +
             '>';
           h +=
-            '<td class="no"><input value="' +
-            esc(s.code) +
-            '" data-sample="' +
-            esc(s.id) +
-            '" aria-label="Mã mẫu">' +
-            '<div class="na"><button class="x dn' +
+            '<td class="no"><div class="idl"><button type="button" class="sdone' +
             (st.done ? ' on' : '') +
             '" data-act="stepDone" data-step="' +
             esc(st.id) +
@@ -296,7 +291,12 @@ function vProject() {
             (st.done ? 'true' : 'false') +
             '" aria-label="' +
             (st.done ? 'Bỏ hoàn thành để chỉnh sửa lại' : 'Hoàn thành lần thử') +
-            '"><svg class="i" style="width:11.2px;height:11.2px"><use href="#i-ok"/></svg></button>' +
+            '"><svg class="i"><use href="#i-check"/></svg></button><input value="' +
+            esc(s.code) +
+            '" data-sample="' +
+            esc(s.id) +
+            '" aria-label="Mã mẫu"></div>' +
+            '<div class="na">' +
             '<button class="x pinb' +
             (isPin(st) ? ' on' : '') +
             '" data-act="pin" data-step="' +
