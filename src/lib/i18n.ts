@@ -26,6 +26,46 @@ function withUserText<T>(run: () => T): T {
 // Sentences that embed numbers or user data. Each pair is [Vietnamese, English].
 // `{0}` captures text as-is (names, numbers); `{t0}` captures text and translates it as well.
 const patternPairs: Array<[string, string]> = [
+  // Before the history lines below, which would otherwise match these.
+  ['Lưu trữ ngày {0}', 'Archived on {0}'],
+  ['Đem mẫu đã có ở bước khác vào bước {#0}', 'Bring a sample from another step to step {#0}'],
+  // History lines and server messages, whole sentences. Above the general patterns, which would translate only a part.
+  ['Nhân bản quy trình {t0}', 'Duplicated procedure {t0}'],
+  ['Thêm bước {#1} vào quy trình {t0}', 'Added step {#1} to procedure {t0}'],
+  ['Thêm sơ đồ {t0}', 'Added flowchart {t0}'],
+  [
+    'Tạo sơ đồ từ các bước của quy trình {t0}',
+    'Created a flowchart from the steps of procedure {t0}',
+  ],
+  ['Đổi thứ tự bước trong quy trình {t0}', 'Reordered steps in procedure {t0}'],
+  ['Bỏ mẫu {0} khỏi bước {#1}', 'Removed sample {0} from step {#1}'],
+  ['Bỏ mẫu {0} vào bước {#1}', 'Removed sample {0} into step {#1}'],
+  ['Đem mẫu {0} khỏi bước {#1}', 'Brought sample {0} from step {#1}'],
+  ['Đem mẫu {0} vào bước {#1}', 'Brought sample {0} into step {#1}'],
+  ['Lưu trữ {t0}', 'Archived {t0}'],
+  ['Giao bước {0} cho chưa ai, hạn {1}', 'Assigned step {0} to nobody, due {1}'],
+  ['Giao bước {0} cho chưa ai', 'Assigned step {0} to nobody'],
+  ['Giao bước {0} cho {1}, hạn {2}', 'Assigned step {0} to {1}, due {2}'],
+  ['Giao bước {0} cho {1}', 'Assigned step {0} to {1}'],
+  ['Sửa mục đích dự án {t0}', 'Edited the purpose of project {t0}'],
+  ['Dán mẫu {0} từ {1}', 'Pasted sample {0} from {1}'],
+  ['Khôi phục {t0} từ lưu trữ', 'Restored {t0} from the archive'],
+  ['Khôi phục {t0} từ thùng rác', 'Restored {t0} from the trash'],
+  [
+    'Gỡ {t0} khỏi task của dự án {1} vì không còn quyền sửa',
+    'Removed {t0} from the tasks of project {1}: no longer has edit permission',
+  ],
+  ['{t0} là bắt buộc', '{t0} is required'],
+  // Sample history labels: "Bước 2 · Hóa chất 1 · Nồng độ".
+  ['Hóa chất {#0} · {t1}', 'Chemical {#0} · {t1}'],
+  ['{t0} tối đa {#1} ký tự', '{t0} can be at most {#1} characters'],
+  ['Tối đa {#1} từ đồng nghĩa', 'At most {#1} synonyms'],
+  ['{0} dự án không nối được về gốc', '{0} projects cannot be linked back to a root'],
+  ['{0} không phải danh sách', '{0} is not a list'],
+  ['dự án thiếu id: {0}', 'project without an id: {0}'],
+  ['dự án trùng id "{0}": {1}', 'duplicate project id "{0}": {1}'],
+  ['biểu đồ thiếu id: {0}', 'chart without an id: {0}'],
+  ['biểu đồ trùng id "{0}": {1}', 'duplicate chart id "{0}": {1}'],
   // Text built from several pieces: one pattern per whole text node. They sit first so a general pattern below cannot shadow them.
   // Undo and status toasts: the label joins a name or number, so the whole sentence needs a pattern (2026-12-19).
   ['Ghim {0} · bước {#1} sang Output', 'Pin {0} · step {#1} to Output'],
@@ -126,7 +166,6 @@ const patternPairs: Array<[string, string]> = [
   ['{#1} tệp', '{#1} files'],
   ['Tối đa {#1} tệp cho mỗi kết quả', 'At most {#1} files per result'],
   ['Cập nhật {0}', 'Updated {0}'],
-  ['Lưu trữ ngày {0}', 'Archived on {0}'],
   [
     'Có {0} dự án con. Bạn vẫn có thể thêm mẫu tại đây.',
     'Has {0} sub-projects. You can still add samples here.',
@@ -139,8 +178,8 @@ const patternPairs: Array<[string, string]> = [
     'Toàn bộ mẫu trong dự án này sẽ bị xóa. Không thể hoàn tác.',
     'All samples in this project will be deleted. This cannot be undone.',
   ],
-  ['Tạo dự án con {0}', 'Created sub-project {0}'],
-  ['Tạo dự án {0}', 'Created project {0}'],
+  ['Tạo dự án con {t0}', 'Created sub-project {t0}'],
+  ['Tạo dự án {t0}', 'Created project {t0}'],
   ['Thêm mẫu {0} vào {t1}', 'Added sample {0} to {t1}'],
   ['Tải 1 tệp cho mẫu {0}', 'Uploaded 1 file for sample {0}'],
   ['Tải {0} tệp cho mẫu {1}', 'Uploaded {0} files for sample {1}'],
@@ -212,7 +251,6 @@ const patternPairs: Array<[string, string]> = [
   ['Đem mẫu sang ({#0})', 'Bring samples ({#0})'],
   ['Đem {0} vào bước này', 'Bring {0} to this step'],
   ['Thêm mẫu vào bước {#0}', 'Add sample to step {#0}'],
-  ['Đem mẫu đã có ở bước khác vào bước {#0}', 'Bring a sample from another step to step {#0}'],
   ['Đã bỏ mẫu {0} khỏi bước {#1}', 'Removed sample {0} from step {#1}'],
   ['{#0}/{#1} mẫu thử', '{#0}/{#1} samples'],
   ['{#0} có số liệu', '{#0} with data'],
@@ -342,6 +380,8 @@ export function translateText(value: string): string {
   return withUserText(() => translated(value));
 }
 
+const TRANSLATED_ATTRIBUTES = ['placeholder', 'title', 'aria-label'];
+
 function translateTree(root: Node): void {
   if (root.nodeType === Node.TEXT_NODE && root.nodeValue) {
     root.nodeValue = translated(root.nodeValue);
@@ -355,7 +395,7 @@ function translateTree(root: Node): void {
     if (result !== value) node.nodeValue = result;
   }
   const translateAttributes = (element: Element) => {
-    for (const attr of ['placeholder', 'title', 'aria-label']) {
+    for (const attr of TRANSLATED_ATTRIBUTES) {
       const value = element.getAttribute(attr);
       if (value) element.setAttribute(attr, translated(value));
     }
@@ -422,11 +462,23 @@ export function installTranslations(): void {
           const result = translated(original);
           if (result !== original) record.target.nodeValue = result;
         }
+        if (record.type === 'attributes' && record.target instanceof Element) {
+          const name = record.attributeName!;
+          const value = record.target.getAttribute(name);
+          const result = value && translated(value);
+          if (result && result !== value) record.target.setAttribute(name, result);
+        }
         record.addedNodes.forEach((node) => translateTree(node));
       }
     }),
   );
-  observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+  observer.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    // A title set after the page is drawn (theme button, save badge) is translated too.
+    attributeFilter: TRANSLATED_ATTRIBUTES,
+  });
   withUserText(() => translateTree(document.body));
 }
 import '../ui/cookie-banner';
