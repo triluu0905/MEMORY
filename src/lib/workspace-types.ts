@@ -12,6 +12,20 @@ export interface ChemicalUse {
   masterId?: string | null;
 }
 
+/** A number field the user added to a procedure step (specs/step-fields, D-74). `id` survives a rename. */
+export interface StepField {
+  id: string;
+  name: string;
+  unit: string;
+  /** Missing means in use. */
+  hidden?: boolean;
+}
+
+/** The text typed in a field, as typed. A blank field has no entry. */
+export interface FieldValue {
+  v: string;
+}
+
 /** One sample's trial of process step `i` (D-21). `skip: true` means the sample is not at that step (D-61, D-62). */
 export interface TrialStep {
   id: string;
@@ -20,6 +34,8 @@ export interface TrialStep {
   chems: ChemicalUse[];
   cond: Record<string, any>;
   res: Record<string, any>;
+  /** Values of the step's own fields, by field id. Use src/lib/step-fields.ts to read and write. */
+  values?: Record<string, FieldValue>;
   images: any[];
   note: string;
   date?: ISODate;
@@ -47,6 +63,8 @@ export interface ProcessStep {
   due: ISODate | null;
   taskNote: string;
   color?: string;
+  /** The user's own fields, in column order. Missing means none. */
+  fields?: StepField[];
   /** Old data only: one owner, read as the one assignee and then removed on load (D-51). */
   ownerId?: string;
 }

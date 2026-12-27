@@ -2,7 +2,7 @@
 // by sample, one column per value name. Reads only; nothing here is stored.
 // Compiled for unit tests (tests/sample-view.mjs) and bundled into the app. No DOM.
 
-import { resultRows } from './result-fields.js';
+import { resultRows, strictNumber } from './result-fields.js';
 import { isPresent, trialProgress } from './trial-progress.js';
 import type { Sample, TrialStep } from './workspace-types.js';
 
@@ -57,12 +57,6 @@ const KINDS: ColumnKind[] = ['chem', 'conc', 'cond', 'res', 'note'];
 const SUMMED: ColumnKind[] = ['chem', 'res', 'note'];
 
 const text = (v: unknown): string => (v === undefined || v === null ? '' : String(v).trim());
-
-/** A whole number or decimal written with a dot or a comma; anything else is not averaged. */
-function strictNumber(v: string): number | null {
-  const s = v.replace(',', '.');
-  return /^-?(\d+(\.\d*)?|\.\d+)$/.test(s) ? Number(s) : null;
-}
 
 function trialValues(trial: TrialStep, conditions: Condition[]) {
   const out: { id: string; kind: ColumnKind; label: string; v: string; u: string }[] = [];

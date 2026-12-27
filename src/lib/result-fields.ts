@@ -36,6 +36,11 @@ export const RESULT_FIELDS = [
 export function hasResultValue(v: unknown): boolean {
   return v !== undefined && v !== null && String(v).trim() !== '';
 }
+/** A whole number or decimal written with a dot or a comma; anything else is not averaged. */
+export function strictNumber(v: string): number | null {
+  const s = v.replace(',', '.');
+  return /^-?(\d+(\.\d*)?|\.\d+)$/.test(s) ? Number(s) : null;
+}
 /** Shared by the table, Output and exports. Empty drafts stay out; numeric zero is a result. */
 export function resultRows(
   res: TrialResults = {},
