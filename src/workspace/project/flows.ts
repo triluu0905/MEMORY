@@ -1,7 +1,7 @@
 import type { Process, Project } from '../../lib/workspace-types';
 import { language } from '../../lib/i18n';
 import { $, esc } from '../core/util';
-import { closeFlowView, openFlowView } from '../../flowchart/view';
+import { openFlowView } from '../../flowchart/view';
 import { toast } from '../core/feedback';
 import { STORE, save } from '../core/state';
 import { paCanEdit } from '../../access/project-access-ui';
@@ -126,7 +126,6 @@ function flowText() {
   };
 }
 var procView: any = {},
-  wsFlowOpen = false,
   flowSelMem: Record<string, string> = {};
 function flowSel(p: Project) {
   return (
@@ -220,13 +219,7 @@ function mountFlow() {
     return;
   }
   var pr = procSel(p),
-    m = document.getElementById('flowMount'),
-    ro = false;
-  if (!m) {
-    m = document.getElementById('flowMountRO');
-    ro = true;
-    if (!wsFlowOpen) return;
-  }
+    m = document.getElementById('flowMount');
   if (!m) return;
   if (hasFlow(pr) && paCanEdit(p.id)) {
     var sy = syncSteps(pr.flow, pr.steps);
@@ -250,7 +243,7 @@ function mountFlow() {
     toast: toast,
     mount: m,
     editable:
-      ro || STORE.role === 'viewer' || !paCanEdit(p.id)
+      STORE.role === 'viewer' || !paCanEdit(p.id)
         ? undefined
         : {
             onChange: function (fl) {
@@ -280,18 +273,6 @@ function mountFlow() {
           },
   });
 }
-document.addEventListener(
-  'toggle',
-  function (e) {
-    var d = e.target as HTMLDetailsElement;
-    if (d && d.classList && d.classList.contains('wsflow')) {
-      wsFlowOpen = d.open;
-      if (d.open) mountFlow();
-      else closeFlowView();
-    }
-  },
-  true,
-);
 function flowBox(pr: Process) {
   var en = language() === 'en';
   return (
@@ -318,4 +299,4 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && $('historyShade').classList.contains('on')) closeHistory();
 });
 
-export { procView, wsFlowOpen, flowSelMem, vFlows, hasFlow, mountFlow, flowBox };
+export { procView, flowSelMem, vFlows, hasFlow, mountFlow, flowBox };

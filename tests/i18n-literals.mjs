@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import test from 'node:test';
+import { isVietnamese } from './helpers/vietnamese.mjs';
 
 // Scan every Vietnamese string literal in src/**/*.ts, including text joined with + and plain assignments that the
 // node-by-node checks in i18n-coverage.mjs cannot see. A piece of text counts as covered when it appears in
@@ -9,7 +10,6 @@ import test from 'node:test';
 // Refresh the baseline after fixing gaps: node tests/i18n-literals.mjs --write-baseline
 const root = new URL('../src/', import.meta.url);
 const baselineUrl = new URL('./i18n-literals-baseline.json', import.meta.url);
-const VI = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
 
 const map = JSON.parse(await readFile(new URL('lib/language-map.json', root), 'utf8'));
 const i18n = await readFile(new URL('lib/i18n.ts', root), 'utf8');
@@ -34,12 +34,27 @@ const INTENTIONAL = [
   'workspace/export/zip-xlsx.ts:', // chart workbook: same Vietnamese-only export, built outside the screen
 ];
 
+// Pieces that are only part of a text node on screen; the whole sentence has its own entry or pattern.
+const COMPOSED = new Set([
+  'shell/app-shell.ts: Tín', // placeholder, replaced by the signed-in user's name
+  'workspace/calc/calc-panels.ts: Không nhận ra nguyên tố', // quoted element name follows
+  'workspace/calc/calc-panels.ts: Không đọc được công thức (nguyên tố',
+  'workspace/core/feedback.ts: Đã', // joined into "Đã hoàn tác: …"
+  'workspace/core/feedback.ts: Không thể',
+  'workspace/core/feedback.ts: hoàn tác',
+  'workspace/core/feedback.ts: làm lại',
+  'workspace/project/flows.ts: Di chuyển', // Vietnamese branch of an `en ? [...] : [...]` list
+  'workspace/project/project.ts: Quy trình này chưa có mẫu. Bấm', // the scan splits at the quotes inside
+  'workspace/project/project.ts: để bắt đầu.',
+  'workspace/project/task-ui.ts: chưa ai', // shown as "cho chưa ai"
+]);
+
 const walk = async dir => (await Promise.all((await readdir(new URL(dir, root), { withFileTypes: true }))
   .map(f => f.isDirectory() ? walk(`${dir}${f.name}/`) : [`${dir}${f.name}`]))).flat();
 
 export async function findGaps() {
   const gaps = new Set();
-  for (const file of (await walk('')).filter(f => f.endsWith('.ts'))) {
+  for (const file of (await walk('')).filter(f => f.endsWith('.ts') && f !== 'lib/i18n.ts')) { // i18n.ts holds the patterns themselves
     const source = (await readFile(new URL(file, root), 'utf8'))
       .replace(/\/\*[\s\S]*?\*\//g, '')
       // `en ? 'English' : 'Vietnamese'` is a screen that picks its own language (flowchart editor): already translated.
@@ -62,11 +77,14 @@ export async function findGaps() {
       const iconSlot = part => /^\$\{\s*(?:ico|icon)\(/.test(part);
       for (let i = 0; i < parts.length; i += 2) {
         const piece = parts[i].replace(/^[<>\s]+|[<>\s]+$/g, '');
-        if (!piece || !VI.test(piece)) continue;
+        if (!piece || !isVietnamese(piece)) continue;
         const left = i === 0 ? joinedBefore && !tagEnd : parts[i - 1].startsWith('${') && !iconSlot(parts[i - 1]);
         const right = i === parts.length - 1 ? joinedAfter : parts[i + 1].startsWith('${') && !iconSlot(parts[i + 1]);
         const gap = `${file}: ${piece}${left || right ? '  [joined: needs a pattern with a slot]' : ''}`;
-        const covered = left || right ? joinCovered(piece, left, right) : known.some(k => k.includes(piece));
+        // Text on its own must be a whole key. A substring hit hid real gaps: "Danh sách" sits inside longer entries,
+        // and "Giao bước" inside a pattern that never matches it, so the screen showed "Giao steps".
+        const covered = left || right ? joinCovered(piece, left, right)
+          : piece in map || slotted.some(f => f.text === piece) || COMPOSED.has(`${file}: ${piece}`);
         if (!covered && !INTENTIONAL.some(i => gap.startsWith(i))) gaps.add(gap);
       }
     }
