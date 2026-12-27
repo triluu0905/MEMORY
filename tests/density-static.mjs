@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { validateWorkspace } from '../dist-server/server/workspace-validate.js';
 
@@ -35,8 +35,12 @@ test('every debt line has a reason, and both widths have a button budget', () =>
   }
 });
 
-test('M14 in Memory UI Checks describes the same rules as the code', () => {
-  const m14 = read('../Memory UI Checks.md').split('\n').find((l) => l.startsWith('| M14 |'));
+// The note lives in the vault around this repo, not in the repo, so a plain checkout (CI) has no copy.
+const uiChecks = new URL('../Memory UI Checks.md', root);
+const noNote = !existsSync(uiChecks) && 'Memory UI Checks.md is outside this repo';
+
+test('M14 in Memory UI Checks describes the same rules as the code', { skip: noNote }, () => {
+  const m14 = read(uiChecks).split('\n').find((l) => l.startsWith('| M14 |'));
   assert.ok(m14, 'M14 row missing from Memory UI Checks.md');
   for (const r of RULES) assert.match(m14, new RegExp(`\\(${r}\\)`), `${r} missing from M14`);
   assert.match(m14, /check:density/);
