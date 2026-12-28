@@ -9,7 +9,8 @@ export const AUTH_LIMITS = {
   forgot: { ip: 10, subject: 5 },
   reset: { ip: 20 },
   verify: { ip: 30 },
-  resend: { ip: 30, subject: 6 }
+  resend: { ip: 30, subject: 6 },
+  password: { ip: 40, subject: 8 }
 } as const satisfies Record<string, RateRule>;
 export type RateScope = keyof typeof AUTH_LIMITS;
 

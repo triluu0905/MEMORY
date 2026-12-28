@@ -1,0 +1,183 @@
+# Cài đặt
+
+Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). [Kế hoạch](TECH.md) và [nghiệm thu](ACCEPTANCE.md) đã duyệt cùng ngày.
+Nguồn: chủ dự án yêu cầu trong chat 2026-12-27, chọn "Bản gọn" (ba nhóm, chưa làm xóa tài khoản). Ngày: 2026-12-27.
+Mở rộng: FR-AC-04, FR-AC-05, FR-AC-08 trong `Memory Functional Requirements`.
+
+## Tóm tắt
+
+Hộp thoại "Cài đặt" và "Hồ sơ" được gộp thành một trang Cài đặt nằm trong khung chung của ứng dụng. Trang có ba nhóm: Tài khoản, Bảo mật, Giao diện và dữ liệu. Chức năng mới là đổi mật khẩu khi đang đăng nhập.
+
+## Câu hỏi đã chốt
+
+Xem `Memory Decision Log` D-82.
+
+| # | Câu hỏi | Đề xuất | Chủ dự án quyết |
+|---|---|---|---|
+| 1 | Đổi mật khẩu có đăng xuất các thiết bị khác không? | Có. Giữ thiết bị đang dùng. | Theo đề xuất |
+| 2 | Có gửi thư báo "mật khẩu vừa được đổi" không? | Có, để chủ tài khoản biết nếu người khác đổi. | Theo đề xuất |
+| 3 | "Xuất dữ liệu" trên trang này xuất không gian nào? | Chỉ không gian cá nhân, ghi rõ trên nút. | Theo đề xuất |
+| 4 | Ba số đếm ở "Hồ sơ" (dự án, mẫu, bước) có giữ không? | Bỏ. Không dẫn đến việc gì. | Theo đề xuất |
+| 5 | Có thêm lựa chọn "Theo máy" cho sáng hoặc tối không? | Có. Đây đang là mặc định nhưng không chọn lại được. | Theo đề xuất |
+
+## Phạm vi
+
+Trong phạm vi:
+- Trang Cài đặt thay cho hai hộp thoại "Cài đặt" và "Hồ sơ".
+- Xem thư điện tử, trạng thái xác thực, gửi lại thư xác thực.
+- Đổi mật khẩu.
+- Chọn sáng hoặc tối ngay trên trang. Nút trên thanh trên vẫn giữ.
+- Chọn nền trang: Kẻ ô (mặc định), Chấm hoặc Trơn (thêm 2026-12-28, chủ dự án yêu cầu trong chat). Lưu trong trình duyệt, áp dụng ngay, chỉ đổi vùng nội dung.
+
+Ngoài phạm vi: xóa tài khoản, đổi thư điện tử, tùy chọn thông báo, danh sách thiết bị, ảnh đại diện, xác thực hai bước, thành viên và quyền, bố cục bảng, mẫu dán.
+
+## Thay đổi dữ liệu
+
+Không thêm, bớt hay đổi bảng và trường nào so với `Memory ERD`.
+
+| Việc | Dữ liệu bị tác động | Nơi lưu |
+|---|---|---|
+| Đổi mật khẩu | Mật khẩu của tài khoản đổi. Phiên khác và liên kết đặt lại mật khẩu còn hạn bị hủy. | Máy chủ |
+| Lưu thông tin tài khoản | Tên đăng nhập, tên hiển thị, mã phòng lab, ngôn ngữ | Máy chủ |
+| Chọn sáng hoặc tối | Lựa chọn giao diện | Trình duyệt, không theo tài khoản |
+| Chọn nền trang | Lựa chọn nền | Trình duyệt, không theo tài khoản |
+
+## Vai trò và quyền
+
+Cài đặt thuộc về tài khoản của chính người đang đăng nhập. Vai trò trong dự án hay lab không đổi quyền ở trang này.
+
+| Việc | Đã xác thực thư | Chưa xác thực thư | Chưa đăng nhập |
+|---|---|---|---|
+| Mở trang | Có | Có | Không |
+| Sửa tên đăng nhập, mã phòng lab, ngôn ngữ | Có | Có | Không |
+| Gửi lại thư xác thực | Không cần | Có | Không |
+| Đổi mật khẩu | Có | Có | Không |
+| Đăng xuất mọi thiết bị | Có | Có | Không |
+| Chọn sáng hoặc tối | Có | Có | Không |
+| Xuất dữ liệu không gian cá nhân | Có | Có | Không |
+
+## Trạng thái
+
+Trạng thái xác thực thư được suy ra từ thời điểm xác thực đã lưu.
+
+```mermaid
+stateDiagram-v2
+  [*] --> ChuaXacThuc: đăng ký
+  ChuaXacThuc --> DaXacThuc: mở liên kết còn hạn
+  ChuaXacThuc --> DaXacThuc: đặt lại mật khẩu qua thư
+  ChuaXacThuc --> ChuaXacThuc: gửi lại thư
+```
+
+| Chuyển | Điều kiện |
+|---|---|
+| Đăng ký → Chưa xác thực | Tài khoản vừa tạo |
+| Chưa xác thực → Đã xác thực | Liên kết dùng một lần, trong 24 giờ; hoặc đặt lại mật khẩu thành công |
+| Gửi lại thư | Cách lần gửi trước ít nhất 60 giây |
+
+Máy chủ có thể tắt yêu cầu xác thực. Khi tắt, trang không hiện trạng thái này.
+
+## Màn hình
+
+### Đã có dữ liệu
+
+```
+┌ thanh bên ┐  Cài đặt
+│ ...       │
+│ Cài đặt ◀ │  TÀI KHOẢN
+└───────────┘  Thư điện tử    lan@example.com   ● Chưa xác thực  [Gửi lại thư]
+               Tên đăng nhập  [ nguyen.lan      ]
+                              Đổi tên đăng nhập cũng đổi tên hiển thị.
+               Mã phòng lab   [ LAB-07          ]
+               Ngôn ngữ       [ Tiếng Việt   ▾  ]
+                                                                     [Lưu]
+
+               BẢO MẬT
+               Mật khẩu hiện tại   [ ••••••••••••  👁 ]
+               Mật khẩu mới        [                👁 ]  từ 12 ký tự
+               Nhập lại            [                👁 ]
+                                                          [Đổi mật khẩu]
+               Phiên đăng nhập     [Đăng xuất mọi thiết bị]
+
+               GIAO DIỆN VÀ DỮ LIỆU
+               Giao diện     ( ) Sáng  ( ) Tối  (•) Theo máy
+               Dữ liệu       [Xuất dữ liệu cá nhân (JSON)]
+```
+
+### Trống
+
+```
+Tên đăng nhập  [ vd: ten.dang.nhap ]   Bạn đang đăng nhập bằng thư điện tử.
+Mã phòng lab   [                   ]
+```
+
+Ba ô mật khẩu luôn trống khi mở trang. Không gian cá nhân chưa có dự án vẫn xuất được tệp.
+
+### Lỗi
+
+```
+Tên đăng nhập       [ nguyen.lan ]
+                    ⚠ Tên đăng nhập đã được sử dụng.
+Mật khẩu hiện tại   [ •••••• ]
+                    ⚠ Mật khẩu hiện tại không đúng.
+Không tải được trang:  ⚠ Không tải được cài đặt.  [Thử lại]
+```
+
+Lỗi hiện ngay dưới ô gây lỗi. Nội dung đã nhập ở các ô khác được giữ.
+
+## Ví dụ
+
+Chị Lan vừa đăng nhập trên máy chung của lab và nghĩ rằng mật khẩu đã bị người khác nhìn thấy.
+
+1. Trên máy của mình, chị bấm **Cài đặt** ở thanh bên.
+2. Ở nhóm Bảo mật, chị nhập mật khẩu hiện tại, mật khẩu mới hai lần, rồi bấm **Đổi mật khẩu**.
+3. Trang báo "Đã đổi mật khẩu. Các thiết bị khác đã đăng xuất." Ba ô được xóa trống. Chị vẫn đăng nhập.
+4. Phiên trên máy chung mất hiệu lực. Thao tác kế tiếp ở đó đưa về trang đăng nhập.
+5. Chị nhận thư báo mật khẩu vừa được đổi.
+
+---
+
+## Phụ lục
+
+### Luật
+
+| Mã | Khi | Thì |
+|---|---|---|
+| R1 | Bấm "Cài đặt" ở thanh bên, hoặc "Hồ sơ" trong trình đơn tài khoản | Mở trang Cài đặt |
+| R2 | Đổi mật khẩu mà mật khẩu hiện tại sai | Từ chối, báo tại ô đó, không đăng xuất |
+| R3 | Mật khẩu mới ngoài 12 đến 256 ký tự, trùng mật khẩu cũ, hoặc hai ô không khớp | Từ chối và nêu lý do |
+| R4 | Đổi mật khẩu thành công | Giữ phiên này; hủy mọi phiên khác và liên kết đặt lại mật khẩu; gửi thư báo |
+| R5 | Nhập sai mật khẩu hiện tại quá giới hạn | Tạm chặn đổi mật khẩu và báo thử lại sau |
+| R6 | Đặt tên đăng nhập | Tên hiển thị thành tên đăng nhập |
+| R7 | Xóa trống tên đăng nhập | Tên hiển thị giữ nguyên; chỉ đăng nhập được bằng thư điện tử |
+| R8 | Bấm "Lưu" ở nhóm Tài khoản | Chỉ lưu nhóm này; ngôn ngữ đổi ngay sau khi lưu |
+| R9 | Chọn sáng, tối hoặc theo máy | Áp dụng ngay, không cần bấm Lưu; biểu tượng trên thanh trên đổi theo |
+| R10 | Bấm "Đăng xuất mọi thiết bị" | Hỏi xác nhận, nói rõ thiết bị này cũng bị đăng xuất |
+| R11 | Còn thay đổi chưa lưu mà rời trang | Cảnh báo trước khi rời |
+| R12 | Có chữ mới trên trang hoặc trong thư | Có cả tiếng Việt và tiếng Anh |
+| R13 | Bấm xuất dữ liệu | Chỉ xuất không gian cá nhân, kể cả khi vừa mở không gian lab |
+| R14 | Mở trang Cài đặt | Không hiện số đếm dự án, mẫu, bước |
+
+### Trường hợp biên
+
+| Cho trước | Khi | Thì |
+|---|---|---|
+| Chưa đăng nhập | Mở địa chỉ trang Cài đặt | Về trang đăng nhập |
+| Chưa xác thực thư | Bấm gửi lại hai lần trong 60 giây | Lần hai báo đợi một phút |
+| Vừa xác thực ở thẻ khác | Bấm gửi lại | Báo đã xác thực, cập nhật trạng thái |
+| Đã xác thực thư | Mở trang | Không có nút gửi lại |
+| Cùng một tài khoản trên hai thiết bị | Cả hai lưu thông tin khác nhau | Lần lưu sau cùng thắng |
+| Phiên đã bị hủy | Bấm Lưu hoặc Đổi mật khẩu | Về trang đăng nhập, không đổi gì |
+| Mất mạng | Bấm Đổi mật khẩu | Báo lỗi, giữ nội dung đã nhập, không báo thành công |
+| Tài khoản cũ có mật khẩu dưới chuẩn hiện tại | Đổi mật khẩu | Nhập mật khẩu cũ như bình thường; mật khẩu mới theo R3 |
+| Đang có thay đổi dự án chưa lưu | Đăng xuất mọi thiết bị | Lưu trước; lưu không được thì dừng và báo |
+| Màn hình rộng 375 px | Mở trang | Một cột, nhãn nằm trên ô, không cuộn ngang |
+
+### Giới hạn
+
+| Mục | Giới hạn |
+|---|---|
+| Tên đăng nhập | 3 đến 30 ký tự: chữ thường, số, dấu chấm, gạch dưới, gạch ngang; bắt đầu bằng chữ hoặc số; không trùng |
+| Mã phòng lab | Tối đa 120 ký tự, không bắt buộc |
+| Mật khẩu | 12 đến 256 ký tự |
+| Gửi lại thư xác thực | Cách nhau ít nhất 60 giây; tối đa 6 lần mỗi 15 phút cho một tài khoản |
+| Sai mật khẩu hiện tại | Tối đa 8 lần mỗi 15 phút cho một tài khoản, bằng mức của đăng nhập |

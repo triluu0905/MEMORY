@@ -25,6 +25,30 @@ function apply(t: Theme): void {
   btn.querySelector('use')?.setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon');
 }
 
+export type ThemeChoice = Theme | 'auto';
+const listeners: Array<() => void> = [];
+
+/** What the person picked. `auto` means nothing is saved and the device decides. */
+export function themeChoice(): ThemeChoice {
+  return stored() ?? 'auto';
+}
+
+export function setThemeChoice(choice: ThemeChoice): void {
+  try {
+    if (choice === 'auto') localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, choice);
+  } catch {
+    /* storage unavailable */
+  }
+  apply(choice === 'auto' ? current() : choice);
+  listeners.forEach((listener) => listener());
+}
+
+/** Called after the choice changes, including from the topbar button. */
+export function onThemeChange(listener: () => void): void {
+  listeners.push(listener);
+}
+
 /** Applies the saved or system theme. Call early to avoid a flash. */
 export function initTheme(): void {
   apply(current());
@@ -35,13 +59,8 @@ export function bindThemeToggle(): void {
   const btn = document.getElementById('themeBtn');
   if (!btn) return;
   apply(current());
-  btn.onclick = () => {
-    const next: Theme = current() === 'dark' ? 'light' : 'dark';
-    try {
-      localStorage.setItem(KEY, next);
-    } catch {
-      /* storage unavailable */
-    }
-    apply(next);
-  };
+  btn.onclick = () => setThemeChoice(current() === 'dark' ? 'light' : 'dark');
+  window.matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change', () => {
+    if (!stored()) apply(current());
+  });
 }

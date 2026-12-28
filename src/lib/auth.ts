@@ -70,6 +70,9 @@ export const auth = {
     current = result.user;
     return current;
   },
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await request('/change-password', json('POST', { currentPassword, newPassword }));
+  },
   async logout(): Promise<void> {
     await request('/logout', { method: 'POST' });
     current = null;

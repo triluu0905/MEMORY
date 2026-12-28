@@ -77,6 +77,8 @@ a.nv{text-decoration:none}
 
 /* ============ TOPBAR ============ */
 .main{min-width:0;display:flex;flex-direction:column;background-color:var(--paper);background-image:linear-gradient(rgba(var(--edge),.045) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--edge),.045) 1px,transparent 1px);background-size:19.2px 19.2px}
+:root[data-bg=dots] .main{background-image:radial-gradient(rgba(var(--edge),.16) 1px,transparent 1.5px)}
+:root[data-bg=plain] .main{background-image:none}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:11.2px;height:60.8px;padding:0 22.4px;background:color-mix(in srgb,var(--paper) 86%,transparent);-webkit-backdrop-filter:blur(9.6px);backdrop-filter:blur(9.6px);border-bottom:1px solid var(--line)}
 .burger{display:grid;border:1px solid var(--line);background:var(--card);padding:6.4px;border-radius:8px;color:var(--gt);box-shadow:0 1px 1.6px rgba(0,0,0,.06);cursor:pointer}.burger:hover{background:var(--g50,var(--s2));border-color:var(--cyan)}
 .side>.sidetog{position:absolute;top:23.4px;right:-12.6px;width:25.2px;height:25.2px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--gt);box-shadow:0 1.8px 7.2px rgba(0,0,0,.25);cursor:pointer;z-index:5}.side>.sidetog:hover{background:var(--cyan);border-color:var(--cyan);color:#fff}.sidetog svg{width:12.8px;height:12.8px;transform:rotate(180deg)}@media (max-width:860px){.side>.sidetog{display:none}}

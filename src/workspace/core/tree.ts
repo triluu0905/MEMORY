@@ -138,13 +138,6 @@ function condVal(s: Sample, k: string): number | null {
   }
   return null;
 }
-function countSteps() {
-  var n = 0;
-  walk(S.projects, function (p) {
-    n += trialProgress(p.samples).total;
-  });
-  return n;
-}
 function touch(p: Project): void {
   p.updated = today(0);
 }
@@ -163,6 +156,5 @@ export {
   findStep,
   finalYield,
   condVal,
-  countSteps,
   touch,
 };

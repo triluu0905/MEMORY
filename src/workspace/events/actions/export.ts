@@ -8,11 +8,6 @@ import { XO } from '../../export/report';
 import { doExport } from '../../export/export-run';
 import { exportXlsx } from '../../export/zip-xlsx';
 
-register('exportJson', (ctx) => {
-  const { b, a, sid, f, p, e } = ctx;
-  dl('memory-lab.json', JSON.stringify(S, null, 2), 'application/json');
-});
-
 register('xlsx', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   (function () {

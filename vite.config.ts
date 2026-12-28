@@ -22,6 +22,7 @@ export default defineConfig({
         privacy: resolve(import.meta.dirname, 'privacy.html'),
         app: resolve(import.meta.dirname, 'app.html'),
         members: resolve(import.meta.dirname, 'members.html'),
+        settings: resolve(import.meta.dirname, 'settings.html'),
         business: resolve(import.meta.dirname, 'business.html'),
         createBusiness: resolve(import.meta.dirname, 'create-business.html'),
         admin: resolve(import.meta.dirname, 'admin.html'),

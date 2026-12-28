@@ -3,6 +3,7 @@ import { ICON_SPRITE } from './icons';
 import { auth } from '../lib/auth';
 import { renderBusinessNav } from './business-nav';
 import { bindSidebarToggle } from './sidebar-toggle';
+import { applyBackground } from './background';
 import { bindThemeToggle } from './theme';
 import { mountVerifyBanner } from './verify-banner';
 
@@ -21,7 +22,8 @@ const PAGE_SHELL = `<div class="app">
   </nav>
   <div class="sfoot">
    <button class="avbtn" id="avBtn" type="button" aria-label="Tài khoản">${icon('user')}</button>
-   <button class="setbtn" id="pageLogout" type="button">${icon('out')}Đăng xuất</button>
+   <a class="setbtn" href="/me/settings" style="text-decoration:none">${icon('gear')}Cài đặt</a>
+   <button class="setbtn" id="pageLogout" type="button" aria-label="Đăng xuất" title="Đăng xuất" style="flex:none;width:34.2px">${icon('out')}</button>
   </div>
  </aside>
  <div class="sidescrim" id="sidescrim"></div>
@@ -45,6 +47,7 @@ export function mountPageShell(): HTMLElement {
   crumb.textContent = document.title.replace(/^MEMORY\s*·\s*/, '');
   bindSidebarToggle();
   bindThemeToggle();
+  applyBackground();
   document.getElementById('pageLogout')!.addEventListener('click', () => {
     void auth
       .logout()

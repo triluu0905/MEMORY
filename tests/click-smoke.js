@@ -148,25 +148,9 @@ window.__smoke = (async () => {
     await closeMenu();
 
     /* app: dialogs */
-    await act('settings');
-    record('app', 'settings opens a dialog', dialogOpen(), '');
-    await act('close');
-    record('app', 'close', !dialogOpen(), '');
     await act('help');
     record('app', 'help opens a dialog', dialogOpen(), '');
     await act('close');
-    /* saveSettings writes the same name and lab back to the account: it changes nothing. */
-    await act('settings');
-    const setErr = errors.length;
-    await act('saveSettings');
-    await wait(800);
-    record('app', 'saveSettings closes the dialog', !dialogOpen() && errors.length === setErr, errors.slice(setErr).join(' | '));
-    if (dialogOpen()) await act('close');
-
-    /* export */
-    await act('exportJson');
-    record('export', 'exportJson downloads a file', downloads.length === 1 && /\.json$/.test(downloads[0]), downloads.join(','));
-
     /* archive and guard */
     await go(`#/project/${pid}/overview`);
     await act('archive');
@@ -478,9 +462,6 @@ window.__smoke = (async () => {
     await act('ovApply');
     await act('ovReset');
     /* app and export */
-    await act('profile');
-    record('app', 'profile opens a dialog', dialogOpen(), '');
-    await act('close');
     const mb = snap(); await act('more');
     record('app', 'more does nothing', snap() === mb, '');
     const dEx = dl0();

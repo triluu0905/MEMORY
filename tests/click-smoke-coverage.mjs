@@ -22,7 +22,8 @@ const FLAG_OFF = 'drawn only when TABLE_LAYOUT is on, which is off by default; c
 
 const KNOWN = {
   logout: LEAVES,
-  logoutAll: LEAVES,
+  settings: LEAVES,
+  profile: LEAVES,
   addImg: PICKER,
   impFile: PICKER,
   procFile: PICKER,

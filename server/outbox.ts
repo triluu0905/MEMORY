@@ -38,6 +38,10 @@ const templates: Record<string, Record<'vi' | 'en', (p: Record<string, string>) 
     vi: p => ({ subject: 'Đặt lại mật khẩu MEMORY', body: `Bạn đã yêu cầu đặt lại mật khẩu MEMORY. Mở liên kết này trong vòng 1 giờ: ${p.link}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.` }),
     en: p => ({ subject: 'Reset your MEMORY password', body: `You asked to reset your MEMORY password. Open this link within 1 hour: ${p.link}\n\nIf you did not ask for this, ignore this email.` })
   },
+  password_changed: {
+    vi: p => ({ subject: 'Mật khẩu MEMORY đã được đổi', body: `Mật khẩu tài khoản MEMORY của bạn vừa được đổi. Các thiết bị khác đã bị đăng xuất.\n\nNếu bạn không đổi, hãy đặt lại mật khẩu ngay: ${p.link}` }),
+    en: p => ({ subject: 'Your MEMORY password was changed', body: `The password of your MEMORY account was just changed. Your other devices were signed out.\n\nIf you did not change it, reset your password now: ${p.link}` })
+  },
   org_invitation: {
     vi: p => ({ subject: `Lời mời tham gia ${p.org}`, body: `${p.by} mời bạn tham gia "${p.org}" trên MEMORY. Mở liên kết (hết hạn sau 7 ngày): ${p.link}` }),
     en: p => ({ subject: `Invitation to join ${p.org}`, body: `${p.by} invited you to join "${p.org}" on MEMORY. Open this link (expires in 7 days): ${p.link}` })
@@ -57,6 +61,8 @@ const maxAttempts = 5;
 /** Mail whose body holds a one-time login or verification link. The body is blanked once the mail is sent or given up, so no live token stays in the table. */
 export const VERIFY_KEY_PREFIX = 'verify:';
 export const RESET_KEY_PREFIX = 'reset:';
+/** Notice after a password change. It holds no secret, so its body is kept like ordinary mail. */
+export const PASSWORD_CHANGED_KEY_PREFIX = 'pwchanged:';
 const SCRUB = `CASE WHEN dedupe_key LIKE '${VERIFY_KEY_PREFIX}%' OR dedupe_key LIKE '${RESET_KEY_PREFIX}%' THEN '' ELSE body END`;
 
 /** Send due mail now instead of waiting for the next sweep. Safe next to the sweeper: rows are locked with SKIP LOCKED. */

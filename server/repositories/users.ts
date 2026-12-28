@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { withTransaction, isUnique } from '../db.js';
 import type { Account } from '../http.js';
 import { RESET_LIMITS } from '../invitation-limits.js';
-import { enqueueMail, RESET_KEY_PREFIX, VERIFY_KEY_PREFIX } from '../outbox.js';
+import { enqueueMail, PASSWORD_CHANGED_KEY_PREFIX, RESET_KEY_PREFIX, VERIFY_KEY_PREFIX } from '../outbox.js';
 
 const VERIFIED = '(email_verified_at IS NOT NULL)';
 function withVerified(row: UserRow | undefined): UserRow | null { return row ? { ...row, emailVerified: !!row.emailVerified } : null; }
@@ -28,6 +29,13 @@ export interface UserRepository {
   resetPassword(tokenHash: string, salt: string, hash: string, algo: string): Promise<boolean>;
   /** Replace an older hash after a correct login. Does nothing when the stored hash changed meanwhile (for example a reset). */
   upgradePassword(id: string, oldHash: string, salt: string, hash: string, algo: string): Promise<void>;
+  /** The stored password of a signed-in account. */
+  passwordOf(id: string): Promise<{ password_salt: string; password_hash: string; password_algo: string } | null>;
+  /**
+   * Sets a new password, ends every other session, drops reset links and queues the notice mail, all or nothing.
+   * False when the stored hash is no longer `oldHash`. `link` is the forgot-password page.
+   */
+  changePassword(id: string, oldHash: string, next: { salt: string; hash: string; algo: string }, keepSessionHash: string, link: string): Promise<boolean>;
   /** Store a verification token for the account's current email. `too_soon` when one was issued less than `minIntervalSeconds` ago. */
   /** Stores the token and queues the mail in one transaction. `link` is the full verification URL. */
   issueVerification(userId: string, tokenHash: string, ttlSeconds: number, minIntervalSeconds: number, link: string): Promise<VerificationIssue>;
@@ -96,6 +104,21 @@ export class PgUserRepository implements UserRepository {
   }
   async upgradePassword(id: string, oldHash: string, salt: string, hash: string, algo: string): Promise<void> {
     await this.pool.query('UPDATE users SET password_salt=$3,password_hash=$4,password_algo=$5 WHERE id=$1 AND password_hash=$2', [id, oldHash, salt, hash, algo]);
+  }
+  async passwordOf(id: string): Promise<{ password_salt: string; password_hash: string; password_algo: string } | null> {
+    const { rows } = await this.pool.query<{ password_salt: string; password_hash: string; password_algo: string }>('SELECT password_salt,password_hash,password_algo FROM users WHERE id=$1', [id]);
+    return rows[0] ?? null;
+  }
+  async changePassword(id: string, oldHash: string, next: { salt: string; hash: string; algo: string }, keepSessionHash: string, link: string): Promise<boolean> {
+    return withTransaction(this.pool, async client => {
+      const { rows } = await client.query<{ email: string; language: string | null }>('UPDATE users SET password_salt=$3,password_hash=$4,password_algo=$5 WHERE id=$1 AND password_hash=$2 RETURNING email,language', [id, oldHash, next.salt, next.hash, next.algo]);
+      if (!rows[0]) return false;
+      await client.query('DELETE FROM sessions WHERE user_id=$1 AND token_hash<>$2', [id, keepSessionHash]);
+      await client.query('DELETE FROM password_reset_tokens WHERE user_id=$1', [id]);
+      await client.query("DELETE FROM email_outbox WHERE status='pending' AND dedupe_key LIKE $1", [`${RESET_KEY_PREFIX}${id}:%`]);
+      await enqueueMail(client, `${PASSWORD_CHANGED_KEY_PREFIX}${id}:${randomUUID()}`, rows[0], 'password_changed', { link });
+      return true;
+    });
   }
   async issueVerification(userId: string, tokenHash: string, ttlSeconds: number, minIntervalSeconds: number, link: string): Promise<VerificationIssue> {
     return withTransaction(this.pool, async client => {
