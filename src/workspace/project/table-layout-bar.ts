@@ -126,7 +126,7 @@ function columnRow(layout: Layout, at: number): string {
       ? `<label class="tlf"><span>Tên</span><input class="ipt tlname" type="text" maxlength="60" translate="no" data-tlay="label" value="${esc(style.label ?? '')}" placeholder="${realName(column)}"></label>`
       : '') +
     number('width', 'Rộng', width, 'min="60" max="400"') +
-    '<label class="tlf"><span>Căn</span><select class="sel" data-tlay="align">' +
+    '<label class="tlf"><span>Căn</span><select data-menu="1" class="sel" id="tlAlign" data-tlay="align">' +
     option('', 'Mặc định', style.align ?? '') +
     option('left', 'Trái', style.align ?? '') +
     option('center', 'Giữa', style.align ?? '') +
@@ -188,7 +188,7 @@ export function editBar(
     number('size', 'Cỡ chữ', table.size, 'min="10" max="22"') +
     color('background', 'Nền', table.background) +
     color('header', 'Tiêu đề', table.header) +
-    '<label class="tlf"><span>Kẻ</span><select class="sel" data-tlay="lines">' +
+    '<label class="tlf"><span>Kẻ</span><select data-menu="1" class="sel" id="tlLines" data-tlay="lines">' +
     option('all', 'Tất cả', table.lines ?? 'all') +
     option('rows', 'Theo hàng', table.lines ?? 'all') +
     option('none', 'Không kẻ', table.lines ?? 'all') +

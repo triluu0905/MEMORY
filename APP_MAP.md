@@ -8,23 +8,22 @@ App là Vite multi-page: thư mục này là `root` của Vite nên các file HT
 
 | Đường dẫn | Là gì |
 |---|---|
-| `*.html` ở gốc (14 file) | Mỗi file là một trang và một entry của `vite.config.ts` (`index`, `login`, `signup`, `app`, `members`, `admin`…). Thêm trang mới thì thêm vào `rollupOptions.input`. |
+| `*.html` ở gốc (15 file) | Mỗi file là một trang và một entry của `vite.config.ts` (`index`, `login`, `signup`, `app`, `members`, `admin`…). Thêm trang mới thì thêm vào `rollupOptions.input`. |
 | `src/pages/` | Entry của từng trang, cùng tên file HTML (`pages/login.ts` cho `login.html`). Chỉ nối trang với module, không chứa logic dùng chung. |
 | `src/lib/` | Module dùng chung không dính DOM của một trang: `api`, `auth`, `i18n`, `workspace`, `task-status`, `trial-progress` (đếm lần thử, D-66; không tự đọc `.skip` hay đếm `.done`), `workspace-types` (kiểu của tài liệu không gian làm việc, gắn cho `S`; thêm trường mới thì khai ở đây), `trash`, `paste-grid`, `language-map.json`. |
-| `src/ui/` | Thành phần giao diện dùng lại: `dialog` (hộp thoại nhiều trường, xác nhận), `inline-edit` (sửa một ô chữ ngay tại chỗ, giữ bản nháp khi vẽ lại), `context-menu`, `select-menu`, `cookie-banner`. Xem ở đây trước khi viết một ô nhập, hộp thoại hay menu mới; thành phần mới dùng lại được thì đặt vào đây. |
+| `src/ui/` | Thành phần giao diện dùng lại: `dialog` (hộp thoại nhiều trường, xác nhận), `inline-edit` (sửa một ô chữ ngay tại chỗ, giữ bản nháp khi vẽ lại), `context-menu`, `select-menu`, `cookie-banner`. Xem ở đây trước khi viết một ô nhập, hộp thoại hay menu mới; thành phần mới dùng lại được thì đặt vào đây. Ô chọn mới phải có `data-menu`; bài kiểm trong `tests/style-fitness.mjs` báo lỗi nếu thiếu. |
 | `src/chemicals/`, `src/access/` | Nhóm theo tính năng: hóa chất (danh mục, hóa chất của lab) và quyền truy cập (thành viên, quyền dự án). |
 | `src/workspace/` | Trình dựng workspace; `entry.ts` là cửa vào, được `pages/app.ts` nạp bằng `import.meta.glob`. Có `tsconfig.ui.json` riêng, bật `strict` từ 2026-12-21. Kiểu dữ liệu chung nằm ở `src/lib/workspace-types.ts`; kiểu biểu đồ ở `calc/chart-types.ts`, kiểu phép tính (`CalcDef`) ở `calc/calc-catalog.ts`. Chia theo tính năng: `core/` (state, tree, route, render), `shell/`, `project/`, `samples/`, `trash/`, `dialogs/`, `analysis/`, `calc/` (máy tính và biểu đồ), `export/`, `events/` (có `actions/`). |
 | `src/shell/`, `src/flowchart/`, `src/styles/` | Khung điều hướng, sơ đồ quy trình, CSS. Sơ đồ: `view.ts` và các tệp `view-*.ts` (màn hình, theo trách nhiệm), `layout.ts` (bố cục), `route.ts` (đường mũi tên), `model.ts` (dữ liệu). |
 | `server/` | API Node.js: `routes/`, `repositories/`, `schema.sql`. Schema chạy lại khi server khởi động. |
 | `tests/`, `specs/` | Test chạy bằng `npm run test:*`; `specs/` là spec từng tính năng. `npm run check:density` chạy quy tắc độ gọn và ảnh đối chiếu cho bảng Thí nghiệm (cần máy chủ đang chạy; xem M14 trong Memory UI Checks). |
 | `assets/` | Logo và hình tĩnh (hiện chỉ `index.html` tham chiếu). |
-| `demo/` | Bản demo chạy trình duyệt, dữ liệu trong `localStorage`, đăng lên GitHub Pages. Tách riêng khỏi app thật; không dùng chung code với `src/`. |
 | `ops/` | Script và systemd unit để sao lưu, xóa bản cũ, thử khôi phục trên server. |
 | `backups/`, `uploads/` | Dữ liệu cục bộ, bị gitignore. Không commit. |
 | `dist/`, `dist-server/` | Kết quả build, tự sinh, bị gitignore. Sửa ở `src/` và `server/`, không sửa ở đây. |
 | `.env`, `.env.example` | Cấu hình local. `.env` bị gitignore. |
 
-Ngoài `app/` (trong thư mục `memory/` của vault) còn có `ops/docker-compose.yml` (database thật, mật khẩu ở `ops/.env`), `backups/` (SQL dump thủ công trước mỗi thay đổi lớn) và `source/` (bản HTML/JS cũ của prototype, gần giống `demo/`). Ba thư mục này không thuộc build.
+Ngoài `app/` (trong thư mục `memory/` của vault) còn có `ops/docker-compose.yml` (database thật, mật khẩu ở `ops/.env`), `backups/` (SQL dump thủ công trước mỗi thay đổi lớn). Hai thư mục này không thuộc build.
 
 ## Tìm mã giao diện nhanh
 
@@ -41,6 +40,18 @@ Last verified: 2026-12-24 (chạy thử trên trình duyệt). `core/state.ts` (
 Last verified: 2026-12-25 (source, unit tests, browser).
 
 `src/lib/sample-view.ts` (nhóm, cột, trung bình; test `tests/sample-view.mjs`) → `src/workspace/project/sample-view.ts` (vẽ bảng, nhớ chế độ trong trình duyệt) → `project/project.ts`. Kiểu: `src/styles/sample-view.css`. Nút phóng to thu nhỏ nằm ở `project/zoom.ts`.
+
+## Bố cục bảng Thí nghiệm tự chỉnh
+
+Last verified: 2026-12-28 (source inspection). Mặc định tắt; bật bằng `TABLE_LAYOUT=true` (`server/config.ts`, trình duyệt đọc `auth.features().tableLayout`).
+
+`src/lib/table-layout.ts` (quy tắc và mã bố cục; test `tests/table-layout.mjs`) → `src/lib/table-layout-view.ts` (dựng bảng theo bố cục; test `tests/table-layout-view.mjs`) → `src/workspace/project/table-layout-store.ts` (lưu trong trình duyệt theo người và dự án, không gọi `save()`) và `table-layout-bar.ts` (thanh chỉnh). Cột ẩn hiện của "Tùy chỉnh": `project/table-columns.ts`. Kiểu: `src/styles/table-layout.css`. Đặc tả: `specs/table-layout/` (chưa làm hết).
+
+## Cài đặt tài khoản
+
+Last verified: 2026-12-28 (source inspection).
+
+`settings.html` → `src/pages/settings.ts` → `src/pages/settings-page.ts` (tài khoản, bảo mật, giao diện, dữ liệu) → `server/routes/account.ts`. Giao diện sáng tối: `src/shell/theme.ts`. Nền trang (kẻ ô, chấm, trơn, tự đặt): `src/shell/background.ts`, kiểu ở `src/styles/shell.css`; mã nền tự đặt đọc và vẽ ở `src/shell/page-background.ts`, giao diện ở `src/shell/background-panel.ts`. Test: `tests/account-settings.mjs`. Đặc tả: `specs/settings/`.
 
 ## Kết quả thí nghiệm
 

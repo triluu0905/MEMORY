@@ -1,0 +1,13 @@
+/* Added to the page only while the report prints, so it never changes other printouts. */
+@page{size:A4;margin:14mm 14mm 16mm;@bottom-right{content:counter(page) " / " counter(pages);font-family:"Be Vietnam Pro",Arial,sans-serif;font-size:9px;color:#55706A}}
+#rpPrint{display:none}
+@media print{
+html,body{background:#fff!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important}
+body>*:not(#rpPrint){display:none!important}
+#rpPrint{display:block}
+#rpPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#rpPrint .paper{width:auto;max-width:none;margin:0;padding:0!important;box-shadow:none;border-radius:0}
+#rpPrint tr,#rpPrint figure,#rpPrint .rp-c,#rpPrint .rp-bars div,#rpPrint .rp-sg{break-inside:avoid}
+#rpPrint h2,#rpPrint h3{break-after:avoid}
+#rpPrint h2.rp-ap{break-before:page;margin-top:0}
+}

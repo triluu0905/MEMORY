@@ -271,11 +271,11 @@ function vProject() {
           gown +
           '<span class="gc' +
           (here.length && gdone === here.length ? ' all' : '') +
-          '">' +
+          '" title="Số mẫu thử đã hoàn thành">' +
           gdone +
           '/' +
           here.length +
-          ' mẫu thử</span></button>' +
+          '<span class="sr"> mẫu thử</span></span></button>' +
           '<button type="button" class="btn sm icon gadd" data-act="addSample" data-proc="' +
           esc(pr.id) +
           '" data-k="' +

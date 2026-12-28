@@ -129,7 +129,7 @@ function vCalc() {
 }
 function unitSel(d: string, u: string, attrs: string) {
   return (
-    '<select ' +
+    '<select data-menu="1" ' +
     attrs +
     '>' +
     Object.keys(DIM[d].u)
@@ -213,7 +213,9 @@ function calcPanel(c: CalcDef) {
       (isT
         ? '<div class="qr res"><output id="cOut">—</output>' +
           (v[3] === 'none' || v[3] === 'pct'
-            ? '<select disabled><option>' + (v[3] === 'pct' ? '%' : '—') + '</option></select>'
+            ? '<select data-menu="1" disabled><option>' +
+              (v[3] === 'pct' ? '%' : '—') +
+              '</option></select>'
             : unitSel(v[3], cst().ou[c.id + k] || r.u, 'data-ou="' + k + '"')) +
           '</div>'
         : '<div class="qr"><input id="cv_' +
@@ -228,7 +230,9 @@ function calcPanel(c: CalcDef) {
             : 'nhập ' + v[1].toLowerCase()) +
           '">' +
           (v[3] === 'none' || v[3] === 'pct'
-            ? '<select disabled><option>' + (v[3] === 'pct' ? '%' : '—') + '</option></select>'
+            ? '<select data-menu="1" disabled><option>' +
+              (v[3] === 'pct' ? '%' : '—') +
+              '</option></select>'
             : unitSel(v[3], r.u, 'data-cu="' + k + '"')) +
           '</div>') +
       (v[3] === 'mm' && !isT

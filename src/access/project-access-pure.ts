@@ -268,7 +268,7 @@ export function grantDialogHtml(
       .join('') +
     '</div>' +
     (candidates.length
-      ? `<div class="pa-add"><select class="sel" id="paWho" aria-label="Thêm người">${candidates.map((person) => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('')}</select><button class="btn sm pri" data-pa="addeditor">Cho phép sửa</button></div>`
+      ? `<div class="pa-add"><select data-menu="1" class="sel" id="paWho" aria-label="Thêm người">${candidates.map((person) => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('')}</select><button class="btn sm pri" data-pa="addeditor">Cho phép sửa</button></div>`
       : '') +
     '<div class="pa-err" id="paErr" role="alert"></div></div><div class="df"><button class="btn pri" data-act="close">Xong</button></div>'
   );

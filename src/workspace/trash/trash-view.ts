@@ -89,7 +89,7 @@ export function vTrash(): string {
     rows = trashRows();
   const projects = all().filter((p: any) => Array.isArray(p.trash) && p.trash.length);
   const sel =
-    '<select class="ipt" data-trashproj aria-label="Lọc theo dự án"><option value="">Mọi dự án</option>' +
+    '<select data-menu="1" class="ipt" id="trashProj" data-trashproj aria-label="Lọc theo dự án"><option value="">Mọi dự án</option>' +
     projects
       .map(
         (p: any) =>

@@ -39,8 +39,8 @@
 :is(.pg,.mbr) .av{display:grid;place-items:center;flex:none;width:28.8px;height:28.8px;border-radius:50%;background:var(--g100);color:var(--gt);font-style:normal;font-weight:700;font-size:10.4px;text-transform:uppercase}
 :is(.pg,.mbr) .row-actions{display:flex;align-items:center;gap:6.4px}
 :is(.pg,.mbr) .hint{margin:0 0 9.6px;font-size:10.4px}
-:is(.pg,.mbr) button[data-remove],:is(.pg,.mbr) button[data-delete],:is(.pg,.mbr) button[data-reject],:is(.pg,.mbr) button[data-revoke],:is(.pg,.mbr) button[data-cancel],:is(.pg,.mbr) button[data-suspend]{color:var(--rose);border-color:#EED3CB}
-:is(.pg,.mbr) button[data-remove]:hover,:is(.pg,.mbr) button[data-delete]:hover,:is(.pg,.mbr) button[data-reject]:hover,:is(.pg,.mbr) button[data-revoke]:hover,:is(.pg,.mbr) button[data-cancel]:hover,:is(.pg,.mbr) button[data-suspend]:hover{background:var(--rose2)}
+:is(.pg,.mbr) button[data-remove],:is(.pg,.mbr) button[data-delete],:is(.pg,.mbr) button[data-reject],:is(.pg,.mbr) button[data-revoke],:is(.pg,.mbr) button[data-cancel],:is(.pg,.mbr) button[data-suspend],:is(.pg,.mbr) button[data-field-remove]{color:var(--rose);border-color:#EED3CB}
+:is(.pg,.mbr) button[data-remove]:hover,:is(.pg,.mbr) button[data-delete]:hover,:is(.pg,.mbr) button[data-reject]:hover,:is(.pg,.mbr) button[data-revoke]:hover,:is(.pg,.mbr) button[data-cancel]:hover,:is(.pg,.mbr) button[data-suspend]:hover,:is(.pg,.mbr) button[data-field-remove]:hover{background:var(--rose2)}
 :is(.pg,.mbr) a{color:var(--gt2);font-weight:500}
 :is(.pg,.mbr) form{display:flex;gap:6.4px;flex-wrap:wrap}
 :is(.pg,.mbr) #invite-result{overflow-wrap:anywhere}
@@ -60,12 +60,6 @@
   :is(.pg,.mbr) button,:is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea,:is(.pg,.mbr) a.btn{min-height:44px}
   :is(.pg,.mbr) li a,:is(.pg,.mbr) summary{display:inline-flex;align-items:center;min-height:44px}
 }
-/* Error page: no shell, because it must work when the API does not. */
-.pg-bare{display:block;max-width:416px;padding:12vh 16px}
-.pg-bare section{padding:22.4px}
-.pg-bare h1{font-size:17.6px}
-.pg-bare p{margin:0 0 11.2px}
-.pg-bare .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 
 /* Invite form: email and role on one row, notice tick, message and button each on their own row. */
 :is(.pg,.mbr) #invite{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
@@ -106,4 +100,21 @@
 .pg .set-swatch{width:28px;height:20px;border:1px solid var(--line);border-radius:4px;background-color:var(--paper)}
 .pg .set-swatch[data-swatch=grid]{background-image:linear-gradient(rgba(var(--edge),.18) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--edge),.18) 1px,transparent 1px);background-size:6px 6px}
 .pg .set-swatch[data-swatch=dots]{background-image:radial-gradient(rgba(var(--edge),.45) 1px,transparent 1.5px);background-size:6px 6px}
+.pg .set-swatch[data-swatch=custom]{border-style:dashed}
+.pg .set-code{display:flex;flex-direction:column;gap:9.6px;margin-top:9.6px}
+.pg .set-code[hidden]{display:none}
+.pg .set-code textarea{width:100%;box-sizing:border-box;height:auto;min-height:112px;padding:8px 9.6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+.pg .set-preview{align-self:stretch;box-sizing:border-box;height:96px;margin-bottom:9.6px;border:1px solid var(--line);border-radius:8px;background-color:var(--page-bg-color,var(--paper));background-image:var(--page-bg-image);overflow:hidden}
+.pg .set-code .err{margin:0;font-size:10.4px;color:var(--rose-t)}
+.pg .set-code .err:empty,.pg .set-code .hint:empty{display:none}
+.pg .set-code-actions{display:flex;flex-wrap:wrap;gap:8px}
 @media (pointer:coarse){.pg .set-radio{min-height:44px}.pg .set form button.set-sec{width:44px}}
+/* error.html: one centred card, no shell. */
+.pg.pg-bare{min-height:100vh;min-height:100dvh;display:grid;place-content:center;grid-template-columns:minmax(0,560px);padding:16px}
+.pg-bare section{display:flex;flex-direction:column;align-items:center;gap:9.6px;margin:0;padding:32px 24px;text-align:center}
+.pg-bare h1,.pg-bare p{margin:0}
+.pg-bare h1{font-size:clamp(32px,10vw,52.8px);line-height:1.15}
+.pg-bare .pg-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.pg-bare .btn{text-decoration:none}
+.pg-bare .btn[hidden]{display:none}
+@media (pointer:coarse){.pg-bare .btn{height:44px}}

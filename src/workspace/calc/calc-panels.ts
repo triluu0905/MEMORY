@@ -31,9 +31,9 @@ function phPanel() {
     (p.mode === 'h'
       ? '<div class="vr"><label><i>pH</i>pH hoặc để trống</label><div class="qr"><input data-ph="pH" value="' +
         esc(p.pH || '') +
-        '" placeholder="VD: 3.5"><select disabled><option>—</option></select></div></div><div class="vr"><label><i>[H⁺]</i>Nồng độ H⁺</label><div class="qr"><input data-ph="H" value="' +
+        '" placeholder="VD: 3.5"><select data-menu="1" disabled><option>—</option></select></div></div><div class="vr"><label><i>[H⁺]</i>Nồng độ H⁺</label><div class="qr"><input data-ph="H" value="' +
         esc(p.H || '') +
-        '" placeholder="VD: 1e-4"><select disabled><option>M</option></select></div></div>'
+        '" placeholder="VD: 1e-4"><select data-menu="1" disabled><option>M</option></select></div></div>'
       : '<div class="vr"><label><i>C</i>Nồng độ</label><div class="qr"><input data-ph="C" value="' +
         esc(p.C) +
         '">' +
@@ -44,10 +44,10 @@ function phPanel() {
             (p.mode === 'sa' ? 'H⁺' : 'OH⁻') +
             ' phân ly</label><div class="qr"><input data-ph="n" value="' +
             esc(p.n) +
-            '"><select disabled><option>—</option></select></div></div>'
+            '"><select data-menu="1" disabled><option>—</option></select></div></div>'
           : '<div class="vr"><label><i>K</i>Hằng số phân ly</label><div class="qr"><input data-ph="K" value="' +
             esc(p.K) +
-            '"><select data-ph="kt"><option' +
+            '"><select data-menu="1" data-ph="kt"><option' +
             (p.kt === 'Ka' ? ' selected' : '') +
             '>Ka</option><option' +
             (p.kt === 'pKa' ? ' selected' : '') +
@@ -389,7 +389,7 @@ function unitPanel() {
     (u.d === 'conc' || u.d === 'mconc'
       ? '<div class="vr"><label><i>M</i>Khối lượng mol (để đổi mol ↔ khối lượng)</label><div class="qr"><input data-uc="M" value="' +
         esc(u.M || '') +
-        '" placeholder="VD: 58.44"><select disabled><option>g/mol</option></select></div></div>'
+        '" placeholder="VD: 58.44"><select data-menu="1" disabled><option>g/mol</option></select></div></div>'
       : '') +
     '</div><div class="cres" id="cres"></div>'
   );

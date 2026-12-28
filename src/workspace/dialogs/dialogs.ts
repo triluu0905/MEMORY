@@ -72,7 +72,7 @@ function condDlg(id: string) {
       esc(id) +
       '" data-path="cond.pH" value="' +
       esc(c.pH || '') +
-      '" placeholder="7.0" inputmode="decimal"><select disabled><option>—</option></select></div></div>' +
+      '" placeholder="7.0" inputmode="decimal"><select data-menu="1" disabled><option>—</option></select></div></div>' +
       '<div class="fr"><label><i>T</i>Nhiệt độ</label>' +
       qf(id, 'cond.temp', c.temp && c.temp.v, (c.temp && c.temp.u) || '°C', U.temp, '25') +
       '</div>' +

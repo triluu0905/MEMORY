@@ -24,7 +24,7 @@
 .lab.own.tl-bg tr[data-sid]:not(.done)>td:not(.no,.lk,.fcx) :is(input,textarea,select,.mut){color:var(--tl-fg)}
 /* The note box and the image button paint their own tint, which dark text cannot be read on. */
 .lab.own.tl-bg tr[data-sid]:not(.done)>td:not(.no,.lk,.fcx) :is(textarea,.fbtn){background:transparent}
-.lab.own.tl-bg tr[data-sid]:not(.done)>td:not(.no,.lk,.fcx) ::placeholder{color:var(--tl-fg);opacity:.75}
+.lab.own.tl-bg tr[data-sid]:not(.done)>td:not(.no,.lk,.fcx) ::placeholder{color:var(--tl-fg);opacity:1;font-style:italic}
 .lab.own.tl-head thead th{background:var(--tl-head)}
 .lab.own.tl-head thead th span,.lab.own.tl-head thead th span em{background:var(--tl-head);color:var(--tl-headfg)}
 

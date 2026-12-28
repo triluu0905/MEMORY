@@ -7,16 +7,18 @@
 <title>MEMORY · Có lỗi xảy ra</title>
 <script>try{var t=localStorage.getItem("memory.theme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="/src/styles/pages.css">
+<link rel="stylesheet" href="/src/styles/components.css">
 </head>
 <body>
 <main class="pg pg-bare">
   <section role="alert">
+    <img id="logo" alt="MEMORY" width="48" height="48">
     <h1 id="title">Có lỗi xảy ra</h1>
     <p id="text">Không thể hoàn tất yêu cầu. Hãy thử tải lại trang.</p>
     <small id="code"></small>
-    <div class="row">
-      <a class="btn go" id="retry" href="app.html">Tải lại</a>
-      <a class="btn" href="app.html">Về trang chính</a>
+    <div class="pg-actions">
+      <a class="btn" id="retry" href="/me">Tải lại</a>
+      <a class="btn go" href="/me">Về trang chính</a>
     </div>
   </section>
 </main>

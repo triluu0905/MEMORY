@@ -1,7 +1,7 @@
 import { resultText } from '../../lib/result-fields';
 import { fieldExport, numberOrText, trialStepOf } from '../../lib/field-export';
+import { XO, xList } from './report';
 import { fdate, num } from '../core/util';
-import { xList } from './report';
 import { codeOf } from '../core/tree';
 import { S } from '../core/state';
 import { locale } from '../../lib/i18n';
@@ -303,9 +303,8 @@ async function exportXlsx() {
     ['Dự án', root.name],
     ['Mã', codeOf(root)],
     ['Trạng thái', root.status === 'done' ? 'Hoàn thành' : 'Đang thực hiện'],
-    ['Người thực hiện', S.user.name],
+    ['Người thực hiện', XO.author.trim()],
     ['Phòng lab', S.user.lab || ''],
-    ['Ngày xuất', new Date().toLocaleString(locale())],
     ['Số dự án', list.length],
     [
       'Số mẫu',

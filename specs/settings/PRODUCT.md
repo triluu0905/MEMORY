@@ -28,6 +28,7 @@ Trong phạm vi:
 - Đổi mật khẩu.
 - Chọn sáng hoặc tối ngay trên trang. Nút trên thanh trên vẫn giữ.
 - Chọn nền trang: Kẻ ô (mặc định), Chấm hoặc Trơn (thêm 2026-12-28, chủ dự án yêu cầu trong chat). Lưu trong trình duyệt, áp dụng ngay, chỉ đổi vùng nội dung.
+- Nền tự đặt (chủ dự án yêu cầu trong chat 2026-12-28): lựa chọn thứ tư "Tự đặt" dùng mã nền. Xem mục "Mã nền" bên dưới.
 
 Ngoài phạm vi: xóa tài khoản, đổi thư điện tử, tùy chọn thông báo, danh sách thiết bị, ảnh đại diện, xác thực hai bước, thành viên và quyền, bố cục bảng, mẫu dán.
 
@@ -40,7 +41,28 @@ Không thêm, bớt hay đổi bảng và trường nào so với `Memory ERD`.
 | Đổi mật khẩu | Mật khẩu của tài khoản đổi. Phiên khác và liên kết đặt lại mật khẩu còn hạn bị hủy. | Máy chủ |
 | Lưu thông tin tài khoản | Tên đăng nhập, tên hiển thị, mã phòng lab, ngôn ngữ | Máy chủ |
 | Chọn sáng hoặc tối | Lựa chọn giao diện | Trình duyệt, không theo tài khoản |
-| Chọn nền trang | Lựa chọn nền | Trình duyệt, không theo tài khoản |
+| Chọn nền trang | Lựa chọn nền và mã nền | Trình duyệt, không theo tài khoản |
+
+## Mã nền
+
+```text
+[page color: #f8fafc, pattern: dots, line: #94a3b8, gap: 20, weight: 1, angle: 0, opacity: 100]
+
+[page color: #f8fafc
+  [tile: 24 24
+    [circle: 12 12 3, color #94a3b8]
+    [line: 0 0 24 24, color #cbd5e1, weight 1]
+  ]
+]
+```
+
+- `pattern`: `plain`, `grid`, `dots`, `lines`, `columns`, `diagonal`, `cross`, `graph`, `checker`, `triangle`, `hexagon`, `wave`, `zigzag`.
+- `gap` 8 đến 64, `weight` 0.5 đến 8, `angle` 0 đến 360, `opacity` 5 đến 100. Màu viết `#rrggbb`.
+- `tile`: cạnh 4 đến 200, tối đa 50 hình. `line: x1 y1 x2 y2`, `curve: x1 y1 cx cy x2 y2`, `circle: x y r`, `rect: x y rộng cao`. Hình tròn và chữ nhật được tô đặc, ghi thêm `weight` thì chỉ vẽ viền. Có `tile` thì không ghi `pattern`, `gap`, `weight`.
+- Mã là chữ không tin cậy: chỉ được đọc, không chạy, không tải gì từ ngoài. Một lỗi là từ chối cả mã, báo số dòng, giữ nền cũ. Tối đa 4000 ký tự.
+- Chỉ áp dụng ở giao diện sáng. Giao diện tối giữ nền mặc định.
+- Màu làm chữ khó đọc: cảnh báo, không từ chối.
+- Có xem trước, nút "Về mặc định", danh sách mẫu để điền sẵn mã, "Sao chép mã" và "Sao chép cho AI".
 
 ## Vai trò và quyền
 

@@ -1,6 +1,6 @@
 # Tự chỉnh bố cục bảng Thí nghiệm
 
-Trạng thái: chủ dự án đã duyệt (chat 2026-12-27), chưa có mã. Kế hoạch: `TECH.md`. Nguồn: ý của chủ dự án (chat 2026-12-27), chưa có phòng thí nghiệm nào yêu cầu. Mở rộng: tab Thí nghiệm, `sample-view`, `step-fields`. Mở lại phần "tự thiết kế bố cục" đã loại ở D-72 và D-74. Bản bấm thử: `ui-compare/prototype-table-layout.html`, phương án A.
+Trạng thái: chủ dự án đã duyệt (chat 2026-12-27), chưa có mã. Kế hoạch: `TECH.md`. Nguồn: ý của chủ dự án (chat 2026-12-27), chưa có phòng thí nghiệm nào yêu cầu. Mở rộng: tab Thí nghiệm, `sample-view`, `step-fields`. Mở lại phần "tự thiết kế bố cục" đã loại ở D-72 và D-74. Bản bấm thử (đã xóa 2026-12-28): `ui-compare/prototype-table-layout.html`, phương án A.
 
 ## Tóm tắt
 

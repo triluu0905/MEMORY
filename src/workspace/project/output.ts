@@ -463,7 +463,7 @@ function wsTray(p: Project, columns: boolean): string {
           'Mật độ hàng',
         ) +
         '</div>') +
-    '<div class="tg">' +
+    '<div class="tg"><span class="wtl">Thu phóng</span>' +
     zoomCtl() +
     '</div><div class="tg"><span class="wtl">Vị trí quy trình</span>' +
     seg(
@@ -535,7 +535,7 @@ function wsToolbar(p: Project) {
     dn +
     '/' +
     tot +
-    '</b> mẫu thử hoàn thành</span><button type="button" class="btn sm" data-act="wsMore" aria-haspopup="menu" title="Mở rộng, thu nhỏ, xuất dữ liệu"><svg class="i"><use href="#i-dots"/></svg>Thêm</button></div>'
+    '</b><span class="sr"> mẫu thử hoàn thành</span></span><button type="button" class="btn sm" data-act="wsMore" aria-haspopup="menu" title="Mở rộng, thu nhỏ, xuất dữ liệu"><svg class="i"><use href="#i-dots"/></svg>Thêm</button></div>'
   );
 }
 function sumRow(s: Sample, st: TrialStep, i: number, sty: string, fields: string) {

@@ -125,7 +125,7 @@ function list(): string {
     '</div>' +
     '<div class="an-bar"><div class="an-chips" id="anChips">' +
     chips() +
-    '</div><select class="sel" id="anProj" data-an-keep aria-label="Lọc theo dự án"><option value="">Tất cả dự án</option>' +
+    '</div><select data-menu="1" class="sel" id="anProj" data-an-keep aria-label="Lọc theo dự án"><option value="">Tất cả dự án</option>' +
     projects
       .map(
         (p) =>
@@ -153,10 +153,10 @@ const opt = (v: string, label: string, sel: boolean) =>
 function linkAdder(e: Entry): string {
   const samples = e.p.samples || [];
   return (
-    '<div class="an-add"><select class="sel" id="anLs" aria-label="Mẫu">' +
+    '<div class="an-add"><select data-menu="1" class="sel" id="anLs" aria-label="Mẫu">' +
     sampleOptionsHtml(e.p) +
     '</select>' +
-    '<select class="sel" id="anLst" aria-label="Bước">' +
+    '<select data-menu="1" class="sel" id="anLst" aria-label="Bước">' +
     stepOptionsHtml(e.p, firstSample(e.p)) +
     '</select><button type="button" class="btn sm" data-an="link">' +
     ico('plus') +
@@ -260,7 +260,7 @@ function detail(e: Entry): string {
       : '') +
     '</div>' +
     (can ? '' : '<div class="hint">Bạn chỉ có quyền xem và tải xuống kết quả này.</div>') +
-    '<div class="card an-form"><label class="an-f"><span>Loại phép đo</span><select class="sel" data-an-f="type"' +
+    '<div class="card an-form"><label class="an-f"><span>Loại phép đo</span><select data-menu="1" class="sel" data-an-f="type"' +
     d +
     '>' +
     ANALYSIS_TYPES.map((t) => opt(t, t, t === a.type)).join('') +

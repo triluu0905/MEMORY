@@ -16,7 +16,9 @@ function paint(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
   const opt = sel.selectedOptions[0];
   const dot =
     sel.dataset.menu === 'dot' && opt ? '<i class="sm-dot sm-dot-' + opt.value + '"></i>' : '';
-  btn.innerHTML = dot + '<span class="sm-txt"></span>';
+  // An option marked translate="no" (a language's own name) keeps its text in the button and the menu.
+  const keep = opt?.getAttribute('translate') === 'no' ? ' translate="no"' : '';
+  btn.innerHTML = dot + '<span class="sm-txt"' + keep + '></span>';
   (btn.querySelector('.sm-txt') as HTMLElement).textContent = opt
     ? cleanLabel(opt.textContent || '')
     : '';
@@ -61,6 +63,8 @@ function open(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
     b.setAttribute('role', 'menuitemradio');
     b.setAttribute('aria-checked', String(on));
     b.classList.toggle('on', on);
+    const source = Array.from(sel.options).find((o) => o.value === val);
+    if (source?.getAttribute('translate') === 'no') b.setAttribute('translate', 'no');
     if (dots) b.insertAdjacentHTML('afterbegin', '<i class="sm-dot sm-dot-' + val + '"></i>');
     if (on) b.focus();
   });
@@ -71,6 +75,8 @@ function open(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
     if (val === sel.value) return;
     sel.value = val;
     paint(btn, sel);
+    // Like a native select: some screens listen for "input", others for "change".
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
     sel.dispatchEvent(new Event('change', { bubbles: true }));
     // The menu closes first; then put focus back, on the new button if the view re-rendered.
     setTimeout(
@@ -116,6 +122,8 @@ function connect(sel: HTMLSelectElement, btn: HTMLButtonElement): void {
     }
   });
   sel.addEventListener('change', () => paint(btn, sel));
+  // A screen may swap the options (steps of the chosen sample); the button follows.
+  new MutationObserver(() => paint(btn, sel)).observe(sel, { childList: true });
 }
 
 function scan(): void {

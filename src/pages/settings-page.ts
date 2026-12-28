@@ -2,7 +2,8 @@ import { ApiError, request, type Account, type Workspace } from '../lib/api';
 import { auth } from '../lib/auth';
 import { confirmAction, notice } from '../ui/dialog';
 import { installTranslations, setLanguage, translateText } from '../lib/i18n';
-import { backgroundChoice, setBackgroundChoice, type Background } from '../shell/background';
+import type { Background } from '../shell/background';
+import { backgroundPanel, wireBackgroundPanel } from '../shell/background-panel';
 import { onThemeChange, setThemeChoice, themeChoice, type ThemeChoice } from '../shell/theme';
 
 /** Account settings (specs/settings): account, security, appearance and data. */
@@ -48,7 +49,8 @@ const VIEW = `<div class="set">
 </section>
 <section><h2>Giao diện và dữ liệu</h2>
  <fieldset class="set-theme"><legend>Giao diện</legend>${radio('light', 'Sáng')}${radio('dark', 'Tối')}${radio('auto', 'Theo máy')}</fieldset>
- <fieldset class="set-theme"><legend>Nền trang</legend>${swatch('grid', 'Kẻ ô')}${swatch('dots', 'Chấm')}${swatch('plain', 'Trơn')}</fieldset>
+ <fieldset class="set-theme"><legend>Nền trang</legend>${swatch('grid', 'Kẻ ô')}${swatch('dots', 'Chấm')}${swatch('plain', 'Trơn')}${swatch('custom', 'Tự đặt')}</fieldset>
+ ${backgroundPanel}
  <div class="set-row"><span>Dự án trong không gian cá nhân của bạn</span><button type="button" id="setExport">Xuất dữ liệu cá nhân (JSON)</button></div>
  <p class="err" id="exportErr" role="alert"></p>
 </section>
@@ -255,10 +257,7 @@ function render(main: HTMLElement, account: Account): void {
   themes.forEach((input) => (input.onchange = () => setThemeChoice(input.value as ThemeChoice)));
   onThemeChange(markTheme);
 
-  main.querySelectorAll<HTMLInputElement>('input[name=background]').forEach((input) => {
-    input.checked = input.value === backgroundChoice();
-    input.onchange = () => setBackgroundChoice(input.value as Background);
-  });
+  wireBackgroundPanel(main);
 
   const exportButton = el<HTMLButtonElement>('setExport');
   exportButton.onclick = () => {

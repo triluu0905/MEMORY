@@ -18,14 +18,11 @@
 @media(pointer:coarse){.fci{height:44px}}
 .lab.dense td{padding-top:3.2px;padding-bottom:3.2px}.lab.dense td.no{padding-top:3.2px;padding-bottom:3.2px}
 
-.zoomctl{display:inline-flex;gap:4px;align-items:center}.zoomctl .zv{min-width:44px;font-variant-numeric:tabular-nums}.zoomctl .btn[disabled]{opacity:.45;cursor:default}
-.wtool .zoomctl .btn.sm{height:27.2px;font-size:var(--fs-ctl);font-weight:600;line-height:1}
 .wscard{overflow:hidden}.wscard:has(#wsTray){overflow:visible}
 .wtanc{position:relative;display:inline-flex}
 .wtray{position:absolute;top:calc(100% + 4px);left:0;z-index:30;display:flex;flex-direction:column;gap:9.6px;align-items:flex-start;width:max-content;max-width:min(420px,calc(100vw - 25.6px));padding:11.2px;border:1px solid var(--line);border-radius:9.6px;background:var(--card);box-shadow:var(--sh2)}
 .wtray .tg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.wtray .chips{display:flex;flex-wrap:wrap;gap:4.8px}
 .wtray .seg button{height:24px;padding:0 9.6px;font-size:var(--fs-ctl);font-weight:600;line-height:1}
-.wtray .zoomctl .btn.sm{height:24px;font-size:var(--fs-ctl)}
 
 /* Trash page (specs/trash) */
 /* Row lists with actions (Trash, Archive): second column is the name, last cell `.ra` holds the buttons; stacks into blocks on narrow screens. */
@@ -36,7 +33,7 @@
 @media(max-width:860px){.rowtbl thead{display:none}.rowtbl,.rowtbl tbody,.rowtbl tr,.rowtbl td{display:block}.rowtbl tr{padding:10px 12px;border-bottom:1px solid var(--g200)}.rowtbl td{padding:2px 0;border:0;white-space:normal}.rowtbl td:empty{display:none}.ovt.rowtbl td:first-child:not(.agh){padding-left:0}.rowtbl td[data-label]::before{content:attr(data-label)": ";color:var(--gt2);font-size:11px}.rowtbl td:first-child::before,.rowtbl td:nth-child(2)::before{content:none}.rowtbl .ract{justify-content:flex-start;margin-top:6px}}
 .wtray .tcols{min-width:0}
 .wtray .tcols .chips{display:grid;grid-template-columns:repeat(2,max-content);gap:6px 24px;justify-content:start}
-.wtray .tg{gap:8px;width:100%;padding-top:9.6px;border-top:1px solid var(--line)}.wtray .tg .wtl{min-width:96px}
+.wtray .tg{gap:8px;width:100%;padding-top:9.6px;border-top:1px solid var(--line)}.wtray .tg .wtl{min-width:128px}
 .wtray .chipt{display:inline-flex;align-items:center;gap:6px;padding:2px 0;border:0;background:none;font:inherit;font-size:var(--fs-ctl);font-weight:600;color:var(--tx-off);cursor:pointer}
 .wtray .chipt::before{content:"";width:14px;height:14px;box-sizing:border-box;border:1.5px solid var(--g500);border-radius:4px;background:var(--card);flex:none}
 .wtray .chipt.on{color:var(--tx-ctl)}
@@ -49,6 +46,9 @@
 .wtray .seg button.icn{width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--tx-off)}
 .wtray .seg button.icn .i{width:16px;height:16px}
 .wtray .seg button.icn.on,.wtray .seg button.icn.on:hover{background:var(--g500);color:#fff}
+.wtray .seg button{color:var(--tx-ctl);cursor:pointer}
+.wtray .seg button.zv{min-width:44px;font-variant-numeric:tabular-nums}
+.wtray .seg button:disabled{opacity:.45;cursor:default}
 
 /* First column lines up with the card title (16px, see .ch). */
 .ovt th:first-child,.ovt td:first-child{padding-left:16px}

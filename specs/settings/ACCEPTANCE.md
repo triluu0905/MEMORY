@@ -60,6 +60,9 @@ Mọi ca R1 phải đạt. Chỉ dùng cơ sở dữ liệu thử.
 | B12 | R14 | Không còn hộp thoại cũ và số đếm | đạt 2026-12-27 |
 | B13 | M5 | Mã phòng lab chứa thẻ HTML hiện nguyên văn | đạt 2026-12-27 |
 | B14 | Bố cục | 1280 px và 375 px: đúng khung chung, một cột ở 375 px, không cuộn ngang, ô nhập chữ 16 px | đạt 2026-12-27 |
+| B15 | Mã nền | Mã đúng (12 mẫu và hình tự vẽ) được vẽ; mã sai, quá dài, quá nhiều hình hoặc có nội dung lạ bị từ chối cả mã | đạt 2026-12-28 (kiểm tự động `tests/page-background.mjs`) |
+| B16 | Mã nền | Xem trước đổi theo mã; bấm "Dùng mã này" thì nền trang đổi và giữ sau khi tải lại; "Về mặc định" trở lại Kẻ ô | đạt 2026-12-28 (bản chạy thử với người dùng giả) |
+| B17 | Mã nền | Giao diện tối giữ nền mặc định; 1280 px và 375 px không cuộn ngang | đạt 2026-12-28 (bản chạy thử với người dùng giả) |
 
 ## Chủ dự án kiểm tay
 
