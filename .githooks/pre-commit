@@ -14,7 +14,7 @@ git checkout-index -a --prefix="$tmp/" || exit 1
 ln -s "$PWD/node_modules" "$tmp/node_modules"
 cd "$tmp" || exit 1
 
-if ! node --test tests/i18n-coverage.mjs tests/i18n-literals.mjs tests/i18n-terms.mjs >out.txt 2>&1; then
+if ! node --test tests/i18n-coverage.mjs tests/i18n-literals.mjs tests/i18n-terms.mjs tests/i18n-screen-text.mjs >out.txt 2>&1; then
   grep -E "^\s+[0-9]+: '|error:" out.txt | head -30
   echo "pre-commit: English text is missing (npm run check:i18n). Add it to src/lib/language-map.json or a pattern in src/lib/i18n.ts."
   exit 1

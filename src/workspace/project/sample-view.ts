@@ -2,6 +2,8 @@
 // Drawing never writes workspace data. Its rows do not use `table.lab tr[data-sid]`, so the row menu,
 // sample copy and paste, and grid paste of the editing table never act on it.
 
+import { localDecimals } from '../../ui/number';
+import { iconSvg } from '../../ui/icon';
 import { S } from '../core/state';
 import { COND } from '../core/constants';
 import { esc, fdate } from '../core/util';
@@ -99,9 +101,9 @@ function groupRows(g: Group, pr: Process, columns: Column[], shut: boolean): str
     esc(s.id) +
     '" aria-expanded="' +
     !shut +
-    '"><svg class="i chev' +
-    (shut ? '' : ' open') +
-    '"><use href="#i-right"/></svg><b class="mono">' +
+    '">' +
+    iconSvg('right', { cls: shut ? 'chev' : 'chev open' }) +
+    '<b class="mono">' +
     esc(s.code) +
     '</b></button></th><td><span class="svprog' +
     (g.total && g.done === g.total ? ' all' : '') +
@@ -153,8 +155,7 @@ export function sampleTable(p: Project, pr: Process, dense: boolean, zoom: numbe
     view.groups.map((g) => groupRows(g, pr, view.columns, shut.includes(g.sample.id))).join('');
   const avg = view.average;
   if (avg) {
-    const format = (n: number) =>
-      n.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const format = (n: number) => localDecimals(n, locale());
     h +=
       '<tfoot><tr><th scope="row" class="svid"><span>Trung bình</span> <span class="mono">' +
       esc(avg.codes.join(', ')) +

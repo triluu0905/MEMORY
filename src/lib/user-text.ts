@@ -3,9 +3,9 @@
 const TYPED_FIELDS = new Set(
   'name title code purpose detail note taskNote procText lab username srcName unit v'.split(' '),
 );
-// Names the app gives new or unnamed items, and copies of them. They are interface text, so they keep translating.
+// Names the app gives new or unnamed items. They are interface text, so they keep translating.
 const APP_NAMES =
-  /^(Dự án( mới( \d+)?| chưa đặt tên)?|Mẫu|Mẫu cần xác định|Sơ đồ( \d+)?|Quy trình( chung)?)( \(bản sao\))*$/;
+  /^(Dự án( mới( \d+)?| chưa đặt tên)?|Mẫu|Mẫu cần xác định|Sơ đồ( \d+)?|Quy trình( chung)?)$/;
 
 /** `marked`: typed only in custom fields. The page shows it in elements with translate="no", see i18n.ts. */
 export type UserText = { typed: ReadonlySet<string>; marked: ReadonlySet<string> };
@@ -17,7 +17,8 @@ export function userText(data: unknown, appNames: string[] = []): UserText {
   const elsewhere = new Set<string>();
   const walk = (value: unknown, key: string, field: boolean): void => {
     if (typeof value === 'string') {
-      const text = value.trim();
+      // The app adds the ending of a copy; what stands before it may be typed.
+      const text = value.trim().replace(/( \(bản sao\))+$/, '');
       if (text && TYPED_FIELDS.has(key) && !APP_NAMES.test(text) && !skip.has(text)) {
         typed.add(text);
         (field ? inFields : elsewhere).add(text);

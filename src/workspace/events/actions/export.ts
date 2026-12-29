@@ -1,3 +1,4 @@
+import { iconSvg } from '../../../ui/icon';
 import { $ } from '../../core/util';
 import { register } from '.';
 import { toast } from '../../core/feedback';
@@ -52,7 +53,7 @@ register('xfmt', (ctx) => {
     x.classList.toggle('on', x === b);
     x.setAttribute('aria-pressed', String(x === b));
   });
-  $('xbtn').innerHTML = '<svg class="i"><use href="#i-down"/></svg>Xuất ' + b.textContent;
+  $('xbtn').innerHTML = iconSvg('down') + 'Xuất ' + b.textContent;
 });
 
 register('doExport', (ctx) => {

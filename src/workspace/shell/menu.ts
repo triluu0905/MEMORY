@@ -1,8 +1,14 @@
+import { cardHead } from '../../ui/card-head';
+import { showDate } from '../../ui/date';
+import { iconSvg } from '../../ui/icon';
+import { iptClass } from '../../ui/field';
+import { btnClass } from '../../ui/button';
+import { paCanEdit } from '../../access/project-access-ui';
+import { pageHead } from '../../ui/page-head';
 import { crumb } from './topbar';
 import { S } from '../core/state';
 import { active, archived, codeOf, walk } from '../core/tree';
 import { $, emptyBlock, esc, fdate } from '../core/util';
-import { locale } from '../../lib/i18n';
 import { assigneesOf, taskStatus, todayLocal } from '../../lib/task-status';
 import { nextOpenStep, trialProgress } from '../../lib/trial-progress';
 import { PEOPLE, loadPeople } from '../project/process';
@@ -50,19 +56,21 @@ function vArchive() {
       '</span></td><td data-label="Tên"><b>' +
       esc(r.p.name) +
       '</b></td><td data-label="Lưu trữ lúc">' +
-      new Date(r.at).toLocaleDateString(locale(), {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      }) +
+      showDate(r.at) +
       '</td>' +
       (hasSamples ? count('Số mẫu', r.samples) : '') +
       (hasSubs ? count('Dự án con', r.subs) : '') +
-      '<td class="ra"><div class="ract"><button class="btn sm" data-act="archOpen" data-pid="' +
+      '<td class="ra"><div class="ract"><button ' +
+      btnClass(['sm']) +
+      ' data-act="archOpen" data-pid="' +
       id +
-      '">Mở xem</button><button class="btn sm" data-act="unarchive" data-pid="' +
+      '">Mở xem</button><button ' +
+      btnClass(['sm']) +
+      ' data-act="unarchive" data-pid="' +
       id +
-      '"><svg class="i"><use href="#i-unarchive"/></svg>Khôi phục</button></div></td></tr>'
+      '">' +
+      iconSvg('unarchive') +
+      'Khôi phục</button></div></td></tr>'
     );
   };
   // Group names only help when there are two groups.
@@ -81,13 +89,18 @@ function vArchive() {
     group('Cũ hơn', older) +
     '</tbody></table></div>';
   return (
-    '<div class="view arch"><div class="phead"><div><h1>Lưu trữ</h1><p>Dự án đã hoàn thành. Dữ liệu vẫn xem và xuất được, và có thể khôi phục.</p></div>' +
-    (ar.length
-      ? '<div class="ptools"><input class="ipt" type="search" data-archq placeholder="Tìm dự án đã lưu trữ" value="' +
-        esc(S.open.archQ || '') +
-        '" aria-label="Tìm dự án đã lưu trữ"></div>'
-      : '') +
-    '</div>' +
+    '<div class="view arch lst">' +
+    pageHead(
+      'Lưu trữ',
+      'Dự án đã hoàn thành. Dữ liệu vẫn xem và xuất được, và có thể khôi phục.',
+      ar.length
+        ? '<div class="ptools"><input ' +
+            iptClass() +
+            ' type="search" data-archq placeholder="Tìm dự án đã lưu trữ" value="' +
+            esc(S.open.archQ || '') +
+            '" aria-label="Tìm dự án đã lưu trữ"></div>'
+        : '',
+    ) +
     (list.length
       ? '<div class="card">' + table + '</div>'
       : '<div class="card">' +
@@ -178,23 +191,16 @@ function taskCard(title: string, sub: string, rows: any[], showWho: boolean, emp
   var MAX = 5;
   if (!rows.length)
     return (
-      '<div class="card mmtask"><div class="ch"><div><h3>' +
-      title +
-      '</h3><p>' +
-      sub +
-      '</p></div></div><p class="mt">' +
+      '<div class="card mmtask">' +
+      cardHead({ title: title, note: sub }) +
+      '<p class="mt">' +
       empty +
       '</p></div>'
     );
   return (
-    '<div class="card mmtask"><div class="ch"><div><h3>' +
-    title +
-    '</h3><p>' +
-    sub +
-    '</p></div>' +
-    '<span class="tagm">' +
-    rows.length +
-    '</span></div><div class="trows">' +
+    '<div class="card mmtask">' +
+    cardHead({ title: title, note: sub, end: '<span class="tagm">' + rows.length + '</span>' }) +
+    '<div class="trows">' +
     rows
       .slice(0, MAX)
       .map(function (t) {
@@ -208,11 +214,7 @@ function taskCard(title: string, sub: string, rows: any[], showWho: boolean, emp
 }
 function vMenu() {
   crumb(['Không gian làm việc', 'Tổng quan']);
-  var ps = active(),
-    done = ps.filter(function (p) {
-      return p.status === 'done';
-    }).length,
-    run = ps.length - done;
+  var ps = active();
   /* 80/20: the one thing a user does here is continue the latest unfinished trial. */
   var running = ps
     .filter(function (p) {
@@ -241,10 +243,6 @@ function vMenu() {
       return true;
     });
   });
-  /* Totals: same strip as the project overview KPI row (.ovgrid/.ovk). */
-  var el = function (v: number, lb: string) {
-    return '<div class="ovk"><div class="v">' + v + '</div><div class="lb">' + lb + '</div></div>';
-  };
   loadPeople();
   var tasksHtml = '';
   if (PEOPLE.me) {
@@ -290,13 +288,29 @@ function vMenu() {
   var wk = S.weekly.reduce(function (a, b) {
     return a + b;
   }, 0);
+  /* Every trial of the project and its sub-projects is done: remind the user to archive it.
+     Archiving takes the sub-projects with it, so their open trials count too. */
+  var finished = function (p: any) {
+    var all: any[] = [];
+    walk([p], function (q) {
+      all = all.concat(q.samples);
+    });
+    var g = trialProgress(all);
+    return g.total > 0 && g.done === g.total;
+  };
+  var closable = running.filter(function (p) {
+    return finished(p) && paCanEdit(p.id);
+  });
   var plist = running
-    .slice(0, 6)
+    .filter(function (p, i) {
+      return i < 6 || closable.indexOf(p) > -1;
+    })
     .map(function (p) {
       var pg = trialProgress(p.samples),
         d = pg.done,
-        t = pg.total;
-      return (
+        t = pg.total,
+        close = closable.indexOf(p) > -1;
+      var row =
         '<button type="button" class="rrow pr" data-goP="' +
         esc(p.id) +
         '"><span class="code">' +
@@ -304,18 +318,32 @@ function vMenu() {
         '</span><b>' +
         esc(p.name) +
         '</b><span class="rs">' +
-        (t ? d + '/' + t + ' lần thử xong' : 'Chưa có mẫu') +
-        '</span><svg class="i"><use href="#i-right"/></svg></button>'
-      );
+        (close ? 'Đã xong hết lần thử' : t ? d + '/' + t + ' lần thử xong' : 'Chưa có mẫu') +
+        '</span>' +
+        iconSvg('right') +
+        '</button>';
+      return close
+        ? '<div class="rdone">' +
+            row +
+            '<button type="button" ' +
+            btnClass(['sm']) +
+            ' data-act="archive" data-pid="' +
+            esc(p.id) +
+            '" title="Đánh dấu hoàn thành và cất vào mục Lưu trữ">' +
+            iconSvg('archive') +
+            'Lưu trữ</button></div>'
+        : row;
     })
     .join('');
   var projCard =
-    running.length > 1
-      ? '<div class="card"><div class="ch"><div><h3>Dự án đang thực hiện</h3><p>Mới cập nhật xếp trước</p></div></div><div class="resume">' +
+    running.length > 1 || closable.length
+      ? '<div class="card">' +
+        cardHead({ title: 'Dự án đang thực hiện', note: 'Mới cập nhật xếp trước' }) +
+        '<div class="resume">' +
         plist +
         '</div></div>'
       : '';
-  var arrow = '<svg class="i"><use href="#i-right"/></svg>';
+  var arrow = iconSvg('right');
   var goBody = pick
     ? '<div class="gobody"><div class="gotxt"><div class="gop"><span class="code">' +
       codeOf(pick.p) +
@@ -331,7 +359,9 @@ function vMenu() {
       pick.done +
       '/' +
       pick.total +
-      ' lần thử xong</span></div></div><button type="button" class="btn pri golink" data-gosample="' +
+      ' lần thử xong</span></div></div><button type="button" ' +
+      btnClass(['pri'], 'golink') +
+      ' data-gosample="' +
       esc(pick.s.id) +
       '" data-pp="' +
       esc(pick.p.id) +
@@ -343,7 +373,9 @@ function vMenu() {
         codeOf(running[0]) +
         '</span><b>' +
         esc(running[0].name) +
-        '</b></div><div class="gonext"><small>Chưa có mẫu cần làm tiếp</small><b>Thêm mẫu để bắt đầu ghi số liệu</b></div></div><button type="button" class="btn pri golink" data-goP="' +
+        '</b></div><div class="gonext"><small>Chưa có mẫu cần làm tiếp</small><b>Thêm mẫu để bắt đầu ghi số liệu</b></div></div><button type="button" ' +
+        btnClass(['pri'], 'golink') +
+        ' data-goP="' +
         esc(running[0].id) +
         '">Mở dự án' +
         arrow +
@@ -352,28 +384,35 @@ function vMenu() {
           'flask',
           'Chưa có dự án đang thực hiện',
           'Tạo dự án đầu tiên để bắt đầu ghi số liệu.',
-          '<button class="btn pri" data-act="openFirst"><svg class="i"><use href="#i-plus"/></svg>Tạo dự án</button>',
+          '<button ' +
+            btnClass(['pri']) +
+            ' data-act="openFirst">' +
+            iconSvg('plus') +
+            'Tạo dự án</button>',
         );
+  /* The activity chart takes a column only when it has something to draw. */
+  var actCard = wk
+    ? '<div class="mmR"><div class="card">' +
+      cardHead({
+        title: 'Hoạt động thí nghiệm',
+        note: 'Bước mỗi tuần · 12 tuần',
+        end: '<span class="tagm">n = ' + wk + '</span>',
+      }) +
+      '<div class="chart" id="cAct"><svg id="actSvg" height="230"></svg><div class="tip" id="actTip"></div></div></div></div>'
+    : '';
   return (
-    '<div class="view"><div class="ovgrid" style="--ovn:3">' +
-    el(ps.length, 'Dự án') +
-    el(run, 'Đang thực hiện') +
-    el(done, 'Đã hoàn thành') +
-    '</div><div class="mm two"><div class="mmL">' +
-    '<div class="card mmgo"><div class="ch"><div><h3>Làm tiếp</h3><p>Thí nghiệm gần nhất chưa xong</p></div></div>' +
+    '<div class="view"><div class="mm ' +
+    (wk ? 'two' : 'one') +
+    '"><div class="mmL">' +
+    '<div class="card mmgo">' +
+    cardHead({ title: 'Làm tiếp', note: 'Thí nghiệm gần nhất chưa xong' }) +
     goBody +
     '</div>' +
     tasksHtml +
     projCard +
-    '</div><div class="mmR">' +
-    '<div class="card"><div class="ch"><div><h3>Hoạt động thí nghiệm</h3><p>Bước mỗi tuần · 12 tuần</p></div>' +
-    (wk ? '<span class="tagm">n = ' + wk + '</span>' : '') +
     '</div>' +
-    (wk
-      ? '<div class="chart" id="cAct"><svg id="actSvg" height="230"></svg><div class="tip" id="actTip"></div></div>'
-      : '<p class="mt">Chưa có hoạt động trong 12 tuần qua. Hoàn thành một bước để thấy biểu đồ.</p>') +
-    '</div>' +
-    '</div></div></div>'
+    actCard +
+    '</div></div>'
   );
 }
 function drawAct() {

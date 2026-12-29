@@ -1,3 +1,7 @@
+import { cardHead } from '../../ui/card-head';
+import { iconSvg } from '../../ui/icon';
+import { iptClass, taClass } from '../../ui/field';
+import { btnClass } from '../../ui/button';
 import { trialProgress } from '../../lib/trial-progress';
 import { paEditors, paOwners, paOwns } from '../../access/project-access-ui';
 import {
@@ -170,12 +174,16 @@ function taskDlg(p: any, procId: string, stepId: string) {
       (solo(p, st)
         ? ''
         : '<fieldset class="tk-fs"><legend>Người nhận</legend>' + whoList + '</fieldset>') +
-      '<div class="fr"><label for="tkDue">Hạn chót</label><input type="date" class="ipt" id="tkDue" value="' +
+      '<div class="fr"><label for="tkDue">Hạn chót</label><input type="date" ' +
+      iptClass() +
+      ' id="tkDue" value="' +
       esc(st.due || '') +
       '"' +
       dis +
       '></div>' +
-      '<div class="fr"><label for="tkNote">Ghi chú</label><textarea class="ta" id="tkNote" rows="4" data-tkcount="' +
+      '<div class="fr"><label for="tkNote">Ghi chú</label><textarea ' +
+      taClass() +
+      ' id="tkNote" rows="4" data-tkcount="' +
       NOTE_MAX +
       '"' +
       dis +
@@ -184,11 +192,15 @@ function taskDlg(p: any, procId: string, stepId: string) {
       '</textarea>' +
       counter((st.taskNote || '').length, NOTE_MAX) +
       '</div>' +
-      '<div class="df"><button type="button" class="btn" data-act="close">' +
+      '<div class="df"><button type="button" ' +
+      btnClass() +
+      ' data-act="close">' +
       (owns ? 'Hủy' : 'Đóng') +
       '</button>' +
       (owns
-        ? '<button type="button" class="btn pri" data-act="taskSave" id="tkSave">Lưu</button>'
+        ? '<button type="button" ' +
+          btnClass(['pri']) +
+          ' data-act="taskSave" id="tkSave">Lưu</button>'
         : '') +
       '</div></div>',
   );
@@ -222,7 +234,7 @@ function taskSave(p: any) {
   touch(p);
   logA(
     'Giao bước <b>' +
-      esc(f.st.title || '') +
+      esc(f.st.title || String(f.i + 1)) +
       '</b> cho ' +
       esc(ids.length ? ids.map(nameOf).join(', ') : 'chưa ai') +
       (due ? ', hạn ' + esc(due) : ''),
@@ -242,13 +254,21 @@ function purposeBlock(p: any) {
     t = (p.purpose || '').trim(),
     ed = owns && purposeEditing === p.id;
   return (
-    '<section class="card ovc tk-blk" aria-labelledby="ovh-purpose"><div class="ch"><div><h2 id="ovh-purpose">Mục đích</h2></div>' +
-    (owns && !ed
-      ? '<button type="button" class="btn sm" data-act="purposeEdit"><svg class="i"><use href="#i-edit"/></svg>' +
-        (t ? 'Sửa' : 'Ghi mục đích') +
-        '</button>'
-      : '') +
-    '</div>' +
+    '<section class="card ovc tk-blk" aria-labelledby="ovh-purpose">' +
+    cardHead({
+      title: 'Mục đích',
+      end:
+        owns && !ed
+          ? '<button type="button" ' +
+            btnClass(['sm']) +
+            ' data-act="purposeEdit">' +
+            iconSvg('edit') +
+            (t ? 'Sửa' : 'Ghi mục đích') +
+            '</button>'
+          : '',
+      tag: 'h2',
+      id: 'ovh-purpose',
+    }) +
     (ed
       ? '<div class="tk-pedit">' +
         inlineEditHtml({
@@ -272,7 +292,9 @@ function purposeBlock(p: any) {
 function ownersBlock(p: any) {
   var n = paOwners(p.id);
   return (
-    '<section class="card ovc tk-blk" aria-labelledby="ovh-owners"><div class="ch"><div><h2 id="ovh-owners">Chủ dự án</h2></div></div><p class="tk-purpose' +
+    '<section class="card ovc tk-blk" aria-labelledby="ovh-owners">' +
+    cardHead({ title: 'Chủ dự án', tag: 'h2', id: 'ovh-owners' }) +
+    '<p class="tk-purpose' +
     (n.length ? '' : ' mt') +
     '">' +
     (n.length ? esc(n.join(', ')) : 'Chưa có chủ') +
@@ -350,24 +372,29 @@ function tasksBlock(p: any) {
         : all,
     multi = p.processes.length > 1;
   return (
-    '<section class="card ovc tk-blk" aria-labelledby="ovh-tasks"><div class="ch"><div><h2 id="ovh-tasks">' +
-    (one ? 'Hạn chót và tiến độ' : 'Phụ trách bước') +
-    '</h2>' +
-    countLine([
-      ['Chưa bắt đầu', c.chua],
-      ['Đang làm', c.dang],
-      ['Hoàn thành', c.xong],
-      ['Quá hạn', c.late],
-    ]) +
-    '</div>' +
-    (one
-      ? ''
-      : '<div class="tk-flt" role="group" aria-label="Lọc theo người phụ trách"><button type="button" class="btn sm" data-act="taskMine" data-v="0" aria-pressed="' +
-        !taskFilterMine +
-        '">Tất cả</button><button type="button" class="btn sm" data-act="taskMine" data-v="1" aria-pressed="' +
-        taskFilterMine +
-        '">Của tôi</button></div>') +
-    '</div>' +
+    '<section class="card ovc tk-blk" aria-labelledby="ovh-tasks">' +
+    cardHead({
+      title: one ? 'Hạn chót và tiến độ' : 'Phụ trách bước',
+      below: countLine([
+        ['Chưa bắt đầu', c.chua],
+        ['Đang làm', c.dang],
+        ['Hoàn thành', c.xong],
+        ['Quá hạn', c.late],
+      ]),
+      end: one
+        ? ''
+        : '<div class="tk-flt" role="group" aria-label="Lọc theo người phụ trách"><button type="button" ' +
+          btnClass(['sm']) +
+          ' data-act="taskMine" data-v="0" aria-pressed="' +
+          !taskFilterMine +
+          '">Tất cả</button><button type="button" ' +
+          btnClass(['sm']) +
+          ' data-act="taskMine" data-v="1" aria-pressed="' +
+          taskFilterMine +
+          '">Của tôi</button></div>',
+      tag: 'h2',
+      id: 'ovh-tasks',
+    }) +
     (list.length
       ? p.processes
           .map(function (pr: any) {

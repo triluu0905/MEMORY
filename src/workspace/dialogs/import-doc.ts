@@ -1,3 +1,5 @@
+import { iconSvg } from '../../ui/icon';
+import { btnClass, xClass } from '../../ui/button';
 import { findP, touch } from '../core/tree';
 import { route } from '../core/route';
 import { procById, procSamples } from '../project/process';
@@ -95,7 +97,9 @@ function impDlg() {
     h +=
       '<div class="hint">Dán văn bản quy trình. Dòng tiêu đề (Bước 1, 1., #) tách thành từng bước.</div><textarea class="pin" rows="10" data-imptext aria-label="Văn bản quy trình" placeholder="Dán văn bản quy trình tại đây">' +
       esc(IMP.text || '') +
-      '</textarea><div class="prow"><button type="button" class="btn pri" data-act="impParse">Tách thành các bước</button></div></div>';
+      '</textarea><div class="prow"><button type="button" ' +
+      btnClass(['pri']) +
+      ' data-act="impParse">Tách thành các bước</button></div></div>';
     $('dlg').innerHTML = h;
     return;
   }
@@ -121,22 +125,32 @@ function impDlg() {
       esc(r.d) +
       '</textarea></div><div class="impb">' +
       (i
-        ? '<button type="button" class="x" data-act="impMerge" data-i="' +
+        ? '<button type="button" ' +
+          xClass() +
+          ' data-act="impMerge" data-i="' +
           i +
           '" title="Gộp vào bước trên" aria-label="Gộp vào bước trên">↑+</button>'
         : '') +
-      '<button type="button" class="x" data-act="impDel" data-i="' +
+      '<button type="button" ' +
+      xClass() +
+      ' data-act="impDel" data-i="' +
       i +
       '" aria-label="Xóa bước nhập ' +
       (i + 1) +
-      '"><svg class="i"><use href="#i-x"/></svg></button></div></div>';
+      '">' +
+      iconSvg('x') +
+      '</button></div></div>';
   });
   h +=
     '</div><div class="prow"><label class="phint"><input type="radio" name="impmode" data-impmode="append"' +
     (IMP.mode === 'append' ? ' checked' : '') +
     '> Thêm vào cuối</label><label class="phint"><input type="radio" name="impmode" data-impmode="map"' +
     (IMP.mode === 'map' ? ' checked' : '') +
-    '> Ghi đè các bước hiện có theo thứ tự (giữ số liệu)</label></div><div class="prow"><button type="button" class="btn" data-act="impBack">Quay lại</button><button type="button" class="btn pri" data-act="impApply"' +
+    '> Ghi đè các bước hiện có theo thứ tự (giữ số liệu)</label></div><div class="prow"><button type="button" ' +
+    btnClass() +
+    ' data-act="impBack">Quay lại</button><button type="button" ' +
+    btnClass(['pri']) +
+    ' data-act="impApply"' +
     (IMP.rows.length ? '' : ' disabled') +
     '>Áp dụng ' +
     IMP.rows.length +

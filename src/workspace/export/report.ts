@@ -1,9 +1,13 @@
+import { cardHead } from '../../ui/card-head';
+import { iconSvg } from '../../ui/icon';
+import { selClass, taClass } from '../../ui/field';
+import { btnClass } from '../../ui/button';
+import { pageHead } from '../../ui/page-head';
 import { resultText } from '../../lib/result-fields';
 import { fieldLinesHtml, trialStepOf } from '../../lib/field-export';
 import { COND } from '../core/constants';
 import { all, codeOf, finalYield, findP, pathOf } from '../core/tree';
-import { locale } from '../../lib/i18n';
-import { $, esc, fdate, fmt, num } from '../core/util';
+import { $, esc, fdate, fmt, num, today } from '../core/util';
 import { S } from '../core/state';
 import { chartSVG, charts } from '../calc/chart-plot';
 import { crumb } from '../shell/topbar';
@@ -133,11 +137,7 @@ function reportHTML() {
     '<div class="rp-h"><div>' +
     (lab ? '<b>' + esc(lab) + '</b><small>Báo cáo dự án</small>' : '<b>Báo cáo dự án</b>') +
     '</div>' +
-    (shown('date')
-      ? '<div class="rp-d"><span>Ngày lập</span> ' +
-        fdate(new Date().toLocaleDateString('sv')) + // local date, not UTC
-        '</div>'
-      : '') +
+    (shown('date') ? '<div class="rp-d"><span>Ngày lập</span> ' + fdate(today()) + '</div>' : '') +
     '</div>';
   h += '<div class="rp-t"><span>' + codeOf(root) + '</span><h1>' + esc(root.name) + '</h1></div>';
   if (XO.info) {
@@ -368,7 +368,9 @@ function vExport() {
   var area = (k: string, l: string, hint: string) =>
     '<label><span>' +
     l +
-    '</span><textarea class="ta" data-xt="' +
+    '</span><textarea ' +
+    taClass() +
+    ' data-xt="' +
     k +
     '" maxlength="1500" placeholder="' +
     hint +
@@ -376,8 +378,13 @@ function vExport() {
     esc(XO[k]) +
     '</textarea></label>';
   return (
-    '<div class="view"><div class="phead"><div><h1 style="margin:4.8px 0 0;font-family:var(--head);font-size:20.8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Xuất dữ liệu</h1></div><div class="legendrow"><span>Xem trước rồi xuất.</span></div></div>' +
-    '<div class="xwrap"><aside class="xside"><div class="card"><div class="ch"><div><h3>Chọn dự án</h3></div></div><div class="sbody"><select data-menu="1" class="sel" id="xp" style="width:100%">' +
+    '<div class="view">' +
+    pageHead('Xuất dữ liệu', 'Xem trước rồi xuất.') +
+    '<div class="xwrap"><aside class="xside"><div class="card">' +
+    cardHead({ title: 'Chọn dự án' }) +
+    '<div class="sbody"><select data-menu="1" ' +
+    selClass() +
+    ' id="xp" style="width:100%">' +
     ps
       .map(function (p) {
         return (
@@ -449,7 +456,11 @@ function vExport() {
         );
       })
       .join('') +
-    '</div><button class="btn pri" data-act="doExport" id="xbtn"><svg class="i"><use href="#i-down"/></svg>Xuất ' +
+    '</div><button ' +
+    btnClass(['pri']) +
+    ' data-act="doExport" id="xbtn">' +
+    iconSvg('down') +
+    'Xuất ' +
     fm.find(function (f) {
       return f[0] === XO.fmt;
     })![1] +

@@ -1,7 +1,11 @@
+import { cardHead } from '../../ui/card-head';
+import { showDate } from '../../ui/date';
+import { iconSvg } from '../../ui/icon';
+import { btnClass } from '../../ui/button';
 import type { Project } from '../../lib/workspace-types';
 import { codeOf, condVal, finalYield, walk } from '../core/tree';
 import { emptyBlock, esc, fmt } from '../core/util';
-import { ago, outRows } from './output';
+import { outRows } from './output';
 import { S } from '../core/state';
 import { href } from '../core/route';
 import { trialProgress } from '../../lib/trial-progress';
@@ -94,7 +98,11 @@ function projTree(p: Project): Project[] {
 function ovBtn() {
   var hid = ovHidden();
   return (
-    '<button type="button" class="btn sm ovbtn" data-act="ovMenu" aria-haspopup="menu" title="Chọn khối hiện trên màn hình Tổng quan"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh' +
+    '<button type="button" ' +
+    btnClass(['sm'], 'ovbtn') +
+    ' data-act="ovMenu" aria-haspopup="menu" title="Chọn khối hiện trên màn hình Tổng quan">' +
+    iconSvg('gear') +
+    'Tùy chỉnh' +
     (hid.length ? ' <small>(' + hid.length + ' ẩn)</small>' : '') +
     '</button>'
   );
@@ -113,9 +121,9 @@ function ptabsBar(p: Project, tab: string) {
         t[3] +
         '" href="' +
         esc(href('project', p.id, t[0])) +
-        '"><svg class="i"><use href="#' +
-        t[2] +
-        '"/></svg><span class="pl"><b>' +
+        '">' +
+        iconSvg(t[2]) +
+        '<span class="pl"><b>' +
         t[1] +
         '</b><small>' +
         t[3] +
@@ -145,7 +153,8 @@ function feedBlock(p: Project, tr: Project[], max: number) {
       })
       .slice(0, max);
   return (
-    '<section class="card ovc tk-blk" aria-labelledby="ovh-feed"><div class="ch"><div><h2 id="ovh-feed">Hoạt động gần đây</h2><p>Trong dự án này</p></div></div>' +
+    '<section class="card ovc tk-blk" aria-labelledby="ovh-feed">' +
+    cardHead({ title: 'Hoạt động gần đây', note: 'Trong dự án này', tag: 'h2', id: 'ovh-feed' }) +
     (lg.length
       ? '<ul class="feed">' +
         lg
@@ -159,7 +168,7 @@ function feedBlock(p: Project, tr: Project[], max: number) {
                   .replace(/&gt;/g, '>'),
               ) +
               '<span class="t">' +
-              ago(l.t) +
+              showDate(l.t || null) +
               '</span></li>'
             );
           })
@@ -210,9 +219,9 @@ function vOverview(p: Project) {
     return (
       '<div class="ovk"' +
       (act ? ' data-ptab="' + act + '"' : '') +
-      '><span class="sym"><svg class="i"><use href="#' +
-      ic +
-      '"/></svg></span><div class="v">' +
+      '><span class="sym">' +
+      iconSvg(ic) +
+      '</span><div class="v">' +
       v +
       '</div><div class="lb">' +
       lb +
@@ -311,9 +320,21 @@ function vOverview(p: Project) {
     })
     .join('');
   var left =
-    '<section class="card ovc" aria-labelledby="ovh-samples"><div class="ch"><div><h2 id="ovh-samples">Mẫu thí nghiệm</h2><p>Bấm một mẫu để mở trong tab Thí nghiệm</p></div><a class="btn sm" href="' +
-    esc(href('project', p.id, 'work')) +
-    '"><svg class="i"><use href="#i-flask"/></svg>Thí nghiệm</a></div>' +
+    '<section class="card ovc" aria-labelledby="ovh-samples">' +
+    cardHead({
+      title: 'Mẫu thí nghiệm',
+      note: 'Bấm một mẫu để mở trong tab Thí nghiệm',
+      end:
+        '<a ' +
+        btnClass(['sm']) +
+        ' href="' +
+        esc(href('project', p.id, 'work')) +
+        '">' +
+        iconSvg('flask') +
+        'Thí nghiệm</a>',
+      tag: 'h2',
+      id: 'ovh-samples',
+    }) +
     (list.length
       ? '<div class="ovtw"><table class="ovt"><thead><tr><th>Mẫu</th>' +
         (multi ? '<th>Dự án</th>' : '') +
@@ -324,15 +345,24 @@ function vOverview(p: Project) {
           'flask',
           'Chưa có mẫu',
           'Thêm mẫu đầu tiên để bắt đầu ghi số liệu.',
-          '<button class="btn pri" data-act="addSample"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button>',
+          '<button ' +
+            btnClass(['pri']) +
+            ' data-act="addSample">' +
+            iconSvg('plus') +
+            'Thêm mẫu</button>',
         )) +
     '</section>';
   var right = '';
   if (show('subs') && p.children.length)
     right +=
-      '<section class="card ovc" aria-labelledby="ovh-subs"><div class="ch"><div><h2 id="ovh-subs">Dự án con</h2><p>' +
-      p.children.length +
-      ' nhánh thí nghiệm</p></div></div><div class="ovsub">' +
+      '<section class="card ovc" aria-labelledby="ovh-subs">' +
+      cardHead({
+        title: 'Dự án con',
+        note: p.children.length + ' nhánh thí nghiệm',
+        tag: 'h2',
+        id: 'ovh-subs',
+      }) +
+      '<div class="ovsub">' +
       p.children
         .map(function (c) {
           var n = 0;
@@ -365,7 +395,7 @@ function vOverview(p: Project) {
         'gear',
         'Đã ẩn mọi khối',
         'Bấm Tùy chỉnh để hiện lại các khối của màn hình Tổng quan.',
-        '<button class="btn pri" data-act="ovReset">Hiện tất cả</button>',
+        '<button ' + btnClass(['pri']) + ' data-act="ovReset">Hiện tất cả</button>',
       )
     );
   return (

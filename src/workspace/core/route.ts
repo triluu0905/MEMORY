@@ -39,7 +39,6 @@ var nameOf: (id: string) => string | null | undefined = function () {
 function setNamer(fn: (id: string) => string | null | undefined) {
   nameOf = fn;
 }
-/** "Mẫu bê tông Đà Nẵng" becomes "mau-be-tong-da-nang"; at most 40 characters, may be empty. */
 /** Path segment for a view id: a project gets its name after the id. */
 function idPart(v: string, id: string) {
   var slug = v === 'project' ? slugify(nameOf(id) || '') : '';

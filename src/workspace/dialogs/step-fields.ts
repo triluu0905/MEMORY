@@ -1,4 +1,6 @@
-import { paCanEdit } from '../../access/project-access-ui';
+import { iconSvg } from '../../ui/icon';
+import { iptClass } from '../../ui/field';
+import { btnClass } from '../../ui/button';
 import { request } from '../../lib/api';
 import { suggestFields, type CatalogField } from '../../lib/lab-catalog';
 import {
@@ -26,26 +28,9 @@ import { $, esc, uid } from '../core/util';
 import { procById } from '../project/process';
 import { closeDlg, dhead, openDlg } from './dialogs';
 
+import { canEditFields } from './step-fields-button';
+
 /** Dialog "Trường của bước" (specs/step-fields, screen 2). */
-
-export const canEditFields = (p: Project) => STORE.role !== 'viewer' && paCanEdit(p.id);
-const icon = (id: string) => '<svg class="i"><use href="#i-' + id + '"/></svg>';
-
-/** Opens the dialog from the table and from the procedure tab. Not drawn for people who can only view. */
-export function stepFieldsButton(p: Project, pr: Process, i: number): string {
-  if (!canEditFields(p)) return '';
-  return (
-    '<button type="button" class="btn sm sfopen" data-act="pstepFields" data-proc="' +
-    esc(pr.id) +
-    '" data-ps="' +
-    esc(pr.steps[i].id) +
-    '" aria-haspopup="dialog" aria-label="Trường của bước ' +
-    (i + 1) +
-    '">' +
-    icon('edit') +
-    'Trường</button>'
-  );
-}
 
 const ERRORS: Record<FieldError, string> = {
   full: 'Mỗi bước tối đa ' + FIELDS_MAX + ' trường, tính cả trường đã ẩn',
@@ -99,7 +84,9 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
           (first.index + 1) +
           (first.step.title ? ' · ' + esc(first.step.title) : ''),
       ) +
-      '<div class="db"></div><div class="df"><button type="button" class="btn pri" data-sf="done">Xong</button></div></div>',
+      '<div class="db"></div><div class="df"><button type="button" ' +
+      btnClass(['pri']) +
+      ' data-sf="done">Xong</button></div></div>',
     closed,
   );
   const root = $('dlg').querySelector('.sfdlg') as HTMLElement;
@@ -117,10 +104,12 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
   const countText = (n: number) =>
     '<span class="sfcount">' + (n ? n + ' giá trị' : 'chưa có') + '</span>';
   const button = (act: string, label: string, mark: string) =>
-    '<button type="button" class="btn sm" data-sf="' +
+    '<button type="button" ' +
+    btnClass(['sm']) +
+    ' data-sf="' +
     act +
     '">' +
-    icon(mark) +
+    iconSvg(mark) +
     label +
     '</button>';
 
@@ -130,10 +119,14 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
       '<div class="sfrow" data-id="' +
       esc(field.id) +
       '"><button type="button" class="sfgrip" data-sf="grip">⋮⋮</button>' +
-      '<input class="ipt sfname" translate="no" value="' +
+      '<input ' +
+      iptClass('sfname') +
+      ' translate="no" value="' +
       esc(field.name) +
       '" placeholder="Tên trường" autocomplete="off">' +
-      '<input class="ipt sfunit" translate="no" value="' +
+      '<input ' +
+      iptClass('sfunit') +
+      ' translate="no" value="' +
       esc(field.unit) +
       '" placeholder="Đơn vị" autocomplete="off"' +
       (locked ? ' readonly title="' + ERRORS['unit-locked'] + '"' : '') +
@@ -155,7 +148,9 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
       '</span>' +
       countText(count) +
       (count ? '' : button('del', 'Xóa', 'trash')) +
-      '<button type="button" class="btn sm" data-sf="show">Hiện lại</button></li>'
+      '<button type="button" ' +
+      btnClass(['sm']) +
+      ' data-sf="show">Hiện lại</button></li>'
     );
   }
 
@@ -178,10 +173,12 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
         : '<p class="sfempty">Bước này chưa có trường riêng.</p>') +
       '<div class="sftools">' +
       button('add', 'Thêm trường', 'plus') +
-      '<button type="button" class="btn sm" data-sf="copy" aria-haspopup="menu"' +
+      '<button type="button" ' +
+      btnClass(['sm']) +
+      ' data-sf="copy" aria-haspopup="menu"' +
       (sources(f).length ? '' : ' disabled title="Chưa có bước nào khác có trường"') +
       '>' +
-      icon('copy') +
+      iconSvg('copy') +
       'Chép từ bước khác</button></div>' +
       '<div class="sfsug" hidden></div>' +
       '<div class="hint" role="status"' +
@@ -213,10 +210,12 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
         items
           .map(
             (x) =>
-              '<button type="button" class="btn sm" data-sf="pick" data-cat="' +
+              '<button type="button" ' +
+              btnClass(['sm']) +
+              ' data-sf="pick" data-cat="' +
               esc(x.id) +
               '">' +
-              icon('plus') +
+              iconSvg('plus') +
               '<span translate="no">' +
               esc(x.unit ? x.name + ' · ' + x.unit : x.name) +
               '</span></button>',

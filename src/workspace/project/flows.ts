@@ -1,3 +1,5 @@
+import { iconSvg } from '../../ui/icon';
+import { btnClass } from '../../ui/button';
 import type { Process, Project } from '../../lib/workspace-types';
 import { language } from '../../lib/i18n';
 import { $, esc } from '../core/util';
@@ -156,7 +158,11 @@ function vFlows(p: Project) {
           );
         })
         .join('') +
-      '<button type="button" class="btn" data-act="flowNew"><svg class="i"><use href="#i-plus"/></svg>Thêm sơ đồ</button></div>';
+      '<button type="button" ' +
+      btnClass() +
+      ' data-act="flowNew">' +
+      iconSvg('plus') +
+      'Thêm sơ đồ</button></div>';
   if (!f)
     return (
       h +
@@ -168,9 +174,13 @@ function vFlows(p: Project) {
     esc(f.name) +
     '" data-fname="' +
     esc(f.id) +
-    '" aria-label="Tên sơ đồ"><button type="button" class="btn dg" data-act="flowDel" data-fid="' +
+    '" aria-label="Tên sơ đồ"><button type="button" ' +
+    btnClass(['dg']) +
+    ' data-act="flowDel" data-fid="' +
     esc(f.id) +
-    '"><svg class="i"><use href="#i-trash"/></svg>Xóa sơ đồ</button></div><p class="phint">Sơ đồ tự do. Không gắn với quy trình và không đổi các bước.</p></div><div id="flowMountFree" class="flowmount"></div>'
+    '">' +
+    iconSvg('trash') +
+    'Xóa sơ đồ</button></div><p class="phint">Sơ đồ tự do. Không gắn với quy trình và không đổi các bước.</p></div><div id="flowMountFree" class="flowmount"></div>'
   );
 }
 function mountFree(p: Project) {
@@ -276,9 +286,13 @@ function mountFlow() {
 function flowBox(pr: Process) {
   var en = language() === 'en';
   return (
-    '<div class="prow"><button type="button" class="btn" data-act="flowFromSteps" data-proc="' +
+    '<div class="prow"><button type="button" ' +
+    btnClass() +
+    ' data-act="flowFromSteps" data-proc="' +
     esc(pr.id) +
-    '">Tạo sơ đồ từ các bước</button><button type="button" class="btn" data-act="flowToSteps" data-proc="' +
+    '">Tạo sơ đồ từ các bước</button><button type="button" ' +
+    btnClass() +
+    ' data-act="flowToSteps" data-proc="' +
     esc(pr.id) +
     '"' +
     (hasFlow(pr) ? '' : ' disabled') +

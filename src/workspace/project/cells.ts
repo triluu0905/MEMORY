@@ -1,3 +1,5 @@
+import { iconSvg } from '../../ui/icon';
+import { taClass } from '../../ui/field';
 import { resultRows } from '../../lib/result-fields';
 import type { TrialStep } from '../../lib/workspace-types';
 import { esc, ext } from '../core/util';
@@ -42,7 +44,9 @@ function procCell(st: TrialStep, pst?: any) {
         esc(st.id) +
         '" aria-label="Gỡ tệp">×</button></div>'
       : '') +
-    '<textarea class="ta" aria-label="Cách làm" data-step="' +
+    '<textarea ' +
+    taClass() +
+    ' aria-label="Cách làm" data-step="' +
     esc(st.id) +
     '" data-path="procText">' +
     esc(st.procText) +
@@ -126,9 +130,7 @@ function concSum(st: TrialStep, aligned?: boolean) {
     '" aria-label="' +
     (conc.length ? 'Sửa nồng độ' : 'Thêm nồng độ') +
     '">' +
-    (conc.length
-      ? '<svg class="i"><use href="#i-edit"/></svg>'
-      : '<svg class="i"><use href="#i-plus"/></svg>') +
+    (conc.length ? iconSvg('edit') : iconSvg('plus')) +
     '</button>';
   if (!conc.length) return '<div class="pcard empty">' + btn + '</div>';
   return (
@@ -172,7 +174,9 @@ function pline(act: string, id: string, label: string, rows: string[][]) {
     label +
     ': ' +
     esc(txt) +
-    '"><svg class="i"><use href="#i-edit"/></svg><span class="plt">' +
+    '">' +
+    iconSvg('edit') +
+    '<span class="plt">' +
     rows
       .map(function (r) {
         return '<span class="plr"><span>' + esc(r[0]) + '</span>' + esc(r[1]) + '</span>';
@@ -202,9 +206,7 @@ function condSum(st: TrialStep) {
     '" aria-label="' +
     (env.length ? 'Sửa điều kiện' : 'Thêm điều kiện') +
     '">' +
-    (env.length
-      ? '<svg class="i"><use href="#i-edit"/></svg>'
-      : '<svg class="i"><use href="#i-plus"/></svg>') +
+    (env.length ? iconSvg('edit') : iconSvg('plus')) +
     '</button>';
   if (!env.length) return '<div class="pcard empty">' + btn + '</div>';
   return pline(
@@ -232,9 +234,7 @@ function resSum(st: TrialStep) {
     '" aria-label="' +
     (has ? 'Sửa kết quả' : 'Thêm kết quả') +
     '">' +
-    (has
-      ? '<svg class="i"><use href="#i-edit"/></svg>'
-      : '<svg class="i"><use href="#i-plus"/></svg>') +
+    (has ? iconSvg('edit') : iconSvg('plus')) +
     '</button>';
   if (!has) return '<div class="pcard empty">' + btn + '</div>';
   return pline('res', st.id, 'Sửa kết quả', rows);
@@ -268,7 +268,9 @@ function imgCell(st: TrialStep) {
       : '') +
     '<button class="fbtn" data-act="addImg" data-step="' +
     esc(st.id) +
-    '" title="Thêm ảnh hoặc tệp" aria-label="Thêm ảnh hoặc tệp"><svg class="i"><use href="#i-img"/></svg>Ảnh</button>'
+    '" title="Thêm ảnh hoặc tệp" aria-label="Thêm ảnh hoặc tệp">' +
+    iconSvg('img') +
+    'Ảnh</button>'
   );
 }
 

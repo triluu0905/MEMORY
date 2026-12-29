@@ -1,3 +1,6 @@
+import { iconSvg } from '../../ui/icon';
+import { iptClass } from '../../ui/field';
+import { btnClass } from '../../ui/button';
 import { balState, cst, phState, ucState, unitSel } from './calc';
 import { $, esc, fmt, num } from '../core/util';
 import { DIM, balance, frB, parseF, sci, toB } from './calc-math';
@@ -137,7 +140,11 @@ function phRun() {
     sci(1e-14 / H) +
     ' M</span></div></div><div class="phscale"><div class="bar"></div><i style="left:' +
     pos +
-    '%"></i><div class="ticks"><span>0</span><span>7</span><span>14</span></div></div><button class="btn sm" data-act="saveHist"><svg class="i"><use href="#i-save"/></svg>Lưu kết quả</button>';
+    '%"></i><div class="ticks"><span>0</span><span>7</span><span>14</span></div></div><button ' +
+    btnClass(['sm']) +
+    ' data-act="saveHist">' +
+    iconSvg('save') +
+    'Lưu kết quả</button>';
   $('cres').dataset.r = 'pH = ' + fmt(pH, 2);
 }
 
@@ -147,9 +154,11 @@ function pretty(f: string) {
 function balPanel() {
   var b = balState();
   return (
-    '<div class="vars"><div class="vr" style="grid-template-columns:1fr"><label><i>⇌</i>Phương trình phản ứng</label><input class="ipt mono" data-bal value="' +
+    '<div class="vars"><div class="vr" style="grid-template-columns:1fr"><label><i>⇌</i>Phương trình phản ứng</label><input ' +
+    iptClass('mono') +
+    ' data-bal value="' +
     esc(b.eq) +
-    '" placeholder="VD: Fe + O2 -> Fe2O3" style="height:36.8px;font-size:12px"></div></div>' +
+    '" placeholder="VD: Fe + O2 -> Fe2O3" style="height:36.8px"></div></div>' +
     '<div class="presets"><small>Ví dụ</small>' +
     [
       'Fe + O2 -> Fe2O3',
@@ -212,7 +221,11 @@ function balRun() {
           );
         })
         .join('') +
-      '</tbody></table><button class="btn sm" data-act="saveHist"><svg class="i"><use href="#i-save"/></svg>Lưu kết quả</button>';
+      '</tbody></table><button ' +
+      btnClass(['sm']) +
+      ' data-act="saveHist">' +
+      iconSvg('save') +
+      'Lưu kết quả</button>';
     $('cres').dataset.r = r.co.join(' : ');
     $('steps').innerHTML =
       '<ol><li><span>Lập hệ phương trình bảo toàn</span><div class="m">' +
@@ -285,9 +298,11 @@ function mmPanel() {
     '·',
   ];
   return (
-    '<div class="vars"><div class="vr" style="grid-template-columns:1fr"><label><i>M</i>Công thức hóa học</label><input class="ipt mono" data-mm value="' +
+    '<div class="vars"><div class="vr" style="grid-template-columns:1fr"><label><i>M</i>Công thức hóa học</label><input ' +
+    iptClass('mono') +
+    ' data-mm value="' +
     esc(f) +
-    '" style="height:36.8px;font-size:12px" autocomplete="off"></div></div><div class="ptbl">' +
+    '" style="height:36.8px" autocomplete="off"></div></div><div class="ptbl">' +
     pt
       .map(function (e) {
         return '<button data-el="' + e + '">' + e + '</button>';
@@ -340,7 +355,11 @@ function mmRun() {
           );
         })
         .join('') +
-      '</tbody></table><button class="btn sm" data-act="saveHist"><svg class="i"><use href="#i-save"/></svg>Lưu kết quả</button>';
+      '</tbody></table><button ' +
+      btnClass(['sm']) +
+      ' data-act="saveHist">' +
+      iconSvg('save') +
+      'Lưu kết quả</button>';
     $('cres').dataset.r = 'M(' + f + ') = ' + fmt(M, 3) + ' g/mol';
     $('steps').innerHTML =
       '<ol><li><span>M = Σ nᵢ × Aᵢ</span><div class="m">' +

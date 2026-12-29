@@ -12,6 +12,7 @@ import {
 } from '../lib/urls';
 import { mountAppShell } from '../shell/app-shell';
 import { renderBusinessNav } from '../shell/business-nav';
+import { SIDEBAR_ACTION } from '../shell/sidebar-html';
 
 declare global {
   interface Window {
@@ -173,6 +174,12 @@ async function boot(): Promise<void> {
     const loadUi = import.meta.glob('../workspace/entry.ts')['../workspace/entry.ts'];
     if (!loadUi) throw new Error('Workspace renderer missing');
     await loadUi();
+    // "Dự án mới" and "Trợ giúp" clicked on another page's sidebar finish here.
+    const action = sessionStorage.getItem(SIDEBAR_ACTION);
+    if (action) {
+      sessionStorage.removeItem(SIDEBAR_ACTION);
+      document.querySelector<HTMLElement>(`#side [data-act="${action}"]`)?.click();
+    }
   } catch (error) {
     fail(error);
   }

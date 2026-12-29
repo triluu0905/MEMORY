@@ -1,3 +1,4 @@
+import { btnClass } from '../../../ui/button';
 import { cloneFields } from '../../../lib/step-fields';
 import { register } from '.';
 import type { FreeFlow, Process, ProcessStep, Sample } from '../../../lib/workspace-types';
@@ -67,7 +68,9 @@ register('stColor', (ctx) => {
       }).join('') +
       '<label class="spc spcu" title="Tự chọn" aria-label="Tự chọn"><input type="color" id="stcustom" value="' +
       sccur +
-      '"></label></div><button type="button" class="btn sm" data-act="stColorSet" data-c="">Mặc định</button>';
+      '"></label></div><button type="button" ' +
+      btnClass(['sm']) +
+      ' data-act="stColorSet" data-c="">Mặc định</button>';
     document.body.appendChild(scd);
     return;
   }

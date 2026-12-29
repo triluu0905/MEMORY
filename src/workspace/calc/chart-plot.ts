@@ -1,3 +1,4 @@
+import { coord } from '../../ui/number';
 import { ENG, PAL, TPL } from './chart-engine';
 import { esc, fmt, num, uid } from '../core/util';
 import { S } from '../core/state';
@@ -449,7 +450,7 @@ function plotSVG(ch: Chart, o: PlotOut, W: number, H: number, mini: boolean) {
         pen = false;
         continue;
       }
-      d += (pen ? 'L' : 'M') + X(xv).toFixed(1) + ' ' + Y(yv).toFixed(1);
+      d += (pen ? 'L' : 'M') + coord(X(xv)) + ' ' + coord(Y(yv));
       pen = true;
     }
     g +=
@@ -474,7 +475,7 @@ function plotSVG(ch: Chart, o: PlotOut, W: number, H: number, mini: boolean) {
           '<path d="' +
           pts
             .map(function (p, k) {
-              return (k ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1);
+              return (k ? 'L' : 'M') + coord(X(p.x)) + ' ' + coord(Y(p.y));
             })
             .join('') +
           '" fill="none" stroke="' +

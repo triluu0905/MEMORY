@@ -1,6 +1,9 @@
 // The controls that edit a person's own table layout (specs/table-layout, screen 1). Every control carries
 // data-tlay: view-only and archived projects leave it usable, and a redraw puts the focus back on it.
 
+import { iconSvg } from '../../ui/icon';
+import { iptClass, selClass } from '../../ui/field';
+import { btnClass } from '../../ui/button';
 import { auth } from '../../lib/auth';
 import {
   emptyLayout,
@@ -50,9 +53,17 @@ export function hiddenCount(p: Project, layout: Layout): number {
 export function layoutButtons(own: boolean): string {
   if (!auth.features().tableLayout) return '';
   return (
-    '<div class="tlopen"><button type="button" class="btn sm" data-act="tlayOpen" data-tlay="open"><svg class="i"><use href="#i-edit"/></svg>Chỉnh bố cục</button>' +
+    '<div class="tlopen"><button type="button" ' +
+    btnClass(['sm']) +
+    ' data-act="tlayOpen" data-tlay="open">' +
+    iconSvg('edit') +
+    'Chỉnh bố cục</button>' +
     (own
-      ? '<button type="button" class="btn sm" data-act="tlayReset" data-tlay="reset"><svg class="i"><use href="#i-reset"/></svg>Về mặc định</button>'
+      ? '<button type="button" ' +
+        btnClass(['sm']) +
+        ' data-act="tlayReset" data-tlay="reset">' +
+        iconSvg('reset') +
+        'Về mặc định</button>'
       : '') +
     '</div>'
   );
@@ -74,7 +85,7 @@ export function editHead(columns: OwnColumn[]) {
     const open = th.indexOf('>') + 1;
     const inner = th.slice(open, -'</th>'.length);
     const move = (dir: -1 | 1, label: string, icon: string) =>
-      `<button type="button" class="btn sm icon" data-act="tlayMove" data-c="${at}" data-d="${dir}" data-tlay="${dir < 0 ? 'left' : 'right'}-${at}" aria-label="${label}" title="${label}"><svg class="i"><use href="#${icon}"/></svg></button>`;
+      `<button type="button" ${btnClass(['sm', 'icon'])} data-act="tlayMove" data-c="${at}" data-d="${dir}" data-tlay="${dir < 0 ? 'left' : 'right'}-${at}" aria-label="${label}" title="${label}">${iconSvg(icon)}</button>`;
     return (
       th.slice(0, open) +
       `<div class="tlh"><button type="button" class="tlh-n" data-act="tlaySel" data-c="${at}" data-tlay="sel-${at}" aria-pressed="${editing()?.picked === at}"${fixed(column) ? '' : ' draggable="true"'}>` +
@@ -93,20 +104,20 @@ export function editHead(columns: OwnColumn[]) {
 }
 
 const button = (act: string, name: string, text: string, more = '') =>
-  `<button type="button" class="btn sm" data-act="${act}" data-tlay="${name}"${more}>${text}</button>`;
+  `<button type="button" ${btnClass(['sm'])} data-act="${act}" data-tlay="${name}"${more}>${text}</button>`;
 
 const option = (value: string, text: string, chosen: string) =>
   `<option value="${value}"${value === chosen ? ' selected' : ''}>${text}</option>`;
 
 function number(name: string, label: string, value: number | undefined, range: string): string {
-  return `<label class="tlf"><span>${label}</span><input class="ipt tlnum" type="number" inputmode="numeric" ${range} data-tlay="${name}" value="${value ?? ''}" placeholder="–"></label>`;
+  return `<label class="tlf"><span>${label}</span><input ${iptClass('tlnum')} type="number" inputmode="numeric" ${range} data-tlay="${name}" value="${value ?? ''}" placeholder="–"></label>`;
 }
 
 function color(key: 'background' | 'header', label: string, value: string | undefined): string {
   return (
     `<span class="tlf"><label><span>${label}</span><input type="color" class="tlcolor${value ? '' : ' unset'}" data-tlay="${key}" value="${value ?? '#ffffff'}"></label>` +
     (value
-      ? `<button type="button" class="btn sm icon" data-act="tlayClear" data-k="${key}" data-tlay="clear-${key}" aria-label="Màu mặc định" title="Màu mặc định"><svg class="i"><use href="#i-x"/></svg></button>`
+      ? `<button type="button" ${btnClass(['sm', 'icon'])} data-act="tlayClear" data-k="${key}" data-tlay="clear-${key}" aria-label="Màu mặc định" title="Màu mặc định">${iconSvg('x')}</button>`
       : '') +
     '</span>'
   );
@@ -123,10 +134,12 @@ function columnRow(layout: Layout, at: number): string {
   return (
     `<div class="tlrow"><span class="wtl">Cột <b${keep(column)}>${realName(column)}</b></span>` +
     ('id' in column
-      ? `<label class="tlf"><span>Tên</span><input class="ipt tlname" type="text" maxlength="60" translate="no" data-tlay="label" value="${esc(style.label ?? '')}" placeholder="${realName(column)}"></label>`
+      ? `<label class="tlf"><span>Tên</span><input ${iptClass('tlname')} type="text" maxlength="60" translate="no" data-tlay="label" value="${esc(style.label ?? '')}" placeholder="${realName(column)}"></label>`
       : '') +
     number('width', 'Rộng', width, 'min="60" max="400"') +
-    '<label class="tlf"><span>Căn</span><select data-menu="1" class="sel" id="tlAlign" data-tlay="align">' +
+    '<label class="tlf"><span>Căn</span><select data-menu="1" ' +
+    selClass() +
+    ' id="tlAlign" data-tlay="align">' +
     option('', 'Mặc định', style.align ?? '') +
     option('left', 'Trái', style.align ?? '') +
     option('center', 'Giữa', style.align ?? '') +
@@ -134,12 +147,7 @@ function columnRow(layout: Layout, at: number): string {
     '</select></label>' +
     (fixed(column)
       ? ''
-      : button(
-          'tlayHide',
-          'hide',
-          '<svg class="i"><use href="#i-eye-off"/></svg>Ẩn cột',
-          ` data-c="${at}"`,
-        )) +
+      : button('tlayHide', 'hide', iconSvg('eye-off') + 'Ẩn cột', ` data-c="${at}"`)) +
     '</div>'
   );
 }
@@ -159,7 +167,7 @@ export function editBar(
         ? button(
             'tlayShow',
             `show-${at}`,
-            `<span${keep(column)}>${realName(column)}</span><svg class="i"><use href="#i-plus"/></svg>`,
+            `<span${keep(column)}>${realName(column)}</span>${iconSvg('plus')}`,
             ` data-c="${at}"`,
           )
         : '',
@@ -181,14 +189,20 @@ export function editBar(
       ` aria-label="Làm lại" title="Làm lại"${edit.future.length ? '' : ' disabled'}`,
     ) +
     '<span class="sp"></span>' +
-    button('tlayCancel', 'cancel', '<svg class="i"><use href="#i-x"/></svg>Hủy') +
-    '<button type="button" class="btn sm pri" data-act="tlayDone" data-tlay="done"><svg class="i"><use href="#i-check"/></svg>Xong</button></div>' +
+    button('tlayCancel', 'cancel', iconSvg('x') + 'Hủy') +
+    '<button type="button" ' +
+    btnClass(['sm', 'pri']) +
+    ' data-act="tlayDone" data-tlay="done">' +
+    iconSvg('check') +
+    'Xong</button></div>' +
     '<div class="tlrow"><span class="wtl">Cả bảng</span>' +
     number('padding', 'Lề trong', table.padding, 'min="0" max="32"') +
     number('size', 'Cỡ chữ', table.size, 'min="10" max="22"') +
     color('background', 'Nền', table.background) +
     color('header', 'Tiêu đề', table.header) +
-    '<label class="tlf"><span>Kẻ</span><select data-menu="1" class="sel" id="tlLines" data-tlay="lines">' +
+    '<label class="tlf"><span>Kẻ</span><select data-menu="1" ' +
+    selClass() +
+    ' id="tlLines" data-tlay="lines">' +
     option('all', 'Tất cả', table.lines ?? 'all') +
     option('rows', 'Theo hàng', table.lines ?? 'all') +
     option('none', 'Không kẻ', table.lines ?? 'all') +

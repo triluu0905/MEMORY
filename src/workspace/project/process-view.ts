@@ -1,4 +1,7 @@
-import { stepFieldsButton } from '../dialogs/step-fields';
+import { iconSvg } from '../../ui/icon';
+import { taClass } from '../../ui/field';
+import { btnClass, xClass } from '../../ui/button';
+import { stepFieldsButton } from '../dialogs/step-fields-button';
 import type { Project, TrialStep } from '../../lib/workspace-types';
 import { S } from '../core/state';
 import { soloP, taskCell } from './task-ui';
@@ -20,7 +23,19 @@ function procPanel(p: Project) {
       return !x.title && !detailLines(x.detail).length;
     });
   var h =
-    '<aside class="wsp card"><div class="wsh"><div><h3>Quy trình</h3></div><div class="wsb"><button type="button" class="btn sm icon" data-ptab="process" title="Mở tab Quy trình: thêm, xóa, đổi thứ tự bước, giao người phụ trách" aria-label="Mở tab Quy trình"><svg class="i"><use href="#i-edit"/></svg></button><button type="button" class="btn sm icon" data-act="wsDock" aria-haspopup="menu" title="Đổi vị trí quy trình" aria-label="Đổi vị trí quy trình"><svg class="i"><use href="#i-dots"/></svg></button><button type="button" class="btn sm icon" data-act="wsDockSet" data-dock="hide" title="Ẩn quy trình" aria-label="Ẩn quy trình"><svg class="i" style="transform:rotate(180deg)"><use href="#i-right"/></svg></button></div></div>';
+    '<aside class="wsp card"><div class="wsh"><div><h3>Quy trình</h3></div><div class="wsb"><button type="button" ' +
+    btnClass(['sm', 'icon']) +
+    ' data-ptab="process" title="Mở tab Quy trình: thêm, xóa, đổi thứ tự bước, giao người phụ trách" aria-label="Mở tab Quy trình">' +
+    iconSvg('edit') +
+    '</button><button type="button" ' +
+    btnClass(['sm', 'icon']) +
+    ' data-act="wsDock" aria-haspopup="menu" title="Đổi vị trí quy trình" aria-label="Đổi vị trí quy trình">' +
+    iconSvg('dots') +
+    '</button><button type="button" ' +
+    btnClass(['sm', 'icon']) +
+    ' data-act="wsDockSet" data-dock="hide" title="Ẩn quy trình" aria-label="Ẩn quy trình">' +
+    iconSvg('right', { style: 'transform:rotate(180deg)' }) +
+    '</button></div></div>';
   h +=
     '<ol class="wst">' +
     pr.steps
@@ -78,8 +93,14 @@ function procPanel(p: Project) {
       : '') +
     (bare
       ? ''
-      : '<div class="prow"><button type="button" class="btn sm" data-ptab="process"><svg class="i"><use href="#i-sub"/></svg>Mở tab Quy trình</button></div>') +
-    '<div class="wsl">Ghi chú chung</div><textarea class="ta wsnote" data-pnote="' +
+      : '<div class="prow"><button type="button" ' +
+        btnClass(['sm']) +
+        ' data-ptab="process">' +
+        iconSvg('sub') +
+        'Mở tab Quy trình</button></div>') +
+    '<div class="wsl">Ghi chú chung</div><textarea ' +
+    taClass('wsnote') +
+    ' data-pnote="' +
     esc(pr.id) +
     '" placeholder="Nguyên tắc chung, lưu ý an toàn, điều cần nhớ cho cả quy trình…" aria-label="Ghi chú chung của quy trình">' +
     esc(pr.note || '') +
@@ -112,17 +133,25 @@ function vProcess(p: Project) {
         );
       })
       .join('') +
-    '<button type="button" class="btn" data-act="procClone"><svg class="i"><use href="#i-plus"/></svg>Thêm quy trình</button></div>' +
+    '<button type="button" ' +
+    btnClass() +
+    ' data-act="procClone">' +
+    iconSvg('plus') +
+    'Thêm quy trình</button></div>' +
     '<div class="prow"><input class="pin pname" value="' +
     esc(pr.name) +
     '" data-pname="' +
     pid +
     '" aria-label="Tên quy trình">' +
-    '<button type="button" class="btn dg" data-act="procDel" data-proc="' +
+    '<button type="button" ' +
+    btnClass(['dg']) +
+    ' data-act="procDel" data-proc="' +
     pid +
     '" title="Xóa quy trình" aria-label="Xóa quy trình"' +
     (p.processes.length < 2 ? ' disabled' : '') +
-    '><svg class="i"><use href="#i-trash"/></svg></button></div>' +
+    '>' +
+    iconSvg('trash') +
+    '</button></div>' +
     '<p class="phint">' +
     (soloP(p)
       ? 'Thêm, xóa và đổi thứ tự bước ở đây. Bảng Thí nghiệm tự cập nhật theo. Đặt hạn chót ở thẻ Tổng quan.'
@@ -205,7 +234,9 @@ function vProcess(p: Project) {
       data +
       ' có số liệu</small></td><td class="pa">' +
       stepFieldsButton(p, pr, i) +
-      '<button type="button" class="x" data-act="pstepUp" data-proc="' +
+      '<button type="button" ' +
+      xClass() +
+      ' data-act="pstepUp" data-proc="' +
       pid +
       '" data-ps="' +
       esc(x.id) +
@@ -213,8 +244,12 @@ function vProcess(p: Project) {
       (i + 1) +
       ' lên"' +
       (i < 1 ? ' disabled' : '') +
-      '><svg class="i" style="transform:rotate(-90deg)"><use href="#i-right"/></svg></button>' +
-      '<button type="button" class="x" data-act="pstepDown" data-proc="' +
+      '>' +
+      iconSvg('right', { style: 'transform:rotate(-90deg)' }) +
+      '</button>' +
+      '<button type="button" ' +
+      xClass() +
+      ' data-act="pstepDown" data-proc="' +
       pid +
       '" data-ps="' +
       esc(x.id) +
@@ -222,8 +257,12 @@ function vProcess(p: Project) {
       (i + 1) +
       ' xuống"' +
       (i >= pr.steps.length - 1 ? ' disabled' : '') +
-      '><svg class="i" style="transform:rotate(90deg)"><use href="#i-right"/></svg></button>' +
-      '<button type="button" class="x dg" data-act="pstepDel" data-proc="' +
+      '>' +
+      iconSvg('right', { style: 'transform:rotate(90deg)' }) +
+      '</button>' +
+      '<button type="button" ' +
+      xClass('dg') +
+      ' data-act="pstepDel" data-proc="' +
       pid +
       '" data-ps="' +
       esc(x.id) +
@@ -231,7 +270,9 @@ function vProcess(p: Project) {
       (i + 1) +
       '"' +
       (pr.steps.length < 2 ? ' disabled' : '') +
-      '><svg class="i"><use href="#i-trash"/></svg></button></td></tr>';
+      '>' +
+      iconSvg('trash') +
+      '</button></td></tr>';
     if (procAsk && procAsk.proc === pr.id && procAsk.ps === x.id)
       h +=
         '<tr class="pask"><td colspan="' +
@@ -246,20 +287,36 @@ function vProcess(p: Project) {
             sm.length +
             ' lần thử đã có số liệu và sẽ bị xóa. Có thể hoàn tác ngay sau đó.'
           : 'Chưa có lần thử nào có số liệu. Có thể hoàn tác ngay sau đó.') +
-        ' <button type="button" class="btn dg" data-act="pstepDelOk" data-proc="' +
+        ' <button type="button" ' +
+        btnClass(['dg']) +
+        ' data-act="pstepDelOk" data-proc="' +
         pid +
         '" data-ps="' +
         esc(x.id) +
-        '">Xóa bước</button> <button type="button" class="btn" data-act="pstepDelNo">Hủy</button></td></tr>';
+        '">Xóa bước</button> <button type="button" ' +
+        btnClass() +
+        ' data-act="pstepDelNo">Hủy</button></td></tr>';
   });
   h +=
-    '</tbody></table></div><div class="prow"><button type="button" class="btn pri" data-act="pstepAdd" data-proc="' +
+    '</tbody></table></div><div class="prow"><button type="button" ' +
+    btnClass(['pri']) +
+    ' data-act="pstepAdd" data-proc="' +
     pid +
-    '"><svg class="i"><use href="#i-plus"/></svg>Thêm bước</button><button type="button" class="btn" data-act="impFile" data-proc="' +
+    '">' +
+    iconSvg('plus') +
+    'Thêm bước</button><button type="button" ' +
+    btnClass() +
+    ' data-act="impFile" data-proc="' +
     pid +
-    '"><svg class="i"><use href="#i-upload"/></svg>Nhập từ file</button><button type="button" class="btn" data-act="impPaste" data-proc="' +
+    '">' +
+    iconSvg('upload') +
+    'Nhập từ file</button><button type="button" ' +
+    btnClass() +
+    ' data-act="impPaste" data-proc="' +
     pid +
-    '"><svg class="i"><use href="#i-paste"/></svg>Dán văn bản</button><input type="file" hidden data-impfile accept=".docx,.txt,.md,.csv,.text"></div></div>';
+    '">' +
+    iconSvg('paste') +
+    'Dán văn bản</button><input type="file" hidden data-impfile accept=".docx,.txt,.md,.csv,.text"></div></div>';
   return h;
 }
 function vWorkspaceCrumb() {

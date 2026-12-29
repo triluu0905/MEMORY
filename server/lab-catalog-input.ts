@@ -1,9 +1,10 @@
 // Validation for a lab's catalog. Pure functions, no database. Limits mirror the CHECKs in schema.sql.
 import { FIELD_NAME_MAX, FIELD_UNIT_MAX, sameName, tidy } from '../src/lib/step-fields.js';
+import { TYPE_NAME_MAX, isTypeName } from '../src/lib/lab-catalog.js';
 import { bad, type Result } from './input.js';
 import { ANALYSIS_TYPES } from './analysis-validate.js';
 
-export const CATALOG_LIMITS = { fields: 100, types: 30, typeName: 30, headerName: 120, headerParent: 120, headerAddress: 200 } as const;
+export const CATALOG_LIMITS = { fields: 100, types: 30, typeName: TYPE_NAME_MAX, headerName: 120, headerParent: 120, headerAddress: 200 } as const;
 /** The catch-all type. A lab cannot hide it, so there is always a type to pick. */
 const ALWAYS_SHOWN = 'Khác';
 
@@ -35,7 +36,8 @@ export function parseNewItem(body: Record<string, unknown>): Result<CatalogInput
   }
   if (body.kind !== 'analysis_type') return bad('invalid_kind', 'Loại mục không hợp lệ');
   const name = text(body.name, CATALOG_LIMITS.typeName);
-  if (!name) return bad('invalid_name', `Tên loại phân tích cần từ 1 đến ${CATALOG_LIMITS.typeName} ký tự`);
+  // Also refuses control characters, which would make every result of this type unsavable.
+  if (!name || !isTypeName(name)) return bad('invalid_name', `Tên loại phân tích cần từ 1 đến ${CATALOG_LIMITS.typeName} ký tự`);
   if (builtIn(name)) return bad('built_in', 'Loại phân tích này đã có sẵn');
   return { ok: true, value: { kind: 'analysis_type', name, unit: '' } };
 }

@@ -1,3 +1,5 @@
+import { translateText } from '../../lib/i18n';
+import { iconSvg } from '../../ui/icon';
 import { allTrash } from '../../lib/trash';
 import { paCanEdit, paSolo, paVisible } from '../../access/project-access-ui';
 import { go, route } from '../core/route';
@@ -28,7 +30,9 @@ function renderTree() {
       (ed
         ? '<span class="ac"><button data-act="treeMenu" data-pid="' +
           esc(p.id) +
-          '" aria-label="Tùy chọn dự án" aria-haspopup="menu"><svg class="i"><use href="#i-dots"/></svg></button></span>'
+          '" aria-label="Tùy chọn dự án" aria-haspopup="menu">' +
+          iconSvg('dots') +
+          '</button></span>'
         : '<span class="pa-ro" title="Chỉ xem">👁</span>') +
       '</div>' +
       (p.children && p.children.length
@@ -38,7 +42,9 @@ function renderTree() {
   }
   $('tree').innerHTML =
     S.projects.map(node).join('') +
-    '<button class="addp" data-act="addRoot"><svg class="i" style="width:11.2px;height:11.2px"><use href="#i-plus"/></svg>Dự án mới</button>';
+    '<button class="addp" data-act="addRoot">' +
+    iconSvg('plus', { style: 'width:11.2px;height:11.2px' }) +
+    'Dự án mới</button>';
   var open = S.open.tree !== false;
   $('tree').classList.toggle('open', open);
   $('nvProject').classList.toggle('open', open);
@@ -60,13 +66,15 @@ function startRename(pid: string | undefined, el: Element) {
   var nm = el.querySelector('.nm');
   if (!nm) return;
   var inp = document.createElement('input');
-  inp.value = p.name;
+  // The page never translates the field being typed in, so a name the app gave is translated here.
+  const shown = translateText(p.name);
+  inp.value = shown;
   nm.replaceWith(inp);
   inp.focus();
   inp.select();
   var done = function (ok: boolean) {
     if (ok && inp.value.trim()) {
-      p.name = inp.value.trim();
+      if (inp.value !== shown) p.name = inp.value.trim();
       touch(p);
       save();
     }

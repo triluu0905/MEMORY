@@ -1,4 +1,5 @@
 /** Reaction or extraction yield, η = m₁ / m₀ × 100. `yAuto` marks a value the app wrote, so it may rewrite it. */
+import { fmt } from '../ui/number.js';
 import type { TrialResults } from './result-fields.js';
 
 const FACTOR: Record<string, number> = {
@@ -29,8 +30,7 @@ export function calcYield(res: TrialResults): number | null {
 }
 
 export function yieldText(y: number): string {
-  const s = y.toFixed(2).replace(/\.?0+$/, '') || '0';
-  return s === '-0' ? '0' : s;
+  return fmt(y, 2);
 }
 
 /** Call after m₀ or m₁ changed. Does nothing until the trial has a yield row. */

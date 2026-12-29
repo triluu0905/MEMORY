@@ -1,3 +1,5 @@
+import { translateText } from '../../../lib/i18n';
+import { btnClass } from '../../../ui/button';
 import { register } from '.';
 import { paAdopt } from '../../../access/project-access-ui';
 import { go, route } from '../../core/route';
@@ -162,7 +164,11 @@ register('delProject', (ctx) => {
           p.children.length +
           ' dự án con trong dự án này sẽ bị xóa. Không thể hoàn tác.'
         : 'Toàn bộ mẫu trong dự án này sẽ bị xóa. Không thể hoàn tác.') +
-      '</div></div><div class="df"><button class="btn" data-act="close">Hủy</button><button class="btn dg" data-act="confirmDel" data-pid="' +
+      '</div></div><div class="df"><button ' +
+      btnClass() +
+      ' data-act="close">Hủy</button><button ' +
+      btnClass(['dg']) +
+      ' data-act="confirmDel" data-pid="' +
       esc(p.id) +
       '">Xóa dự án</button></div>',
   );
@@ -173,11 +179,12 @@ register('confirmDel', (ctx) => {
   var par2 = parentOf(p.id),
     list = par2 ? par2.children : S.projects,
     pix = list.indexOf(p),
-    pdel = p;
+    // Before the delete: afterwards a typed name is no longer known as typed, and would be translated.
+    shown = translateText(p.name);
   list.splice(pix, 1);
   save();
   closeDlg();
-  pushUndo('Đã xóa dự án “' + pdel.name + '”');
+  pushUndo('Đã xóa dự án “' + shown + '”');
   if (route.v === 'project' && route.id && !findP(route.id))
     go(par2 ? 'project' : 'menu', par2 ? par2.id : null);
   else {

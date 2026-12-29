@@ -1,3 +1,6 @@
+import { iconSvg } from '../ui/icon';
+import { btnClass } from '../ui/button';
+import { pageHead } from '../ui/page-head';
 import { ApiError, request, type Account, type Workspace } from '../lib/api';
 import { auth } from '../lib/auth';
 import { confirmAction, notice } from '../ui/dialog';
@@ -17,7 +20,7 @@ const password = (id: string, label: string, autocomplete: string) =>
   field(
     id,
     label,
-    `<span class="set-pw"><input id="${id}" type="password" autocomplete="${autocomplete}" aria-describedby="${id}Err"><button type="button" class="set-sec" data-eye="${id}" aria-label="Hiện mật khẩu" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg></button></span>`,
+    `<span class="set-pw"><input id="${id}" type="password" autocomplete="${autocomplete}" aria-describedby="${id}Err"><button type="button" class="set-sec" data-eye="${id}" aria-label="Hiện mật khẩu" aria-pressed="false">${iconSvg('eye')}</button></span>`,
   );
 const radio = (value: ThemeChoice, label: string) =>
   `<label class="set-radio"><input type="radio" name="theme" value="${value}"><span>${label}</span></label>`;
@@ -25,16 +28,16 @@ const swatch = (value: Background, label: string) =>
   `<label class="set-radio"><input type="radio" name="background" value="${value}"><i class="set-swatch" data-swatch="${value}" aria-hidden="true"></i><span>${label}</span></label>`;
 
 const VIEW = `<div class="set">
-<header><h1>Cài đặt</h1></header>
+${pageHead('Cài đặt', 'Tài khoản, bảo mật, giao diện và dữ liệu của bạn.')}
 <section><h2>Tài khoản</h2>
- <div class="set-mail"><span><span class="set-label">Email</span><b id="setEmail" translate="no"></b></span><span class="tag" id="setVerified"></span><button type="button" id="setResend" hidden>Gửi lại email xác minh</button></div>
+ <div class="set-mail"><span><span class="set-label">Email</span><b id="setEmail" translate="no"></b></span><span class="tag" id="setVerified"></span><button ${btnClass()} type="button" id="setResend" hidden>Gửi lại email xác minh</button></div>
  <p class="hint" id="setResendNote" role="status"></p>
  <form id="accountForm" novalidate>
   ${field('setUsername', 'Tên đăng nhập', '<input id="setUsername" translate="no" autocapitalize="none" autocomplete="username" spellcheck="false" maxlength="30" aria-describedby="setUsernameErr">')}
   ${field('setLab', 'Mã phòng lab', '<input id="setLab" translate="no" autocomplete="off" maxlength="120" aria-describedby="setLabErr">')}
   ${field('setLanguage', 'Ngôn ngữ', '<select id="setLanguage" data-menu="1" aria-label="Ngôn ngữ"><option value="vi">Tiếng Việt</option><option value="en" translate="no">English</option></select>')}
   <p class="set-msg" id="accountMsg" role="status"></p>
-  <button type="submit">Lưu</button>
+  <button ${btnClass(['pri'])} type="submit">Lưu</button>
  </form>
 </section>
 <section><h2>Bảo mật</h2>
@@ -43,15 +46,15 @@ const VIEW = `<div class="set">
   ${password('newPw', 'Mật khẩu mới', 'new-password')}
   ${password('againPw', 'Nhập lại mật khẩu mới', 'new-password')}
   <p class="set-msg" id="passwordMsg" role="status"></p>
-  <button type="submit">Đổi mật khẩu</button>
+  <button ${btnClass(['pri'])} type="submit">Đổi mật khẩu</button>
  </form>
- <div class="set-row"><span>Phiên đăng nhập</span><button type="button" id="setLogoutAll">Đăng xuất mọi thiết bị</button></div>
+ <div class="set-row"><span>Phiên đăng nhập</span><button ${btnClass()} type="button" id="setLogoutAll">Đăng xuất mọi thiết bị</button></div>
 </section>
 <section><h2>Giao diện và dữ liệu</h2>
  <fieldset class="set-theme"><legend>Giao diện</legend>${radio('light', 'Sáng')}${radio('dark', 'Tối')}${radio('auto', 'Theo máy')}</fieldset>
  <fieldset class="set-theme"><legend>Nền trang</legend>${swatch('grid', 'Kẻ ô')}${swatch('dots', 'Chấm')}${swatch('plain', 'Trơn')}${swatch('custom', 'Tự đặt')}</fieldset>
  ${backgroundPanel}
- <div class="set-row"><span>Dự án trong không gian cá nhân của bạn</span><button type="button" id="setExport">Xuất dữ liệu cá nhân (JSON)</button></div>
+ <div class="set-row"><span>Dự án trong không gian cá nhân của bạn</span><button ${btnClass()} type="button" id="setExport">Xuất dữ liệu cá nhân (JSON)</button></div>
  <p class="err" id="exportErr" role="alert"></p>
 </section>
 </div>`;
@@ -66,7 +69,9 @@ export async function startSettingsPage(): Promise<void> {
   } catch (error) {
     console.error(error);
     main.innerHTML =
-      '<section><p class="err" role="alert">Không tải được cài đặt.</p><button type="button" id="setRetry">Thử lại</button></section>';
+      '<section><p class="err" role="alert">Không tải được cài đặt.</p><button ' +
+      btnClass() +
+      ' type="button" id="setRetry">Thử lại</button></section>';
     document.getElementById('setRetry')!.onclick = () => location.reload();
     return;
   }

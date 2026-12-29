@@ -1,4 +1,8 @@
 /** Analysis results screens: the global list (#/analysis) and one result (#/analysis/<id>). */
+import { iconSvg } from '../../ui/icon';
+import { iptClass, selClass, taClass } from '../../ui/field';
+import { btnClass, xClass } from '../../ui/button';
+import { pageHead } from '../../ui/page-head';
 import { route } from '../core/route';
 import { crumb } from '../shell/topbar';
 import { emptyBlock, esc, fdate } from '../core/util';
@@ -7,7 +11,6 @@ import {
   firstSample,
   sampleOptionsHtml,
   stepOptionsHtml,
-  ANALYSIS_TYPES,
   canEditAnalysis,
   entries,
   findAnalysis,
@@ -20,13 +23,13 @@ import {
   type Entry,
 } from './analysis';
 import { SPECTRUM_FILE } from './analysis-spectrum';
+import { typeOptions } from './analysis-types';
+import { filterTypes, typeAttr } from '../../lib/lab-catalog';
 
 /** Filters of the list. Kept in memory only. */
 export const AF = { type: '', pid: '', q: '' };
 
 const KEEP = ' data-an-keep'; // stays usable for viewers, who may search and compare but not edit
-const ico = (id: string) => '<svg class="i"><use href="#i-' + id + '"/></svg>';
-
 function matches(e: Entry): boolean {
   if (AF.type && e.a.type !== AF.type) return false;
   if (AF.pid && e.p.id !== AF.pid) return false;
@@ -44,7 +47,9 @@ function card(e: Entry): string {
     esc(e.a.id) +
     '"' +
     KEEP +
-    '><span class="an-type">' +
+    '><span class="an-type"' +
+    typeAttr(e.a.type, e.a.other) +
+    '>' +
     esc(typeLabel(e.a)) +
     '</span><b>' +
     esc(e.a.title || 'Chưa đặt tên') +
@@ -91,7 +96,7 @@ function chips(): string {
     '>Tất cả <b>' +
     all.length +
     '</b></button>' +
-    ANALYSIS_TYPES.filter((t) => count(t) || AF.type === t)
+    filterTypes(all.map((e) => e.a.type).concat(AF.type || []))
       .map(
         (t) =>
           '<button type="button" class="an-chip' +
@@ -99,6 +104,7 @@ function chips(): string {
           '" data-an="type" data-type="' +
           esc(t) +
           '"' +
+          typeAttr(t) +
           KEEP +
           '>' +
           esc(t) +
@@ -116,16 +122,23 @@ function list(): string {
   const projects = pids.map((id) => all.find((e) => e.p.id === id)!.p);
   const canAdd = allProjects().some(canEditAnalysis);
   return (
-    '<div class="view an"><div class="phead"><div><div class="tagm">Phép đo từ bên thứ ba hoặc máy đo</div><h1 class="pjh1">Kết quả phân tích</h1></div>' +
-    (canAdd
-      ? '<div class="pact"><button type="button" class="btn pri" data-an="new">' +
-        ico('upload') +
-        'Tải kết quả lên</button></div>'
-      : '') +
-    '</div>' +
+    '<div class="view an">' +
+    pageHead(
+      'Kết quả phân tích',
+      'Phép đo từ bên thứ ba hoặc máy đo',
+      canAdd
+        ? '<div class="pact"><button type="button" ' +
+            btnClass(['pri']) +
+            ' data-an="new">' +
+            iconSvg('upload') +
+            'Tải kết quả lên</button></div>'
+        : '',
+    ) +
     '<div class="an-bar"><div class="an-chips" id="anChips">' +
     chips() +
-    '</div><select data-menu="1" class="sel" id="anProj" data-an-keep aria-label="Lọc theo dự án"><option value="">Tất cả dự án</option>' +
+    '</div><select data-menu="1" ' +
+    selClass() +
+    ' id="anProj" data-an-keep aria-label="Lọc theo dự án"><option value="">Tất cả dự án</option>' +
     projects
       .map(
         (p) =>
@@ -139,7 +152,9 @@ function list(): string {
       )
       .join('') +
     '</select>' +
-    '<input class="ipt" id="anQ" data-an-keep type="search" placeholder="Tìm theo tên, mẫu, thiết bị, người đo" value="' +
+    '<input ' +
+    iptClass() +
+    ' id="anQ" data-an-keep type="search" placeholder="Tìm theo tên, mẫu, thiết bị, người đo" value="' +
     esc(AF.q) +
     '" aria-label="Tìm kết quả phân tích"></div>' +
     '<div class="an-grid" id="anGrid">' +
@@ -153,13 +168,19 @@ const opt = (v: string, label: string, sel: boolean) =>
 function linkAdder(e: Entry): string {
   const samples = e.p.samples || [];
   return (
-    '<div class="an-add"><select data-menu="1" class="sel" id="anLs" aria-label="Mẫu">' +
+    '<div class="an-add"><select data-menu="1" ' +
+    selClass() +
+    ' id="anLs" aria-label="Mẫu">' +
     sampleOptionsHtml(e.p) +
     '</select>' +
-    '<select data-menu="1" class="sel" id="anLst" aria-label="Bước">' +
+    '<select data-menu="1" ' +
+    selClass() +
+    ' id="anLst" aria-label="Bước">' +
     stepOptionsHtml(e.p, firstSample(e.p)) +
-    '</select><button type="button" class="btn sm" data-an="link">' +
-    ico('plus') +
+    '</select><button type="button" ' +
+    btnClass(['sm']) +
+    ' data-an="link">' +
+    iconSvg('plus') +
     'Gắn</button></div>'
   );
 }
@@ -180,18 +201,20 @@ function fileRow(e: Entry, f: any, i: number, can: boolean): string {
     sizeText(f.size || 0) +
     '</small>' +
     (spec
-      ? '<button type="button" class="btn sm' +
-        (AS.file === i ? ' on' : '') +
-        '" data-an="spec" data-k="' +
+      ? '<button type="button" ' +
+        btnClass(['sm'], AS.file === i ? 'on' : '') +
+        ' data-an="spec" data-k="' +
         i +
         '"' +
         KEEP +
         '>' +
-        ico('chart') +
+        iconSvg('chart') +
         'Xem phổ</button>'
       : '') +
     (can
-      ? '<button type="button" class="x" data-an="rmFile" data-k="' +
+      ? '<button type="button" ' +
+        xClass() +
+        ' data-an="rmFile" data-k="' +
         i +
         '" aria-label="Gỡ tệp">×</button>'
       : '') +
@@ -212,14 +235,18 @@ function detail(e: Entry): string {
     label +
     '</span>' +
     (tag === 'textarea'
-      ? '<textarea class="ta" data-an-f="' +
+      ? '<textarea ' +
+        taClass() +
+        ' data-an-f="' +
         key +
         '"' +
         d +
         ' maxlength="4000">' +
         esc((a as any)[key]) +
         '</textarea>'
-      : '<input class="ipt" data-an-f="' +
+      : '<input ' +
+        iptClass() +
+        ' data-an-f="' +
         key +
         '"' +
         (type ? ' type="' + type + '"' : '') +
@@ -243,8 +270,10 @@ function detail(e: Entry): string {
     )
     .join('');
   return (
-    '<div class="view an"><button type="button" class="btn sm an-back" data-an="back" data-an-keep>' +
-    ico('left') +
+    '<div class="view an"><button type="button" ' +
+    btnClass(['sm'], 'an-back') +
+    ' data-an="back" data-an-keep>' +
+    iconSvg('left') +
     'Danh sách</button><div class="phead"><div class="phmain"><div class="tagm">' +
     esc(projectPath(e.p)) +
     '</div>' +
@@ -254,16 +283,20 @@ function detail(e: Entry): string {
     d +
     ' maxlength="300"></h1></div>' +
     (can
-      ? '<div class="pact"><button type="button" class="btn dg" data-an="del">' +
-        ico('trash') +
+      ? '<div class="pact"><button type="button" ' +
+        btnClass(['dg']) +
+        ' data-an="del">' +
+        iconSvg('trash') +
         'Xóa kết quả</button></div>'
       : '') +
     '</div>' +
     (can ? '' : '<div class="hint">Bạn chỉ có quyền xem và tải xuống kết quả này.</div>') +
-    '<div class="card an-form"><label class="an-f"><span>Loại phép đo</span><select data-menu="1" class="sel" data-an-f="type"' +
+    '<div class="card an-form"><label class="an-f"><span>Loại phép đo</span><select data-menu="1" ' +
+    selClass() +
+    ' data-an-f="type"' +
     d +
     '>' +
-    ANALYSIS_TYPES.map((t) => opt(t, t, t === a.type)).join('') +
+    typeOptions(a.type, a.type) +
     '</select></label>' +
     (a.type === 'Khác' ? fld('Tên phép đo', 'other') : '') +
     fld('Ngày đo', 'date', 'input', 'date') +
@@ -282,7 +315,11 @@ function detail(e: Entry): string {
       '<span class="hint">Chưa có tệp.</span>') +
     '</div>' +
     (can
-      ? '<button type="button" class="btn" data-an="addFile">' + ico('upload') + 'Thêm tệp</button>'
+      ? '<button type="button" ' +
+        btnClass() +
+        ' data-an="addFile">' +
+        iconSvg('upload') +
+        'Thêm tệp</button>'
       : '') +
     '</div>' +
     '<div class="card an-sec" id="anSpec"' +
@@ -296,12 +333,14 @@ export function vAnalysis(): string {
   const e = findAnalysis(route.id);
   return e
     ? detail(e)
-    : '<div class="view">' +
+    : '<div class="view an">' +
         emptyBlock(
           'search',
           'Không tìm thấy kết quả',
           'Kết quả có thể đã bị xóa hoặc bạn không có quyền xem.',
-          '<button type="button" class="btn pri" data-an="back" data-an-keep>Về danh sách</button>',
+          '<button type="button" ' +
+            btnClass(['pri']) +
+            ' data-an="back" data-an-keep>Về danh sách</button>',
         ) +
         '</div>';
 }

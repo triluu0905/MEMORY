@@ -1,3 +1,4 @@
+import { todayLocal } from '../lib/task-status';
 import type { Scene } from './layout.js';
 import { renderScene } from './render.js';
 
@@ -12,7 +13,7 @@ export function exportFileName(code: string, ext: string, now = new Date()): str
     String(code || 'flowchart')
       .replace(/[^\p{L}\p{N}_-]+/gu, '-')
       .replace(/^-+|-+$/g, '') || 'flowchart';
-  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const day = todayLocal(now);
   return `${safe}-${day}.${ext}`;
 }
 

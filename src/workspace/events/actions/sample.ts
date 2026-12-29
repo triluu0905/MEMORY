@@ -1,3 +1,5 @@
+import { iconSvg } from '../../../ui/icon';
+import { btnClass } from '../../../ui/button';
 import { sugY } from '../../dialogs/dialogs';
 import { register } from '.';
 import { openContextMenu } from '../../../ui/context-menu';
@@ -12,7 +14,7 @@ import { $, esc, showRow } from '../../core/util';
 import { render } from '../../core/render';
 import { closeDlg, condDlg, dhead, openDlg, resDlg } from '../../dialogs/dialogs';
 import { procSelMem } from '../../project/process';
-import { grpExpandAll } from '../../project/output';
+import { grpExpandAll } from '../../project/group-collapse';
 import { csv } from '../../export/export-io';
 import { choose, newSample } from '../events-input';
 import { trashDelete } from '../../trash/trash-ops';
@@ -171,7 +173,9 @@ register('view', (ctx) => {
     dir = b.dataset.nav;
   var nav = function (d: number, label: string, icon: string) {
     return (
-      '<button type="button" class="btn sm icon" data-act="view" data-nav="' +
+      '<button type="button" ' +
+      btnClass(['sm', 'icon']) +
+      ' data-act="view" data-nav="' +
       d +
       '" data-step="' +
       esc(f.st.id) +
@@ -181,9 +185,9 @@ register('view', (ctx) => {
       label +
       '" title="' +
       label +
-      '"><svg class="i"><use href="#i-' +
-      icon +
-      '"/></svg></button>'
+      '">' +
+      iconSvg(icon) +
+      '</button>'
     );
   };
   openDlg(
@@ -204,7 +208,7 @@ register('view', (ctx) => {
         ? '<img src="' +
           esc(im.src) +
           '" alt="" style="max-width:100%;border-radius:8px;display:block;margin:0 auto">'
-        : '<a class="btn" href="' + STORE.url(im.id) + '">Tải tệp</a>') +
+        : '<a ' + btnClass() + ' href="' + STORE.url(im.id) + '">Tải tệp</a>') +
       '</div>',
   );
   $('dlg').parentNode.classList.add('lightbox');

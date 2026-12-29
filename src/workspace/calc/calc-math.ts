@@ -1,4 +1,4 @@
-import { fmt } from '../core/util';
+import { sci } from '../../ui/number';
 import { ATOM } from '../core/constants';
 /* ---------- CALC ---------- */
 /** A unit family: label, factor of each unit to the base unit, and the base unit. */
@@ -52,16 +52,6 @@ function toB(v: number, d: string, u: string) {
 function frB(v: number, d: string, u: string) {
   if (d === 'temp') return u === '°C' ? v - 273.15 : u === '°F' ? ((v - 273.15) * 9) / 5 + 32 : v;
   return v / DIM[d].u[u];
-}
-function sci(v: number | null | undefined) {
-  if (v == null || !isFinite(v)) return '—';
-  var a = Math.abs(v);
-  if (a !== 0 && (a >= 1e6 || a < 1e-3)) {
-    var e = Math.floor(Math.log10(a)),
-      m = v / Math.pow(10, e);
-    return fmt(m, 3) + '×10<sup>' + e + '</sup>';
-  }
-  return fmt(v, a >= 100 ? 2 : a >= 1 ? 4 : 5);
 }
 function sciT(v: number | null | undefined) {
   return sci(v).replace(/<sup>/, '^').replace('</sup>', '');

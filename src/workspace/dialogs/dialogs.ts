@@ -1,3 +1,5 @@
+import { iconSvg } from '../../ui/icon';
+import { btnClass, xClass } from '../../ui/button';
 import { $, esc, opts } from '../core/util';
 import { findStep, touch } from '../core/tree';
 import { U } from '../core/constants';
@@ -31,7 +33,11 @@ function dhead(tag: string, title: string): string {
     tag +
     '</span><h3>' +
     title +
-    '</h3></div><button class="x" data-act="close" aria-label="Đóng"><svg class="i"><use href="#i-x"/></svg></button></div>'
+    '</h3></div><button ' +
+    xClass() +
+    ' data-act="close" aria-label="Đóng">' +
+    iconSvg('x') +
+    '</button></div>'
   );
 }
 function qf(stId: string, path: string, v: unknown, u: string, list: string[], ph = '0'): string {
@@ -89,9 +95,13 @@ function condDlg(id: string) {
       qf(id, 'cond.pres', c.pres && c.pres.v, (c.pres && c.pres.u) || 'atm', U.pres, '1') +
       '</div></div>' +
       '<div class="hint">Thông tin sẽ hiện trong cột <b>Điều kiện</b>.</div></div>' +
-      '<div class="df"><button class="btn" data-act="clearCond" data-step="' +
+      '<div class="df"><button ' +
+      btnClass() +
+      ' data-act="clearCond" data-step="' +
       esc(id) +
-      '">Xóa hết</button><button class="btn pri" data-act="close">Xong</button></div>',
+      '">Xóa hết</button><button ' +
+      btnClass(['pri']) +
+      ' data-act="close">Xong</button></div>',
     function () {
       touch(f.p);
       save();
@@ -106,7 +116,9 @@ function helpDlg() {
       '<div class="db" style="font-size:10.8px;line-height:1.6;color:var(--muted)">' +
       '<div class="fs"><small>Dự án</small><div>Mở cây dự án ở thanh bên. Nhấp đúp tên để đổi tên. Dùng <b>+</b> để thêm dự án con.</div></div>' +
       '<div class="fs"><small>Bảng thí nghiệm</small><div>Mỗi mẫu có nhiều bước. Thêm quy trình, điều kiện và kết quả ngay trong bảng.</div></div>' +
-      '<div class="fs"><small>Phím tắt</small><div class="legendrow"><span><kbd>/</kbd> tìm kiếm</span><span><kbd>g</kbd> <kbd>m</kbd> tổng quan</span><span><kbd>g</kbd> <kbd>c</kbd> tính toán</span><span><kbd>g</kbd> <kbd>h</kbd> biểu đồ</span><span><kbd>Esc</kbd> đóng</span></div></div></div><div class="df"><button class="btn pri" data-act="close">Đã hiểu</button></div>',
+      '<div class="fs"><small>Phím tắt</small><div class="legendrow"><span><kbd>/</kbd> tìm kiếm</span><span><kbd>g</kbd> <kbd>m</kbd> tổng quan</span><span><kbd>g</kbd> <kbd>c</kbd> tính toán</span><span><kbd>g</kbd> <kbd>h</kbd> biểu đồ</span><span><kbd>Esc</kbd> đóng</span></div></div></div><div class="df"><button ' +
+      btnClass(['pri']) +
+      ' data-act="close">Đã hiểu</button></div>',
   );
 }
 

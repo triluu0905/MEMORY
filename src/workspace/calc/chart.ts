@@ -1,3 +1,8 @@
+import { cardHead } from '../../ui/card-head';
+import { iconSvg } from '../../ui/icon';
+import { iptClass, selClass } from '../../ui/field';
+import { btnClass, xClass } from '../../ui/button';
+import { pageHead } from '../../ui/page-head';
 import { go, href, route } from '../core/route';
 import { E, chartSVG, charts, findC } from './chart-plot';
 import { crumb } from '../shell/topbar';
@@ -23,10 +28,11 @@ function vChartLib() {
   });
   var cs = charts();
   return (
-    '<div class="view"><div class="phead"><div><h1 style="margin:4.8px 0 0;font-family:var(--head);font-size:20.8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Biểu đồ</h1></div><div class="legendrow"><span>Chọn mẫu, nhập dữ liệu. Biểu đồ tự cập nhật.</span></div></div>' +
-    '<div class="card"><div class="ch"><div><h3>Biểu đồ của bạn</h3><p>' +
-    cs.length +
-    ' biểu đồ</p></div></div><div class="clib">' +
+    '<div class="view chv">' +
+    pageHead('Biểu đồ', 'Chọn mẫu, nhập dữ liệu. Biểu đồ tự cập nhật.') +
+    '<div class="card">' +
+    cardHead({ title: 'Biểu đồ của bạn', note: cs.length + ' biểu đồ' }) +
+    '<div class="clib">' +
     (cs.length
       ? cs
           .map(function (c) {
@@ -69,7 +75,9 @@ function vChartLib() {
                 t.name +
                 '</b><small>' +
                 t.desc +
-                '</small><span class="go">Tạo biểu đồ <svg class="i"><use href="#i-right"/></svg></span></button>'
+                '</small><span class="go">Tạo biểu đồ ' +
+                iconSvg('right') +
+                '</span></button>'
               );
             })
             .join('') +
@@ -92,13 +100,25 @@ function sheetHTML(ch: Chart) {
           t.name +
           '</b><span class="sp"></span>' +
           (t.dyn
-            ? '<button class="btn sm" data-act="addSer"><svg class="i"><use href="#i-plus"/></svg>Cột</button>'
+            ? '<button ' +
+              btnClass(['sm']) +
+              ' data-act="addSer">' +
+              iconSvg('plus') +
+              'Cột</button>'
             : '') +
-          '<button class="btn sm" data-act="addRow" data-t="' +
+          '<button ' +
+          btnClass(['sm']) +
+          ' data-act="addRow" data-t="' +
           t.k +
-          '"><svg class="i"><use href="#i-plus"/></svg>Dòng</button><button class="btn sm dg" data-act="clrSheet" data-t="' +
+          '">' +
+          iconSvg('plus') +
+          'Dòng</button><button ' +
+          btnClass(['sm', 'dg']) +
+          ' data-act="clrSheet" data-t="' +
           t.k +
-          '"><svg class="i"><use href="#i-trash"/></svg>Xóa</button></div><div class="shw"><table class="grid"><thead><tr><th class="rn">#</th>' +
+          '">' +
+          iconSvg('trash') +
+          'Xóa</button></div><div class="shw"><table class="grid"><thead><tr><th class="rn">#</th>' +
           t.cols
             .map(function (c, j) {
               return (
@@ -110,7 +130,9 @@ function sheetHTML(ch: Chart) {
                     esc(c[1]) +
                     '">' +
                     (j > 1
-                      ? '<button class="x" data-act="delSer" data-j="' +
+                      ? '<button ' +
+                        xClass() +
+                        ' data-act="delSer" data-j="' +
                         (j - 1) +
                         '" aria-label="Xóa cột">×</button>'
                       : '')
@@ -145,7 +167,9 @@ function sheetHTML(ch: Chart) {
                     );
                   })
                   .join('') +
-                '<td class="rn"><button class="x" data-act="delRow" data-t="' +
+                '<td class="rn"><button ' +
+                xClass() +
+                ' data-act="delRow" data-t="' +
                 t.k +
                 '" data-i="' +
                 i +
@@ -169,7 +193,9 @@ function setHTML(ch: Chart) {
       return (
         '<label class="sf"><span>' +
         l +
-        '</span><input class="ipt" data-set="' +
+        '</span><input ' +
+        iptClass() +
+        ' data-set="' +
         k +
         '" value="' +
         esc(s[k]) +
@@ -193,7 +219,9 @@ function setHTML(ch: Chart) {
     return (
       '<label class="sf"><span>' +
       l +
-      '</span><select data-menu="1" class="sel" data-set="' +
+      '</span><select data-menu="1" ' +
+      selClass() +
+      ' data-set="' +
       k +
       '">' +
       op
@@ -307,7 +335,9 @@ function setHTML(ch: Chart) {
           return (
             '<label class="sf"><span>' +
             p[1] +
-            '</span><input class="ipt mono" data-par="' +
+            '</span><input ' +
+            iptClass('mono') +
+            ' data-par="' +
             p[0] +
             '" value="' +
             esc(ch.params[p[0]] || '') +
@@ -316,14 +346,20 @@ function setHTML(ch: Chart) {
         })
         .join('') +
       (ch.tpl === 'xy'
-        ? '<label class="sf"><span>Nhãn trục Y mặc định</span><input class="ipt" data-par="yn" value="' +
+        ? '<label class="sf"><span>Nhãn trục Y mặc định</span><input ' +
+          iptClass() +
+          ' data-par="yn" value="' +
           esc(ch.params.yn || '') +
           '" placeholder="Y"></label>'
         : '') +
       '</div>';
   return (
     h +
-    '<button class="btn" data-act="resetSet" style="width:100%"><svg class="i"><use href="#i-reset"/></svg>Khôi phục mặc định</button>'
+    '<button ' +
+    btnClass() +
+    ' data-act="resetSet" style="width:100%">' +
+    iconSvg('reset') +
+    'Khôi phục mặc định</button>'
   );
 }
 function vChartEd(ch: Chart) {
@@ -331,7 +367,7 @@ function vChartEd(ch: Chart) {
     ps = all();
   crumb(['Biểu đồ', ch.name]);
   return (
-    '<div class="view"><div class="phead"><div class="phmain"><div class="tagm"><a href="' +
+    '<div class="view chv"><div class="phead"><div class="phmain"><div class="tagm"><a href="' +
     esc(href('chart')) +
     '" class="back">← Thư viện biểu đồ</a><span class="code">' +
     t.sym +
@@ -342,7 +378,9 @@ function vChartEd(ch: Chart) {
     '" aria-label="Tên biểu đồ"><div class="pmeta"><span>' +
     t.desc +
     '</span></div></div>' +
-    '<div class="pact"><select data-menu="1" class="sel" id="cproj" aria-label="Gắn với dự án"><option value="">Chưa gắn dự án</option>' +
+    '<div class="pact"><select data-menu="1" ' +
+    selClass() +
+    ' id="cproj" aria-label="Gắn với dự án"><option value="">Chưa gắn dự án</option>' +
     ps
       .map(function (p) {
         return (
@@ -360,15 +398,45 @@ function vChartEd(ch: Chart) {
       .join('') +
     '</select>' +
     (ch.tpl === 'xy'
-      ? '<button class="btn" data-act="fromProj"><svg class="i"><use href="#i-flask"/></svg>Lấy dữ liệu dự án</button>'
+      ? '<button ' +
+        btnClass() +
+        ' data-act="fromProj">' +
+        iconSvg('flask') +
+        'Lấy dữ liệu dự án</button>'
       : '') +
-    '<button class="btn" data-act="chartPng"><svg class="i"><use href="#i-down"/></svg>PNG</button><button class="btn" data-act="chartSvg"><svg class="i"><use href="#i-down"/></svg>SVG</button><button class="btn dg" data-act="delChart"><svg class="i"><use href="#i-trash"/></svg></button></div></div>' +
-    '<div class="ced"><div class="card cplot"><div id="plot"></div></div><aside class="card cset"><div class="ch"><div><h3>Tùy chỉnh</h3><p>Chỉnh biểu đồ sau khi dựng</p></div></div><div class="sbody" id="cset">' +
+    '<button ' +
+    btnClass() +
+    ' data-act="chartPng">' +
+    iconSvg('down') +
+    'PNG</button><button ' +
+    btnClass() +
+    ' data-act="chartSvg">' +
+    iconSvg('down') +
+    'SVG</button><button ' +
+    btnClass(['dg']) +
+    ' data-act="delChart">' +
+    iconSvg('trash') +
+    '</button></div></div>' +
+    '<div class="ced"><div class="card cplot"><div id="plot"></div></div><aside class="card cset">' +
+    cardHead({ title: 'Tùy chỉnh', note: 'Chỉnh biểu đồ sau khi dựng' }) +
+    '<div class="sbody" id="cset">' +
     setHTML(ch) +
     '</div></aside></div>' +
-    '<div class="ced2"><div class="card"><div class="ch"><div><h3>Bảng số liệu</h3><p>Nhập hoặc dán dữ liệu như trên Excel</p></div><span class="tagm">sheet</span></div><div class="sbody" id="sheets">' +
+    '<div class="ced2"><div class="card">' +
+    cardHead({
+      title: 'Bảng số liệu',
+      note: 'Nhập hoặc dán dữ liệu như trên Excel',
+      end: '<span class="tagm">sheet</span>',
+    }) +
+    '<div class="sbody" id="sheets">' +
     sheetHTML(ch) +
-    '</div></div><div class="card"><div class="ch"><div><h3>Kết quả phân tích</h3><p>Tự tính từ bảng số liệu</p></div><span class="tagm">auto</span></div><div class="sbody" id="cres2"></div></div></div></div>'
+    '</div></div><div class="card">' +
+    cardHead({
+      title: 'Kết quả phân tích',
+      note: 'Tự tính từ bảng số liệu',
+      end: '<span class="tagm">auto</span>',
+    }) +
+    '<div class="sbody" id="cres2"></div></div></div></div>'
   );
 }
 function drawChart() {
