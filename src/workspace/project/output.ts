@@ -1,3 +1,6 @@
+import { iconSvg } from '../../ui/icon';
+import { taClass } from '../../ui/field';
+import { btnClass, xClass } from '../../ui/button';
 import { wsCols, wsHidden } from './table-columns';
 import { zoomCtl } from './zoom';
 import { ownLayout } from './table-layout-store';
@@ -21,7 +24,8 @@ import { concSum, condSum, imgCell, resSum } from './cells';
 import { procSel, stChip } from './process';
 import { isPresent, trialProgress } from '../../lib/trial-progress';
 import { dhead, openDlg } from '../dialogs/dialogs';
-import { grpCollapsed, grpSet } from './project';
+import { grpCollapsed } from './project';
+import { grpAllKeys } from './group-collapse';
 /* ---------- output ---------- */
 var OCOLS = [
   ['res', 'Kết quả'],
@@ -196,7 +200,11 @@ function vOutput(p: Project) {
         '</button>'
       );
     }).join('') +
-    '</div><span class="sp"></span><button type="button" class="btn sm" data-act="outCsv"><svg class="i"><use href="#i-down"/></svg>Xuất CSV</button></div>';
+    '</div><span class="sp"></span><button type="button" ' +
+    btnClass(['sm']) +
+    ' data-act="outCsv">' +
+    iconSvg('down') +
+    'Xuất CSV</button></div>';
   if (!pins.length && !rows.length)
     return (
       h +
@@ -241,9 +249,13 @@ function vOutput(p: Project) {
               esc(codeOf(o.p)) +
               '</span><span class="mut">' +
               (st.date ? fdate(st.date) : '') +
-              '</span><span class="sp"></span><button type="button" class="x" data-act="pin" data-step="' +
+              '</span><span class="sp"></span><button type="button" ' +
+              btnClass(['sm', 'icon']) +
+              ' data-act="pin" data-step="' +
               esc(st.id) +
-              '" title="Sửa mục ghim" aria-label="Sửa mục ghim"><svg class="i"><use href="#i-edit"/></svg></button></header>' +
+              '" title="Sửa mục ghim" aria-label="Sửa mục ghim">' +
+              iconSvg('edit') +
+              '</button></header>' +
               (st.out.memo ? '<p class="omemo">' + esc(st.out.memo) + '</p>' : '') +
               (body || '<p class="mt">Chưa có dữ liệu ở các mục đã chọn.</p>') +
               '<footer><button type="button" class="lnk" data-gosample="' +
@@ -279,15 +291,17 @@ function vOutput(p: Project) {
               return (
                 '<tr' +
                 (o.pin ? ' class="pinned"' : '') +
-                '><td><button type="button" class="x pinb' +
-                (o.pin ? ' on' : '') +
-                '" data-act="' +
+                '><td><button type="button" ' +
+                xClass(o.pin ? 'pinb on' : 'pinb') +
+                ' data-act="' +
                 (o.pin ? 'pin' : 'pinQuick') +
                 '" data-step="' +
                 esc(st.id) +
                 '" title="' +
                 (o.pin ? 'Đã ghim, bấm để sửa' : 'Ghim mục này') +
-                '" aria-label="Ghim"><svg class="i"><use href="#i-pin"/></svg></button></td><td><span class="lnk" data-gosample="' +
+                '" aria-label="Ghim">' +
+                iconSvg('pin') +
+                '</button></td><td><span class="lnk" data-gosample="' +
                 esc(o.s.id) +
                 '" data-pp="' +
                 esc(o.p.id) +
@@ -370,17 +384,26 @@ function pinDlg(id: string) {
           '</label>'
         );
       }).join('') +
-      '</div></div><div class="fs"><small>Ghi chú nhắc tới</small><textarea class="ta" id="pinMemo" placeholder="Vì sao cần nhắc tới kết quả này? Ví dụ: điều kiện tốt nhất, dùng làm chuẩn cho mẻ sau.">' +
+      '</div></div><div class="fs"><small>Ghi chú nhắc tới</small><textarea ' +
+      taClass() +
+      ' id="pinMemo" placeholder="Vì sao cần nhắc tới kết quả này? Ví dụ: điều kiện tốt nhất, dùng làm chuẩn cho mẻ sau.">' +
       esc(o.memo || '') +
       '</textarea></div></div><div class="df">' +
       (o.on
-        ? '<button class="btn dg" data-act="pinOff" data-step="' +
+        ? '<button ' +
+          btnClass(['dg']) +
+          ' data-act="pinOff" data-step="' +
           esc(id) +
           '" style="margin-right:auto">Bỏ ghim</button>'
         : '') +
-      '<button class="btn" data-act="close">Hủy</button><button class="btn pri" data-act="pinSave" data-step="' +
+      '<button ' +
+      btnClass() +
+      ' data-act="close">Hủy</button><button ' +
+      btnClass(['pri']) +
+      ' data-act="pinSave" data-step="' +
       esc(id) +
-      '"><svg class="i"><use href="#i-pin"/></svg>' +
+      '">' +
+      iconSvg('pin') +
       (o.on ? 'Lưu' : 'Ghim sang Output') +
       '</button></div>',
   );
@@ -413,9 +436,9 @@ function wsTray(p: Project, columns: boolean): string {
             i[1] +
             '" aria-label="' +
             i[1] +
-            '"><svg class="i"><use href="#' +
-            i[2] +
-            '"/></svg></button>'
+            '">' +
+            iconSvg(i[2]) +
+            '</button>'
           );
         })
         .join('') +
@@ -496,9 +519,13 @@ function wsToolbar(p: Project) {
   return (
     '<div class="wtool">' +
     (p.processes.length > 1
-      ? '<button type="button" class="btn sm wproc" data-act="procMenu" aria-haspopup="menu" aria-label="Chọn quy trình" title="Chọn quy trình"><span>' +
+      ? '<button type="button" ' +
+        btnClass(['sm'], 'wproc') +
+        ' data-act="procMenu" aria-haspopup="menu" aria-label="Chọn quy trình" title="Chọn quy trình"><span>' +
         esc(procSel(p).name) +
-        '</span><svg class="i" style="transform:rotate(90deg)"><use href="#i-right"/></svg></button>'
+        '</span>' +
+        iconSvg('right', { style: 'transform:rotate(90deg)' }) +
+        '</button>'
       : '') +
     '<span class="wtl">Hiển thị</span><div class="seg" role="group" aria-label="Chế độ hiển thị">' +
     VIEW_MODES.map(function (m) {
@@ -518,11 +545,15 @@ function wsToolbar(p: Project) {
     }).join('') +
     '</div>' +
     // A viewer may arrange their own view, so this button stays usable for them (Q4).
-    '<span class="wtanc"><button type="button" class="btn sm" data-act="wsTools"' +
+    '<span class="wtanc"><button type="button" ' +
+    btnClass(['sm']) +
+    ' data-act="wsTools"' +
     (auth.features().tableLayout ? ' data-tlay="tools"' : '') +
     ' aria-expanded="' +
     !!S.open.wsTools +
-    '" aria-controls="wsTray" aria-haspopup="true" title="Chọn cột, mật độ hàng, thu phóng, vị trí quy trình"><svg class="i"><use href="#i-gear"/></svg>Tùy chỉnh' +
+    '" aria-controls="wsTray" aria-haspopup="true" title="Chọn cột, mật độ hàng, thu phóng, vị trí quy trình">' +
+    iconSvg('gear') +
+    'Tùy chỉnh' +
     (wm !== 'sample' && hidden ? ' <small>(' + hidden + ' cột ẩn)</small>' : '') +
     '</button>' +
     wsTray(p, wm !== 'sample') +
@@ -535,7 +566,11 @@ function wsToolbar(p: Project) {
     dn +
     '/' +
     tot +
-    '</b><span class="sr"> mẫu thử hoàn thành</span></span><button type="button" class="btn sm" data-act="wsMore" aria-haspopup="menu" title="Mở rộng, thu nhỏ, xuất dữ liệu"><svg class="i"><use href="#i-dots"/></svg>Thêm</button></div>'
+    '</b><span class="sr"> mẫu thử hoàn thành</span></span><button type="button" ' +
+    btnClass(['sm']) +
+    ' data-act="wsMore" aria-haspopup="menu" title="Mở rộng, thu nhỏ, xuất dữ liệu">' +
+    iconSvg('dots') +
+    'Thêm</button></div>'
   );
 }
 function sumRow(s: Sample, st: TrialStep, i: number, sty: string, fields: string) {
@@ -577,53 +612,5 @@ function sumRow(s: Sample, st: TrialStep, i: number, sty: string, fields: string
     '</td></tr>'
   );
 }
-function grpExpandAll(pid: string) {
-  grpSet(pid, []);
-}
-function grpAllKeys(p: Project): number[] {
-  var out: number[] = [];
-  p.processes.forEach(function (pr, pi) {
-    var mx = 0;
-    p.samples.forEach(function (x) {
-      if (x.processId === pr.id) mx = Math.max(mx, x.steps.length);
-    });
-    for (var g = 0; g < mx; g++) out.push(pi * 1000 + g);
-  });
-  return out;
-}
-function grpCollapseAll(p: Project) {
-  grpSet(p.id, grpAllKeys(p));
-}
-function ago(t: number | undefined) {
-  if (!t) return '';
-  var d = (Date.now() - t) / 6e4;
-  if (d < 1) return 'vừa xong';
-  if (d < 60) return Math.round(d) + ' phút trước';
-  if (d < 1440) return Math.round(d / 60) + ' giờ trước';
-  var x = new Date(t);
-  return (
-    String(x.getDate()).padStart(2, '0') +
-    '/' +
-    String(x.getMonth() + 1).padStart(2, '0') +
-    ' ' +
-    String(x.getHours()).padStart(2, '0') +
-    ':' +
-    String(x.getMinutes()).padStart(2, '0')
-  );
-}
 
-export {
-  grpAllKeys,
-  isPin,
-  outCfg,
-  outRows,
-  stepLbl,
-  vOutput,
-  outCsv,
-  pinDlg,
-  wsToolbar,
-  sumRow,
-  grpExpandAll,
-  grpCollapseAll,
-  ago,
-};
+export { isPin, outCfg, outRows, stepLbl, vOutput, outCsv, pinDlg, wsToolbar, sumRow };

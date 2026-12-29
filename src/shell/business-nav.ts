@@ -4,11 +4,10 @@ import { businessWorkspacePath, legacyViewSuffix, workspaceBase } from '../lib/u
 type OrgLink = { name: string; slug: string };
 type BusinessWorkspace = { id: string; org_slug: string; slug?: string | null };
 
-/** Aim the workspace links of the page sidebar at one workspace. The workspace screen has none. */
+/** Aim the page sidebar's views at one workspace. The workspace screen routes by itself. */
 export function pointViews(base: string): void {
-  document.querySelectorAll<HTMLAnchorElement>('.nav a[data-view]').forEach((a) => {
-    a.href = `${base}/${a.dataset.view}`;
-  });
+  const nav = document.querySelector<HTMLElement>('.nav');
+  if (nav) nav.dataset.base = base;
 }
 
 /** Link the sidebar to the user's businesses and to business creation. Failure leaves the sidebar as it was. */

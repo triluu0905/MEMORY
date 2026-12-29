@@ -25,9 +25,9 @@
 .charts{display:grid;grid-template-columns:1.25fr 1fr;gap:14.4px}
 .chart{padding:3.2px 9.6px 9.6px 4.8px;position:relative}
 .chart svg{display:block;width:100%}
-.chart text{font-family:var(--mono);font-size:8px;fill:var(--soft)}
+.chart text{font:var(--t-caption);fill:var(--soft)}
 .chart .gl{stroke:var(--line2)}
-.tip{position:absolute;pointer-events:none;padding:5.6px 8px;border-radius:6.4px;background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:8.8px;line-height:1.5;opacity:0;transform:translate(-50%,-115%);transition:opacity .12s;white-space:nowrap;z-index:2}
+.tip{position:absolute;pointer-events:none;padding:5.6px 8px;border-radius:6.4px;background:var(--ink);color:var(--paper);font:var(--t-caption);opacity:0;transform:translate(-50%,-115%);transition:opacity .12s;white-space:nowrap;z-index:2}
 .tip.on{opacity:1}
 .hb{display:flex;flex-direction:column;gap:9.6px;padding:12.8px 16px 16px}
 .hb .r{display:grid;grid-template-columns:96px 1fr 41.6px;align-items:center;gap:8px;font-size:10px}
@@ -63,11 +63,11 @@
 .feed .t{display:block;font-family:var(--sans);font-size:8.4px;color:var(--soft);margin-top:1.6px}
 .mm .card>.mt{padding:9.6px 16px 14.4px}
 .resume{display:flex;flex-direction:column;padding:4.8px 8px 9.6px}
-.rrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto 14.4px;align-items:center;gap:9.6px;padding:9.6px 8px;border:0;border-radius:8px;background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.rrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto 14.4px;align-items:center;gap:9.6px;padding:9.6px 8px;border:0;border-radius:8px;background:none;text-align:left;font:var(--t-body);color:var(--ink);cursor:pointer}
 .rrow:hover{background:var(--g50,#F1F6F5)}
 .rrow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.rrow .rs{font-size:10px;color:var(--muted)}
-.rrow .rd{font-size:9.2px;color:var(--soft)}
+.rrow .rs{font:var(--t-caption);color:var(--muted)}
+.rrow .rd{font:var(--t-caption);color:var(--soft)}
 .rrow svg.i{width:12.8px;height:12.8px;color:var(--soft)}
 /* Archive list: full width like Trash. The table itself is `.rowtbl` in project-tools.css. */
 .arch .ptools>.ipt{width:240px}.ovt td.agh{background:var(--g50);color:var(--muted);font-size:10px;font-weight:700}
@@ -76,31 +76,31 @@
 .mm.one{grid-template-columns:minmax(0,1fr)}
 .mmgo .gobody{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:6px 20px 18px}
 .mmgo .gotxt{min-width:0;flex:1;display:flex;flex-direction:column;gap:10px}
-.mmgo .gop{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;color:var(--muted)}
+.mmgo .gop{display:flex;align-items:center;gap:8px;min-width:0;font:var(--t-body);color:var(--muted)}
 .mmgo .gop b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
-.mmgo .gonext small{display:block;font-size:10px;color:var(--soft)}
-.mmgo .gonext b{display:block;margin-top:2px;font-family:var(--head);font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.mmgo .gonext small{display:block;font:var(--t-caption);color:var(--soft)}
+.mmgo .gonext b{display:block;margin-top:2px;font:var(--t-title);letter-spacing:-.01em}
 .mmgo .gopb{display:flex;align-items:center;gap:10px;max-width:420px}
 .mmgo .gopb .pb{flex:1;height:4px;border-radius:2px;background:var(--line2);overflow:hidden}
 .mmgo .gopb .pb i{display:block;height:100%;border-radius:2px}
-.mmgo .gopb .rs{font-size:10px;color:var(--muted);white-space:nowrap}
-.mmgo .golink{flex:none;padding:10px 18px;font-size:12px}
+.mmgo .gopb .rs{font:var(--t-caption);color:var(--muted);white-space:nowrap}
+.mmgo .golink{flex:none;padding:10px 18px;font:var(--t-body);font-weight:600}
 .mmgo .resume{border-top:1px solid var(--line);padding-top:8px}
-@media(max-width:640px){.mmgo .gobody{flex-direction:column;align-items:stretch;gap:14px;padding:4px 14px 14px}.mmgo .golink{justify-content:center}.mmgo .gonext b{font-size:17px}}
+@media(max-width:640px){.mmgo .gobody{flex-direction:column;align-items:stretch;gap:14px;padding:4px 14px 14px}.mmgo .golink{justify-content:center}}
 .mmtasks{display:grid;grid-template-columns:1fr 1fr;gap:14.4px}
 .mmtasks.one{grid-template-columns:minmax(0,1fr)}
 .mmtask .trows{display:flex;flex-direction:column;padding:2px 8px 8px}
-.trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:9px 8px;border:0;border-radius:8px;background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:9px 8px;border:0;border-radius:8px;background:none;text-align:left;font:var(--t-body);color:var(--ink);cursor:pointer}
 .trow:hover{background:var(--g50,#F1F6F5)}
 .trow .tt{min-width:0}
 .trow .tt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.trow .tt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:var(--muted)}
-.trow .rs{font-size:10px;color:var(--muted);white-space:nowrap}
-.dchip{font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--line2);color:var(--muted);white-space:nowrap}
+.trow .tt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--t-caption);color:var(--muted)}
+.trow .rs{font:var(--t-caption);color:var(--muted);white-space:nowrap}
+.dchip{font:var(--t-caption);font-weight:600;padding:2px 8px;border-radius:10px;background:var(--line2);color:var(--muted);white-space:nowrap}
 .dchip.late{background:var(--rose2);color:var(--rose-t)}
 .dchip.soon{background:var(--amber2);color:var(--amber)}
 
-.tmore{margin:0;padding:0 16px 12px;font-size:10px;color:var(--soft)}
+.tmore{margin:0;padding:0 16px 12px;font:var(--t-caption);color:var(--soft)}
 @media(max-width:900px){.mmtasks{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.trow{grid-template-columns:auto minmax(0,1fr) auto}.trow .rs{display:none}}
 /* Whole "Làm tiếp" card is the click target: the real button stretches over it, so keyboard and screen readers still get one button. */
@@ -121,14 +121,25 @@
 @media(max-width:1100px){.mm.two{grid-template-columns:minmax(0,1fr)}}
 
 /* Overview review 2026-12-17: one left edge (16px, same as .ch), calm type, no decoration. */
-.mmgo .gonext b{font-size:15px}
-.mmgo .gop{font-size:11px}
 .mmgo .golink{box-shadow:none}
 .mmgo:has(.golink):hover{box-shadow:none}
 .mmgo:has(.golink):hover .golink svg{transform:none}
 .mmgo .gobody{padding:8px 16px 18px}
 .mm .rrow{border-radius:0;border-bottom:1px solid var(--line2)}
 .mm .rrow:last-child{border-bottom:0}
-.mm .rrow .rs{font-size:10.4px}
 .mm .card>.mt{padding:8px 16px 14px}
-.mm .tagm{font-size:10px;letter-spacing:0;text-transform:none}
+.mm .tagm{font:var(--t-caption);letter-spacing:0;text-transform:none}
+/* Parts shared with other screens take the roles here only. */
+.mm .ch h3{font:var(--t-strong)}
+.mm .ch p,.mm .code{font:var(--t-caption)}
+.mm .btn.sm{font:var(--t-caption);font-weight:600}
+.rdone{display:flex;align-items:center;gap:8px;padding-right:8px;border-bottom:1px solid var(--line2)}
+.rdone .rrow{flex:1;min-width:0}
+.mm .rdone .rrow{border-bottom:0}
+.mm .rdone:last-child{border-bottom:0}
+/* Archive and Trash take the type roles. The table and controls are shared with other screens, so scope to .lst. */
+.lst .ovt,.lst .ipt,.lst .empty p,.lst .notice{font:var(--t-body)}
+.lst .ovt th,.lst .ovt td.agh,.lst .btn.sm{font:var(--t-caption);font-weight:600}
+.lst .ovt .chp,.lst .code,.lst .rowtbl .sub,.lst .rowtbl td[data-label]::before{font:var(--t-caption)}
+.lst .empty h3{font:var(--t-strong)}
+.lst .ovt b{font-weight:600}

@@ -1,3 +1,5 @@
+import { taNames } from '../ui/field';
+import { btnNames } from '../ui/button';
 import type { FlowActions } from './view-actions.js';
 import type { FlowNode } from './layout.js';
 import {
@@ -25,7 +27,7 @@ export function createSidePanel(core: FlowCore, actions: FlowActions) {
   function field(node: FlowNode, key: TextField, label: string, rows: number): HTMLElement {
     const wrap = h('label', 'flow-field');
     wrap.append(h('span', '', label));
-    const area = h('textarea', 'ta');
+    const area = h('textarea', taNames());
     area.rows = rows;
     area.maxLength = EDIT_LIMITS.text;
     area.value = node[key];
@@ -96,7 +98,7 @@ export function createSidePanel(core: FlowCore, actions: FlowActions) {
         r.onclick = () => commit(setEdgeBend(s.flow, e.id, null));
         side.append(r);
       }
-      const d = button(tx.deleteEdge, 'btn sm danger');
+      const d = button(tx.deleteEdge, btnNames(['sm'], 'danger'));
       d.onclick = () => commit(deleteEdge(s.flow, e.id));
       side.append(d);
       side.append(h('p', 'flow-hint', tx.routeHint));
@@ -107,8 +109,8 @@ export function createSidePanel(core: FlowCore, actions: FlowActions) {
     side.append(h('h3', '', nameOf(node)), field(node, 'title', tx.nodeTitle, 2));
     const sz = h('div', 'flow-field flow-size');
     sz.append(h('span', '', tx.size));
-    const smaller = button('−', 'btn sm'),
-      larger = button('+', 'btn sm');
+    const smaller = button('−', btnNames(['sm'])),
+      larger = button('+', btnNames(['sm']));
     smaller.setAttribute('aria-label', tx.smaller);
     larger.setAttribute('aria-label', tx.larger);
     smaller.onclick = () => resizeSelected(-1);
@@ -117,8 +119,8 @@ export function createSidePanel(core: FlowCore, actions: FlowActions) {
     side.append(sz);
     const ts = h('div', 'flow-field flow-size');
     ts.append(h('span', '', tx.textSize));
-    const tSmaller = button('A−', 'btn sm'),
-      tLarger = button('A+', 'btn sm');
+    const tSmaller = button('A−', btnNames(['sm'])),
+      tLarger = button('A+', btnNames(['sm']));
     tSmaller.setAttribute('aria-label', tx.textSmaller);
     tLarger.setAttribute('aria-label', tx.textLarger);
     tSmaller.onclick = () => resizeTextSelected(-1);
@@ -161,14 +163,14 @@ export function createSidePanel(core: FlowCore, actions: FlowActions) {
           swap.onclick = () => commit(swapLabel(s.flow, e.id));
           row.append(swap);
         }
-        const d = button('×', 'btn sm danger');
+        const d = button('×', btnNames(['sm'], 'danger'));
         d.setAttribute('aria-label', tx.deleteEdge);
         d.onclick = () => commit(deleteEdge(s.flow, e.id));
         row.append(d);
         side.append(row);
       }
     }
-    const del = button(tx.deleteNode, 'btn sm danger');
+    const del = button(tx.deleteNode, btnNames(['sm'], 'danger'));
     del.onclick = () => commit(deleteNode(s.flow, node.id));
     side.append(del);
     side.append(h('h4', '', tx.shortcutsTitle));

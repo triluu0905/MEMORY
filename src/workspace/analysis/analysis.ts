@@ -1,23 +1,12 @@
 /** Analysis results: data helpers shared by the list, the detail page and the step button.
  * A result lives in `project.analyses`. It holds only measurement details and references to the original files. */
+import { sizeText } from '../../ui/number';
 import { STORE } from '../core/state';
 import { all, pathOf } from '../core/tree';
 import { esc, today, uid } from '../core/util';
 import { paCanEdit, paVisible } from '../../access/project-access-ui';
 import { isPresent } from '../../lib/trial-progress';
 
-export const ANALYSIS_TYPES = [
-  'XRD',
-  'FTIR',
-  'SEM',
-  'TEM',
-  'EDX',
-  'Raman',
-  'UV-Vis',
-  'TGA',
-  'BET',
-  'Khác',
-];
 export type AnalysisFile = { id: string; name: string; size: number };
 export type AnalysisLink = { sid: string; stepId?: string };
 export type Analysis = {
@@ -56,11 +45,6 @@ export const isImage = (name: string) => /\.(png|jpe?g|gif|webp)$/i.test(name);
 export function fileUrl(id: string, view = false): string {
   const url = STORE.url(id);
   return view ? url + (url.includes('?') ? '&' : '?') + 'view=1' : url;
-}
-export function sizeText(bytes: number): string {
-  return bytes >= 1048576
-    ? (bytes / 1048576).toFixed(1) + ' MB'
-    : Math.max(1, Math.round(bytes / 1024)) + ' KB';
 }
 
 /** Can the current user change this project? Viewers, other people's read-only projects and archived projects are read-only. */
@@ -177,3 +161,4 @@ export function projectPath(p: any): string {
     .map((x: any) => x.name)
     .join(' / ');
 }
+export { sizeText };

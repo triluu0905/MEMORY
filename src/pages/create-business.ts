@@ -1,3 +1,5 @@
+import { btnClass } from '../ui/button';
+import { pageHead } from '../ui/page-head';
 import '../shell/page-entry';
 import { ApiError, json, request } from '../lib/api';
 import { auth } from '../lib/auth';
@@ -15,7 +17,6 @@ const reasons: Record<string, string> = {
   reserved: 'Slug này được hệ thống dành riêng.',
   taken: 'Slug đã được dùng.',
 };
-
 async function start(): Promise<void> {
   const user = await auth.restore();
   if (!user) {
@@ -23,8 +24,15 @@ async function start(): Promise<void> {
     return;
   }
   setLanguage(user.language);
-  main.innerHTML = `<header><a href="/me">${t('← Quay lại')}</a><h1>${t('Tạo business')}</h1><p>${t('Business là một phòng lab có nhiều thành viên và nhiều workspace. Workspace cá nhân của bạn giữ nguyên.')}</p></header>
-    <section><form id="f"><input name="name" placeholder="${t('Tên phòng lab')}" maxlength="120" required><input name="slug" placeholder="slug-cua-lab" maxlength="40" required><button>${t('Tạo')}</button></form><p id="hint"></p></section>`;
+  const head = pageHead(
+    t('Tạo business'),
+    t(
+      'Business là một phòng lab có nhiều thành viên và nhiều workspace. Workspace cá nhân của bạn giữ nguyên.',
+    ),
+    `<a href="/me">${t('← Quay lại')}</a>`,
+  );
+  main.innerHTML = `${head}
+    <section><form id="f"><input name="name" placeholder="${t('Tên phòng lab')}" maxlength="120" required><input name="slug" placeholder="slug-cua-lab" maxlength="40" required><button ${btnClass(['pri'])}>${t('Tạo')}</button></form><p id="hint"></p></section>`;
   const form = document.querySelector<HTMLFormElement>('#f')!;
   const name = form.elements.namedItem('name') as HTMLInputElement,
     slug = form.elements.namedItem('slug') as HTMLInputElement;

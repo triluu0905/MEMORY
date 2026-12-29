@@ -1,3 +1,6 @@
+import { iconSvg } from '../../ui/icon';
+import { iptClass } from '../../ui/field';
+import { btnClass } from '../../ui/button';
 import { RESULT_FIELDS, type ResultValue } from '../../lib/result-fields';
 import { autoYield, calcYield, yieldText, yieldWarning } from '../../lib/yield';
 import { $, esc, opts } from '../core/util';
@@ -16,9 +19,13 @@ export function resDlg(id: string) {
   openDlg(
     dhead('Kết quả · ' + esc(f.s.code) + ' / bước ' + idx, 'Kết quả thí nghiệm') +
       '<div class="db" data-result-body></div>' +
-      '<div class="df"><button class="btn" data-act="clearRes" data-step="' +
+      '<div class="df"><button ' +
+      btnClass() +
+      ' data-act="clearRes" data-step="' +
       esc(id) +
-      '">Xóa hết</button><button class="btn pri" data-act="close">Xong</button></div>',
+      '">Xóa hết</button><button ' +
+      btnClass(['pri']) +
+      ' data-act="close">Xong</button></div>',
     () => {
       touch(f.p);
       save();
@@ -32,9 +39,13 @@ export function resDlg(id: string) {
     save();
   };
   const removeButton = (key: string) =>
-    '<button type="button" class="btn sm icon" data-result-remove="' +
+    '<button type="button" ' +
+    btnClass(['sm', 'icon']) +
+    ' data-result-remove="' +
     esc(key) +
-    '" title="Xóa kết quả" aria-label="Xóa kết quả"><svg class="i"><use href="#i-x"/></svg></button>';
+    '" title="Xóa kết quả" aria-label="Xóa kết quả">' +
+    iconSvg('x') +
+    '</button>';
   function valueInput(path: string, value: unknown, yieldField = false, labelId = '') {
     return (
       '<input' +
@@ -56,7 +67,9 @@ export function resDlg(id: string) {
       RESULT_FIELDS.some((field) => r[field.key] !== undefined) ||
       (Array.isArray(r.custom) && r.custom.length > 0);
     let html =
-      '<label class="result-picker"><span>Kết quả</span><select class="ipt" data-menu="1" data-result-add aria-label="Chọn kết quả"><option value="">Chọn kết quả</option>' +
+      '<label class="result-picker"><span>Kết quả</span><select ' +
+      iptClass() +
+      ' data-menu="1" data-result-add aria-label="Chọn kết quả"><option value="">Chọn kết quả</option>' +
       RESULT_FIELDS.map(
         (field) =>
           '<option value="' +
@@ -104,7 +117,9 @@ export function resDlg(id: string) {
       r.custom.forEach((data: ResultValue, i: number) => {
         const path = 'custom.' + i;
         html +=
-          '<div class="result-row"><div class="result-custom"><label><span>Kết quả</span><input class="ipt" data-step="' +
+          '<div class="result-row"><div class="result-custom"><label><span>Kết quả</span><input ' +
+          iptClass() +
+          ' data-step="' +
           esc(id) +
           '" data-path="res.' +
           path +
@@ -114,7 +129,9 @@ export function resDlg(id: string) {
           '<label><span>Giá trị</span>' +
           valueInput(path + '.v', data.v) +
           '</label>' +
-          '<label><span>Đơn vị</span><input class="ipt" data-step="' +
+          '<label><span>Đơn vị</span><input ' +
+          iptClass() +
+          ' data-step="' +
           esc(id) +
           '" data-path="res.' +
           path +
@@ -127,14 +144,18 @@ export function resDlg(id: string) {
     if (hasRows) html += '</div>';
     if (r.yield !== undefined)
       html +=
-        '<label class="result-picker"><span>Hiệu suất cho</span><select class="ipt" data-menu="1" data-step="' +
+        '<label class="result-picker"><span>Hiệu suất cho</span><select ' +
+        iptClass() +
+        ' data-menu="1" data-step="' +
         esc(id) +
         '" data-path="res.ytype" aria-label="Hiệu suất cho"><option value="synth"' +
         (r.ytype === 'extract' ? '' : ' selected') +
         '>Tổng hợp</option><option value="extract"' +
         (r.ytype === 'extract' ? ' selected' : '') +
         '>Tách chiết</option></select></label>' +
-        '<div class="calcy"><div><span class="tagm">η = m₁ / m₀ × 100</span><div id="ySug"></div></div><button class="btn cy sm" id="yUse" data-act="applyY" data-step="' +
+        '<div class="calcy"><div><span class="tagm">η = m₁ / m₀ × 100</span><div id="ySug"></div></div><button ' +
+        btnClass(['cy', 'sm']) +
+        ' id="yUse" data-act="applyY" data-step="' +
         esc(id) +
         '">Dùng giá trị</button></div>' +
         '<div class="hint warn" id="yWarn" role="status" hidden></div>' +

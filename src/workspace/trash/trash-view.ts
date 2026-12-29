@@ -1,3 +1,8 @@
+import { todayLocal } from '../../lib/task-status';
+import { iconSvg } from '../../ui/icon';
+import { iptClass } from '../../ui/field';
+import { btnClass } from '../../ui/button';
+import { pageHead } from '../../ui/page-head';
 import { crumb } from '../shell/topbar';
 import { S } from '../core/state';
 import { all, pathOf } from '../core/tree';
@@ -52,7 +57,7 @@ function row(r: TrashRow): string {
     path +
     '</div></td>' +
     '<td data-label="Xóa lúc">' +
-    fdate(new Date(e.deletedAt).toISOString().slice(0, 10)) +
+    fdate(todayLocal(new Date(e.deletedAt))) +
     '<div class="sub">' +
     esc(e.deletedBy.name) +
     '</div></td>' +
@@ -61,22 +66,30 @@ function row(r: TrashRow): string {
     '</td>' +
     '<td class="ra"><div class="ract">' +
     (edit
-      ? '<button class="btn sm" data-act="trashRestore" data-pid="' +
+      ? '<button ' +
+        btnClass(['sm']) +
+        ' data-act="trashRestore" data-pid="' +
         esc(p.id) +
         '" data-eid="' +
         esc(e.id) +
         '" aria-label="Khôi phục ' +
         lbl +
-        '"><svg class="i"><use href="#i-out"/></svg>Khôi phục</button>'
+        '">' +
+        iconSvg('out') +
+        'Khôi phục</button>'
       : '') +
     (own
-      ? '<button class="btn sm" data-act="trashPurge" data-pid="' +
+      ? '<button ' +
+        btnClass(['sm']) +
+        ' data-act="trashPurge" data-pid="' +
         esc(p.id) +
         '" data-eid="' +
         esc(e.id) +
         '" aria-label="Xóa vĩnh viễn ' +
         lbl +
-        '"><svg class="i"><use href="#i-trash"/></svg>Xóa vĩnh viễn</button>'
+        '">' +
+        iconSvg('trash') +
+        'Xóa vĩnh viễn</button>'
       : '') +
     '</div></td></tr>'
   );
@@ -89,7 +102,9 @@ export function vTrash(): string {
     rows = trashRows();
   const projects = all().filter((p: any) => Array.isArray(p.trash) && p.trash.length);
   const sel =
-    '<select data-menu="1" class="ipt" id="trashProj" data-trashproj aria-label="Lọc theo dự án"><option value="">Mọi dự án</option>' +
+    '<select data-menu="1" ' +
+    iptClass() +
+    ' id="trashProj" data-trashproj aria-label="Lọc theo dự án"><option value="">Mọi dự án</option>' +
     projects
       .map(
         (p: any) =>
@@ -106,9 +121,9 @@ export function vTrash(): string {
   const chips = ['', 'sample', 'procedure', 'flow', 'pstep']
     .map(
       (k) =>
-        '<button class="btn sm' +
-        ((S.open.trashKind || '') === k ? ' pri' : '') +
-        '" data-act="trashKind" data-kind="' +
+        '<button ' +
+        btnClass((S.open.trashKind || '') === k ? ['sm', 'pri'] : ['sm']) +
+        ' data-act="trashKind" data-kind="' +
         k +
         '" aria-pressed="' +
         ((S.open.trashKind || '') === k) +
@@ -118,19 +133,24 @@ export function vTrash(): string {
     )
     .join('');
   const canEmpty = rows.length && rows.every((r) => paOwns((r.project as any).id));
-  const head =
-    '<div class="phead"><div><h1>Thùng rác</h1><p>Mục đã xóa được giữ 30 ngày, sau đó bị xóa vĩnh viễn. Hóa chất trong danh mục chung không nằm ở đây.</p></div>' +
-    (every.length
+  const head = pageHead(
+    'Thùng rác',
+    'Mục đã xóa được giữ 30 ngày, sau đó bị xóa vĩnh viễn. Hóa chất trong danh mục chung không nằm ở đây.',
+    every.length
       ? '<div class="ptools">' +
-        sel +
-        (canEmpty
-          ? '<button class="btn sm" data-act="trashEmpty"><svg class="i"><use href="#i-trash"/></svg>Dọn sạch (' +
-            rows.length +
-            ')</button>'
-          : '') +
-        '</div>'
-      : '') +
-    '</div>';
+          sel +
+          (canEmpty
+            ? '<button ' +
+              btnClass(['sm']) +
+              ' data-act="trashEmpty">' +
+              iconSvg('trash') +
+              'Dọn sạch (' +
+              rows.length +
+              ')</button>'
+            : '') +
+          '</div>'
+      : '',
+  );
   const body = !every.length
     ? emptyBlock(
         'archive',
@@ -149,7 +169,7 @@ export function vTrash(): string {
       ' mục). Xóa vĩnh viễn bớt mục cũ.</div>'
     : '';
   return (
-    '<div class="view">' +
+    '<div class="view lst">' +
     head +
     (every.length
       ? '<div class="chips" role="group" aria-label="Lọc theo loại">' + chips + '</div>'

@@ -1,8 +1,12 @@
 /** Spectrum panel of one analysis result. Reads the original file in the browser; nothing derived is stored. */
+import { fixed } from '../../ui/number';
+import { iconSvg } from '../../ui/icon';
+import { btnClass } from '../../ui/button';
 import { route } from '../core/route';
 import { esc } from '../core/util';
 import { entries, findAnalysis, fileUrl, typeLabel } from './analysis';
 import { AS } from './analysis-view';
+import { fillTypes, loadTypes } from './analysis-types';
 import {
   MAX_SPECTRUM_BYTES,
   SERIES_COLORS,
@@ -108,9 +112,17 @@ export async function drawSpec(): Promise<void> {
       '<label><input type="checkbox" data-an="pk" data-an-keep' +
       (AS.peaks ? ' checked' : '') +
       '> Hiện đỉnh</label>' +
-      '<button type="button" class="btn sm" data-an="png" data-an-keep><svg class="i"><use href="#i-down"/></svg>Tải PNG</button>' +
+      '<button type="button" ' +
+      btnClass(['sm']) +
+      ' data-an="png" data-an-keep>' +
+      iconSvg('down') +
+      'Tải PNG</button>' +
       (peaks.length
-        ? '<button type="button" class="btn sm" data-an="peakCsv" data-an-keep><svg class="i"><use href="#i-down"/></svg>Tải đỉnh (CSV)</button>'
+        ? '<button type="button" ' +
+          btnClass(['sm']) +
+          ' data-an="peakCsv" data-an-keep>' +
+          iconSvg('down') +
+          'Tải đỉnh (CSV)</button>'
         : '') +
       '</div>' +
       '<div class="an-plot">' +
@@ -149,7 +161,7 @@ export async function drawSpec(): Promise<void> {
                 '<tr><td>' +
                 (i + 1) +
                 '</td><td>' +
-                p.x.toFixed(2) +
+                fixed(p.x, 2) +
                 '</td><td>' +
                 Math.round(p.y) +
                 '</td></tr>',
@@ -179,5 +191,11 @@ export function mountAnalysis(): void {
   document.querySelectorAll<HTMLInputElement>('#view [data-an-keep]').forEach((el) => {
     el.disabled = false;
   });
-  if (route.id) void drawSpec();
+  if (!route.id) return;
+  void drawSpec();
+  void loadTypes().then(() => {
+    const list = document.querySelector<HTMLSelectElement>('#view select[data-an-f="type"]');
+    const entry = findAnalysis(route.id);
+    if (list && entry) fillTypes(list, entry.a.type);
+  });
 }

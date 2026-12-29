@@ -1,5 +1,8 @@
+import { iconSvg } from '../ui/icon.js';
+import { selClass } from '../ui/field.js';
+import { btnClass, xClass } from '../ui/button.js';
 import { esc } from '../lib/text.js';
-
+import { pageHead } from '../ui/page-head.js';
 // D-27 step 6: pure, DOM-free builders for the Workspace page, the grant dialog and the notification list.
 // Every piece of user text goes through esc() (P23); no builder concatenates a raw name. This file is compiled for the
 // unit tests (tests/project-access-ui.mjs) as well as bundled into the app.
@@ -196,21 +199,25 @@ export function workspacePageHtml(model: Model, nodes: Node[], filter: Filter): 
       `<div class="pa-main"><b class="pa-name">${esc(node.name || 'Không tên')}</b>` +
       `<small class="pa-sub">${owner ? esc(owner) : 'Chưa có chủ'} · ${node.status === 'done' ? 'Hoàn thành' : 'Đang thực hiện'}</small></div>` +
       `<span class="pa-rel pa-${rel}">${relationLabel(rel)}</span>` +
-      `<div class="pa-acts"><button class="btn sm" data-pa="open" data-id="${esc(node.id)}">Mở</button>` +
+      `<div class="pa-acts"><button ${btnClass(['sm'])} data-pa="open" data-id="${esc(node.id)}">Mở</button>` +
       (edit
         ? ''
-        : `<button class="btn sm" data-pa="follow" data-id="${esc(node.id)}" aria-pressed="${followed}">${followed ? 'Bỏ theo dõi' : 'Theo dõi'}</button>`) +
+        : `<button ${btnClass(['sm'])} data-pa="follow" data-id="${esc(node.id)}" aria-pressed="${followed}">${followed ? 'Bỏ theo dõi' : 'Theo dõi'}</button>`) +
       (!edit && model.wsRole !== 'viewer'
-        ? `<button class="btn sm" data-pa="ask" data-id="${esc(node.id)}"${asked ? ' disabled' : ''}>${asked ? 'Đã xin' : 'Xin quyền sửa'}</button>`
+        ? `<button ${btnClass(['sm'])} data-pa="ask" data-id="${esc(node.id)}"${asked ? ' disabled' : ''}>${asked ? 'Đã xin' : 'Xin quyền sửa'}</button>`
         : '') +
       '</div></div>'
     );
   };
   return (
-    `<div class="view"><div class="phead"><div class="phmain"><h1 style="margin:0">Workspace</h1><span class="pupd">Mọi người trong workspace đều xem được mọi dự án. Chỉ chủ dự án và người được cấp quyền mới sửa được.</span></div></div>` +
+    `<div class="view">` +
+    pageHead(
+      'Workspace',
+      'Mọi người trong workspace đều xem được mọi dự án. Chỉ chủ dự án và người được cấp quyền mới sửa được.',
+    ) +
     `<div class="card pa-bar"><input class="pa-q" id="paQ" type="search" value="${esc(filter.q)}" placeholder="Tìm dự án hoặc chủ dự án" aria-label="Tìm dự án" autocomplete="off">` +
-    `<select class="sel" id="paOwner" data-menu="1" aria-label="Lọc theo chủ"><option value="">Mọi chủ dự án</option>${owners.map((o) => `<option value="${esc(o.id)}"${o.id === filter.owner ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>` +
-    `<select class="sel" id="paStatus" data-menu="1" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="running"${filter.status === 'running' ? ' selected' : ''}>Đang thực hiện</option><option value="done"${filter.status === 'done' ? ' selected' : ''}>Hoàn thành</option></select>` +
+    `<select ${selClass()} id="paOwner" data-menu="1" aria-label="Lọc theo chủ"><option value="">Mọi chủ dự án</option>${owners.map((o) => `<option value="${esc(o.id)}"${o.id === filter.owner ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>` +
+    `<select ${selClass()} id="paStatus" data-menu="1" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="running"${filter.status === 'running' ? ' selected' : ''}>Đang thực hiện</option><option value="done"${filter.status === 'done' ? ' selected' : ''}>Hoàn thành</option></select>` +
     `<label class="pa-chk"><input type="checkbox" id="paMine"${filter.mine ? ' checked' : ''}> Chỉ dự án của tôi</label></div>` +
     `<div class="card pa-list">${rows.length ? rows.map(row).join('') : '<div class="empty"><div class="ei"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg></div><h3>Không có dự án nào khớp</h3><p>Thử bỏ bớt bộ lọc.</p></div>'}</div></div>`
   );
@@ -224,9 +231,9 @@ export function readOnlyBannerHtml(model: Model, nodes: Node[], id: string): str
     asked = model.requested.includes(id);
   return (
     `<div class="pa-banner" role="status"><span>${owner ? 'Bạn đang xem dự án của <b>' + esc(owner) + '</b> ở chế độ chỉ xem.' : 'Bạn đang xem dự án ở chế độ chỉ xem.'}</span><span class="pa-acts">` +
-    `<button class="btn sm" data-pa="follow" data-id="${esc(id)}" aria-pressed="${followed}">${followed ? 'Bỏ theo dõi' : 'Theo dõi'}</button>` +
+    `<button ${btnClass(['sm'])} data-pa="follow" data-id="${esc(id)}" aria-pressed="${followed}">${followed ? 'Bỏ theo dõi' : 'Theo dõi'}</button>` +
     (model.wsRole !== 'viewer'
-      ? `<button class="btn sm pri" data-pa="ask" data-id="${esc(id)}"${asked ? ' disabled' : ''}>${asked ? 'Đã xin quyền' : 'Xin quyền sửa'}</button>`
+      ? `<button ${btnClass(['sm', 'pri'])} data-pa="ask" data-id="${esc(id)}"${asked ? ' disabled' : ''}>${asked ? 'Đã xin quyền' : 'Xin quyền sửa'}</button>`
       : '') +
     '</span></div>'
   );
@@ -249,9 +256,9 @@ export function grantDialogHtml(
   const have = new Set(members.map((member) => member.userId));
   const candidates = people.filter((person) => !have.has(person.id));
   const roleSelect = (userId: string, role: Role) =>
-    `<select class="sel" data-menu="1" data-pa-role="${esc(userId)}" aria-label="Quyền"><option value="owner"${role === 'owner' ? ' selected' : ''}>${ROLE_LABEL.owner}</option><option value="editor"${role === 'editor' ? ' selected' : ''}>${ROLE_LABEL.editor}</option><option value="none">Thu hồi</option></select>`;
+    `<select ${selClass()} data-menu="1" data-pa-role="${esc(userId)}" aria-label="Quyền"><option value="owner"${role === 'owner' ? ' selected' : ''}>${ROLE_LABEL.owner}</option><option value="editor"${role === 'editor' ? ' selected' : ''}>${ROLE_LABEL.editor}</option><option value="none">Thu hồi</option></select>`;
   return (
-    `<div class="dh"><div><span class="tagm">Quyền sửa</span><h3>${esc(projectName)}</h3></div><button class="x" data-act="close" aria-label="Đóng"><svg class="i"><use href="#i-x"/></svg></button></div><div class="db pa-grant" data-pid="${esc(projectId)}">` +
+    `<div class="dh"><div><span class="tagm">Quyền sửa</span><h3>${esc(projectName)}</h3></div><button ${xClass()} data-act="close" aria-label="Đóng">${iconSvg('x')}</button></div><div class="db pa-grant" data-pid="${esc(projectId)}">` +
     `<p class="pa-hint">Mọi người trong workspace luôn xem được. Chỉ người ở đây mới sửa được. Quyền áp xuống cả dự án con. Dự án có thể có nhiều chủ; chủ cuối cùng không hạ hoặc thu quyền được. Thu quyền sửa thì người đó cũng bị gỡ khỏi task của dự án.</p>` +
     `<div class="pa-members">${direct.map((member) => `<div class="pa-mrow"><span class="pa-name">${esc(member.name)}</span>${roleSelect(member.userId, member.role)}</div>`).join('') || '<div class="pa-hint">Chưa có ai.</div>'}` +
     inherited
@@ -262,9 +269,11 @@ export function grantDialogHtml(
       .join('') +
     '</div>' +
     (candidates.length
-      ? `<div class="pa-add"><select data-menu="1" class="sel" id="paWho" aria-label="Thêm người">${candidates.map((person) => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('')}</select><button class="btn sm pri" data-pa="addeditor">Cho phép sửa</button></div>`
+      ? `<div class="pa-add"><select data-menu="1" ${selClass()} id="paWho" aria-label="Thêm người">${candidates.map((person) => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('')}</select><button ${btnClass(['sm', 'pri'])} data-pa="addeditor">Cho phép sửa</button></div>`
       : '') +
-    '<div class="pa-err" id="paErr" role="alert"></div></div><div class="df"><button class="btn pri" data-act="close">Xong</button></div>'
+    '<div class="pa-err" id="paErr" role="alert"></div></div><div class="df"><button ' +
+    btnClass(['pri']) +
+    ' data-act="close">Xong</button></div>'
   );
 }
 
@@ -287,7 +296,7 @@ export function noteHtml(
     return (
       `<div class="pa-note${unread}" data-note="${esc(note.id)}"><span><b>${esc(p.requesterName)}</b> xin quyền sửa <b>${esc(p.projectName)}</b><br><small>${esc(fmt(note.created_at))}</small></span>` +
       (canDecide
-        ? `<span class="pa-acts"><button class="btn sm pri" data-pa="approve" data-req="${esc(p.requestId)}">Duyệt</button><button class="btn sm" data-pa="reject" data-req="${esc(p.requestId)}">Từ chối</button></span>`
+        ? `<span class="pa-acts"><button ${btnClass(['sm', 'pri'])} data-pa="approve" data-req="${esc(p.requestId)}">Duyệt</button><button ${btnClass(['sm'])} data-pa="reject" data-req="${esc(p.requestId)}">Từ chối</button></span>`
         : '') +
       '</div>'
     );

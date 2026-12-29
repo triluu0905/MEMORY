@@ -1,3 +1,5 @@
+import { translateText } from '../../../lib/i18n';
+import { btnClass } from '../../../ui/button';
 import { register } from '.';
 import { go, route } from '../../core/route';
 import { condVal, finalYield, findP, walk } from '../../core/tree';
@@ -76,7 +78,11 @@ register('delChart', (ctx) => {
   var cc7 = findC(route.id);
   openDlg(
     dhead('Xác nhận', 'Xóa biểu đồ “' + esc(cc7.name) + '”?') +
-      '<div class="db"><div class="hint">Bảng số liệu và tùy chỉnh của biểu đồ sẽ bị xóa.</div></div><div class="df"><button class="btn" data-act="close">Hủy</button><button class="btn dg" data-act="confirmDelChart">Xóa</button></div>',
+      '<div class="db"><div class="hint">Bảng số liệu và tùy chỉnh của biểu đồ sẽ bị xóa.</div></div><div class="df"><button ' +
+      btnClass() +
+      ' data-act="close">Hủy</button><button ' +
+      btnClass(['dg']) +
+      ' data-act="confirmDelChart">Xóa</button></div>',
   );
 });
 
@@ -86,14 +92,16 @@ register('confirmDelChart', (ctx) => {
     cdi = cl.findIndex(function (c) {
       return c.id === route.id;
     }),
-    cdel = cl[cdi];
+    cdel = cl[cdi],
+    // Before the delete: afterwards a typed name is no longer known as typed, and would be translated.
+    shown = cdel && translateText(cdel.name);
   S.charts = cl.filter(function (c) {
     return c.id !== route.id;
   });
   save();
   closeDlg();
   go('chart');
-  if (cdel) pushUndo('Đã xóa biểu đồ “' + cdel.name + '”');
+  if (cdel) pushUndo('Đã xóa biểu đồ “' + shown + '”');
 });
 
 register('chartPng', (ctx) => {

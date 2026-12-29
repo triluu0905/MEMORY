@@ -1,4 +1,5 @@
 /** Reads a spectrum from the original file and draws it. Nothing here is stored: points and peaks are recomputed every time a result is opened. */
+import { axisLabel, coord, tidy } from '../../ui/number';
 import { csvText } from '../../lib/field-export';
 import { esc } from '../../lib/text';
 
@@ -201,14 +202,9 @@ function ticks(lo: number, hi: number, count = 6): number[] {
     mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) || raw;
   const out: number[] = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step)
-    out.push(+v.toPrecision(12));
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) out.push(tidy(v));
   return out;
 }
-const label = (v: number) =>
-  Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-3)
-    ? v.toExponential(1)
-    : String(+v.toPrecision(5));
 
 export type PlotOptions = {
   xLabel: string;
@@ -270,13 +266,13 @@ export function plotSvg(series: Series[], o: PlotOptions): string {
   const py = (v: number) => H - B - ((v - y0) / (y1 - y0 || 1)) * (H - T - B);
   let g = '';
   for (const t of ticks(x0, x1))
-    g += `<line x1="${px(t).toFixed(1)}" x2="${px(t).toFixed(1)}" y1="${T}" y2="${H - B}" stroke="#e2e8f0"/><text x="${px(t).toFixed(1)}" y="${H - B + 16}" font-size="11" text-anchor="middle" fill="#334155">${esc(label(t))}</text>`;
+    g += `<line x1="${coord(px(t))}" x2="${coord(px(t))}" y1="${T}" y2="${H - B}" stroke="#e2e8f0"/><text x="${coord(px(t))}" y="${H - B + 16}" font-size="11" text-anchor="middle" fill="#334155">${esc(axisLabel(t))}</text>`;
   for (const t of ticks(y0, y1, 5))
-    g += `<line x1="${L}" x2="${W - R}" y1="${py(t).toFixed(1)}" y2="${py(t).toFixed(1)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${(py(t) + 4).toFixed(1)}" font-size="11" text-anchor="end" fill="#334155">${esc(label(t))}</text>`;
+    g += `<line x1="${L}" x2="${W - R}" y1="${coord(py(t))}" y2="${coord(py(t))}" stroke="#e2e8f0"/><text x="${L - 6}" y="${coord(py(t) + 4)}" font-size="11" text-anchor="end" fill="#334155">${esc(axisLabel(t))}</text>`;
   const lines = prepared
     .map(
       (s) =>
-        `<polyline fill="none" stroke="${s.color}" stroke-width="1.4" stroke-linejoin="round" points="${s.spec.x.map((a, i) => px(a).toFixed(1) + ',' + py(s.spec.y[i]!).toFixed(1)).join(' ')}"/>`,
+        `<polyline fill="none" stroke="${s.color}" stroke-width="1.4" stroke-linejoin="round" points="${s.spec.x.map((a, i) => coord(px(a)) + ',' + coord(py(s.spec.y[i]!))).join(' ')}"/>`,
     )
     .join('');
   const marks = o.normalize
@@ -284,7 +280,7 @@ export function plotSvg(series: Series[], o: PlotOptions): string {
     : o.peaks
         .map(
           (p) =>
-            `<line x1="${px(p.x).toFixed(1)}" x2="${px(p.x).toFixed(1)}" y1="${(py(p.y) - 3).toFixed(1)}" y2="${(py(p.y) - 9).toFixed(1)}" stroke="#C1654E"/><text x="${px(p.x).toFixed(1)}" y="${(py(p.y) - 12).toFixed(1)}" font-size="10" text-anchor="middle" fill="#C1654E">${esc(label(p.x))}</text>`,
+            `<line x1="${coord(px(p.x))}" x2="${coord(px(p.x))}" y1="${coord(py(p.y) - 3)}" y2="${coord(py(p.y) - 9)}" stroke="#C1654E"/><text x="${coord(px(p.x))}" y="${coord(py(p.y) - 12)}" font-size="10" text-anchor="middle" fill="#C1654E">${esc(axisLabel(p.x))}</text>`,
         )
         .join('');
   const legend =

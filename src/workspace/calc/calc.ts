@@ -1,3 +1,8 @@
+import { cardHead } from '../../ui/card-head';
+import { iconSvg } from '../../ui/icon';
+import { iptClass } from '../../ui/field';
+import { btnClass } from '../../ui/button';
+import { pageHead } from '../../ui/page-head';
 import { CALCS } from './calc-catalog';
 import type { CalcDef, Vals } from './calc-catalog';
 import { S, save } from '../core/state';
@@ -69,7 +74,8 @@ function vCalc() {
     if (grp.indexOf(c.g) < 0) grp.push(c.g);
   });
   return (
-    '<div class="view"><div class="phead"><div><h1 style="margin:4.8px 0 0;font-family:var(--head);font-size:20.8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase">Tính toán</h1></div><div class="legendrow"><span>Chọn đại lượng cần tính, rồi nhập các giá trị còn lại.</span></div></div>' +
+    '<div class="view">' +
+    pageHead('Tính toán', 'Chọn đại lượng cần tính, rồi nhập các giá trị còn lại.') +
     '<div class="cwrap"><nav class="card clist" aria-label="Danh sách công thức">' +
     grp
       .map(function (g) {
@@ -102,13 +108,25 @@ function vCalc() {
     '<section class="card cpanel" id="cpanel">' +
     calcPanel(cur) +
     '</section>' +
-    '<aside class="cside"><div class="card"><div class="ch"><div><h3>Lời giải</h3><p>Các bước thay số</p></div><span class="tagm">step</span></div><div class="steps" id="steps"></div></div>' +
-    '<div class="card"><div class="ch"><div><h3>Hằng số</h3><p>Giá trị tham chiếu</p></div></div><dl class="consts"><dt>R</dt><dd>0.082057 L·atm·mol⁻¹·K⁻¹<br>8.3145 J·mol⁻¹·K⁻¹</dd><dt>N<sub>A</sub></dt><dd>6.02214×10²³ mol⁻¹</dd><dt>V<sub>m</sub></dt><dd>22.414 L/mol (0 °C, 1 atm)</dd><dt>K<sub>w</sub></dt><dd>1.0×10⁻¹⁴ (25 °C)</dd><dt>F</dt><dd>96 485 C/mol</dd></dl></div>' +
-    '<div class="card"><div class="ch"><div><h3>Lịch sử</h3><p>Đã lưu</p></div>' +
-    (cst().h.length
-      ? '<button class="btn sm" data-act="clrHist"><svg class="i"><use href="#i-trash"/></svg>Xóa</button>'
-      : '') +
-    '</div><ul class="hist">' +
+    '<aside class="cside"><div class="card">' +
+    cardHead({
+      title: 'Lời giải',
+      note: 'Các bước thay số',
+      end: '<span class="tagm">step</span>',
+    }) +
+    '<div class="steps" id="steps"></div></div>' +
+    '<div class="card">' +
+    cardHead({ title: 'Hằng số', note: 'Giá trị tham chiếu' }) +
+    '<dl class="consts"><dt>R</dt><dd>0.082057 L·atm·mol⁻¹·K⁻¹<br>8.3145 J·mol⁻¹·K⁻¹</dd><dt>N<sub>A</sub></dt><dd>6.02214×10²³ mol⁻¹</dd><dt>V<sub>m</sub></dt><dd>22.414 L/mol (0 °C, 1 atm)</dd><dt>K<sub>w</sub></dt><dd>1.0×10⁻¹⁴ (25 °C)</dd><dt>F</dt><dd>96 485 C/mol</dd></dl></div>' +
+    '<div class="card">' +
+    cardHead({
+      title: 'Lịch sử',
+      note: 'Đã lưu',
+      end: cst().h.length
+        ? '<button ' + btnClass(['sm']) + ' data-act="clrHist">' + iconSvg('trash') + 'Xóa</button>'
+        : '',
+    }) +
+    '<ul class="hist">' +
     (cst().h.length
       ? cst()
           .h.map(function (h) {
@@ -236,7 +254,9 @@ function calcPanel(c: CalcDef) {
             : unitSel(v[3], r.u, 'data-cu="' + k + '"')) +
           '</div>') +
       (v[3] === 'mm' && !isT
-        ? '<input class="ipt mono fm" data-fm="' +
+        ? '<input ' +
+          iptClass('mono fm') +
+          ' data-fm="' +
           k +
           '" placeholder="hoặc công thức, VD: NaCl" aria-label="Công thức hóa học">'
         : '') +
@@ -273,9 +293,7 @@ function runCalc() {
   if (miss.length) {
     out.innerHTML = '—';
     res.innerHTML =
-      '<div class="need"><svg class="i"><use href="#i-help"/></svg>Cần nhập: ' +
-      miss.join(', ') +
-      '</div>';
+      '<div class="need">' + iconSvg('help') + 'Cần nhập: ' + miss.join(', ') + '</div>';
     stp.innerHTML = '<p class="mt">Nhập đủ dữ kiện để xem lời giải.</p>';
     return;
   }
@@ -355,7 +373,11 @@ function runCalc() {
     (other ? '<div class="alt">' + other + '</div>' : '') +
     '</div>' +
     (ext ? '<div class="hint">' + ext + '</div>' : '') +
-    '<button class="btn sm" data-act="saveHist"><svg class="i"><use href="#i-save"/></svg>Lưu kết quả</button>';
+    '<button ' +
+    btnClass(['sm']) +
+    ' data-act="saveHist">' +
+    iconSvg('save') +
+    'Lưu kết quả</button>';
   res.dataset.r = String(tv[2]).replace(/<[^>]+>/g, '') + ' = ' + sciT(shown) + ' ' + (ou || '');
 }
 

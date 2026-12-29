@@ -1,3 +1,4 @@
+import { selClass } from '../../ui/field';
 /* Font and text size of the report. Preview, PDF and PNG all copy the wrapper, so they match. */
 const FONTS: [string, string][] = [
   ['app', 'Mặc định'],
@@ -14,7 +15,9 @@ function select(key: string, label: string, options: [string, string][], value: 
   return (
     '<label><span>' +
     label +
-    '</span><select data-menu="1" class="sel" data-xy="' +
+    '</span><select data-menu="1" ' +
+    selClass() +
+    ' data-xy="' +
     key +
     '" style="width:100%">' +
     options

@@ -118,9 +118,9 @@ const patternPairs: Array<[string, string]> = [
   ['Đã xóa mẫu {0}', 'Sample {0} deleted'],
   ['Đã sửa {t0} của mẫu {1}', '{t0} of sample {1} edited'],
   ['Đã xóa bước {#1}', 'Step {#1} deleted'],
-  ['Đã xóa quy trình {0}', 'Procedure {0} deleted'],
-  ['Đã xóa sơ đồ {0}', 'Flowchart {0} deleted'],
-  ['Đã thêm sơ đồ {0}', 'Flowchart {0} added'],
+  ['Đã xóa quy trình {t0}', 'Procedure {t0} deleted'],
+  ['Đã xóa sơ đồ {t0}', 'Flowchart {t0} deleted'],
+  ['Đã thêm sơ đồ {t0}', 'Flowchart {t0} added'],
   ['Đã thêm bước {#1}', 'Step {#1} added'],
   ['Đã gỡ tệp quy trình {0}', 'Procedure file {0} removed'],
   ['Đã hoàn thành bước {#1}', 'Step {#1} completed'],
@@ -136,10 +136,11 @@ const patternPairs: Array<[string, string]> = [
   ['Hoàn thành bước {#1} của mẫu {0}', 'Completed step {#1} of sample {0}'],
   ['Bỏ hoàn thành bước {#1} của mẫu {0}', 'Marked step {#1} of sample {0} not done'],
   ['Khôi phục {0}', 'Restore {0}'],
-  ['Xóa vĩnh viễn “{0}”', 'Delete “{0}” forever'],
+  ['Xóa vĩnh viễn “{t0}”', 'Delete “{t0}” forever'],
   ['Xóa vĩnh viễn {0}', 'Permanently delete {0}'],
   ['Mô hình bậc {#1}', 'Order {#1} model'],
   ['Sơ đồ {#1}', 'Flowchart {#1}'],
+  ['Flowchart {t0}', 'Flowchart {t0}'],
   ['{#1} nhánh thí nghiệm', '{#1} experiment branches'],
   ['· {#1} thao tác', '· {#1} actions'],
   ['({#1} ẩn)', '({#1} hidden)'],
@@ -158,7 +159,7 @@ const patternPairs: Array<[string, string]> = [
   ],
   ['Xóa bước {#1} khỏi quy trình', 'Delete step {#1} from the procedure'],
   ['Dọn sạch thùng rác ({#1} mục)', 'Emptied the trash ({#1} items)'],
-  ['Đã chuyển “{0}” vào Lưu trữ', 'Moved “{0}” to the archive'],
+  ['Đã chuyển “{t0}” vào Lưu trữ', 'Moved “{t0}” to the archive'],
   [
     '{#1} trong {#2} lần thử đã có số liệu và sẽ bị xóa. Có thể hoàn tác ngay sau đó.',
     '{#1} of {#2} trials have data and will be deleted. You can undo right after.',
@@ -188,7 +189,7 @@ const patternPairs: Array<[string, string]> = [
   ['Upload thất bại: {0}', 'Upload failed: {0}'],
   // More specific patterns first: the first match wins, so '{0} bước' must not shadow this one.
   ['{t0} · {#1} bước', '{t0} · {#1} steps'],
-  ['Nhập vào “{0}”', 'Import into “{0}”'],
+  ['Nhập vào “{t0}”', 'Import into “{t0}”'],
   [
     'Kiểm tra {#1} bước. Sửa tên, cách thực hiện, gộp hoặc xóa trước khi áp dụng.',
     'Review {#1} steps. Edit names and instructions, merge or delete them before applying.',
@@ -230,8 +231,10 @@ const patternPairs: Array<[string, string]> = [
   ['Tải {0} tệp cho mẫu {1}', 'Uploaded {0} files for sample {1}'],
   ['Đánh dấu hoàn thành {t0}', 'Marked {t0} as completed'],
   ['Mở lại {t0}', 'Reopened {t0}'],
-  ['Xóa biểu đồ “{0}”', 'Delete chart “{0}”'],
-  ['Xóa “{0}”', 'Delete “{0}”'],
+  ['Xóa biểu đồ “{t0}”', 'Delete chart “{t0}”'],
+  ['Xóa biểu đồ “{t0}”?', 'Delete chart “{t0}”?'],
+  ['Xóa “{t0}”', 'Delete “{t0}”'],
+  ['Xóa “{t0}”?', 'Delete “{t0}”?'],
   ['Đã xóa biểu đồ “{0}”', 'Chart “{0}” deleted'],
   ['Đã xóa dự án “{0}”', 'Project “{0}” deleted'],
   ['Đã hoàn tác: {0}', 'Undone: {0}'],
@@ -341,7 +344,12 @@ const patternPairs: Array<[string, string]> = [
   ['Đưa bước {#0} lên', 'Move step {#0} up'],
   ['Đưa bước {#0} xuống', 'Move step {#0} down'],
   ['Xóa bước {#0}', 'Delete step {#0}'],
-  ['Khôi phục “{0}”', 'Restore “{0}”'],
+  ['Xóa bước {#0}?', 'Delete step {#0}?'],
+  ['{#0} lần thử', '{#0} trials'],
+  ['hạn {0}', 'due {0}'],
+  ['{0} · {1} / bước {#2}', '{0} · {1} / step {#2}'],
+  ['{t0} (0 đến 1)', '{t0} (0 to 1)'],
+  ['Khôi phục “{t0}”', 'Restore “{t0}”'],
   ['✓ {t0}', '✓ {t0}'],
   ['{0} · bước {#1}', '{0} · step {#1}'],
   // Generic joins last: they only change text whose parts are already known.
@@ -427,7 +435,7 @@ export function translateText(value: string): string {
   return withUserText(() => translated(value));
 }
 
-const TRANSLATED_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'data-label'];
+const TRANSLATED_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'data-label', 'alt'];
 
 function translateTree(root: Node): void {
   if (root.nodeType === Node.TEXT_NODE && root.nodeValue) {

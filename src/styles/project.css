@@ -1,5 +1,4 @@
 /* ============ PROJECT ============ */
-.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:12.8px;flex-wrap:wrap}
 /* Title block: a real base width so the row wraps instead of squeezing the title (flex:1 = base 0 never wraps). */
 .phead>.phmain{flex:1 1 15rem;min-width:0}
 .phead .tagm{display:flex;gap:8px;align-items:center}
@@ -271,8 +270,6 @@ table.lab:not(.otb) .imgs{grid-template-columns:repeat(2,1fr)}table.lab:not(.otb
 .empty h3{margin:0 0 3px;color:var(--ink);font-size:12.8px}
 .empty p{margin:0 auto;max-width:34em;font-size:10.4px;line-height:1.5}
 .empty .btn{margin-top:12px}
-.legendrow{display:flex;gap:12.8px;flex-wrap:wrap;font-size:9.6px;color:var(--soft);align-items:center}
-.legendrow kbd{font-family:var(--mono);font-size:8.4px;padding:1px 4.8px;border:1px solid var(--line);border-radius:4px;background:var(--card)}
 .pcard{display:flex;flex-direction:column;gap:4.8px;padding:6.4px;border:1px solid var(--line);border-radius:8px;background:var(--g50)}
 .pcard.empty{align-items:center;border-color:transparent;background:transparent;transition:border-color .12s,background .12s}.pcard.empty:hover,.pcard.empty:focus-within{border-color:var(--g200);border-style:dashed;background:var(--card)}.lab td:has(>.pcard.empty){height:1px}.pcard.empty,.pcard.empty:hover,.pcard.empty:focus-within{height:100%;min-height:27.2px;box-sizing:border-box;padding:0;border:0;background:transparent;justify-content:stretch}.pcard.empty .pbtn{position:relative;flex:1;width:100%;height:auto;min-height:27.2px;padding:0;align-items:flex-start;justify-content:center;background:transparent;color:var(--gt2);border:0;border-radius:8px;box-shadow:none;cursor:pointer}.pcard.empty .pbtn::before{content:'';position:absolute;inset:0 0 auto 0;height:27.2px;box-sizing:border-box;border:1px dashed var(--line);border-radius:8px;background:var(--card);opacity:0;transition:opacity .12s}.pcard.empty .pbtn svg{position:relative;width:27.2px;height:27.2px;padding:8px;box-sizing:border-box;opacity:0;transition:opacity .12s}.pcard.empty:hover .pbtn::before,.pcard.empty:focus-within .pbtn::before,.pcard.empty:hover .pbtn svg,.pcard.empty:focus-within .pbtn svg{opacity:1}@media (hover:none){.pcard.empty .pbtn svg{opacity:.55}}
 .pcard .pe{font-size:9.2px;color:var(--soft);text-align:center;padding:3.2px 0}

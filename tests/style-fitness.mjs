@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 
+import { expandButtonCalls } from './helpers/button-calls.mjs';
+
 const root = new URL('../', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const lines = (text) => text.split('\n').length;
@@ -151,4 +153,296 @@ test('every dropdown uses the app menu (data-menu)', async () => {
     NATIVE_SELECT_DEBT,
     'a <select> without data-menu: add data-menu="1" (src/ui/select-menu.ts), or shrink the debt list',
   );
+});
+
+// Screens once wrote their own headers, and they drifted apart (title case, note position, a green hero on the
+// account pages; fixed 2026-12-29). Scan all of src, not one class name: the first fix missed every page that used
+// <header>. The numbers are detail screens with an editable title, and the report's own document heading.
+test('every app screen uses the shared page header', async () => {
+  const allowed = {
+    'src/ui/page-head.ts': { phead: 1, h1: 1, header: 0 },
+    'src/workspace/analysis/analysis-view.ts': { phead: 1, h1: 1, header: 0 },
+    'src/workspace/calc/chart.ts': { phead: 1, h1: 0, header: 0 },
+    // A card inside the Output tab, not a page title.
+    'src/workspace/project/output.ts': { phead: 0, h1: 0, header: 1 },
+    'src/workspace/project/project.ts': { phead: 1, h1: 1, header: 0 },
+    'src/workspace/export/report.ts': { phead: 0, h1: 1, header: 0 },
+  };
+  const found = {};
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => `src/${f}`);
+  const count = (code, pattern) => (code.match(pattern) ?? []).length;
+  for (const file of files.sort()) {
+    const code = await read(file);
+    const n = {
+      phead: count(code, /class="phead[\s"]/g),
+      h1: count(code, /<h1[\s>]/g),
+      header: count(code, /<header>/g),
+    };
+    if (n.phead || n.h1 || n.header) found[file] = n;
+  }
+  assert.deepEqual(
+    found,
+    allowed,
+    'a hand-written page header: use pageHead from src/ui/page-head.ts',
+  );
+});
+
+// Button classes are written once, in src/ui/button.ts. A screen that types them by hand can invent a new
+// variant that no other screen has.
+test('button classes come from src/ui/button.ts', async () => {
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => f.endsWith('.ts') && f !== 'ui/button.ts')
+    .map((f) => `src/${f}`);
+  const typed = /class="(btn|x|icon-btn)\b|['`]btn[ '`]|className\s*=\s*['`](btn|x|icon-btn)\b/;
+  const bad = [];
+  for (const file of files.sort())
+    (await read(file)).split('\n').forEach((line, i) => {
+      if (typed.test(line)) bad.push(`${file}:${i + 1} ${line.trim()}`);
+    });
+  assert.deepEqual(bad, [], 'use btnClass, btnNames, or xClass from src/ui/button.ts');
+});
+
+// Tabs, chips, cards, grips and menu rows are buttons with their own look. The list is closed: a new
+// screen reuses one of these or a helper above, and a new look is added here on purpose.
+const OWN_LOOK = new Set(
+  'an-card an-chip addc addp avbtn bell burger chip chipt cmu fbtn gdone gt history-close icn lnk nv out pbtn pchip pgrip pill pline rm rrow sdone set-sec setbtn sfgrip sidetog spc svr tcard tk-it tlh-n trow wsn wsnone zv'.split(
+    ' ',
+  ),
+);
+test('no screen invents a new button look', async () => {
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => `src/${f}`);
+  const unknown = [];
+  for (const file of files.sort())
+    for (const m of (await read(file)).matchAll(/<button\b[^<>]*?class="([\w-]+)/g))
+      if (!OWN_LOOK.has(m[1])) unknown.push(`${file}: ${m[1]}`);
+  assert.deepEqual(
+    unknown,
+    [],
+    'reuse an existing button look, or add the new one here on purpose',
+  );
+});
+
+// Field classes are written once too, in src/ui/field.ts.
+test('field classes come from src/ui/field.ts', async () => {
+  const typed = /class="(ipt|sel|ta)\b|['`](ipt|sel|ta)[ '`]|className\s*=\s*['`](ipt|sel|ta)\b/;
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => f.endsWith('.ts') && f !== 'ui/field.ts')
+    .map((f) => `src/${f}`);
+  const bad = [];
+  for (const file of files.sort())
+    (await read(file)).split('\n').forEach((line, i) => {
+      if (typed.test(line)) bad.push(`${file}:${i + 1} ${line.trim()}`);
+    });
+  assert.deepEqual(bad, [], 'use iptClass, selClass, taClass or taNames from src/ui/field.ts');
+});
+
+// Table cells, titles and search boxes are fields with their own look. The list is closed. A field with
+// no class takes the page's element rules; those counts are frozen, so a new field names its look.
+const OWN_FIELD = new Set('ipt sel ta cma cmu fci hdr pa-q pin ptitle tlcolor txt wsti'.split(' '));
+const BARE_FIELDS = {
+  'src/access/members.ts': 4,
+  'src/chemicals/business-catalog.ts': 3,
+  'src/chemicals/business-chemicals.ts': 4,
+  'src/pages/admin.ts': 1,
+  'src/pages/business.ts': 4,
+  'src/pages/create-business.ts': 2,
+  'src/pages/settings-page.ts': 4,
+  'src/shell/app-shell.ts': 1,
+  'src/shell/background-panel.ts': 2,
+  'src/ui/select-menu.ts': 1,
+  'src/workspace/calc/calc-panels.ts': 12,
+  'src/workspace/calc/calc.ts': 4,
+  'src/workspace/dialogs/dialogs.ts': 4,
+  'src/workspace/dialogs/results.ts': 2,
+  'src/workspace/project/cells.ts': 1,
+  'src/workspace/project/project.ts': 2,
+  'src/workspace/samples/paste-grid-ui.ts': 1,
+};
+test('every new field names its look', async () => {
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => `src/${f}`);
+  const tag = /<(input|select|textarea)\b((?:\$\{[^{}]*\}|=>|[^<>])*)/g;
+  const unknown = [];
+  const over = [];
+  for (const file of files.sort()) {
+    let bare = 0;
+    for (const [, , attrs] of expandButtonCalls(await read(file)).matchAll(tag)) {
+      const look = attrs.match(/class="([\w-]+)/)?.[1];
+      if (look) {
+        if (!OWN_FIELD.has(look)) unknown.push(`${file}: ${look}`);
+      } else if (!/type="(checkbox|radio|range|color|file|hidden)"/.test(attrs)) bare += 1;
+    }
+    if (bare > (BARE_FIELDS[file] ?? 0)) over.push(`${file}: ${bare}`);
+  }
+  assert.deepEqual(unknown, [], 'reuse an existing field look, or add the new one here on purpose');
+  assert.deepEqual(over, [], 'give the field a class from src/ui/field.ts');
+});
+
+// Sprite icons are drawn by src/ui/icon.ts. The one exception is the account glyph in the two top bars,
+// which the bar's own rule sizes.
+test('sprite icons come from src/ui/icon.ts', async () => {
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => f.endsWith('.ts') && f !== 'ui/icon.ts' && f !== 'shell/icons.ts')
+    .map((f) => `src/${f}`);
+  const bad = [];
+  for (const file of files.sort())
+    (await read(file)).split('\n').forEach((line, i) => {
+      if (/<svg class=["']i\b|<use href/.test(line) && !line.includes('class="uname"'))
+        bad.push(`${file}:${i + 1} ${line.trim()}`);
+    });
+  assert.deepEqual(bad, [], 'use iconSvg from src/ui/icon.ts');
+});
+
+// Dates are written by src/ui/date.ts: one look, a day only, the time only in the change history.
+test('dates come from src/ui/date.ts', async () => {
+  const own = /toLocale(Date|Time)?String\(|toISOString\(\)\.slice|getFullYear\(/;
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => f.endsWith('.ts') && !['ui/date.ts', 'lib/task-status.ts'].includes(f))
+    .map((f) => `src/${f}`);
+  const bad = [];
+  const timed = [];
+  for (const file of files.sort())
+    (await read(file)).split('\n').forEach((line, i) => {
+      if (own.test(line) && file !== 'src/ui/number.ts')
+        bad.push(`${file}:${i + 1} ${line.trim()}`);
+      if (line.includes('showDateTime') && file !== 'src/workspace/project/history.ts')
+        timed.push(`${file}:${i + 1}`);
+    });
+  assert.deepEqual(bad, [], 'use showDate from src/ui/date.ts, or todayLocal for a stored day');
+  assert.deepEqual(timed, [], 'only the change history shows the time');
+});
+
+// Numbers are written by src/ui/number.ts, so one value looks the same on every screen.
+test('numbers are formatted by src/ui/number.ts', async () => {
+  const own = /\.to(Fixed|Precision|Exponential)\(|FractionDigits|SignificantDigits|NumberFormat/;
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => f.endsWith('.ts') && f !== 'ui/number.ts')
+    .map((f) => `src/${f}`);
+  const bad = [];
+  for (const file of files.sort())
+    (await read(file)).split('\n').forEach((line, i) => {
+      if (own.test(line)) bad.push(`${file}:${i + 1} ${line.trim()}`);
+    });
+  assert.deepEqual(bad, [], 'use fmt, fixed, sci, coord and others from src/ui/number.ts');
+});
+
+// Card headers are built by src/ui/card-head.ts.
+test('card headers come from src/ui/card-head.ts', async () => {
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => f.endsWith('.ts') && f !== 'ui/card-head.ts')
+    .map((f) => `src/${f}`);
+  const bad = [];
+  for (const file of files.sort())
+    (await read(file)).split('\n').forEach((line, i) => {
+      if (/class="ch[" ]/.test(line)) bad.push(`${file}:${i + 1} ${line.trim()}`);
+    });
+  assert.deepEqual(bad, [], 'use cardHead from src/ui/card-head.ts');
+});
+
+// These buttons take their look from a parent rule (segmented controls, menus). The counts are frozen:
+// a new button names its class, so a bare one cannot appear with the browser's or a page's default look.
+const BARE_BUTTONS = {
+  'src/shell/sidebar-html.ts': 2,
+  'src/workspace/analysis/analysis-view.ts': 1,
+  'src/workspace/calc/calc-panels.ts': 1,
+  'src/workspace/project/cells.ts': 2,
+  'src/workspace/project/overview.ts': 1,
+  'src/workspace/project/process-view.ts': 1,
+  'src/workspace/project/project.ts': 1,
+  'src/workspace/project/sample-view.ts': 1,
+  'src/workspace/shell/sidebar.ts': 1,
+};
+test('every new button names its look', async () => {
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => `src/${f}`);
+  const found = {};
+  for (const file of files.sort()) {
+    const tags = (await read(file)).matchAll(
+      /<button\b((?:\$\{(?:[^{}]|\{[^{}]*\})*\}|=>|[^>])*)>/g,
+    );
+    const bare = [...tags].filter((m) => !/class|Class\(/.test(m[1])).length;
+    if (bare) found[file] = bare;
+  }
+  assert.deepEqual(
+    found,
+    BARE_BUTTONS,
+    'give the button a class with src/ui/button.ts, or lower the count',
+  );
+});
+
+// The pages once carried their own copy of the sidebar, which lost items as the workspace one grew (fixed 2026-12-28).
+test('the sidebar is written once, and both shells use it', async () => {
+  const files = [
+    ...(await readdir(new URL('src/', root), { recursive: true }))
+      .filter((f) => f.endsWith('.ts'))
+      .map((f) => `src/${f}`),
+    ...(await readdir(root)).filter((f) => f.endsWith('.html')),
+  ];
+  const found = [];
+  for (const file of files.sort()) {
+    const copies = (await read(file)).match(/<aside\b[^>]*\bclass="(?:[^"]*\s)?side(?:\s[^"]*)?"/g);
+    for (const _ of copies ?? []) found.push(file);
+  }
+  assert.deepEqual(
+    found,
+    ['src/shell/sidebar-html.ts'],
+    'a second sidebar: use SIDEBAR from src/shell/sidebar-html.ts instead of writing another',
+  );
+  for (const shell of ['app-shell', 'page-shell']) {
+    assert.match(
+      await read(`src/shell/${shell}.ts`),
+      /\$\{SIDEBAR\}/,
+      `${shell}.ts must use SIDEBAR`,
+    );
+  }
+});
+
+// Text takes a type role (font:var(--t-body), tokens.css), not a new size. These are the sizes written before the
+// roles (2026-12-29); each number may only go down. Lower it when a screen moves to the roles.
+const RAW_FONT_SIZE_DEBT = {
+  'src/lib/auth-language.ts': 1,
+  'src/pages/app.ts': 2,
+  'src/styles/auth-card.css': 2,
+  'src/styles/base.css': 1,
+  'src/styles/chart.css': 7,
+  'src/styles/components.css': 9,
+  'src/styles/dialog.css': 15,
+  'src/styles/export.css': 12,
+  'src/styles/menu.css': 15,
+  'src/styles/page.css': 13,
+  'src/styles/policy.css': 4,
+  'src/styles/project-tools.css': 10,
+  'src/styles/project.css': 126,
+  'src/styles/report-print.css': 1,
+  'src/styles/report.css': 18,
+  'src/styles/sample-view.css': 3,
+  'src/styles/task.css': 15,
+  'src/styles/workspace-access.css': 10,
+  'src/ui/cookie-banner.ts': 2,
+  'src/ui/dialog.ts': 3,
+  'src/workspace/analysis/analysis-spectrum.ts': 6,
+  'src/workspace/dialogs/dialogs.ts': 1,
+  'src/workspace/samples/paste-grid-ui.ts': 1,
+  'src/workspace/shell/menu.ts': 2,
+};
+
+test('no new raw font size: use a type role', async () => {
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => /\.(css|ts)$/.test(f) && f !== 'styles/tokens.css')
+    .map((f) => `src/${f}`);
+  const raw = /font-size\s*[:=]\s*["']?[\d.]|font:[^;}"']*?[\d.]+(px|rem|em)/g;
+  for (const file of files.sort()) {
+    const n = ((await read(file)).match(raw) ?? []).length;
+    const limit = RAW_FONT_SIZE_DEBT[file] ?? 0;
+    assert.ok(
+      n <= limit,
+      `${file}: ${n} raw font sizes, allowed ${limit}. Use font:var(--t-caption|body|strong|title|display)`,
+    );
+  }
 });

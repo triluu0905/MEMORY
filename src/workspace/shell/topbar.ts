@@ -1,10 +1,11 @@
+import { showDate } from '../../ui/date';
+import { iconSvg } from '../../ui/icon';
 import { $, esc, showRow } from '../core/util';
 import { S, STORE } from '../core/state';
 import { active, codeOf, finalYield, walk } from '../core/tree';
-import { locale } from '../../lib/i18n';
 import { paBellOpened, paNotesHtml, paUnread } from '../../access/project-access-ui';
 import { go } from '../core/route';
-import { grpExpandAll } from '../project/output';
+import { grpExpandAll } from '../project/group-collapse';
 import { hideToast, historyKey, redoLast, typing, undoLast } from '../core/feedback';
 import { closeDlg } from '../dialogs/dialogs';
 import { editing } from '../project/table-layout-store';
@@ -16,7 +17,7 @@ function crumb(parts: string[]) {
   $('crumb').innerHTML = parts
     .map(function (p: string, i: number) {
       return (
-        (i ? '<svg class="i"><use href="#i-right"/></svg>' : '') +
+        (i ? iconSvg('right') : '') +
         (i === parts.length - 1 ? '<b>' + esc(p) + '</b>' : '<span>' + esc(p) + '</span>')
       );
     })
@@ -67,7 +68,7 @@ function renderBell() {
           esc(e.name || e.email || 'Một thành viên') +
           '</b> ' +
           (e.type === 'member_joined' ? 'đã tham gia' : 'đã thay đổi thành viên'),
-        s: new Date(e.created_at).toLocaleString(locale()),
+        s: showDate(e.created_at),
       };
     })
     .concat(notifs());

@@ -1,5 +1,6 @@
+import { taClass } from './field';
+import { btnClass } from './button';
 import { esc } from '../lib/text';
-
 /*
  * Inline text editor: edit one text value in place, inside the card that shows it.
  * Use it for a single field (a purpose, a note, a name). Use `dialog` for several fields.
@@ -83,7 +84,9 @@ export function inlineEditHtml(o: InlineEditOptions): string {
     '" data-ie-max="' +
     o.max +
     '">' +
-    '<textarea class="ta ie-ta" rows="' +
+    '<textarea ' +
+    taClass('ie-ta') +
+    ' rows="' +
     (o.rows ?? 4) +
     '"' +
     (o.labelledBy ? ' aria-labelledby="' + esc(o.labelledBy) + '"' : '') +
@@ -98,14 +101,18 @@ export function inlineEditHtml(o: InlineEditOptions): string {
     '/' +
     o.max +
     '</span>' +
-    '<button type="button" class="btn sm" data-ie="cancel" data-act="' +
+    '<button type="button" ' +
+    btnClass(['sm']) +
+    ' data-ie="cancel" data-act="' +
     esc(o.cancelAct) +
     '"' +
     a +
     '>' +
     esc(o.cancelLabel ?? 'Hủy') +
     '</button>' +
-    '<button type="button" class="btn sm pri" data-ie="save" data-act="' +
+    '<button type="button" ' +
+    btnClass(['sm', 'pri']) +
+    ' data-ie="save" data-act="' +
     esc(o.saveAct) +
     '"' +
     a +

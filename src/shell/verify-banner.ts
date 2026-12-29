@@ -1,3 +1,4 @@
+import { btnNames } from '../ui/button';
 import { auth } from '../lib/auth';
 import { ApiError, type Account } from '../lib/api';
 
@@ -40,7 +41,7 @@ export function mountVerifyBanner(user: Account | null): void {
   text.textContent = PROMPT_TEXT;
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'btn sm';
+  button.className = btnNames(['sm']);
   button.textContent = RESEND_LABEL;
 
   button.addEventListener('click', async () => {

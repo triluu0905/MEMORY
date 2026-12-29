@@ -6,9 +6,10 @@ import { commitFileRemove, delFiles, pushUndo, removeFileLater, toast } from '..
 import { closeDlg } from '../dialogs/dialogs';
 import { render } from '../core/render';
 import { choose } from '../events/events-input';
-import { ANALYSIS_TYPES, canEditAnalysis, findAnalysis, stepOptionsHtml } from './analysis';
+import { canEditAnalysis, findAnalysis, stepOptionsHtml } from './analysis';
 import { AF, AS, gridHtml } from './analysis-view';
 import { createFromDlg, newDlg, sampleDlg, sampleLink, sampleNew } from './analysis-dialog';
+import { offeredTypes } from './analysis-types';
 import { downloadPeaks, downloadPng, drawSpec } from './analysis-mount';
 
 const MAX_BYTES = 20 * 1024 * 1024,
@@ -222,7 +223,7 @@ document.addEventListener('change', (ev) => {
   }
   if (t.dataset.anF === 'type') {
     const e = editable();
-    if (e && ANALYSIS_TYPES.includes(t.value)) {
+    if (e && offeredTypes(e.a.type).includes(t.value)) {
       e.a.type = t.value;
       touch(e.p);
       save();

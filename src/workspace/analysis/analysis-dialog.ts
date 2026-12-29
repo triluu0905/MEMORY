@@ -1,4 +1,7 @@
 /** Dialogs of analysis results: upload a new result (linked to an experiment or not) and the results of one step. */
+import { iconSvg } from '../../ui/icon';
+import { iptClass } from '../../ui/field';
+import { btnClass, xClass } from '../../ui/button';
 import { all, findP, findStep, touch } from '../core/tree';
 import { STORE, save } from '../core/state';
 import { esc, today } from '../core/util';
@@ -7,7 +10,6 @@ import { toast } from '../core/feedback';
 import { closeDlg, dhead, openDlg } from '../dialogs/dialogs';
 import { render } from '../core/render';
 import {
-  ANALYSIS_TYPES,
   baseName,
   canEditAnalysis,
   findSampleOf,
@@ -19,6 +21,9 @@ import {
   stepOptionsHtml,
   typeLabel,
 } from './analysis';
+import { fillTypes, loadTypes, offeredTypes, typeOptions } from './analysis-types';
+import { typeAttr } from '../../lib/lab-catalog';
+import { translateText } from '../../lib/i18n';
 
 const MAX_BYTES = 20 * 1024 * 1024;
 export type NewInit = { pid?: string; sid?: string; stepId?: string; fixed?: boolean };
@@ -80,7 +85,9 @@ export function newDlg(from: NewInit = {}): void {
       '> Không thuộc thí nghiệm nào (ví dụ thí nghiệm cũ trước đó)</label>' +
       field(
         'Dự án',
-        '<select data-menu="1" class="ipt" id="anNp"' +
+        '<select data-menu="1" ' +
+          iptClass() +
+          ' id="anNp"' +
           (fixed ? ' disabled' : '') +
           '>' +
           projects.map((p) => opt(p.id, projectPath(p), p.id === pid)).join('') +
@@ -89,34 +96,57 @@ export function newDlg(from: NewInit = {}): void {
       '<div id="anLinkBox">' +
       field(
         'Mẫu (theo quy trình)',
-        '<select data-menu="1" class="ipt" id="anNs"' + (fixed ? ' disabled' : '') + '></select>',
+        '<select data-menu="1" ' +
+          iptClass() +
+          ' id="anNs"' +
+          (fixed ? ' disabled' : '') +
+          '></select>',
       ) +
       field(
         'Bước',
-        '<select data-menu="1" class="ipt" id="anNst"' + (fixed ? ' disabled' : '') + '></select>',
+        '<select data-menu="1" ' +
+          iptClass() +
+          ' id="anNst"' +
+          (fixed ? ' disabled' : '') +
+          '></select>',
       ) +
       '</div>' +
       '<div class="hint">Dự án luôn cần chọn để biết ai được xem tệp. Kết quả không gắn thí nghiệm vẫn nằm trong danh sách chung và có thể gắn thêm sau.</div></div>' +
       '<div class="fs"><small>Kết quả</small>' +
       field(
         'Tệp gốc (PDF, ảnh, dữ liệu máy đo)',
-        '<input class="ipt" id="anFiles" type="file" multiple>',
+        '<input ' + iptClass() + ' id="anFiles" type="file" multiple>',
       ) +
       field(
         'Loại phép đo',
-        '<select data-menu="1" class="ipt" id="anNtype">' +
-          ANALYSIS_TYPES.map((t) => opt(t, t, t === 'Khác')).join('') +
+        '<select data-menu="1" ' +
+          iptClass() +
+          ' id="anNtype">' +
+          typeOptions('Khác') +
           '</select>',
       ) +
       field(
         'Tên kết quả',
-        '<input class="ipt" id="anNtitle" maxlength="300" placeholder="Để trống sẽ lấy theo tên tệp">',
+        '<input ' +
+          iptClass() +
+          ' id="anNtitle" maxlength="300" placeholder="Để trống sẽ lấy theo tên tệp">',
       ) +
-      field('Ngày đo', '<input class="ipt" id="anNdate" type="date" value="' + today(0) + '">') +
+      field(
+        'Ngày đo',
+        '<input ' + iptClass() + ' id="anNdate" type="date" value="' + today(0) + '">',
+      ) +
       '</div></div>' +
-      '<div class="df"><button class="btn" data-act="close">Hủy</button><button class="btn pri" data-an="create" data-an-keep>Tải lên</button></div>',
+      '<div class="df"><button ' +
+      btnClass() +
+      ' data-act="close">Hủy</button><button ' +
+      btnClass(['pri']) +
+      ' data-an="create" data-an-keep>Tải lên</button></div>',
   );
   syncProject();
+  void loadTypes().then(() => {
+    const list = document.getElementById('anNtype') as HTMLSelectElement | null;
+    if (list) fillTypes(list);
+  });
   $i('anNp').onchange = () => {
     init = { ...init, sid: undefined, stepId: undefined };
     syncProject();
@@ -130,8 +160,10 @@ export function newDlg(from: NewInit = {}): void {
   });
   $i('anFiles').onchange = () => {
     const files = Array.from($i('anFiles').files || []);
-    if (files.length && $i('anNtype').value === 'Khác')
-      $i('anNtype').value = guessType(files[0].name);
+    if (files.length && $i('anNtype').value === 'Khác') {
+      const guess = guessType(files[0].name);
+      if (offeredTypes().includes(guess)) $i('anNtype').value = guess;
+    }
     $i('anNtype').dispatchEvent(new Event('change'));
   };
 }
@@ -208,9 +240,13 @@ export function sampleDlg(id?: string): void {
       (list
         .map(
           (a: any) =>
-            '<div class="an-dlr"><button type="button" class="btn sm" data-an="open" data-aid="' +
+            '<div class="an-dlr"><button type="button" ' +
+            btnClass(['sm']) +
+            ' data-an="open" data-aid="' +
             esc(a.id) +
-            '" data-an-keep><b>' +
+            '" data-an-keep><b' +
+            typeAttr(a.type, a.other) +
+            '>' +
             esc(typeLabel(a)) +
             '</b> ' +
             esc(a.title || 'Chưa đặt tên') +
@@ -222,7 +258,9 @@ export function sampleDlg(id?: string): void {
             ) +
             '</small></button>' +
             (can
-              ? '<button type="button" class="x" data-an="smUnlink" data-aid="' +
+              ? '<button type="button" ' +
+                xClass() +
+                ' data-an="smUnlink" data-aid="' +
                 esc(a.id) +
                 '" aria-label="Gỡ khỏi mẫu">×</button>'
               : '') +
@@ -231,22 +269,45 @@ export function sampleDlg(id?: string): void {
         .join('') || '<div class="hint">Mẫu này chưa có kết quả.</div>') +
       '</div>' +
       (can
-        ? '<div class="fs"><small>Gắn vào bước nào của quy trình?</small><div class="an-add"><select data-menu="1" class="ipt" id="anSst">' +
+        ? '<div class="fs"><small>Gắn vào bước nào của quy trình?</small><div class="an-add"><select data-menu="1" ' +
+          iptClass() +
+          ' id="anSst">' +
           stepOptionsHtml(f.p, f.s) +
           '</select></div>' +
           (free.length
-            ? '<div class="an-add"><select data-menu="1" class="ipt" id="anAtt">' +
+            ? '<div class="an-add"><select data-menu="1" ' +
+              iptClass() +
+              ' id="anAtt">' +
               free
-                .map((a: any) => opt(a.id, typeLabel(a) + ' · ' + (a.title || 'Chưa đặt tên')))
+                .map(
+                  (a: any) =>
+                    '<option value="' +
+                    esc(a.id) +
+                    '"' +
+                    typeAttr(a.type, a.other) +
+                    '>' +
+                    esc(typeLabel(a) + ' · ' + (a.title || translateText('Chưa đặt tên'))) +
+                    '</option>',
+                )
                 .join('') +
-              '</select><button type="button" class="btn sm" data-an="smAttach"><svg class="i"><use href="#i-plus"/></svg>Gắn kết quả đã có</button></div>'
+              '</select><button type="button" ' +
+              btnClass(['sm']) +
+              ' data-an="smAttach">' +
+              iconSvg('plus') +
+              'Gắn kết quả đã có</button></div>'
             : '') +
           '</div>'
         : '') +
       '</div>' +
-      '<div class="df"><button class="btn" data-act="close">Đóng</button>' +
+      '<div class="df"><button ' +
+      btnClass() +
+      ' data-act="close">Đóng</button>' +
       (can
-        ? '<button class="btn pri" data-an="smNew"><svg class="i"><use href="#i-upload"/></svg>Tải kết quả mới</button>'
+        ? '<button ' +
+          btnClass(['pri']) +
+          ' data-an="smNew">' +
+          iconSvg('upload') +
+          'Tải kết quả mới</button>'
         : '') +
       '</div>',
   );

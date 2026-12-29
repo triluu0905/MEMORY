@@ -1,4 +1,6 @@
-import { locale } from '../../lib/i18n';
+import { fmt } from '../../ui/number';
+import { todayLocal } from '../../lib/task-status';
+import { showDate } from '../../ui/date';
 import { esc } from '../../lib/text';
 /* ---------- utils ---------- */
 var $ = function (id: string): any {
@@ -11,23 +13,12 @@ function num(v: unknown): number | null {
   var n = parseFloat(String(v).replace(',', '.'));
   return isFinite(n) ? n : null;
 }
-function fmt(n: number | null | undefined, d = 2): string {
-  if (n == null || !isFinite(n)) return '—';
-  d = d == null ? 2 : d;
-  var s = (+n).toFixed(d).replace(/\.?0+$/, '') || '0';
-  // A tiny negative rounds to "-0"; show it as 0.
-  return s === '-0' ? '0' : s;
-}
 function today(o = 0) {
   var t = new Date();
   t.setDate(t.getDate() - o);
-  return t.toISOString().slice(0, 10);
+  return todayLocal(t);
 }
-function fdate(s: string | null | undefined): string {
-  if (!s) return '';
-  var t = new Date(s + 'T00:00');
-  return t.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
-}
+const fdate = showDate;
 
 function setPath(o: Record<string, any>, p: string, v: unknown): void {
   var k = p.split('.');

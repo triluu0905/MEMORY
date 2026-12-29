@@ -35,24 +35,24 @@ D1 và D3 theo T1.
 
 | ID | Tiêu chí | Cách kiểm | Trạng thái |
 |---|---|---|---|
-| C1 | Chọn gợi ý tạo trường mới có đúng tên và đơn vị (R1) | Test đơn vị, Kiểm tay | [chưa] |
-| C2 | Bước đã có trường trùng tên, kể cả đang ẩn: không gợi ý (R2) | Test đơn vị | [chưa] |
-| C3 | Bước đã đủ 20 trường: không thêm được từ gợi ý | Test đơn vị | [chưa] |
-| C4 | Sửa hoặc xóa mục trong danh mục: dự án, mẫu, tệp xuất không đổi (R3) | Test máy chủ, Kiểm tay | [chưa] |
-| C5 | Danh mục trống: không có dòng gợi ý. Tải lỗi: vẫn tự gõ và lưu được | Kiểm tay | [chưa] |
-| C6 | Người được cấp quyền sửa dùng được gợi ý; người chỉ xem không có nút "Trường" | Kiểm tay | [chưa] |
+| C1 | Chọn gợi ý tạo trường mới có đúng tên và đơn vị (R1) | Test đơn vị, Kiểm tay | Đạt: `tests/lab-catalog.mjs`; kiểm tay chọn gợi ý, dữ liệu lưu đúng tên và đơn vị |
+| C2 | Bước đã có trường trùng tên, kể cả đang ẩn: không gợi ý (R2) | Test đơn vị | Đạt: `tests/lab-catalog.mjs`; kiểm tay gõ cùng tên khác hoa thường và đơn vị thì không gợi ý |
+| C3 | Bước đã đủ 20 trường: không thêm được từ gợi ý | Test đơn vị | Đạt: `tests/lab-catalog.mjs`; kiểm tay đủ 20 trường thì báo giới hạn |
+| C4 | Sửa hoặc xóa mục trong danh mục: dự án, mẫu, tệp xuất không đổi (R3) | Test máy chủ, Kiểm tay | Đạt phần dự án: `tests/lab-catalog-server.mjs` và kiểm tay; tệp xuất chưa mở thử |
+| C5 | Danh mục trống: không có dòng gợi ý. Tải lỗi: vẫn tự gõ và lưu được | Kiểm tay | Đạt: kiểm tay (giả lập danh mục trống và lỗi tải) |
+| C6 | Người được cấp quyền sửa dùng được gợi ý; người chỉ xem không có nút "Trường" | Kiểm tay | Đạt: kiểm tay (chủ dự án thấy gợi ý; người chỉ xem không có nút) |
 
 ## D. Loại phân tích
 
 | ID | Tiêu chí | Cách kiểm | Trạng thái |
 |---|---|---|---|
-| D1 | Ô chọn khi tạo có: loại có sẵn chưa ẩn, loại của lab, "Khác" cuối (R4) | Test đơn vị, Kiểm tay | [chưa] |
-| D2 | Kết quả mang loại đã ẩn hoặc đã xóa vẫn hiện, lọc được, sửa được mà không đổi loại (R5) | Test đơn vị, Kiểm tay | [chưa] |
-| D3 | Xóa một kết quả, lab xóa loại đó, người dùng hoàn tác: lưu được | Test máy chủ | [chưa] |
-| D4 | Máy chủ từ chối loại rỗng, dài hơn 30 ký tự, không phải chuỗi, có ký tự điều khiển | Test máy chủ | [chưa] |
-| D5 | Loại tên `"><img src=x onerror=alert(1)>` hiện đúng như chữ ở ô chọn, thanh lọc, thẻ kết quả, báo cáo | Test đơn vị, Kiểm tay | [chưa] |
-| D6 | Tên loại của lab không bị dịch khi đổi sang tiếng Anh | Test đơn vị | [chưa] |
-| D7 | Kết quả phổ cũ (XRD, FTIR, Raman) vẫn vẽ đúng nhãn trục | Kiểm tay | [chưa] |
+| D1 | Ô chọn khi tạo có: loại có sẵn chưa ẩn, loại của lab, "Khác" cuối (R4) | Test đơn vị, Kiểm tay | Đạt: `tests/lab-catalog.mjs`; thử trên trình duyệt 2026-12-29 |
+| D2 | Kết quả mang loại đã ẩn hoặc đã xóa vẫn hiện, lọc được, sửa được mà không đổi loại (R5) | Test đơn vị, Kiểm tay | Đạt: test đơn vị; thử trên trình duyệt 2026-12-29 (lọc và sửa tên kết quả mang loại đã xóa, tải lại vẫn giữ loại) |
+| D3 | Xóa một kết quả, lab xóa loại đó, người dùng hoàn tác: lưu được | Test máy chủ | Đạt: `tests/lab-catalog-server.mjs` |
+| D4 | Máy chủ từ chối loại rỗng, dài hơn 30 ký tự, không phải chuỗi, có ký tự điều khiển | Test máy chủ | Đạt: test máy chủ, `tests/analysis-units.mjs` |
+| D5 | Loại tên `"><img src=x onerror=alert(1)>` hiện đúng như chữ ở ô chọn, thanh lọc, thẻ kết quả, báo cáo | Test đơn vị, Kiểm tay | Đạt ô chọn, thanh lọc, thẻ kết quả (đơn vị và trình duyệt). Báo cáo xuất không chứa kết quả phân tích nên không kiểm được |
+| D6 | Tên loại của lab không bị dịch khi đổi sang tiếng Anh | Test đơn vị | Đạt: test đơn vị; thử giao diện tiếng Anh |
+| D7 | Kết quả phổ cũ (XRD, FTIR, Raman) vẫn vẽ đúng nhãn trục | Kiểm tay | Đạt XRD (nhãn trục đúng trên trình duyệt). FTIR, Raman [chưa] thử tay |
 
 ## E. Đầu báo cáo
 
@@ -69,10 +69,10 @@ D1 và D3 theo T1.
 
 | ID | Tiêu chí | Cách kiểm | Trạng thái |
 |---|---|---|---|
-| F1 | Mục "Danh mục của lab" đúng ba trạng thái: trống, có dữ liệu, lỗi; mất mạng giữ chữ đang gõ | Kiểm tay | [chưa] |
-| F2 | Thành viên thấy bảng, không có nút sửa | Kiểm tay | [chưa] |
-| F3 | Rộng 320px và 375px: không tràn ngang ở trang lab và hộp thoại trường | Kiểm tay | [chưa] |
-| F4 | Đủ chữ tiếng Anh | `npm run check:i18n` | [chưa] |
+| F1 | Mục "Danh mục của lab" đúng ba trạng thái: trống, có dữ liệu, lỗi; mất mạng giữ chữ đang gõ | Kiểm tay | Đạt: kiểm tay trang lab, phần trường của bước; loại phân tích và đầu báo cáo chưa có mục |
+| F2 | Thành viên thấy bảng, không có nút sửa | Kiểm tay | Đạt: kiểm tay, phần trường của bước |
+| F3 | Rộng 320px và 375px: không tràn ngang ở trang lab và hộp thoại trường | Kiểm tay | Đạt: kiểm tay 375px và 320px, phần trường của bước |
+| F4 | Đủ chữ tiếng Anh | `npm run check:i18n` | Đạt cho bước 2: `npm run test:unit` (gồm kiểm chữ tiếng Anh), xem trang tiếng Anh |
 | F5 | `npm run check` và `npm run test:db` qua | Chạy lệnh | [chưa] |
 
 ## Cổng trước khi phát hành

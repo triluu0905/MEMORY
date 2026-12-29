@@ -1,13 +1,15 @@
 /** Checks `project.analyses` before a workspace is stored (specs/analysis-results/ACCEPTANCE.md A2 to A5).
  * Only metadata and file references are stored. Spectrum points, peaks and overlays are never stored. */
 import { plain } from './input.js';
+import { BUILT_IN_TYPES, isTypeName } from '../src/lib/lab-catalog.js';
 
 const TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const FILE_SRC = /^\/api\/files\/[A-Za-z0-9_-]{1,64}$/;
 
 export const ANALYSIS_LIMITS = { perProject: 500, short: 300, long: 4000, files: 30, fileName: 255, links: 200 } as const;
-export const ANALYSIS_TYPES = new Set(['XRD', 'FTIR', 'SEM', 'TEM', 'EDX', 'Raman', 'UV-Vis', 'TGA', 'BET', 'Khác']);
+/** The built-in types. A lab adds its own, so a stored result is only checked for the form of its type. */
+export const ANALYSIS_TYPES = new Set(BUILT_IN_TYPES);
 const KEYS = new Set(['id', 'type', 'other', 'title', 'date', 'by', 'inst', 'params', 'note', 'files', 'links', 'created']);
 const SHORT = ['other', 'title', 'by', 'inst'] as const;
 const LONG = ['params', 'note'] as const;
@@ -19,7 +21,7 @@ export function analysisProblem(item: unknown, steps: Map<string, Set<string>>):
   if (!plain(item)) return 'bad analysis';
   for (const key of Object.keys(item)) if (!KEYS.has(key)) return `bad analysis key ${key.slice(0, 20)}`;
   if (!token(item.id)) return 'bad analysis id';
-  if (typeof item.type !== 'string' || !ANALYSIS_TYPES.has(item.type)) return 'bad analysis type';
+  if (!isTypeName(item.type)) return 'bad analysis type';
   if (item.date !== undefined && item.date !== '' && !(typeof item.date === 'string' && DATE.test(item.date))) return 'bad analysis date';
   if (item.created !== undefined && !(typeof item.created === 'number' && Number.isFinite(item.created))) return 'bad analysis created';
   for (const key of SHORT) if (item[key] !== undefined && !(typeof item[key] === 'string' && item[key].length <= ANALYSIS_LIMITS.short)) return `bad analysis ${key}`;

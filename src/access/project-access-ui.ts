@@ -1,3 +1,5 @@
+import { showDate } from '../ui/date';
+import { btnClass } from '../ui/button';
 import { ApiError, json, request } from '../lib/api';
 import {
   canEdit,
@@ -139,19 +141,19 @@ export const paWorkspaceHtml = () =>
 export const paBanner = (id: string) => (model ? readOnlyBannerHtml(model, nodes(), id) : '');
 export const paManageButton = (id: string) =>
   paManages(id)
-    ? `<button class="btn sm" data-pa="grant" data-id="${id.replace(/[^\w-]/g, '')}">Quyền sửa</button>`
+    ? `<button ${btnClass(['sm'])} data-pa="grant" data-id="${id.replace(/[^\w-]/g, '')}">Quyền sửa</button>`
     : '';
 export const paUnread = () => unread;
 /** True when the workspace has only the current user, so the shared project directory has nothing to show. */
 export const paSolo = () => solo;
 export function paNotesHtml(): string {
-  const fmt = (iso: string) => {
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(host?.locale());
-  };
   return notes
     .map((n) =>
-      noteHtml(n, fmt, n.kind === 'access_request' && decidable.has(String(n.payload.requestId))),
+      noteHtml(
+        n,
+        showDate,
+        n.kind === 'access_request' && decidable.has(String(n.payload.requestId)),
+      ),
     )
     .join('');
 }

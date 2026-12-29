@@ -1,14 +1,17 @@
+import { showDate } from '../ui/date';
+import { btnClass } from '../ui/button';
+import { pageHead } from '../ui/page-head';
 import '../shell/page-entry';
 import { ApiError, json, request } from '../lib/api';
 import { auth } from '../lib/auth';
 import { fail } from '../lib/fail';
 import { esc } from '../lib/text';
 import { ask, notice } from '../ui/dialog';
-import { locale, setLanguage, translateText } from '../lib/i18n';
+import { setLanguage, translateText } from '../lib/i18n';
 
 const main = document.querySelector<HTMLElement>('main')!;
 const t = (value: string) => translateText(value);
-const date = (value: string | null) => (value ? new Date(value).toLocaleString(locale()) : '');
+const date = showDate;
 type Req = {
   id: string;
   old_slug: string;
@@ -50,7 +53,7 @@ async function load(): Promise<void> {
     () => false,
   );
   if (!ok) {
-    main.innerHTML = `<header><h1>404</h1><a href="/me">${t('Về ứng dụng')}</a></header>`;
+    main.innerHTML = pageHead('404', '', `<a href="/me">${t('Về ứng dụng')}</a>`);
     return;
   }
   const [requests, orgs, audit, failedMail] = await Promise.all([
@@ -66,17 +69,21 @@ async function load(): Promise<void> {
     }>('/admin/audit'),
     request<{ mail: FailedMail[] }>('/admin/mail-failed'),
   ]);
-  main.innerHTML = `<header><h1>${t('Quản trị hệ thống')}</h1><p>${t('Chỉ quản lý business. Không xem hay sửa nội dung workspace.')}</p></header>
-    <section><h2>${t('Yêu cầu đổi slug')}</h2><ul>${requests.requests.map((r) => `<li><span><b>${esc(r.organization_name)}</b>: /${esc(r.old_slug)} → /${esc(r.new_slug)}<small>${esc(r.requested_by)} · ${date(r.created_at)}</small></span><span><button data-approve="${r.id}">${t('Duyệt')}</button> <button data-reject="${r.id}">${t('Từ chối')}</button></span></li>`).join('') || `<li>${t('Không có yêu cầu nào.')}</li>`}</ul></section>
-    <section><h2>Business</h2><form id="search"><input name="q" value="${esc(query)}" placeholder="${t('Tìm theo tên hoặc slug')}"><button>${t('Tìm')}</button></form><ul>${orgs.organizations
+  const head = pageHead(
+    t('Quản trị hệ thống'),
+    t('Chỉ quản lý business. Không xem hay sửa nội dung workspace.'),
+  );
+  main.innerHTML = `${head}
+    <section><h2>${t('Yêu cầu đổi slug')}</h2><ul>${requests.requests.map((r) => `<li><span><b>${esc(r.organization_name)}</b>: /${esc(r.old_slug)} → /${esc(r.new_slug)}<small>${esc(r.requested_by)} · ${date(r.created_at)}</small></span><span><button ${btnClass()} data-approve="${r.id}">${t('Duyệt')}</button> <button ${btnClass()} data-reject="${r.id}">${t('Từ chối')}</button></span></li>`).join('') || `<li>${t('Không có yêu cầu nào.')}</li>`}</ul></section>
+    <section><h2>Business</h2><form id="search"><input name="q" value="${esc(query)}" placeholder="${t('Tìm theo tên hoặc slug')}"><button ${btnClass(['pri'])}>${t('Tìm')}</button></form><ul>${orgs.organizations
       .map(
         (
           o,
         ) => `<li><span><b>${esc(o.name)}</b> /${esc(o.slug)} <span class="tag">${esc(o.status)}</span><small>${o.member_count} ${t('thành viên')}, ${o.admin_count} admin · ${esc(o.plan_code || t('chưa có gói'))} ${date(o.plan_expires_at)}</small></span><span>
-      <button data-${o.status === 'active' ? 'suspend' : 'unsuspend'}="${o.id}">${o.status === 'active' ? t('Tạm khóa') : t('Mở khóa')}</button> <button data-plan="${o.id}">${t('Kích hoạt gói')}</button>${o.admin_count === 0 ? ` <button data-reassign="${o.id}">${t('Chỉ định admin')}</button>` : ''}</span></li>`,
+      <button ${btnClass()} data-${o.status === 'active' ? 'suspend' : 'unsuspend'}="${o.id}">${o.status === 'active' ? t('Tạm khóa') : t('Mở khóa')}</button> <button ${btnClass()} data-plan="${o.id}">${t('Kích hoạt gói')}</button>${o.admin_count === 0 ? ` <button ${btnClass()} data-reassign="${o.id}">${t('Chỉ định admin')}</button>` : ''}</span></li>`,
       )
       .join('')}</ul></section>
-    <section><h2>${t('Mail gửi lỗi')}</h2><ul>${failedMail.mail.map((m) => `<li><span><b>${esc(m.recipient)}</b>: ${esc(m.subject)}<small>${m.attempts} ${t('lần thử')} · ${date(m.created_at)}${m.last_error ? ` · ${esc(m.last_error)}` : ''}${m.resendable ? '' : ` · ${t('Mail có liên kết dùng một lần, người dùng cần yêu cầu lại.')}`}</small></span><span>${m.resendable ? `<button data-mail-resend="${m.id}">${t('Gửi lại')}</button> ` : ''}<button data-mail-dismiss="${m.id}">${t('Xóa')}</button></span></li>`).join('') || `<li>${t('Không có mail lỗi.')}</li>`}</ul></section>
+    <section><h2>${t('Mail gửi lỗi')}</h2><ul>${failedMail.mail.map((m) => `<li><span><b>${esc(m.recipient)}</b>: ${esc(m.subject)}<small>${m.attempts} ${t('lần thử')} · ${date(m.created_at)}${m.last_error ? ` · ${esc(m.last_error)}` : ''}${m.resendable ? '' : ` · ${t('Mail có liên kết dùng một lần, người dùng cần yêu cầu lại.')}`}</small></span><span>${m.resendable ? `<button ${btnClass()} data-mail-resend="${m.id}">${t('Gửi lại')}</button> ` : ''}<button ${btnClass()} data-mail-dismiss="${m.id}">${t('Xóa')}</button></span></li>`).join('') || `<li>${t('Không có mail lỗi.')}</li>`}</ul></section>
     <section><h2>${t('Nhật ký')}</h2><ul>${audit.audit
       .slice(0, 20)
       .map(

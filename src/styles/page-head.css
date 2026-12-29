@@ -1,0 +1,9 @@
+/* Header of every list, tool and account screen (src/ui/page-head.ts). */
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:12.8px;flex-wrap:wrap}
+.phead>.vh1{margin:4.8px 0 0;font:var(--t-display);letter-spacing:.06em;text-transform:uppercase}
+.phside{flex:1 1 15rem;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:12.8px;flex-wrap:wrap}
+.view .phside>.ptools{margin-top:0}
+@media(max-width:640px){.phside{justify-content:flex-start}}
+.legendrow{display:flex;gap:12.8px;flex-wrap:wrap;font:var(--t-caption);color:var(--soft);align-items:center}
+.legendrow kbd{font:var(--t-caption);padding:1px 4.8px;border:1px solid var(--line);border-radius:4px;background:var(--card)}
+.phside>a{font:var(--t-caption);font-weight:600;text-decoration:none}

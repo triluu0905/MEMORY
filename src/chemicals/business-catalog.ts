@@ -1,26 +1,52 @@
-// "Danh mục của lab" section of the lab page (specs/lab-catalog). Admins add, edit and delete the step fields the
-// lab shares; members see the list read only. A suspended lab is read only for everyone. The server enforces all of it.
+// "Danh mục của lab" section of the lab page (specs/lab-catalog). Admins manage the step fields and the analysis
+// types the lab shares; members see the lists read only. A suspended lab is read only for everyone. The server enforces all of it.
+import { btnClass } from '../ui/button';
 import { ApiError, json, request } from '../lib/api';
 import { translateText } from '../lib/i18n';
 import { esc } from '../lib/text';
-import type { CatalogField } from '../lib/lab-catalog';
+import {
+  BUILT_IN_TYPES,
+  OTHER_TYPE,
+  TYPE_NAME_MAX,
+  type CatalogField,
+  type TypeCatalog,
+} from '../lib/lab-catalog';
 import { FIELD_NAME_MAX, FIELD_UNIT_MAX } from '../lib/step-fields';
 import { ask, confirmAction } from '../ui/dialog';
 
 const t = (value: string) => translateText(value);
-
-function failText(error: unknown): string {
+function failText(error: unknown, taken = 'Trường này đã có'): string {
   if (!(error instanceof ApiError)) return String(error);
   if (error.status === 0) return t('Chưa lưu được. Kiểm tra mạng rồi thử lại.');
-  return error.code === 'duplicate' ? t('Trường này đã có') : t(error.message);
+  return error.code === 'duplicate' ? t(taken) : t(error.message);
 }
 
 function row(field: CatalogField, canEdit: boolean): string {
   const actions = canEdit
-    ? `<span class="row-actions"><button type="button" data-field-edit="${esc(field.id)}">${t('Sửa')}</button><button type="button" data-field-remove="${esc(field.id)}">${t('Xóa')}</button></span>`
+    ? `<span class="row-actions"><button ${btnClass()} type="button" data-field-edit="${esc(field.id)}">${t('Sửa')}</button><button ${btnClass()} type="button" data-field-remove="${esc(field.id)}">${t('Xóa')}</button></span>`
     : '';
   const unit = field.unit ? ` <span class="tag" translate="no">${esc(field.unit)}</span>` : '';
   return `<li><span><b translate="no">${esc(field.name)}</b>${unit}</span>${actions}</li>`;
+}
+
+/** Built-in types with their hide or show button, then the lab's own with delete. */
+function typeRows(catalog: TypeCatalog, canEdit: boolean): string {
+  const builtIn = BUILT_IN_TYPES.map((name) => {
+    const hidden = catalog.hiddenBuiltIns.includes(name);
+    const action =
+      canEdit && name !== OTHER_TYPE
+        ? `<span class="row-actions"><button ${btnClass()} type="button" data-type-hide="${esc(name)}">${hidden ? t('Hiện') : t('Ẩn')}</button></span>`
+        : '';
+    const tags = `<span class="tag">${t('có sẵn')}</span>${hidden ? ` <span class="tag">${t('đang ẩn')}</span>` : ''}`;
+    return `<li><span><b>${t(name)}</b> ${tags}</span>${action}</li>`;
+  });
+  const own = catalog.types.map((type) => {
+    const action = canEdit
+      ? `<span class="row-actions"><button ${btnClass()} type="button" data-type-remove="${esc(type.id)}">${t('Xóa')}</button></span>`
+      : '';
+    return `<li><span><b translate="no">${esc(type.name)}</b></span>${action}</li>`;
+  });
+  return `<ul>${[...builtIn, ...own].join('')}</ul>`;
 }
 
 /** Loads the lab's catalog and returns the section HTML plus a function that wires its buttons. `reload` redraws the page. */
@@ -31,31 +57,39 @@ export async function labCatalogSection(
 ): Promise<{ html: string; bind: (root: HTMLElement, reload: () => Promise<void>) => void }> {
   const path = `/orgs/${slug}/catalog`;
   /* A failed load must not take the rest of the lab page with it. */
-  const fields = await request<{ fields: CatalogField[] }>(path)
-    .then((r) => r.fields)
-    .catch((error) => {
-      if (!(error instanceof ApiError)) throw error;
-      return null;
-    });
+  const catalog = await request<{ fields: CatalogField[] } & TypeCatalog>(path).catch((error) => {
+    if (!(error instanceof ApiError)) throw error;
+    return null;
+  });
+  const fields = catalog?.fields;
   const canEdit = admin && !suspended;
   const reason = suspended
     ? `<p class="err">${t('Lab đang bị tạm khóa nên không sửa danh mục được.')}</p>`
     : '';
   const hint = `<p>${admin ? t('Người trong lab chọn các trường này khi thêm trường cho bước. Sửa hoặc xóa ở đây không đổi dự án đang có.') : t('Chỉ admin lab thêm, sửa hoặc xóa được. Bạn chọn các trường này khi thêm trường cho bước.')}</p>`;
   const list = !fields
-    ? `<p class="err" role="alert">${t('Chưa tải được danh mục.')}</p><button type="button" data-catalog-retry>${t('Thử lại')}</button>`
+    ? `<p class="err" role="alert">${t('Chưa tải được danh mục.')}</p><button ${btnClass()} type="button" data-catalog-retry>${t('Thử lại')}</button>`
     : fields.length
       ? `<ul>${fields.map((f) => row(f, canEdit)).join('')}</ul>`
       : `<p>${canEdit ? t('Chưa có trường nào. Thêm trường cả lab hay đo.') : t('Chưa có trường nào.')}</p>`;
   const form =
     canEdit && fields
-      ? `<form id="field-add"><input name="name" placeholder="${t('Tên trường')}" aria-label="${t('Tên trường')}" maxlength="${FIELD_NAME_MAX}" required><input name="unit" placeholder="${t('Đơn vị')}" aria-label="${t('Đơn vị')}" maxlength="${FIELD_UNIT_MAX}"><button>${t('Thêm')}</button></form>`
+      ? `<form id="field-add"><input name="name" placeholder="${t('Tên trường')}" aria-label="${t('Tên trường')}" maxlength="${FIELD_NAME_MAX}" required><input name="unit" placeholder="${t('Đơn vị')}" aria-label="${t('Đơn vị')}" maxlength="${FIELD_UNIT_MAX}"><button ${btnClass(['pri'])}>${t('Thêm')}</button></form>`
       : '';
-  const html = `<section id="lab-catalog"><h2>${t('Danh mục của lab')}</h2>${reason}<h3>${t('Trường của bước')}</h3>${hint}${list}${form}<p class="err" id="catalog-msg" role="alert"></p></section>`;
+  const typeHint = `<p>${admin ? t('Người trong lab chọn các loại này khi ghi kết quả phân tích. Ẩn hoặc xóa ở đây không đổi kết quả đã ghi.') : t('Chỉ admin lab thêm, ẩn hoặc xóa được. Bạn chọn các loại này khi ghi kết quả phân tích.')}</p>`;
+  const typeForm =
+    canEdit && catalog
+      ? `<form id="type-add"><input name="name" placeholder="${t('Tên loại phân tích')}" aria-label="${t('Tên loại phân tích')}" maxlength="${TYPE_NAME_MAX}" required><button ${btnClass(['pri'])}>${t('Thêm')}</button></form>`
+      : '';
+  /* A failed load is already said, with its retry button, above. */
+  const types = catalog
+    ? `<h3>${t('Loại phân tích')}</h3>${typeHint}${typeRows(catalog, canEdit)}${typeForm}<p class="err" id="type-msg" role="alert"></p>`
+    : '';
+  const html = `<section id="lab-catalog"><h2>${t('Danh mục của lab')}</h2>${reason}<h3>${t('Trường của bước')}</h3>${hint}${list}${form}<p class="err" id="catalog-msg" role="alert"></p>${types}</section>`;
 
   const bind = (root: HTMLElement, reload: () => Promise<void>) => {
-    const say = (text: string) => {
-      const out = root.querySelector<HTMLElement>('#catalog-msg');
+    const say = (text: string, at = '#catalog-msg') => {
+      const out = root.querySelector<HTMLElement>(at);
       if (out) out.textContent = text;
     };
     root
@@ -81,6 +115,64 @@ export async function labCatalogSection(
         say(failText(error));
       }
     });
+    /* Types say their messages under their own list, next to what was clicked. */
+    const sayType = (text: string) => say(text, '#type-msg');
+    const taken = 'Loại này đã có';
+    root.querySelector<HTMLFormElement>('#type-add')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const d = new FormData(event.currentTarget as HTMLFormElement);
+      sayType('');
+      try {
+        await request(
+          path,
+          json('POST', { kind: 'analysis_type', name: String(d.get('name') ?? '') }),
+        );
+        await reload();
+        root.querySelector<HTMLInputElement>('#type-add input')?.focus({ preventScroll: true });
+      } catch (error) {
+        sayType(failText(error, taken));
+      }
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-type-hide]').forEach(
+      (btn) =>
+        (btn.onclick = async () => {
+          const name = btn.dataset.typeHide!;
+          sayType('');
+          try {
+            await request(
+              `${path}/built-in`,
+              json('PUT', { name, hidden: !catalog!.hiddenBuiltIns.includes(name) }),
+            );
+            await reload();
+          } catch (error) {
+            sayType(failText(error, taken));
+          }
+        }),
+    );
+    root.querySelectorAll<HTMLButtonElement>('[data-type-remove]').forEach(
+      (btn) =>
+        (btn.onclick = async () => {
+          const yes = await confirmAction({
+            title: t('Xóa loại khỏi danh mục'),
+            message: t('Kết quả đang mang loại này vẫn giữ nguyên.'),
+            submit: t('Xóa'),
+            cancel: t('Hủy'),
+            danger: true,
+          });
+          if (!yes) return;
+          sayType('');
+          try {
+            await request(`${path}/${btn.dataset.typeRemove}`, {
+              method: 'DELETE',
+              headers: { 'content-type': 'application/json' },
+              body: '{}',
+            });
+            await reload();
+          } catch (error) {
+            sayType(failText(error, taken));
+          }
+        }),
+    );
     root.querySelectorAll<HTMLButtonElement>('[data-field-edit]').forEach(
       (btn) =>
         (btn.onclick = async () => {

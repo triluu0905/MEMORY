@@ -1,6 +1,7 @@
+import { showDateTime } from '../../ui/date';
 import { flushPendingSave } from '../core/state';
 import { $, esc } from '../core/util';
-import { language, locale, translateText } from '../../lib/i18n';
+import { language, translateText } from '../../lib/i18n';
 import { S, STORE, saveT } from '../core/state';
 /* ---------- sample history ---------- */
 /* One row of GET /api/samples/:id/history. */
@@ -75,15 +76,7 @@ function historyChanges(entries: HistoryEntry[]) {
     return change.before !== change.after;
   });
 }
-function historyTime(time: number | string) {
-  return new Date(time).toLocaleString(locale(), {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
+const historyTime = showDateTime;
 function historyField(field: string) {
   return field
     .split(' · ')

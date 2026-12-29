@@ -1,3 +1,4 @@
+import { btnClass } from '../ui/button';
 import { translateText } from '../lib/i18n';
 import {
   AI_GUIDE,
@@ -60,9 +61,9 @@ export const backgroundPanel = `<div class="set-code" id="bgPanel" hidden>
   <p class="err" id="bgError" role="alert"></p>
   <div class="set-preview" id="bgPreview" aria-hidden="true"></div>
   <p class="hint" id="bgNote" role="status"></p>
-  <button type="submit">Dùng mã này</button>
+  <button ${btnClass(['pri'])} type="submit">Dùng mã này</button>
  </form>
- <div class="set-code-actions"><button type="button" id="bgCopy">Sao chép mã</button><button type="button" id="bgAi">Sao chép cho AI</button><button type="button" id="bgReset">Về mặc định</button></div>
+ <div class="set-code-actions"><button ${btnClass()} type="button" id="bgCopy">Sao chép mã</button><button ${btnClass()} type="button" id="bgAi">Sao chép cho AI</button><button ${btnClass()} type="button" id="bgReset">Về mặc định</button></div>
  <p class="hint">Mã nền chỉ áp dụng cho giao diện sáng.</p>
 </div>`;
 

@@ -1,3 +1,4 @@
+import { fixed } from '../../ui/number';
 import { esc, fmt, num } from '../core/util';
 import { sci } from './calc-math';
 import type { Cell, ChartTable, Engine, Pt, Series, Tpl } from './chart-types';
@@ -94,9 +95,7 @@ function poly2(xs: number[], ys: number[]) {
     },
   };
 }
-function r2f(v: number) {
-  return (+v).toFixed(4);
-}
+const r2f = (v: number) => fixed(v, 4);
 function sgn(v: number, d = 4) {
   return (fmt(v, d) !== '0' && v < 0 ? ' − ' : ' + ') + fmt(Math.abs(v), d);
 }

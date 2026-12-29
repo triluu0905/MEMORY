@@ -8,15 +8,8 @@ import { $, esc } from '../../core/util';
 import { render } from '../../core/render';
 import { closeDlg } from '../../dialogs/dialogs';
 import { procById, procSamples } from '../../project/process';
-import {
-  grpAllKeys,
-  grpExpandAll,
-  grpCollapseAll,
-  isPin,
-  outCfg,
-  outCsv,
-  pinDlg,
-} from '../../project/output';
+import { isPin, outCfg, outCsv, pinDlg } from '../../project/output';
+import { grpAllKeys, grpExpandAll, grpCollapseAll } from '../../project/group-collapse';
 import { setSampleMode, toggleSample, viewMode } from '../../project/sample-view';
 import { csv, dl } from '../../export/export-io';
 import { grpCollapsed, grpSet } from '../../project/project';

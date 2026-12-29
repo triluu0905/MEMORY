@@ -1,4 +1,5 @@
 /* Single facts the writer can leave out of the report. Unticked keys are kept in XO.hide. */
+import { iptClass } from '../../ui/field';
 import { esc } from '../core/util';
 
 /** A folding group of the options column. It keeps its open state across redraws. */
@@ -47,7 +48,9 @@ function infoFields(hide: string[], author: string) {
   return (
     '<div class="xfl xfi" role="group" aria-label="Thông tin chung">' +
     box('author', 'Người thực hiện', hide) +
-    '<input class="ipt" data-xt="author" maxlength="120" aria-label="Người thực hiện" placeholder="Người thực hiện" value="' +
+    '<input ' +
+    iptClass() +
+    ' data-xt="author" maxlength="120" aria-label="Người thực hiện" placeholder="Người thực hiện" value="' +
     esc(author) +
     '">' +
     box('period', 'Thời gian thí nghiệm', hide) +

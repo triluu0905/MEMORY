@@ -1,3 +1,4 @@
+import { btnNames } from '../ui/button';
 import { buildScene, flowIsEmpty, flowReadable, type Flow } from './layout.js';
 import { exportPdf, exportPng } from './export.js';
 import { renderScene } from './render.js';
@@ -95,7 +96,7 @@ export function openFlowView(input: ViewInput): void {
 
   const tools = h('div', 'flow-tools');
   const iconBtn = (icon: IconName, label: string) => {
-    const b = button('', 'btn sm icon');
+    const b = button('', btnNames(['sm', 'icon']));
     b.append(icon_(icon));
     b.setAttribute('aria-label', label);
     b.title = label;

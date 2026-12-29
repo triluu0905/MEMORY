@@ -1,3 +1,7 @@
+import { showDate } from '../../ui/date';
+import { iconSvg } from '../../ui/icon';
+import { selClass, taClass } from '../../ui/field';
+import { btnClass, xClass } from '../../ui/button';
 import { codeOf, finalYield, findP, pathOf } from '../core/tree';
 import { go, ptab, route } from '../core/route';
 import { archivedRoot } from '../trash/archive-guard';
@@ -6,9 +10,9 @@ import { crumb } from '../shell/topbar';
 import { paBanner, paManageButton } from '../../access/project-access-ui';
 import { emptyBlock, esc, fdate } from '../core/util';
 import { loadPeople, ownerName, procSamples, procSel, stStyle } from './process';
-import { locale, translateText as tr } from '../../lib/i18n';
+import { translateText as tr } from '../../lib/i18n';
 import { groupTask } from './task-ui';
-import { canEditFields, stepFieldsButton } from '../dialogs/step-fields';
+import { canEditFields, stepFieldsButton } from '../dialogs/step-fields-button';
 import { fieldCells, fieldHeads, tableFieldColumns } from './field-cells';
 import { ptabsBar, vOverview } from './overview';
 import { wsDock, procPanel, vProcess } from './process-view';
@@ -38,7 +42,11 @@ function vProject() {
         'folder',
         'Chưa có dự án',
         'Hãy tạo dự án đầu tiên để ghi lại thí nghiệm.',
-        '<button class="btn pri" data-act="addRoot"><svg class="i"><use href="#i-plus"/></svg>Tạo dự án</button>',
+        '<button ' +
+          btnClass(['pri']) +
+          ' data-act="addRoot">' +
+          iconSvg('plus') +
+          'Tạo dự án</button>',
       ) +
       '</div></div>'
     );
@@ -69,16 +77,26 @@ function vProject() {
     '</div>' +
     '<div class="pact">' +
     paManageButton(p.id) +
-    '<select class="sel stsel" id="pstatus" data-menu="dot" aria-label="Trạng thái"><option value="running"' +
+    '<select ' +
+    selClass('stsel') +
+    ' id="pstatus" data-menu="dot" aria-label="Trạng thái"><option value="running"' +
     (p.status !== 'done' ? ' selected' : '') +
     '>Đang thực hiện</option><option value="done"' +
     (p.status === 'done' ? ' selected' : '') +
     '>Hoàn thành</option></select>' +
     (p.archived
-      ? '<button class="btn pri" data-act="unarchive" data-pid="' +
+      ? '<button ' +
+        btnClass(['pri']) +
+        ' data-act="unarchive" data-pid="' +
         esc(p.id) +
-        '"><svg class="i"><use href="#i-unarchive"/></svg>Khôi phục</button>'
-      : '<button class="btn pri" data-act="archive" title="Đánh dấu hoàn thành và cất vào mục Lưu trữ"><svg class="i"><use href="#i-archive"/></svg>Lưu trữ</button>') +
+        '">' +
+        iconSvg('unarchive') +
+        'Khôi phục</button>'
+      : '<button ' +
+        btnClass(['pri']) +
+        ' data-act="archive" title="Đánh dấu hoàn thành và cất vào mục Lưu trữ">' +
+        iconSvg('archive') +
+        'Lưu trữ</button>') +
     '</div></div>';
   if (p.children.length)
     h +=
@@ -104,7 +122,9 @@ function vProject() {
   var arRoot = archivedRoot(p.id);
   if (arRoot && arRoot !== p)
     h +=
-      '<div class="parch"><svg class="i"><use href="#i-archive"/></svg><span>' +
+      '<div class="parch">' +
+      iconSvg('archive') +
+      '<span>' +
       tr('Dự án cha') +
       ' <b>' +
       esc(arRoot.name) +
@@ -112,20 +132,30 @@ function vProject() {
       tr('đã được lưu trữ') +
       '. ' +
       tr('Khi sửa, bạn sẽ được hỏi có khôi phục không.') +
-      '</span><button class="btn sm" data-act="unarchive" data-pid="' +
+      '</span><button ' +
+      btnClass(['sm']) +
+      ' data-act="unarchive" data-pid="' +
       esc(arRoot.id) +
-      '"><svg class="i"><use href="#i-unarchive"/></svg>Khôi phục</button></div>';
+      '">' +
+      iconSvg('unarchive') +
+      'Khôi phục</button></div>';
   if (p.archived)
     h +=
-      '<div class="parch"><svg class="i"><use href="#i-archive"/></svg><span>Dự án này <b>đã được lưu trữ</b> ' +
+      '<div class="parch">' +
+      iconSvg('archive') +
+      '<span>Dự án này <b>đã được lưu trữ</b> ' +
       tr('ngày') +
       ' ' +
-      new Date(p.archived).toLocaleDateString(locale()) +
+      showDate(p.archived) +
       '. ' +
       tr('Dữ liệu vẫn xem và xuất được. Khi sửa, bạn sẽ được hỏi có khôi phục không.') +
-      '</span><button class="btn sm" data-act="unarchive" data-pid="' +
+      '</span><button ' +
+      btnClass(['sm']) +
+      ' data-act="unarchive" data-pid="' +
       esc(p.id) +
-      '"><svg class="i"><use href="#i-unarchive"/></svg>Khôi phục</button></div>';
+      '">' +
+      iconSvg('unarchive') +
+      'Khôi phục</button></div>';
   h += ptabsBar(p, tab);
   if (tab === 'overview') return h + vOverview(p) + '</div>';
   if (tab === 'process') return h + vProcess(p) + '</div>';
@@ -150,7 +180,11 @@ function vProject() {
         p.children.length
           ? 'Có ' + p.children.length + ' dự án con. Bạn vẫn có thể thêm mẫu tại đây.'
           : 'Thêm mẫu để ghi quy trình, hóa chất và kết quả.',
-        '<button class="btn pri" data-act="addSample"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button>',
+        '<button ' +
+          btnClass(['pri']) +
+          ' data-act="addSample">' +
+          iconSvg('plus') +
+          'Thêm mẫu</button>',
       ) +
       '</div>';
   } else if (viewMode(p) === 'sample') {
@@ -219,9 +253,13 @@ function vProject() {
         h +=
           '<tr><td colspan="' +
           span +
-          '" class="nosamp">Quy trình này chưa có mẫu. Bấm "Thêm mẫu" để bắt đầu. <button type="button" class="btn sm" data-act="addSample" data-proc="' +
+          '" class="nosamp">Quy trình này chưa có mẫu. Bấm "Thêm mẫu" để bắt đầu. <button type="button" ' +
+          btnClass(['sm']) +
+          ' data-act="addSample" data-proc="' +
           esc(pr.id) +
-          '"><svg class="i"><use href="#i-plus"/></svg>Thêm mẫu</button></td></tr>';
+          '">' +
+          iconSvg('plus') +
+          'Thêm mẫu</button></td></tr>';
         continue;
       }
       var maxN = ps.reduce(function (a, s) {
@@ -258,13 +296,15 @@ function vProject() {
           (here.length && gdone === here.length
             ? 'Bỏ hoàn thành cả bước'
             : 'Đánh dấu cả bước đã hoàn thành') +
-          '"><svg class="i"><use href="#i-check"/></svg></button><button type="button" class="gt" data-act="grpToggle" data-gi="' +
+          '">' +
+          iconSvg('check') +
+          '</button><button type="button" class="gt" data-act="grpToggle" data-gi="' +
           gk +
           '" aria-expanded="' +
           (gc ? 'false' : 'true') +
-          '"><svg class="i chev' +
-          (gc ? '' : ' open') +
-          '"><use href="#i-right"/></svg><b>Bước ' +
+          '">' +
+          iconSvg('right', { cls: gc ? 'chev' : 'chev open' }) +
+          '<b>Bước ' +
           (gi + 1) +
           (pst && pst.title ? ' · ' + esc(pst.title) : '') +
           '</b>' +
@@ -276,7 +316,9 @@ function vProject() {
           '/' +
           here.length +
           '<span class="sr"> mẫu thử</span></span></button>' +
-          '<button type="button" class="btn sm icon gadd" data-act="addSample" data-proc="' +
+          '<button type="button" ' +
+          btnClass(['sm', 'icon'], 'gadd') +
+          ' data-act="addSample" data-proc="' +
           esc(pr.id) +
           '" data-k="' +
           gi +
@@ -284,16 +326,22 @@ function vProject() {
           (gi + 1) +
           '" aria-label="Thêm mẫu vào bước ' +
           (gi + 1) +
-          '"><svg class="i"><use href="#i-plus"/></svg></button>' +
+          '">' +
+          iconSvg('plus') +
+          '</button>' +
           (pst ? stepFieldsButton(p, pr, gi) : '') +
           (gskip.length
-            ? '<button type="button" class="btn sm gback" data-act="stepRestore" data-proc="' +
+            ? '<button type="button" ' +
+              btnClass(['sm'], 'gback') +
+              ' data-act="stepRestore" data-proc="' +
               esc(pr.id) +
               '" data-k="' +
               gi +
               '" aria-haspopup="menu" title="Đem mẫu đã có ở bước khác vào bước ' +
               (gi + 1) +
-              '"><svg class="i"><use href="#i-plus"/></svg>Đem mẫu sang (' +
+              '">' +
+              iconSvg('plus') +
+              'Đem mẫu sang (' +
               gskip.length +
               ')</button>'
             : '') +
@@ -327,7 +375,9 @@ function vProject() {
               (st.done ? 'true' : 'false') +
               '" aria-label="' +
               (st.done ? 'Bỏ hoàn thành để chỉnh sửa lại' : 'Hoàn thành lần thử') +
-              '"><svg class="i"><use href="#i-check"/></svg></button><input id="sc-' +
+              '">' +
+              iconSvg('check') +
+              '</button><input id="sc-' +
               esc(st.id) +
               '" value="' +
               esc(s.code) +
@@ -335,19 +385,29 @@ function vProject() {
               esc(s.id) +
               '" aria-label="Mã mẫu"></div>' +
               '<div class="na">' +
-              '<button class="x pinb' +
-              (isPin(st) ? ' on' : '') +
-              '" data-act="pin" data-step="' +
+              '<button ' +
+              xClass(isPin(st) ? 'pinb on' : 'pinb') +
+              ' data-act="pin" data-step="' +
               esc(st.id) +
               '" title="' +
               (isPin(st) ? 'Đã ghim sang Output, bấm để sửa' : 'Ghim sang Output') +
-              '" aria-label="Ghim sang Output"><svg class="i" style="width:11.2px;height:11.2px"><use href="#i-pin"/></svg></button>' +
-              '<button class="x pastb" data-act="pasteSample" data-sample="' +
+              '" aria-label="Ghim sang Output">' +
+              iconSvg('pin', { style: 'width:11.2px;height:11.2px' }) +
+              '</button>' +
+              '<button ' +
+              xClass('pastb') +
+              ' data-act="pasteSample" data-sample="' +
               esc(s.id) +
-              '" title="Dán mẫu đã sao chép bên dưới" aria-label="Dán mẫu bên dưới"><svg class="i" style="width:11.2px;height:11.2px"><use href="#i-paste"/></svg></button>' +
-              '<button class="btn sm icon" data-act="sampleMenu" data-sample="' +
+              '" title="Dán mẫu đã sao chép bên dưới" aria-label="Dán mẫu bên dưới">' +
+              iconSvg('paste', { style: 'width:11.2px;height:11.2px' }) +
+              '</button>' +
+              '<button ' +
+              btnClass(['sm', 'icon']) +
+              ' data-act="sampleMenu" data-sample="' +
               esc(s.id) +
-              '" aria-label="Tùy chọn mẫu" title="Tùy chọn mẫu" aria-haspopup="menu"><svg class="i"><use href="#i-dots"/></svg></button></div></td>',
+              '" aria-label="Tùy chọn mẫu" title="Tùy chọn mẫu" aria-haspopup="menu">' +
+              iconSvg('dots') +
+              '</button></div></td>',
           );
           cells.push(
             '<td' +
@@ -388,13 +448,17 @@ function vProject() {
                     sa +
                     '" data-k="' +
                     k +
-                    '" aria-label="Xóa"><svg class="i"><use href="#i-x"/></svg></button></div>'
+                    '" aria-label="Xóa">' +
+                    iconSvg('x') +
+                    '</button></div>'
                   );
                 })
                 .join('') +
               '<button class="addc" data-act="addChem" data-step="' +
               esc(st.id) +
-              '" title="Thêm hóa chất" aria-label="Thêm hóa chất"><svg class="i"><use href="#i-plus"/></svg></button></div></td>',
+              '" title="Thêm hóa chất" aria-label="Thêm hóa chất">' +
+              iconSvg('plus') +
+              '</button></div></td>',
           );
           cells.push('<td' + lk + ' style="width:152px">' + concSum(st, true) + '</td>');
           cells.push('<td' + lk + ' style="width:184px">' + condSum(st) + '</td>');
@@ -404,7 +468,9 @@ function vProject() {
           cells.push(
             '<td' +
               lk +
-              ' style="width:160px"><textarea class="ta" placeholder="Ghi chú" data-step="' +
+              ' style="width:160px"><textarea ' +
+              taClass() +
+              ' placeholder="Ghi chú" data-step="' +
               esc(st.id) +
               '" data-path="note">' +
               esc(st.note) +

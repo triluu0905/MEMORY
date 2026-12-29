@@ -1,3 +1,4 @@
+import { btnNames } from '../ui/button';
 import { FONT } from './render.js';
 
 // Small DOM helpers of the flowchart panel: text measuring, elements, buttons, icons.
@@ -61,7 +62,7 @@ export function icon_(name: IconName): SVGSVGElement {
   return svg;
 }
 
-export const button = (label: string, cls = 'btn sm') => {
+export const button = (label: string, cls = btnNames(['sm'])) => {
   const b = h('button', cls, label);
   b.type = 'button';
   return b;

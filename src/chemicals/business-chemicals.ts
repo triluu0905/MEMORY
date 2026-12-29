@@ -1,5 +1,6 @@
 // "Hóa chất của lab" section of the lab page (specs/chemical-master, tier D). Admins add, edit and hide the lab's own
 // chemicals; members see the list read only. A suspended lab is read only for everyone. The server enforces all of it.
+import { btnClass } from '../ui/button';
 import { ApiError, json, request } from '../lib/api';
 import { ask } from '../ui/dialog';
 import { formulaDisplay, type Chemical } from './chemicals';
@@ -8,7 +9,6 @@ import { esc } from '../lib/text';
 
 type LabChemical = Chemical & { hidden: boolean };
 const t = (value: string) => translateText(value);
-
 /** Synonyms are typed as one text with `;` or `,` between them. */
 const splitSynonyms = (text: string) =>
   text
@@ -30,7 +30,7 @@ function row(c: LabChemical, canEdit: boolean): string {
     .filter(Boolean)
     .join(' · ');
   const actions = canEdit
-    ? `<span class="row-actions"><button type="button" data-chem-edit="${esc(c.id)}">${t('Sửa')}</button><button type="button" data-chem-hide="${esc(c.id)}" data-hidden="${c.hidden ? '1' : '0'}">${c.hidden ? t('Hiện lại') : t('Ẩn')}</button></span>`
+    ? `<span class="row-actions"><button ${btnClass()} type="button" data-chem-edit="${esc(c.id)}">${t('Sửa')}</button><button ${btnClass()} type="button" data-chem-hide="${esc(c.id)}" data-hidden="${c.hidden ? '1' : '0'}">${c.hidden ? t('Hiện lại') : t('Ẩn')}</button></span>`
     : '';
   return `<li${c.hidden ? ' class="chem-hidden"' : ''}><span><b>${esc(formulaDisplay(c.formula))}</b> - ${esc(c.name_en)}${c.hidden ? ` <span class="tag">${t('đã ẩn')}</span>` : ''}${meta ? `<small>${meta}</small>` : ''}</span>${actions}</li>`;
 }
@@ -47,7 +47,7 @@ export async function chemicalsSection(
   const { chemicals } = await request<{ chemicals: LabChemical[] }>(`/orgs/${slug}/chemicals`);
   const canEdit = admin && !suspended;
   const form = canEdit
-    ? `<h3>${t('Thêm hóa chất')}</h3><form id="chem-add" class="chem-form"><input name="formula" placeholder="${t('Công thức, ví dụ H2SO4')}" aria-label="${t('Công thức')}" maxlength="80" required><input name="name_en" placeholder="${t('Tên tiếng Anh, ví dụ Sulfuric acid')}" aria-label="${t('Tên tiếng Anh')}" maxlength="200" required><input name="cas" placeholder="${t('Số CAS (không bắt buộc)')}" aria-label="CAS" maxlength="12"><input name="synonyms" placeholder="${t('Tên khác, cách nhau bằng dấu chấm phẩy')}" aria-label="${t('Tên khác')}"><button>${t('Thêm')}</button></form>`
+    ? `<h3>${t('Thêm hóa chất')}</h3><form id="chem-add" class="chem-form"><input name="formula" placeholder="${t('Công thức, ví dụ H2SO4')}" aria-label="${t('Công thức')}" maxlength="80" required><input name="name_en" placeholder="${t('Tên tiếng Anh, ví dụ Sulfuric acid')}" aria-label="${t('Tên tiếng Anh')}" maxlength="200" required><input name="cas" placeholder="${t('Số CAS (không bắt buộc)')}" aria-label="CAS" maxlength="12"><input name="synonyms" placeholder="${t('Tên khác, cách nhau bằng dấu chấm phẩy')}" aria-label="${t('Tên khác')}"><button ${btnClass(['pri'])}>${t('Thêm')}</button></form>`
     : '';
   const reason = suspended
     ? `<p class="err">${t('Lab đang bị tạm khóa nên không thêm, sửa hoặc ẩn hóa chất được.')}</p>`

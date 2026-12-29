@@ -1,19 +1,11 @@
 /* Content of pages inside the shell (create-business, business, admin, members, error) and the members view embedded in the workspace.
    Scoped to .pg and .mbr so nothing here reaches the shell or the workspace screens. Tokens come from tokens.css. */
-.pg{max-width:1100px;width:100%;margin:0 auto;padding:22.4px 16px 32px;animation:pgfade .35s ease}
+.pg{width:100%;padding:22.4px 22.4px 32px;animation:pgfade .35s ease}
+.pg>:not(.phead,.set),.pg .set>:not(.phead){max-width:1100px}
+:is(.pg,.mbr) .phead{margin-bottom:17.6px}
 @keyframes pgfade{from{opacity:0;transform:translateY(4.8px)}to{opacity:1;transform:none}}
 :is(.pg,.mbr) section{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14.4px;box-shadow:var(--sh)}
-/* Page header: same gradient hero as .hello in app.html. */
-:is(.pg,.mbr) header{position:relative;overflow:hidden;margin-bottom:14.4px;padding:20.8px 22.4px;border-radius:14.4px;color:#fff;background:linear-gradient(115deg,var(--g900) 0%,var(--g700) 55%,#347C78 100%);box-shadow:0 14.4px 32px rgba(16,48,45,.18)}
-:is(.pg,.mbr) header h1{margin:6.4px 0 4.8px;font-size:22.4px;letter-spacing:-.01em;color:#fff}
-:is(.pg,.mbr) header p,:is(.pg,.mbr) header small{margin:0;color:#CFE5DF;font-size:10.8px}
-:is(.pg,.mbr) header p+p{margin-top:3.2px}
-:is(.pg,.mbr) header a{color:#BFE8E3;font-size:10px;font-weight:600;text-decoration:none}
-:is(.pg,.mbr) header a:hover{color:#fff;text-decoration:underline}
-:is(.pg,.mbr) header b{color:#fff}
-:is(.pg,.mbr) header .err{color:#FFC2B6}
 :is(.pg,.mbr) h1,:is(.pg,.mbr) h2,:is(.pg,.mbr) h3{margin:0 0 8px;font-weight:700}
-:is(.pg,.mbr) h1{font-size:17.6px}
 /* Section title: accent bar like .ch h3 in app.html. */
 :is(.pg,.mbr) h2{position:relative;margin-bottom:11.2px;padding-left:9.6px;font-size:13.6px;letter-spacing:-.01em;color:var(--gt)}
 :is(.pg,.mbr) h2::before{content:"";position:absolute;left:0;top:2.4px;bottom:2.4px;width:3.2px;border-radius:1.6px;background:linear-gradient(var(--cyan),var(--g700))}
@@ -39,8 +31,8 @@
 :is(.pg,.mbr) .av{display:grid;place-items:center;flex:none;width:28.8px;height:28.8px;border-radius:50%;background:var(--g100);color:var(--gt);font-style:normal;font-weight:700;font-size:10.4px;text-transform:uppercase}
 :is(.pg,.mbr) .row-actions{display:flex;align-items:center;gap:6.4px}
 :is(.pg,.mbr) .hint{margin:0 0 9.6px;font-size:10.4px}
-:is(.pg,.mbr) button[data-remove],:is(.pg,.mbr) button[data-delete],:is(.pg,.mbr) button[data-reject],:is(.pg,.mbr) button[data-revoke],:is(.pg,.mbr) button[data-cancel],:is(.pg,.mbr) button[data-suspend],:is(.pg,.mbr) button[data-field-remove]{color:var(--rose);border-color:#EED3CB}
-:is(.pg,.mbr) button[data-remove]:hover,:is(.pg,.mbr) button[data-delete]:hover,:is(.pg,.mbr) button[data-reject]:hover,:is(.pg,.mbr) button[data-revoke]:hover,:is(.pg,.mbr) button[data-cancel]:hover,:is(.pg,.mbr) button[data-suspend]:hover,:is(.pg,.mbr) button[data-field-remove]:hover{background:var(--rose2)}
+:is(.pg,.mbr) button[data-remove],:is(.pg,.mbr) button[data-delete],:is(.pg,.mbr) button[data-reject],:is(.pg,.mbr) button[data-revoke],:is(.pg,.mbr) button[data-cancel],:is(.pg,.mbr) button[data-suspend],:is(.pg,.mbr) button[data-field-remove],:is(.pg,.mbr) button[data-type-remove]{color:var(--rose);border-color:#EED3CB}
+:is(.pg,.mbr) button[data-remove]:hover,:is(.pg,.mbr) button[data-delete]:hover,:is(.pg,.mbr) button[data-reject]:hover,:is(.pg,.mbr) button[data-revoke]:hover,:is(.pg,.mbr) button[data-cancel]:hover,:is(.pg,.mbr) button[data-suspend]:hover,:is(.pg,.mbr) button[data-field-remove]:hover,:is(.pg,.mbr) button[data-type-remove]:hover{background:var(--rose2)}
 :is(.pg,.mbr) a{color:var(--gt2);font-weight:500}
 :is(.pg,.mbr) form{display:flex;gap:6.4px;flex-wrap:wrap}
 :is(.pg,.mbr) #invite-result{overflow-wrap:anywhere}
@@ -52,9 +44,8 @@
 }
 @media (max-width:860px){:is(.pg,.mbr) .sm-btn{font-size:16px}}
 @media (max-width:480px){
-  .pg{padding:16px 9.6px}
-  :is(.pg,.mbr) header,:is(.pg,.mbr) section{padding:12.8px}
-  :is(.pg,.mbr) header h1{font-size:19.2px}
+  .pg{padding:12.8px}
+  :is(.pg,.mbr) section{padding:12.8px}
 }
 @media (pointer:coarse){
   :is(.pg,.mbr) button,:is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea,:is(.pg,.mbr) a.btn{min-height:44px}
@@ -68,7 +59,9 @@
 :is(.pg,.mbr) #invite textarea{grid-column:1/-1;width:100%;box-sizing:border-box;resize:vertical}
 :is(.pg,.mbr) #invite button{grid-column:1/-1;justify-self:start}
 @media(max-width:520px){:is(.pg,.mbr) #invite{grid-template-columns:minmax(0,1fr)}}
-:is(.pg,.mbr) button.icon-btn{width:30.4px;padding:0}:is(.pg,.mbr) button.icon-btn svg{width:12.8px;height:12.8px}
+/* Icon-only button: the same size as `.btn.sm.icon` in components.css, which these pages do not load. */
+:is(.pg,.mbr) button.btn.sm.icon{width:27.2px;height:24px;padding:0;border-radius:6.4px}:is(.pg,.mbr) button.btn.sm.icon svg{width:12px;height:12px}
+@media (pointer:coarse){:is(.pg,.mbr) button.btn.sm.icon{width:44px;height:44px}}
 
 /* Settings page: as wide as the other pages, label above each box. */
 /* Buttons here are flex boxes, which would otherwise win over the hidden attribute. */
