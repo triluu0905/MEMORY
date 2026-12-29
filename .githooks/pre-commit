@@ -4,9 +4,10 @@
 #  2. Staged TypeScript under src/ is formatted (npm run format).
 #  3. Typecheck passes, strict folders included (npm run typecheck).
 #  4. Every click action is in tests/click-smoke.js or listed with a reason (tests/click-smoke-coverage.mjs).
+#  5. No file writes its own copy of a shared helper (tests/text.mjs, tests/server-shared.mjs).
 # Skip once in an emergency: git commit --no-verify
 staged=$(git diff --cached --name-only --diff-filter=ACMR)
-echo "$staged" | grep -qE '^(src/|scripts/|tests/i18n|tests/click-smoke|tsconfig|package\.json)' || exit 0
+echo "$staged" | grep -qE '^(src/|server/|scripts/|tests/i18n|tests/click-smoke|tests/text|tests/server-shared|tsconfig|package\.json)' || exit 0
 tmp=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp"' EXIT
 git checkout-index -a --prefix="$tmp/" || exit 1
@@ -35,5 +36,13 @@ fi
 if ! npm run -s typecheck >out.txt 2>&1; then
   grep -E "error TS|strict" out.txt | head -30
   echo "pre-commit: typecheck failed (npm run typecheck)."
+  exit 1
+fi
+
+# Both tests import compiled code. --noCheck only skips type errors, which npm run check reports.
+if ! npx --no-install tsc -p tsconfig.server.json --noCheck >out.txt 2>&1 ||
+  ! node --test tests/text.mjs tests/server-shared.mjs >out.txt 2>&1; then
+  grep -E "error TS|^not ok|^✖|^ +(\+ +|[0-9]+: )['\"](src|server)/|error:" out.txt | sort -u | head -30
+  echo "pre-commit: a shared helper is broken or was copied. Import it from src/lib/text.ts, server/db.ts, server/activity.ts or server/input.ts."
   exit 1
 fi
