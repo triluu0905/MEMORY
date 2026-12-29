@@ -2,17 +2,12 @@
 // lab shares; members see the list read only. A suspended lab is read only for everyone. The server enforces all of it.
 import { ApiError, json, request } from '../lib/api';
 import { translateText } from '../lib/i18n';
+import { esc } from '../lib/text';
 import type { CatalogField } from '../lib/lab-catalog';
 import { FIELD_NAME_MAX, FIELD_UNIT_MAX } from '../lib/step-fields';
 import { ask, confirmAction } from '../ui/dialog';
 
 const t = (value: string) => translateText(value);
-function esc(value: unknown) {
-  return String(value ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
-}
 
 function failText(error: unknown): string {
   if (!(error instanceof ApiError)) return String(error);

@@ -1,8 +1,10 @@
+import { plain } from './input.js';
+
 type RecordValue = Record<string, unknown>;
 export type FieldChange = { field: string; before: string; after: string };
 export type SampleChange = { sampleId: string; sampleCode: string; type: 'created' | 'edited' | 'deleted'; changes: FieldChange[] };
 
-function object(value: unknown): RecordValue { return value && typeof value === 'object' && !Array.isArray(value) ? value as RecordValue : {}; }
+function object(value: unknown): RecordValue { return plain(value) ? value : {}; }
 function list(value: unknown): RecordValue[] { return Array.isArray(value) ? value.map(object) : []; }
 function value(input: unknown): string {
   if (input == null || input === '') return '';

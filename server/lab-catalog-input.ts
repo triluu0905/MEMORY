@@ -1,5 +1,6 @@
 // Validation for a lab's catalog. Pure functions, no database. Limits mirror the CHECKs in schema.sql.
 import { FIELD_NAME_MAX, FIELD_UNIT_MAX, sameName, tidy } from '../src/lib/step-fields.js';
+import { bad, type Result } from './input.js';
 import { ANALYSIS_TYPES } from './analysis-validate.js';
 
 export const CATALOG_LIMITS = { fields: 100, types: 30, typeName: 30, headerName: 120, headerParent: 120, headerAddress: 200 } as const;
@@ -9,9 +10,6 @@ const ALWAYS_SHOWN = 'Khác';
 export type CatalogKind = 'field' | 'analysis_type';
 export type CatalogInput = { kind: CatalogKind; name: string; unit: string };
 export type ReportHeader = { name: string; parent: string; address: string };
-type Result<T> = { ok: true; value: T } | { ok: false; error: string; code: string };
-
-const bad = (code: string, error: string): { ok: false; error: string; code: string } => ({ ok: false, error, code });
 
 /** Tidied text of at most `max` characters, or null for anything that is not such a text. */
 function text(value: unknown, max: number): string | null {

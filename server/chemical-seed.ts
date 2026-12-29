@@ -4,6 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
+import { withTransaction } from './db.js';
 import { CHEMICAL_LIMITS } from './chemical-input.js';
 
 export interface SeedRow { seedKey: string; formula: string; nameEn: string; cas: string | null; synonyms: string[]; }
@@ -52,9 +53,7 @@ export function parseSeedFile(text: string): { source: string; rows: SeedRow[] }
 export async function seedSharedChemicals(pool: Pool, file: string): Promise<SeedResult> {
   const { source, rows } = parseSeedFile(await readFile(file, 'utf8'));
   const result: SeedResult = { total: rows.length, inserted: 0, updated: 0, unchanged: 0 };
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
+  await withTransaction(pool, async client => {
     for (const r of rows) {
       const found = await client.query(
         'SELECT formula, name_en, cas, synonyms, source, hidden FROM chemicals WHERE organization_id IS NULL AND seed_key = $1', [r.seedKey]);
@@ -74,11 +73,7 @@ export async function seedSharedChemicals(pool: Pool, file: string): Promise<See
         result.updated++;
       }
     }
-    await client.query('COMMIT');
-  } catch (e) {
-    await client.query('ROLLBACK');
-    throw e;
-  } finally { client.release(); }
+  });
   return result;
 }
 

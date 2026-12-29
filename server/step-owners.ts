@@ -1,10 +1,8 @@
 /** FR-PC-07, project-tasks: who may change a step's task (assignees, due date, note) or a project's purpose. Pure helpers, no I/O. */
 
-const MAX_DEPTH = 12;
+import { plain } from './input.js';
 
-function plain(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+const MAX_DEPTH = 12;
 
 /** Assignees of a step. The old single `ownerId` still counts until every workspace has been saved once. */
 export function stepAssignees(step: Record<string, unknown>): string[] {

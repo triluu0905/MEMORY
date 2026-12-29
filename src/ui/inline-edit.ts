@@ -1,3 +1,5 @@
+import { esc } from '../lib/text';
+
 /*
  * Inline text editor: edit one text value in place, inside the card that shows it.
  * Use it for a single field (a purpose, a note, a name). Use `dialog` for several fields.
@@ -31,13 +33,6 @@ export type InlineEditOptions = {
 
 const drafts: Record<string, string> = {};
 let bound = false;
-
-function esc(s: string): string {
-  return s.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
-  );
-}
 
 function ensure(): void {
   if (bound) return;

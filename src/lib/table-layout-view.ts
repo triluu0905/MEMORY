@@ -9,6 +9,7 @@ import {
   type Layout,
   type TableColumn,
 } from './table-layout.js';
+import { esc } from './text.js';
 
 /** Width of each column in the default table, in px. A field column is 112. */
 export const DEFAULT_WIDTH = {
@@ -37,8 +38,6 @@ export interface OwnTable {
   /** Cells of one row, given in the order of `columns`. */
   row(cells: string[]): string;
 }
-
-const esc = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function tableStyle({ padding, size, background, header }: Layout['table']): string[] {
   const css: string[] = [];

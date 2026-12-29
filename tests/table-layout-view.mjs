@@ -35,7 +35,7 @@ test('L17: moved and hidden columns keep each cell under its header, with its ow
 test('L11: an own name shows as text, keeps the real name on hover and is not translated', () => {
   const t = ownTable(read('[table [result: label "<img src=x onerror=alert(1)>"]]'), COLUMNS, 100);
   assert.ok(!t.head.includes('<img'));
-  assert.ok(t.head.includes('<th translate="no"><span title="Kết quả">&#60;img'));
+  assert.ok(t.head.includes('<th translate="no"><span title="Kết quả">&lt;img'));
 });
 
 test('R18: a setting that is absent adds no class and no style', () => {

@@ -1,4 +1,5 @@
 import { locale } from '../../lib/i18n';
+import { esc } from '../../lib/text';
 /* ---------- utils ---------- */
 var $ = function (id: string): any {
   return document.getElementById(id);
@@ -6,16 +7,6 @@ var $ = function (id: string): any {
 var uid = function () {
   return Math.random().toString(36).slice(2, 9);
 };
-function esc(s: unknown): string {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-    return (
-      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<
-        string,
-        string
-      >
-    )[c];
-  });
-}
 function num(v: unknown): number | null {
   var n = parseFloat(String(v).replace(',', '.'));
   return isFinite(n) ? n : null;

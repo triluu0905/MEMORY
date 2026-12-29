@@ -2,6 +2,8 @@
 // as the change that causes it, then sent by the sweeper, so a crash never loses or double-sends a mail.
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
+import { recordActivity } from './activity.js';
+import { withTransaction } from './db.js';
 import { closeBatches } from './project-changes.js';
 import type { Mailer } from './mailer.js';
 
@@ -72,14 +74,10 @@ export function kickMail(pool: pg.Pool, mailer: Mailer): void {
 
 export async function sendDueMail(pool: pg.Pool, mailer: Mailer): Promise<void> {
   for (;;) {
-    const client = await pool.connect();
-    let more = false;
-    try {
-      await client.query('BEGIN');
+    const more = await withTransaction(pool, async client => {
       const { rows } = await client.query("SELECT id,recipient,subject,body,attempts FROM email_outbox WHERE status='pending' AND next_attempt_at<=now() ORDER BY next_attempt_at LIMIT 1 FOR UPDATE SKIP LOCKED");
       const mail = rows[0];
       if (mail) {
-        more = true;
         try {
           await mailer.send({ to: mail.recipient, subject: mail.subject, text: mail.body });
           await client.query(`UPDATE email_outbox SET status='sent',sent_at=now(),attempts=attempts+1,last_error=NULL,body=${SCRUB} WHERE id=$1`, [mail.id]);
@@ -90,9 +88,8 @@ export async function sendDueMail(pool: pg.Pool, mailer: Mailer): Promise<void> 
             [mail.id, failed ? 'failed' : 'pending', attempts, String(error).slice(0, 500), Math.min(3600, 30 * 2 ** attempts), failed]);
         }
       }
-      await client.query('COMMIT');
-    } catch (error) { await client.query('ROLLBACK').catch(() => {}); throw error; }
-    finally { client.release(); }
+      return !!mail;
+    });
     if (!more) return;
   }
 }
@@ -101,23 +98,18 @@ export async function sendDueMail(pool: pg.Pool, mailer: Mailer): Promise<void> 
 export async function applyDueSlugChanges(pool: pg.Pool): Promise<void> {
   const redirectDays = Number(process.env.SLUG_REDIRECT_DAYS || 30);
   for (;;) {
-    const client = await pool.connect();
-    let more = false;
-    try {
-      await client.query('BEGIN');
+    const more = await withTransaction(pool, async client => {
       const { rows } = await client.query("SELECT id,organization_id,old_slug,new_slug FROM slug_change_requests WHERE status='approved' AND apply_at<=now() ORDER BY apply_at LIMIT 1 FOR UPDATE SKIP LOCKED");
       const change = rows[0];
       if (change) {
-        more = true;
         await client.query("UPDATE organization_slugs SET kind='redirect',expires_at=now()+($2 * interval '1 day') WHERE slug=$1 AND kind='current'", [change.old_slug, redirectDays]);
         const promoted = await client.query("UPDATE organization_slugs SET kind='current',expires_at=NULL WHERE slug=$1 AND organization_id=$2 AND kind='reserved' RETURNING slug", [change.new_slug, change.organization_id]);
         if (!promoted.rowCount) throw new Error(`Reserved slug ${change.new_slug} is missing for request ${change.id}`);
         await client.query("UPDATE slug_change_requests SET status='applied',applied_at=now() WHERE id=$1", [change.id]);
-        await client.query("INSERT INTO organization_activities(id,organization_id,type,detail) VALUES($1,$2,'slug_changed',$3::jsonb)", [randomUUID(), change.organization_id, JSON.stringify({ from: change.old_slug, to: change.new_slug })]);
+        await recordActivity(client, change.organization_id, null, 'slug_changed', { from: change.old_slug, to: change.new_slug });
       }
-      await client.query('COMMIT');
-    } catch (error) { await client.query('ROLLBACK').catch(() => {}); throw error; }
-    finally { client.release(); }
+      return !!change;
+    });
     if (!more) return;
   }
 }

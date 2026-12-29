@@ -4,6 +4,7 @@ import { releaseProjects } from './project-release.js';
 import { randomUUID } from 'node:crypto';
 import { newWorkspaceSlug } from '../workspace-slug.js';
 import type pg from 'pg';
+import { recordActivity } from '../activity.js';
 import { withTransaction, isUnique } from '../db.js';
 import { enqueueMail } from '../outbox.js';
 
@@ -38,10 +39,6 @@ export interface OrganizationRepository {
   slugRequests(orgId: string): Promise<unknown[]>;
   requestSlugChange(input: { org: { id: string; name: string; currentSlug: string }; actor: { id: string; name: string }; newSlug: string; link: string }): Promise<string>;
   cancelSlugRequest(orgId: string, requestId: string): Promise<boolean>;
-}
-
-async function recordActivity(db: Db, orgId: string, actorId: string | null, type: string, detail: Record<string, unknown> = {}): Promise<void> {
-  await db.query('INSERT INTO organization_activities(id,organization_id,actor_id,type,detail) VALUES($1,$2,$3,$4,$5::jsonb)', [randomUUID(), orgId, actorId, type, JSON.stringify(detail)]);
 }
 
 export class PgOrganizationRepository implements OrganizationRepository {

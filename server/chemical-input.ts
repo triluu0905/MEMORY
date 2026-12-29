@@ -1,13 +1,13 @@
 // Validation for a lab's own chemical entries. Pure functions, no database. Limits mirror the CHECKs in schema.sql.
+import { bad, type Result } from './input.js';
+
 export const CHEMICAL_LIMITS = { formulaMax: 80, nameMax: 160, synonymsMax: 20, perLab: 2000 } as const;
 const CAS_RE = /^[0-9]{2,7}-[0-9]{2}-[0-9]$/;
 
 export type ChemicalInput = { formula: string; nameEn: string; cas: string | null; synonyms: string[] };
 export type ChemicalPatch = Partial<ChemicalInput> & { hidden?: boolean };
-type Result<T> = { ok: true; value: T } | { ok: false; error: string; code: string };
 
 const text = (value: unknown) => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : null;
-const bad = (code: string, error: string): { ok: false; error: string; code: string } => ({ ok: false, error, code });
 
 function field(body: Record<string, unknown>, key: string, max: number, code: string, label: string): Result<string> {
   const value = text(body[key]);

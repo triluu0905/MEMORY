@@ -4,6 +4,7 @@ import { ApiError, json, request } from '../lib/api';
 import { auth } from '../lib/auth';
 import { ask, confirmAction, notice } from '../ui/dialog';
 import { fail } from '../lib/fail';
+import { esc } from '../lib/text';
 import { locale, setLanguage, translateText } from '../lib/i18n';
 import { businessWorkspacePath } from '../lib/urls';
 import { chemicalsSection } from '../chemicals/business-chemicals';
@@ -37,12 +38,6 @@ const roleName = (role: string) =>
 let flash: { text: string; failed: boolean } | null = null;
 const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : String(error));
 const slug = location.pathname.replace(/^\/|\/$/g, '');
-function esc(value: unknown) {
-  return String(value ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
-}
 const date = (value: string) => new Date(value).toLocaleString(locale());
 const del = (confirmName?: string): RequestInit => ({
   method: 'DELETE',

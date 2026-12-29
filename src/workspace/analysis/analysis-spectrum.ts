@@ -1,5 +1,6 @@
 /** Reads a spectrum from the original file and draws it. Nothing here is stored: points and peaks are recomputed every time a result is opened. */
 import { csvText } from '../../lib/field-export';
+import { esc } from '../../lib/text';
 
 export type Spec = { x: number[]; y: number[] };
 export type Peak = { x: number; y: number };
@@ -208,8 +209,6 @@ const label = (v: number) =>
   Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-3)
     ? v.toExponential(1)
     : String(+v.toPrecision(5));
-const text = (s: string) =>
-  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export type PlotOptions = {
   xLabel: string;
@@ -271,9 +270,9 @@ export function plotSvg(series: Series[], o: PlotOptions): string {
   const py = (v: number) => H - B - ((v - y0) / (y1 - y0 || 1)) * (H - T - B);
   let g = '';
   for (const t of ticks(x0, x1))
-    g += `<line x1="${px(t).toFixed(1)}" x2="${px(t).toFixed(1)}" y1="${T}" y2="${H - B}" stroke="#e2e8f0"/><text x="${px(t).toFixed(1)}" y="${H - B + 16}" font-size="11" text-anchor="middle" fill="#334155">${text(label(t))}</text>`;
+    g += `<line x1="${px(t).toFixed(1)}" x2="${px(t).toFixed(1)}" y1="${T}" y2="${H - B}" stroke="#e2e8f0"/><text x="${px(t).toFixed(1)}" y="${H - B + 16}" font-size="11" text-anchor="middle" fill="#334155">${esc(label(t))}</text>`;
   for (const t of ticks(y0, y1, 5))
-    g += `<line x1="${L}" x2="${W - R}" y1="${py(t).toFixed(1)}" y2="${py(t).toFixed(1)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${(py(t) + 4).toFixed(1)}" font-size="11" text-anchor="end" fill="#334155">${text(label(t))}</text>`;
+    g += `<line x1="${L}" x2="${W - R}" y1="${py(t).toFixed(1)}" y2="${py(t).toFixed(1)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${(py(t) + 4).toFixed(1)}" font-size="11" text-anchor="end" fill="#334155">${esc(label(t))}</text>`;
   const lines = prepared
     .map(
       (s) =>
@@ -285,7 +284,7 @@ export function plotSvg(series: Series[], o: PlotOptions): string {
     : o.peaks
         .map(
           (p) =>
-            `<line x1="${px(p.x).toFixed(1)}" x2="${px(p.x).toFixed(1)}" y1="${(py(p.y) - 3).toFixed(1)}" y2="${(py(p.y) - 9).toFixed(1)}" stroke="#C1654E"/><text x="${px(p.x).toFixed(1)}" y="${(py(p.y) - 12).toFixed(1)}" font-size="10" text-anchor="middle" fill="#C1654E">${text(label(p.x))}</text>`,
+            `<line x1="${px(p.x).toFixed(1)}" x2="${px(p.x).toFixed(1)}" y1="${(py(p.y) - 3).toFixed(1)}" y2="${(py(p.y) - 9).toFixed(1)}" stroke="#C1654E"/><text x="${px(p.x).toFixed(1)}" y="${(py(p.y) - 12).toFixed(1)}" font-size="10" text-anchor="middle" fill="#C1654E">${esc(label(p.x))}</text>`,
         )
         .join('');
   const legend =
@@ -293,9 +292,9 @@ export function plotSvg(series: Series[], o: PlotOptions): string {
       ? prepared
           .map(
             (s, i) =>
-              `<g transform="translate(${L + 8},${T + 12 + i * 15})"><rect width="12" height="3" y="-2" fill="${s.color}"/><text x="18" y="3" font-size="11" fill="#334155">${text(s.name.slice(0, 40))}</text></g>`,
+              `<g transform="translate(${L + 8},${T + 12 + i * 15})"><rect width="12" height="3" y="-2" fill="${s.color}"/><text x="18" y="3" font-size="11" fill="#334155">${esc(s.name.slice(0, 40))}</text></g>`,
           )
           .join('')
       : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="system-ui,sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>${g}<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="#94a3b8"/>${lines}${marks}${legend}<text x="${(L + W - R) / 2}" y="${H - 8}" font-size="12" text-anchor="middle" fill="#0f172a">${text(o.xLabel)}</text><text transform="translate(14,${(T + H - B) / 2}) rotate(-90)" font-size="12" text-anchor="middle" fill="#0f172a">${text(o.normalize ? o.yLabel + ' (0 đến 1)' : o.yLabel)}</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="system-ui,sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>${g}<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="#94a3b8"/>${lines}${marks}${legend}<text x="${(L + W - R) / 2}" y="${H - 8}" font-size="12" text-anchor="middle" fill="#0f172a">${esc(o.xLabel)}</text><text transform="translate(14,${(T + H - B) / 2}) rotate(-90)" font-size="12" text-anchor="middle" fill="#0f172a">${esc(o.normalize ? o.yLabel + ' (0 đến 1)' : o.yLabel)}</text></svg>`;
 }

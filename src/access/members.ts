@@ -2,6 +2,7 @@ import { ApiError, json, request } from '../lib/api';
 import { auth } from '../lib/auth';
 import { confirmAction, notice } from '../ui/dialog';
 import { fail } from '../lib/fail';
+import { esc } from '../lib/text';
 import { locale, setLanguage, translateText } from '../lib/i18n';
 import { personalAppPath, personalMembersPath, workspaceIdFromLocation } from '../lib/urls';
 
@@ -13,13 +14,6 @@ let workspaceId: string | null = null;
 let userId = '';
 let workspaces: Workspace[] = [];
 
-function esc(value: unknown) {
-  return String(value ?? '').replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!,
-  );
-}
 const appUrl = (id: string) => personalAppPath(id, userId);
 const initials = (name: string) =>
   (

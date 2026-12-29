@@ -1,5 +1,7 @@
 /** Checks `project.analyses` before a workspace is stored (specs/analysis-results/ACCEPTANCE.md A2 to A5).
  * Only metadata and file references are stored. Spectrum points, peaks and overlays are never stored. */
+import { plain } from './input.js';
+
 const TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const FILE_SRC = /^\/api\/files\/[A-Za-z0-9_-]{1,64}$/;
@@ -10,9 +12,6 @@ const KEYS = new Set(['id', 'type', 'other', 'title', 'date', 'by', 'inst', 'par
 const SHORT = ['other', 'title', 'by', 'inst'] as const;
 const LONG = ['params', 'note'] as const;
 
-function plain(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
 const token = (value: unknown): value is string => typeof value === 'string' && TOKEN.test(value);
 
 /** Returns a reason when one analysis must be refused, otherwise null. `steps` maps each sample id of the project to its step ids. */

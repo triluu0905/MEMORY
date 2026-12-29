@@ -1,10 +1,10 @@
 import type { WorkspaceRepository } from './repositories/workspaces.js';
 import type { ProjectAccessRepository } from './repositories/project-access.js';
 import { checkProjectWrite } from './project-access.js';
+import { plain } from './input.js';
 import { stepAssignees } from './step-owners.js';
 
 type Json = Record<string, unknown>;
-const plain = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 const MAX_ATTEMPTS = 3;
 
 /** R10: a person who lost edit rights on a project leaves the tasks of that project and of its sub-projects they can no longer edit. Retries on a concurrent save. */

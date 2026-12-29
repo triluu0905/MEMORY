@@ -5,6 +5,7 @@
  * Old #/view/id/tab addresses and old /projects/<id>/work paths are moved to the new form, so saved links keep working.
  * Every change of view fires `routechange` on window (push, back, forward, old hash). */
 import type { Project } from '../../lib/workspace-types';
+import { slugify } from '../../lib/text';
 var route: { v: string; id: string | null; tab?: string } = { v: 'menu', id: null };
 var ptabMem: Record<string, string> = {};
 var VIEWS = [
@@ -39,17 +40,6 @@ function setNamer(fn: (id: string) => string | null | undefined) {
   nameOf = fn;
 }
 /** "Mẫu bê tông Đà Nẵng" becomes "mau-be-tong-da-nang"; at most 40 characters, may be empty. */
-function slugify(name: string) {
-  return String(name || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/gi, 'd')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)
-    .replace(/-+$/, '');
-}
 /** Path segment for a view id: a project gets its name after the id. */
 function idPart(v: string, id: string) {
   var slug = v === 'project' ? slugify(nameOf(id) || '') : '';
@@ -161,4 +151,4 @@ document.addEventListener('click', function (e) {
   }
 });
 
-export { route, parse, go, ptab, setTab, href, setNamer, slugify };
+export { route, parse, go, ptab, setTab, href, setNamer };
