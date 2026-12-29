@@ -13,12 +13,15 @@ import type { AdminRepository } from './repositories/admin.js';
 import type { OrganizationRepository } from './repositories/organizations.js';
 import type { ChemicalRepository } from './repositories/chemicals.js';
 import { handleLabChemicals } from './routes/chemicals.js';
+import type { LabCatalogRepository } from './repositories/lab-catalog.js';
+import { handleLabCatalog } from './routes/lab-catalog.js';
 
 export type BusinessAccount = { id: string; email: string; name: string; language?: string; emailVerified?: boolean };
 export interface BusinessContext {
   orgs: OrganizationRepository;
   admin: AdminRepository;
   chemicals: ChemicalRepository;
+  labCatalog: LabCatalogRepository;
   account: BusinessAccount;
   req: IncomingMessage;
   res: ServerResponse;
@@ -234,6 +237,8 @@ export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
   }
 
   if (rest === '/chemicals' || rest.startsWith('/chemicals/')) return await handleLabChemicals({ chemicals: ctx.chemicals, org, account, isAdmin, rest, method, req: ctx.req, res, jsonBody: ctx.jsonBody, send }), true;
-
+  if (rest === '/report-header' || rest === '/catalog' || rest.startsWith('/catalog/')) {
+    return await handleLabCatalog({ labCatalog: ctx.labCatalog, org, account, isAdmin, rest, method, req: ctx.req, res, jsonBody: ctx.jsonBody, send }), true;
+  }
   return notFound(), true;
 }

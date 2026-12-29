@@ -5,16 +5,16 @@
     "desktop": {
       "toolbar": 5,
       "groupRow": 4,
-      "sampleRow": 5,
+      "sampleRow": 4,
       "addRow": 0,
-      "screen": 50
+      "screen": 41
     },
     "phone": {
       "toolbar": 5,
       "groupRow": 4,
-      "sampleRow": 5,
+      "sampleRow": 4,
       "addRow": 0,
-      "screen": 50
+      "screen": 41
     }
   }
 }

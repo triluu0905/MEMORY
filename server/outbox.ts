@@ -2,6 +2,8 @@
 // as the change that causes it, then sent by the sweeper, so a crash never loses or double-sends a mail.
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
+import { recordActivity } from './activity.js';
+import { withTransaction } from './db.js';
 import { closeBatches } from './project-changes.js';
 import type { Mailer } from './mailer.js';
 
@@ -38,6 +40,10 @@ const templates: Record<string, Record<'vi' | 'en', (p: Record<string, string>) 
     vi: p => ({ subject: 'Đặt lại mật khẩu MEMORY', body: `Bạn đã yêu cầu đặt lại mật khẩu MEMORY. Mở liên kết này trong vòng 1 giờ: ${p.link}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.` }),
     en: p => ({ subject: 'Reset your MEMORY password', body: `You asked to reset your MEMORY password. Open this link within 1 hour: ${p.link}\n\nIf you did not ask for this, ignore this email.` })
   },
+  password_changed: {
+    vi: p => ({ subject: 'Mật khẩu MEMORY đã được đổi', body: `Mật khẩu tài khoản MEMORY của bạn vừa được đổi. Các thiết bị khác đã bị đăng xuất.\n\nNếu bạn không đổi, hãy đặt lại mật khẩu ngay: ${p.link}` }),
+    en: p => ({ subject: 'Your MEMORY password was changed', body: `The password of your MEMORY account was just changed. Your other devices were signed out.\n\nIf you did not change it, reset your password now: ${p.link}` })
+  },
   org_invitation: {
     vi: p => ({ subject: `Lời mời tham gia ${p.org}`, body: `${p.by} mời bạn tham gia "${p.org}" trên MEMORY. Mở liên kết (hết hạn sau 7 ngày): ${p.link}` }),
     en: p => ({ subject: `Invitation to join ${p.org}`, body: `${p.by} invited you to join "${p.org}" on MEMORY. Open this link (expires in 7 days): ${p.link}` })
@@ -57,6 +63,8 @@ const maxAttempts = 5;
 /** Mail whose body holds a one-time login or verification link. The body is blanked once the mail is sent or given up, so no live token stays in the table. */
 export const VERIFY_KEY_PREFIX = 'verify:';
 export const RESET_KEY_PREFIX = 'reset:';
+/** Notice after a password change. It holds no secret, so its body is kept like ordinary mail. */
+export const PASSWORD_CHANGED_KEY_PREFIX = 'pwchanged:';
 const SCRUB = `CASE WHEN dedupe_key LIKE '${VERIFY_KEY_PREFIX}%' OR dedupe_key LIKE '${RESET_KEY_PREFIX}%' THEN '' ELSE body END`;
 
 /** Send due mail now instead of waiting for the next sweep. Safe next to the sweeper: rows are locked with SKIP LOCKED. */
@@ -66,14 +74,10 @@ export function kickMail(pool: pg.Pool, mailer: Mailer): void {
 
 export async function sendDueMail(pool: pg.Pool, mailer: Mailer): Promise<void> {
   for (;;) {
-    const client = await pool.connect();
-    let more = false;
-    try {
-      await client.query('BEGIN');
+    const more = await withTransaction(pool, async client => {
       const { rows } = await client.query("SELECT id,recipient,subject,body,attempts FROM email_outbox WHERE status='pending' AND next_attempt_at<=now() ORDER BY next_attempt_at LIMIT 1 FOR UPDATE SKIP LOCKED");
       const mail = rows[0];
       if (mail) {
-        more = true;
         try {
           await mailer.send({ to: mail.recipient, subject: mail.subject, text: mail.body });
           await client.query(`UPDATE email_outbox SET status='sent',sent_at=now(),attempts=attempts+1,last_error=NULL,body=${SCRUB} WHERE id=$1`, [mail.id]);
@@ -84,9 +88,8 @@ export async function sendDueMail(pool: pg.Pool, mailer: Mailer): Promise<void> 
             [mail.id, failed ? 'failed' : 'pending', attempts, String(error).slice(0, 500), Math.min(3600, 30 * 2 ** attempts), failed]);
         }
       }
-      await client.query('COMMIT');
-    } catch (error) { await client.query('ROLLBACK').catch(() => {}); throw error; }
-    finally { client.release(); }
+      return !!mail;
+    });
     if (!more) return;
   }
 }
@@ -95,23 +98,18 @@ export async function sendDueMail(pool: pg.Pool, mailer: Mailer): Promise<void> 
 export async function applyDueSlugChanges(pool: pg.Pool): Promise<void> {
   const redirectDays = Number(process.env.SLUG_REDIRECT_DAYS || 30);
   for (;;) {
-    const client = await pool.connect();
-    let more = false;
-    try {
-      await client.query('BEGIN');
+    const more = await withTransaction(pool, async client => {
       const { rows } = await client.query("SELECT id,organization_id,old_slug,new_slug FROM slug_change_requests WHERE status='approved' AND apply_at<=now() ORDER BY apply_at LIMIT 1 FOR UPDATE SKIP LOCKED");
       const change = rows[0];
       if (change) {
-        more = true;
         await client.query("UPDATE organization_slugs SET kind='redirect',expires_at=now()+($2 * interval '1 day') WHERE slug=$1 AND kind='current'", [change.old_slug, redirectDays]);
         const promoted = await client.query("UPDATE organization_slugs SET kind='current',expires_at=NULL WHERE slug=$1 AND organization_id=$2 AND kind='reserved' RETURNING slug", [change.new_slug, change.organization_id]);
         if (!promoted.rowCount) throw new Error(`Reserved slug ${change.new_slug} is missing for request ${change.id}`);
         await client.query("UPDATE slug_change_requests SET status='applied',applied_at=now() WHERE id=$1", [change.id]);
-        await client.query("INSERT INTO organization_activities(id,organization_id,type,detail) VALUES($1,$2,'slug_changed',$3::jsonb)", [randomUUID(), change.organization_id, JSON.stringify({ from: change.old_slug, to: change.new_slug })]);
+        await recordActivity(client, change.organization_id, null, 'slug_changed', { from: change.old_slug, to: change.new_slug });
       }
-      await client.query('COMMIT');
-    } catch (error) { await client.query('ROLLBACK').catch(() => {}); throw error; }
-    finally { client.release(); }
+      return !!change;
+    });
     if (!more) return;
   }
 }

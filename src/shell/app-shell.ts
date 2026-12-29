@@ -1,5 +1,6 @@
 import logo from './logo.png?inline';
 import { ICON_SPRITE } from './icons';
+import { applyBackground } from './background';
 import { bindThemeToggle } from './theme';
 
 const LOGO = logo;
@@ -63,4 +64,5 @@ const APP_SHELL = `<div class="app">
 export function mountAppShell(slot: HTMLElement): void {
   slot.outerHTML = ICON_SPRITE + APP_SHELL;
   bindThemeToggle();
+  applyBackground();
 }

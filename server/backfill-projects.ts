@@ -3,6 +3,7 @@
 // (npm run backfill:projects) after a backup, or from tests.
 import pg from 'pg';
 import type { Pool } from 'pg';
+import { withTransaction } from './db.js';
 
 export interface BackfillResult { workspaces: number; projects: number; membersAdded: number; skipped: number; }
 
@@ -22,9 +23,7 @@ export async function runBackfill(pool: Pool): Promise<BackfillResult> {
     const flat = (await pool.query<{ id: string }>('SELECT id FROM projects WHERE workspace_id=$1 ORDER BY id', [space.id])).rows;
     result.projects += flat.length;
     const owner = await defaultOwner(pool, space.id, space.kind, space.organization_id);
-    const client = await pool.connect();
-    try {
-      await client.query('BEGIN');
+    await withTransaction(pool, async client => {
       for (const project of flat) {
         if (!owner) { result.skipped++; continue; }
         const has = await client.query("SELECT 1 FROM project_members WHERE workspace_id=$1 AND project_id=$2 AND role='owner'", [space.id, project.id]);
@@ -33,8 +32,7 @@ export async function runBackfill(pool: Pool): Promise<BackfillResult> {
           "INSERT INTO project_members(workspace_id,project_id,user_id,role) VALUES($1,$2,$3,'owner') ON CONFLICT DO NOTHING", [space.id, project.id, owner]);
         result.membersAdded += member.rowCount ?? 0;
       }
-      await client.query('COMMIT');
-    } catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
+    });
   }
   return result;
 }

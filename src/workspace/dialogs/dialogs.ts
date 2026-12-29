@@ -1,5 +1,5 @@
 import { $, esc, opts } from '../core/util';
-import { all, countSteps, findStep, touch } from '../core/tree';
+import { findStep, touch } from '../core/tree';
 import { U } from '../core/constants';
 import { S, save } from '../core/state';
 import { render } from '../core/render';
@@ -72,7 +72,7 @@ function condDlg(id: string) {
       esc(id) +
       '" data-path="cond.pH" value="' +
       esc(c.pH || '') +
-      '" placeholder="7.0" inputmode="decimal"><select disabled><option>—</option></select></div></div>' +
+      '" placeholder="7.0" inputmode="decimal"><select data-menu="1" disabled><option>—</option></select></div></div>' +
       '<div class="fr"><label><i>T</i>Nhiệt độ</label>' +
       qf(id, 'cond.temp', c.temp && c.temp.v, (c.temp && c.temp.u) || '°C', U.temp, '25') +
       '</div>' +
@@ -99,45 +99,7 @@ function condDlg(id: string) {
     },
   );
 }
-/* settings / profile / help */
-function settingsDlg() {
-  openDlg(
-    dhead('Cài đặt', 'Cài đặt không gian làm việc') +
-      '<div class="db"><div class="fs"><small>Tài khoản</small><div class="fr"><label>Tên đăng nhập</label><input class="ipt mono" id="setUsername" autocapitalize="none" spellcheck="false" placeholder="vd: ten.dang.nhap" value="' +
-      esc(S.user.username || '') +
-      '"></div><div class="fr"><label>Mã phòng lab</label><input class="ipt mono" id="setLab" value="' +
-      esc(S.user.lab || '') +
-      '"></div><div class="fr"><label>Ngôn ngữ</label><select class="ipt" id="setLanguage"><option value="vi"' +
-      ((S.user.language || 'vi') === 'vi' ? ' selected' : '') +
-      '>Tiếng Việt</option><option value="en"' +
-      (S.user.language === 'en' ? ' selected' : '') +
-      '>English</option></select><button class="btn sm" data-act="exportLanguageMap"><svg class="i"><use href="#i-down"/></svg>Tải bản dịch EN–VI</button></div><div class="fr"><label>Phiên đăng nhập</label><button class="btn sm" data-act="logoutAll"><svg class="i"><use href="#i-out"/></svg>Đăng xuất mọi thiết bị</button></div></div>' +
-      '<div class="fs"><small>Dữ liệu</small><div class="hint">Dữ liệu gắn với tài khoản này.</div><div style="display:flex;gap:6.4px;flex-wrap:wrap"><button class="btn" data-act="exportJson"><svg class="i"><use href="#i-down"/></svg>Xuất JSON</button></div></div></div>' +
-      '<div class="df"><button class="btn" data-act="close">Hủy</button><button class="btn pri" data-act="saveSettings">Lưu</button></div>',
-  );
-}
-function profileDlg() {
-  var ps = all();
-  openDlg(
-    dhead('Hồ sơ', 'Hồ sơ của bạn') +
-      '<div class="db"><div style="display:flex;gap:12.8px;align-items:center"><span class="avbtn" style="width:51.2px;height:51.2px;font-size:19.2px;cursor:default">' +
-      esc((S.user.name || '?').charAt(0).toUpperCase()) +
-      '</span><div><b style="font-size:14.4px">' +
-      esc(S.user.name) +
-      '</b><div class="tagm" style="margin-top:3.2px">Nhà nghiên cứu · ' +
-      esc(S.user.lab || '') +
-      '</div></div></div>' +
-      '<div class="stats" style="grid-template-columns:repeat(3,1fr);gap:8px"><div class="calcy" style="flex-direction:column;align-items:flex-start;gap:1.6px"><span class="tagm">Dự án</span><b>' +
-      ps.length +
-      '</b></div><div class="calcy" style="flex-direction:column;align-items:flex-start;gap:1.6px"><span class="tagm">Mẫu</span><b>' +
-      ps.reduce(function (a, p) {
-        return a + p.samples.length;
-      }, 0) +
-      '</b></div><div class="calcy" style="flex-direction:column;align-items:flex-start;gap:1.6px"><span class="tagm">Bước</span><b>' +
-      countSteps() +
-      '</b></div></div></div><div class="df"><button class="btn" data-act="settings">Chỉnh sửa</button><button class="btn pri" data-act="close">Đóng</button></div>',
-  );
-}
+/* help */
 function helpDlg() {
   openDlg(
     dhead('Trợ giúp', 'Hướng dẫn nhanh') +
@@ -148,4 +110,4 @@ function helpDlg() {
   );
 }
 
-export { openDlg, closeDlg, dhead, condDlg, resDlg, sugY, settingsDlg, profileDlg, helpDlg };
+export { openDlg, closeDlg, dhead, condDlg, resDlg, sugY, helpDlg };

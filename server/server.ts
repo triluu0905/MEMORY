@@ -21,6 +21,7 @@ import { accountRoutes } from './routes/account.js';
 import { verificationRoutes } from './routes/auth.js';
 import { publicRoutes } from './routes/auth.js';
 import { chemicalRoutes } from './routes/chemicals.js';
+import { labCatalogRoutes } from './routes/lab-catalog.js';
 import { fileRoutes } from './routes/files.js';
 import { memberRoutes } from './routes/members.js';
 import { match, type AccountCtx, type Deps, type Route } from './routes/route.js';
@@ -43,7 +44,7 @@ const mailer = createMailer();
 const files = new DiskFileStore(resolve(root, process.env.UPLOAD_DIR || 'uploads'));
 const repos = createRepositories(pool);
 const deps: Deps = { repos, access: new AccessPolicy(repos.workspaces), mailer, files, limiter: new RateLimiter(AUTH_LIMITS, 15 * 60_000, trustProxy), appOrigin, isProduction, kickMail: () => kickMail(pool, mailer) };
-const accountTable: Route<AccountCtx>[] = [...accountRoutes, ...verificationRoutes, ...workspaceRoutes, ...projectAccessRoutes, ...memberRoutes, ...chemicalRoutes, ...fileRoutes];
+const accountTable: Route<AccountCtx>[] = [...accountRoutes, ...verificationRoutes, ...workspaceRoutes, ...projectAccessRoutes, ...memberRoutes, ...chemicalRoutes, ...labCatalogRoutes, ...fileRoutes];
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 
 /** Browser pages get the error page; the status travels in a meta tag so the page can show the right message. */
@@ -73,7 +74,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
   const account = token ? await repos.users.bySession(hash(token)) : null;
   if (!account) return send(res, 401, { error: 'Sign in required' });
   await repos.workspaces.ensurePersonal(account.id);
-  const handlerContext = { orgs: repos.orgs, admin: repos.admin, chemicals: repos.chemicals, account, req, res, url, method, send, jsonBody, appOrigin, files };
+  const handlerContext = { orgs: repos.orgs, admin: repos.admin, chemicals: repos.chemicals, labCatalog: repos.labCatalog, account, req, res, url, method, send, jsonBody, appOrigin, files };
   if (await handleBusiness(handlerContext)) return;
   if (await handleAdmin(handlerContext)) return;
   const hit = match(accountTable, method, url.pathname);

@@ -1,0 +1,64 @@
+/* A person's own layout of the experiments table (specs/table-layout). Every rule needs `.lab.own`, so the
+   default table is untouched. Values come from src/lib/table-layout-view.ts. */
+.lab.own{table-layout:fixed}
+.lab.own th.fc,.lab.own td.fc{width:auto;min-width:0;max-width:none}
+/* Content that does not fit a narrow column scrolls inside its cell; no button or input is cut off (R21). */
+.lab.own .tlc{overflow-x:auto;min-width:0}
+.lab.own td.procd .tlc{height:100%}
+.lab.own thead th{overflow-x:auto}
+.lab.own .tlc>.chm:has(>.cmr:not(.ccr)){min-width:216px}
+.lab.own .tlc .ta,.lab.own .tlc .fci{min-width:56px}
+.lab.own [data-al="left"]{text-align:left}
+.lab.own [data-al="center"]{text-align:center}
+.lab.own [data-al="right"]{text-align:right}
+.lab.own td[data-al] :is(input,textarea){text-align:inherit}
+.lab.own thead th[data-al="left"] span{justify-content:flex-start}
+.lab.own thead th[data-al="right"] span{justify-content:flex-end}
+.lab.own.tl-pad tr[data-sid]>td:not(.no){padding:var(--tl-pad)}
+.lab.own.tl-rows td{border-right:0}
+.lab.own.tl-none td{border-right:0;border-bottom:0}
+.lab.own.tl-none thead th{border-bottom:0}
+/* Background and header: the text turns dark or light with it. Step colors, locked and grey cells keep the
+   page's own (R10), so only ordinary cells are repainted and the color names inside them follow. */
+.lab.own.tl-bg tr[data-sid]:not(.done)>td:not(.no,.lk,.fcx){--card:var(--tl-bg);--raised:var(--tl-bg);--s1:var(--tl-bg);--s2:var(--tl-bg);--g50:var(--tl-bg);--ink:var(--tl-fg);--muted:var(--tl-fg);--soft:var(--tl-fg);--gt:var(--tl-fg);--gt2:var(--tl-fg);--cyan-t:var(--tl-fg);--tx-label:var(--tl-fg);--tx-ctl:var(--tl-fg);--tx-off:var(--tl-fg);--amber-t:var(--tl-fg);--rose-t:var(--tl-fg);--indigo-t:var(--tl-fg);--ok-t:var(--tl-fg);background:var(--tl-bg);color:var(--tl-fg)}
+.lab.own.tl-bg tr[data-sid]:not(.done)>td:not(.no,.lk,.fcx) :is(input,textarea,select,.mut){color:var(--tl-fg)}
+/* The note box and the image button paint their own tint, which dark text cannot be read on. */
+.lab.own.tl-bg tr[data-sid]:not(.done)>td:not(.no,.lk,.fcx) :is(textarea,.fbtn){background:transparent}
+.lab.own.tl-bg tr[data-sid]:not(.done)>td:not(.no,.lk,.fcx) ::placeholder{color:var(--tl-fg);opacity:1;font-style:italic}
+.lab.own.tl-head thead th{background:var(--tl-head)}
+.lab.own.tl-head thead th span,.lab.own.tl-head thead th span em{background:var(--tl-head);color:var(--tl-headfg)}
+
+/* ---------- the editor ---------- */
+.tlopen{display:flex;gap:8px;flex-wrap:wrap}
+.tlbar{display:flex;flex-direction:column;gap:8px;padding:8px 11.2px;border-bottom:1px solid var(--line)}
+.tlrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 9.6px}
+.tlrow .sp{flex:1}
+.tltitle{font-size:var(--fs-ctl);color:var(--gt)}
+.tlbar .btn.sm{height:27.2px;font-size:var(--fs-ctl)}
+.tlbar .btn[disabled]{opacity:.45;cursor:default}
+.tlf,.tlf label{display:inline-flex;align-items:center;gap:4.8px;font-size:var(--fs-ctl);font-weight:600;color:var(--tx-label)}
+.tlf .ipt,.tlf .sel{height:27.2px}
+.tlf .tlnum{width:60px}
+.tlf .tlname{width:160px}
+.tlcolor{width:32px;height:27.2px;padding:2px;border:1px solid var(--line);border-radius:6.4px;background:var(--card)}
+/* No color chosen yet: the swatch is struck through instead of showing a color the table does not have. */
+.tlcolor.unset{opacity:.45}
+.lab.own .tlh{display:flex;flex-direction:column;align-items:center;gap:4px}
+.lab.own .tlh-n{display:flex;align-items:center;justify-content:center;gap:2px;max-width:100%;padding:0;border:1px solid transparent;border-radius:8px;background:none;font:inherit;cursor:pointer}
+.lab.own .tlh-n[draggable]{cursor:grab}
+.lab.own .tlh-n>i{font-style:normal;color:var(--soft)}
+.lab.own .tlh-n[aria-pressed="true"]{border-color:var(--cyan);box-shadow:0 0 0 2px var(--cyan2)}
+.lab.own .tlh-m{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.lab.own thead th .tlh-m .btn.sm.icon{width:24px;height:24px}
+/* The arrows' wrapper is a span, which a header would draw as its one-line chip. */
+.lab.own thead th span.tlh-m{height:auto;padding:0;background:none}
+/* "Mã mẫu" stays put sideways, header and cells alike. */
+.lab.own thead th:first-child:has(.tlh){left:0;z-index:4}
+/* Fingers need 44px. */
+@media(max-width:600px),(pointer:coarse){
+  .tlbar .btn.sm,.tlopen .btn.sm,.tlf .ipt,.tlf .sel,.tlcolor{height:44px;min-width:44px}
+  .tlbar .btn.sm.icon{width:44px}
+  .tltitle{flex-basis:100%}
+  .lab.own .tlh-n{min-height:44px;min-width:44px}
+  .lab.own thead th .tlh-m .btn.sm.icon{width:44px;height:44px}
+}

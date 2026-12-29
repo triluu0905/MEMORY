@@ -7,6 +7,8 @@ import { go } from '../core/route';
 import { grpExpandAll } from '../project/output';
 import { hideToast, historyKey, redoLast, typing, undoLast } from '../core/feedback';
 import { closeDlg } from '../dialogs/dialogs';
+import { editing } from '../project/table-layout-store';
+import { travelLayout } from '../project/table-layout-bar';
 /** One row in the search popup: kind, title, subtitle, project id, optional sample id. */
 type SearchHit = { ty: string; t: string; s: string; p: string; sid?: string };
 /* ---------- topbar ---------- */
@@ -253,7 +255,9 @@ addEventListener('keydown', function (e) {
   var dir = historyKey(e);
   if (dir && !e.defaultPrevented && !typing() && !$('scrim').classList.contains('on')) {
     e.preventDefault();
-    if (dir === 'undo') undoLast();
+    // While the table layout is edited, the keys travel its own history, not the data's (R11).
+    if (editing()) travelLayout(dir === 'undo');
+    else if (dir === 'undo') undoLast();
     else redoLast();
     return;
   }

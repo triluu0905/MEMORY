@@ -2,6 +2,7 @@
 // Every lab query carries the organization id; the HTTP layer takes it from a slug whose role it already checked.
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
+import { recordActivity } from '../activity.js';
 import { isUnique, withTransaction } from '../db.js';
 import { CHEMICAL_LIMITS, type ChemicalInput, type ChemicalPatch } from '../chemical-input.js';
 
@@ -44,7 +45,7 @@ export class PgChemicalRepository implements ChemicalRepository {
         const { rows } = await client.query<ChemicalRow>(
           `INSERT INTO chemicals(id, organization_id, formula, name_en, cas, synonyms, created_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING ${COLUMNS}`,
           [randomUUID(), organizationId, input.formula, input.nameEn, input.cas, input.synonyms, actorId]);
-        await this.activity(client, organizationId, actorId, 'chemical_added', rows[0]!.id);
+        await recordActivity(client, organizationId, actorId, 'chemical_added', { chemical_id: rows[0]!.id });
         return { status: 'ok', row: rows[0]! } as const;
       });
     } catch (error) { if (isUnique(error)) return { status: 'duplicate' }; throw error; }
@@ -60,13 +61,9 @@ export class PgChemicalRepository implements ChemicalRepository {
            WHERE id = $1 AND organization_id = $2 RETURNING ${COLUMNS}`,
           [id, organizationId, patch.formula ?? null, patch.nameEn ?? null, 'cas' in patch, patch.cas ?? null, patch.synonyms ?? null, patch.hidden ?? null]);
         if (!rows[0]) return { status: 'missing' } as const;
-        await this.activity(client, organizationId, actorId, patch.hidden === true ? 'chemical_hidden' : 'chemical_updated', id);
+        await recordActivity(client, organizationId, actorId, patch.hidden === true ? 'chemical_hidden' : 'chemical_updated', { chemical_id: id });
         return { status: 'ok', row: rows[0] } as const;
       });
     } catch (error) { if (isUnique(error)) return { status: 'duplicate' }; throw error; }
-  }
-
-  private async activity(db: Pick<pg.Pool, 'query'>, organizationId: string, actorId: string, type: string, chemicalId: string): Promise<void> {
-    await db.query('INSERT INTO organization_activities(id,organization_id,actor_id,type,detail) VALUES($1,$2,$3,$4,$5::jsonb)', [randomUUID(), organizationId, actorId, type, JSON.stringify({ chemical_id: chemicalId })]);
   }
 }

@@ -1,4 +1,6 @@
 import { paCanEdit } from '../../access/project-access-ui';
+import { request } from '../../lib/api';
+import { suggestFields, type CatalogField } from '../../lib/lab-catalog';
 import {
   FIELD_NAME_MAX,
   FIELD_UNIT_MAX,
@@ -86,6 +88,8 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
   let painted = '';
   let changed = false;
   let open = true;
+  /** The lab's catalog, read each time the dialog opens. Empty while loading, on failure and outside a lab. */
+  let catalog: CatalogField[] = [];
 
   openDlg(
     '<div class="sfdlg">' +
@@ -179,6 +183,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
       '>' +
       icon('copy') +
       'Chép từ bước khác</button></div>' +
+      '<div class="sfsug" hidden></div>' +
       '<div class="hint" role="status"' +
       (notice ? '' : ' hidden') +
       '>' +
@@ -193,6 +198,51 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
         : '');
     painted = signature(f);
     number();
+    suggest();
+  }
+
+  /** Filled apart from `paint`: the catalog arrives late and a row save must not redraw the inputs. */
+  function suggest(): void {
+    const f = find();
+    const box = body.querySelector<HTMLElement>('.sfsug');
+    if (!f || !box) return;
+    const items = suggestFields(f.step, catalog);
+    box.hidden = !items.length;
+    box.innerHTML = items.length
+      ? '<small>Từ danh mục của lab</small>' +
+        items
+          .map(
+            (x) =>
+              '<button type="button" class="btn sm" data-sf="pick" data-cat="' +
+              esc(x.id) +
+              '">' +
+              icon('plus') +
+              '<span translate="no">' +
+              esc(x.unit ? x.name + ' · ' + x.unit : x.name) +
+              '</span></button>',
+          )
+          .join('')
+      : '';
+  }
+
+  function pick(id: string): void {
+    const f = find();
+    if (!f) return lost();
+    const item = catalog.find((x) => x.id === id);
+    if (!item) return;
+    notice = '';
+    const error = addField(f.step, item, uid);
+    if (error) notice = ERRORS[error];
+    else
+      done(
+        f,
+        'Đã thêm trường',
+        'Thêm trường <b>' + esc(item.name) + '</b> vào bước ' + (f.index + 1),
+      );
+    paint();
+    const next = body.querySelector<HTMLElement>('.sfsug [data-sf="pick"]');
+    if (next) next.focus();
+    else focusTool('add');
   }
 
   /** Labels, handles and error lines, without redrawing the rows: the focused input must stay. */
@@ -238,6 +288,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
     pushUndo(label);
     save();
     painted = signature(f);
+    suggest();
   }
 
   /** Save one row when its text changed. The row is not redrawn, so a click under way still lands. */
@@ -413,6 +464,12 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
     const act = b.dataset.sf;
     const id = b.closest<HTMLElement>('[data-id]')?.dataset.id;
     if (act === 'grip') return;
+    /* An untouched new row would be refused for its empty name. */
+    const empty = act === 'pick' && rowOf(DRAFT);
+    if (empty && !nameOf(empty).value.trim() && !unitOf(empty).value.trim()) {
+      typed.delete(DRAFT);
+      empty.remove();
+    }
     /* The row being deleted needs no saving first; the others do. */
     rows().forEach((row) => {
       if (act !== 'del' || row.dataset.id !== id) commit(row);
@@ -420,6 +477,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
     if (act === 'add') add();
     else if (act === 'copy') copyMenu(b);
     else if (act === 'done') finish();
+    else if (act === 'pick') pick(b.dataset.cat!);
     else if (id && act === 'del') remove(id);
     else if (id) setHidden(id, act === 'hide');
   });
@@ -517,5 +575,15 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
   }
 
   paint();
+  if (STORE.workspaceId)
+    request<{ fields: CatalogField[] }>(
+      '/lab-catalog?workspace=' + encodeURIComponent(STORE.workspaceId),
+    ).then(
+      (r) => {
+        catalog = r.fields;
+        if (open) suggest();
+      },
+      () => {} /* no suggestions; fields are still typed by hand */,
+    );
   setTimeout(() => open && !body.contains(document.activeElement) && focusTool('add'), 80);
 }

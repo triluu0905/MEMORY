@@ -2,6 +2,7 @@ import '../shell/page-entry';
 import { ApiError, json, request } from '../lib/api';
 import { auth } from '../lib/auth';
 import { fail } from '../lib/fail';
+import { slugify } from '../lib/text';
 import { setLanguage, translateText } from '../lib/i18n';
 
 const main = document.querySelector<HTMLElement>('main')!;
@@ -14,16 +15,6 @@ const reasons: Record<string, string> = {
   reserved: 'Slug này được hệ thống dành riêng.',
   taken: 'Slug đã được dùng.',
 };
-function slugify(value: string) {
-  return value
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
-}
 
 async function start(): Promise<void> {
   const user = await auth.restore();

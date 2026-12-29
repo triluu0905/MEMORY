@@ -16,13 +16,28 @@ function paint(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
   const opt = sel.selectedOptions[0];
   const dot =
     sel.dataset.menu === 'dot' && opt ? '<i class="sm-dot sm-dot-' + opt.value + '"></i>' : '';
-  btn.innerHTML = dot + '<span class="sm-txt"></span>';
+  // An option marked translate="no" (a language's own name) keeps its text in the button and the menu.
+  const keep = opt?.getAttribute('translate') === 'no' ? ' translate="no"' : '';
+  btn.innerHTML = dot + '<span class="sm-txt"' + keep + '></span>';
   (btn.querySelector('.sm-txt') as HTMLElement).textContent = opt
     ? cleanLabel(opt.textContent || '')
     : '';
 }
 
+/**
+ * `data-options="g|mg"`: a select drawn with only its chosen option gets the others here. Each has its own value,
+ * so the language switch changes the label and never what is saved.
+ */
+function fill(sel: HTMLSelectElement): void {
+  const list = sel.dataset.options;
+  if (!list) return;
+  const value = sel.value;
+  sel.replaceChildren(...list.split('|').map((o) => new Option(o, o, false, o === value)));
+  delete sel.dataset.options;
+}
+
 function open(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
+  fill(sel);
   const items = Array.from(sel.options).map((o) => ({
     label: cleanLabel(o.textContent || ''),
     data: { 'sm-val': o.value },
@@ -48,6 +63,8 @@ function open(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
     b.setAttribute('role', 'menuitemradio');
     b.setAttribute('aria-checked', String(on));
     b.classList.toggle('on', on);
+    const source = Array.from(sel.options).find((o) => o.value === val);
+    if (source?.getAttribute('translate') === 'no') b.setAttribute('translate', 'no');
     if (dots) b.insertAdjacentHTML('afterbegin', '<i class="sm-dot sm-dot-' + val + '"></i>');
     if (on) b.focus();
   });
@@ -58,6 +75,8 @@ function open(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
     if (val === sel.value) return;
     sel.value = val;
     paint(btn, sel);
+    // Like a native select: some screens listen for "input", others for "change".
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
     sel.dispatchEvent(new Event('change', { bubbles: true }));
     // The menu closes first; then put focus back, on the new button if the view re-rendered.
     setTimeout(
@@ -70,6 +89,13 @@ function open(btn: HTMLButtonElement, sel: HTMLSelectElement): void {
 
 function enhance(sel: HTMLSelectElement): void {
   sel.dataset.menuOn = '1';
+  // A big table draws the button itself (unitSelect in project/cells.ts); only the behaviour is missing.
+  const drawn = sel.nextElementSibling;
+  if (drawn instanceof HTMLButtonElement && drawn.classList.contains('sm-btn')) {
+    drawn.disabled = sel.disabled;
+    connect(sel, drawn);
+    return;
+  }
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = (sel.className + ' sm-btn').trim();
@@ -80,6 +106,14 @@ function enhance(sel: HTMLSelectElement): void {
   btn.setAttribute('aria-expanded', 'false');
   btn.disabled = sel.disabled;
   paint(btn, sel);
+  connect(sel, btn);
+  sel.style.display = 'none';
+  sel.tabIndex = -1;
+  sel.setAttribute('aria-hidden', 'true');
+  sel.after(btn);
+}
+
+function connect(sel: HTMLSelectElement, btn: HTMLButtonElement): void {
   btn.addEventListener('click', () => open(btn, sel));
   btn.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -88,10 +122,8 @@ function enhance(sel: HTMLSelectElement): void {
     }
   });
   sel.addEventListener('change', () => paint(btn, sel));
-  sel.style.display = 'none';
-  sel.tabIndex = -1;
-  sel.setAttribute('aria-hidden', 'true');
-  sel.after(btn);
+  // A screen may swap the options (steps of the chosen sample); the button follows.
+  new MutationObserver(() => paint(btn, sel)).observe(sel, { childList: true });
 }
 
 function scan(): void {

@@ -193,7 +193,7 @@ function setHTML(ch: Chart) {
     return (
       '<label class="sf"><span>' +
       l +
-      '</span><select class="sel" data-set="' +
+      '</span><select data-menu="1" class="sel" data-set="' +
       k +
       '">' +
       op
@@ -342,7 +342,7 @@ function vChartEd(ch: Chart) {
     '" aria-label="Tên biểu đồ"><div class="pmeta"><span>' +
     t.desc +
     '</span></div></div>' +
-    '<div class="pact"><select class="sel" id="cproj" aria-label="Gắn với dự án"><option value="">Chưa gắn dự án</option>' +
+    '<div class="pact"><select data-menu="1" class="sel" id="cproj" aria-label="Gắn với dự án"><option value="">Chưa gắn dự án</option>' +
     ps
       .map(function (p) {
         return (

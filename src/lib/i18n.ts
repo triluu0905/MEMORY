@@ -4,7 +4,7 @@ const translations: Record<string, string> = viToEn;
 
 export type Language = 'vi' | 'en';
 
-// Keep user-facing translations in one JSON map shared with the Settings export.
+// Keep user-facing translations in one JSON map.
 const enToVi = Object.fromEntries(Object.entries(translations).map(([vi, en]) => [en, vi]));
 let currentLanguage: Language = 'vi';
 
@@ -18,13 +18,18 @@ let marked = NOTHING;
 export function keepUserText(source: () => UserText): void {
   keptSource = source;
 }
+// Replacements found in this pass. A table repeats the same labels in every row, and trying every pattern is slow.
+// Per pass only: the result depends on the language and on the kept text.
+let found = new Map<string, string | undefined>();
 function withUserText<T>(run: () => T): T {
   ({ typed: kept, marked } = keptSource());
+  found = new Map();
   try {
     return run();
   } finally {
     kept = NOTHING;
     marked = NOTHING;
+    found = new Map();
   }
 }
 
@@ -91,6 +96,11 @@ const patternPairs: Array<[string, string]> = [
   ['Chép {#0} trường vào bước {#1}', 'Fields copied into step {#1}: {#0}'],
   ['{t0} tối đa {#1} ký tự', '{t0} can be at most {#1} characters'],
   ['Tối đa {#1} từ đồng nghĩa', 'At most {#1} synonyms'],
+  ['Tên trường cần từ 1 đến {#1} ký tự', 'A field name needs 1 to {#1} characters'],
+  [
+    'Tên loại phân tích cần từ 1 đến {#1} ký tự',
+    'An analysis type name needs 1 to {#1} characters',
+  ],
   ['{0} dự án không nối được về gốc', '{0} projects cannot be linked back to a root'],
   ['{0} không phải danh sách', '{0} is not a list'],
   ['dự án thiếu id: {0}', 'project without an id: {0}'],
@@ -192,7 +202,7 @@ const patternPairs: Array<[string, string]> = [
   ['Màu của bước {#1}', 'Color of step {#1}'],
   ['{0} gốc · {1} con', '{0} root · {1} sub'],
   ['{0} dự án · {1} mẫu', '{0} projects · {1} samples'],
-  ['{0} dự án · A4', '{0} projects · A4'],
+  ['{#0} dự án · A4', '{#0} projects · A4'],
   ['{0} công cụ hóa học', '{0} chemistry tools'],
   ['{0} biểu đồ', '{0} charts'],
   ['{0} phút trước', '{0} min ago'],
@@ -224,15 +234,11 @@ const patternPairs: Array<[string, string]> = [
   ['Xóa “{0}”', 'Delete “{0}”'],
   ['Đã xóa biểu đồ “{0}”', 'Chart “{0}” deleted'],
   ['Đã xóa dự án “{0}”', 'Project “{0}” deleted'],
-  ['Đã xuất PDF · {0} trang', 'PDF exported · {0} pages'],
   ['Đã hoàn tác: {0}', 'Undone: {0}'],
   ['Đã làm lại: {0}', 'Redone: {0}'],
   ['Không thể hoàn tác: {0}', 'Cannot undo: {0}'],
   ['Upload thất bại: {0}', 'Upload failed: {0}'],
-  [
-    'Xuất từ MEMORY · {0} · Dữ liệu thuộc {t1}',
-    'Exported from MEMORY · {0} · Data belongs to {t1}',
-  ],
+  ['Xuất từ MEMORY · Dữ liệu thuộc {t0}', 'Exported from MEMORY · Data belongs to {t0}'],
   ['Xuất {0}', 'Export {0}'],
   ['Nhà nghiên cứu · {0}', 'Researcher · {0}'],
   ['Mẫu {0}', 'Sample {0}'],
@@ -287,7 +293,6 @@ const patternPairs: Array<[string, string]> = [
   ['Đem {0} vào bước này', 'Bring {0} to this step'],
   ['Thêm mẫu vào bước {#0}', 'Add sample to step {#0}'],
   ['Đã bỏ mẫu {0} khỏi bước {#1}', 'Removed sample {0} from step {#1}'],
-  ['{#0}/{#1} mẫu thử', '{#0}/{#1} samples'],
   ['{#0} có số liệu', '{#0} with data'],
   ['Tên bước {#0}', 'Step name {#0}'],
   ['Kết quả phân tích ({#0})', 'Analysis results ({#0})'],
@@ -397,14 +402,18 @@ function lookup(value: string, dict: Record<string, string>): string | undefined
   return hit === undefined ? undefined : hit.charAt(0).toLowerCase() + hit.slice(1);
 }
 
+function replacementOf(text: string): string | undefined {
+  const english = currentLanguage === 'en';
+  const dict = english ? translations : enToVi;
+  return lookup(text, dict) ?? applyPatterns(text, english ? toEnPatterns : toViPatterns, dict);
+}
+
 /** `element` is the page element that holds the text; without it, text typed in a custom field is always kept. */
 function translated(value: string, element?: Element | null): string {
   const trimmed = value.trim();
   if (!trimmed || (kept.has(trimmed) && !(element && marked.has(trimmed)))) return value;
-  const english = currentLanguage === 'en';
-  const dict = english ? translations : enToVi;
-  const replacement =
-    lookup(trimmed, dict) ?? applyPatterns(trimmed, english ? toEnPatterns : toViPatterns, dict);
+  if (!found.has(trimmed)) found.set(trimmed, replacementOf(trimmed));
+  const replacement = found.get(trimmed);
   // Last, because it walks up the page: only a text about to change needs it.
   if (replacement === undefined || element?.closest('[translate="no"]')) return value;
   return value.replace(trimmed, () => replacement);
@@ -436,7 +445,9 @@ function translateTree(root: Node): void {
   const translateAttributes = (element: Element) => {
     for (const attr of TRANSLATED_ATTRIBUTES) {
       const value = element.getAttribute(attr);
-      if (value) element.setAttribute(attr, translated(value, element.parentElement));
+      const result = value && translated(value, element.parentElement);
+      // Writing the same text back would make the observer run again for every label on the page.
+      if (result && result !== value) element.setAttribute(attr, result);
     }
   };
   // The text of a field is its `value`, not a text node. Skip the field being typed in and password-like types.
@@ -486,10 +497,6 @@ export function setLanguage(language: Language): void {
 
 export function language(): Language {
   return currentLanguage;
-}
-
-export function languageMapping(): Array<{ vi: string; en: string }> {
-  return Object.entries(translations).map(([vi, en]) => ({ vi, en }));
 }
 
 export function installTranslations(): void {

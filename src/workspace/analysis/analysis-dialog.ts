@@ -80,7 +80,7 @@ export function newDlg(from: NewInit = {}): void {
       '> Không thuộc thí nghiệm nào (ví dụ thí nghiệm cũ trước đó)</label>' +
       field(
         'Dự án',
-        '<select class="ipt" id="anNp"' +
+        '<select data-menu="1" class="ipt" id="anNp"' +
           (fixed ? ' disabled' : '') +
           '>' +
           projects.map((p) => opt(p.id, projectPath(p), p.id === pid)).join('') +
@@ -89,9 +89,12 @@ export function newDlg(from: NewInit = {}): void {
       '<div id="anLinkBox">' +
       field(
         'Mẫu (theo quy trình)',
-        '<select class="ipt" id="anNs"' + (fixed ? ' disabled' : '') + '></select>',
+        '<select data-menu="1" class="ipt" id="anNs"' + (fixed ? ' disabled' : '') + '></select>',
       ) +
-      field('Bước', '<select class="ipt" id="anNst"' + (fixed ? ' disabled' : '') + '></select>') +
+      field(
+        'Bước',
+        '<select data-menu="1" class="ipt" id="anNst"' + (fixed ? ' disabled' : '') + '></select>',
+      ) +
       '</div>' +
       '<div class="hint">Dự án luôn cần chọn để biết ai được xem tệp. Kết quả không gắn thí nghiệm vẫn nằm trong danh sách chung và có thể gắn thêm sau.</div></div>' +
       '<div class="fs"><small>Kết quả</small>' +
@@ -101,7 +104,7 @@ export function newDlg(from: NewInit = {}): void {
       ) +
       field(
         'Loại phép đo',
-        '<select class="ipt" id="anNtype">' +
+        '<select data-menu="1" class="ipt" id="anNtype">' +
           ANALYSIS_TYPES.map((t) => opt(t, t, t === 'Khác')).join('') +
           '</select>',
       ) +
@@ -129,6 +132,7 @@ export function newDlg(from: NewInit = {}): void {
     const files = Array.from($i('anFiles').files || []);
     if (files.length && $i('anNtype').value === 'Khác')
       $i('anNtype').value = guessType(files[0].name);
+    $i('anNtype').dispatchEvent(new Event('change'));
   };
 }
 
@@ -227,11 +231,11 @@ export function sampleDlg(id?: string): void {
         .join('') || '<div class="hint">Mẫu này chưa có kết quả.</div>') +
       '</div>' +
       (can
-        ? '<div class="fs"><small>Gắn vào bước nào của quy trình?</small><div class="an-add"><select class="ipt" id="anSst">' +
+        ? '<div class="fs"><small>Gắn vào bước nào của quy trình?</small><div class="an-add"><select data-menu="1" class="ipt" id="anSst">' +
           stepOptionsHtml(f.p, f.s) +
           '</select></div>' +
           (free.length
-            ? '<div class="an-add"><select class="ipt" id="anAtt">' +
+            ? '<div class="an-add"><select data-menu="1" class="ipt" id="anAtt">' +
               free
                 .map((a: any) => opt(a.id, typeLabel(a) + ' · ' + (a.title || 'Chưa đặt tên')))
                 .join('') +

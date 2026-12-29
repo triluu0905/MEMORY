@@ -1,38 +1,40 @@
+import { $ } from '../../core/util';
 import { register } from '.';
 import { toast } from '../../core/feedback';
 import { S } from '../../core/state';
 import { fmt } from '../../core/util';
 import { render } from '../../core/render';
 import { csv, dl } from '../../export/export-io';
-import { languageMapping } from '../../../lib/i18n';
-import { XO } from '../../export/report';
+import { XO, xLoad } from '../../export/report';
 import { doExport } from '../../export/export-run';
 import { exportXlsx } from '../../export/zip-xlsx';
-
-register('exportJson', (ctx) => {
-  const { b, a, sid, f, p, e } = ctx;
-  dl('memory-lab.json', JSON.stringify(S, null, 2), 'application/json');
-});
-
-register('exportLanguageMap', (ctx) => {
-  const { b, a, sid, f, p, e } = ctx;
-  dl('memory-language-map.json', JSON.stringify(languageMapping(), null, 2), 'application/json');
-});
 
 register('xlsx', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   (function () {
-    var sp = XO.pid,
-      ss = XO.sub;
+    // The workbook reads the saved report fields of this project, not of the one last opened on the export page.
+    var keep = {
+      pid: XO.pid,
+      sub: XO.sub,
+      excluded: XO.excluded,
+      hide: XO.hide,
+      goal: XO.goal,
+      concl: XO.concl,
+      author: XO.author,
+      font: XO.font,
+      size: XO.size,
+      loaded: XO.loaded,
+    };
     XO.pid = p.id;
     XO.sub = false;
+    xLoad();
+    XO.excluded = [];
     exportXlsx()
       .catch(function () {
         toast('Không xuất được Excel');
       })
       .then(function () {
-        XO.pid = sp;
-        XO.sub = ss;
+        Object.assign(XO, keep);
       });
   })();
 });
@@ -44,8 +46,13 @@ register('csv', (ctx) => {
 
 register('xfmt', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
+  // Change only the bar, so the options column keeps its scroll and focus.
   XO.fmt = b.dataset.k;
-  render();
+  document.querySelectorAll<HTMLElement>('[data-act="xfmt"]').forEach((x) => {
+    x.classList.toggle('on', x === b);
+    x.setAttribute('aria-pressed', String(x === b));
+  });
+  $('xbtn').innerHTML = '<svg class="i"><use href="#i-down"/></svg>Xuất ' + b.textContent;
 });
 
 register('doExport', (ctx) => {

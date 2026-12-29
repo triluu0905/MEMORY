@@ -4,15 +4,10 @@ import { ApiError, json, request } from '../lib/api';
 import { ask } from '../ui/dialog';
 import { formulaDisplay, type Chemical } from './chemicals';
 import { translateText } from '../lib/i18n';
+import { esc } from '../lib/text';
 
 type LabChemical = Chemical & { hidden: boolean };
 const t = (value: string) => translateText(value);
-function esc(value: unknown) {
-  return String(value ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
-}
 
 /** Synonyms are typed as one text with `;` or `,` between them. */
 const splitSynonyms = (text: string) =>

@@ -416,3 +416,24 @@ CREATE UNIQUE INDEX IF NOT EXISTS chemicals_unique_idx
   ON chemicals(COALESCE(organization_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(formula), lower(name_en))
   WHERE hidden = false;
 CREATE INDEX IF NOT EXISTS chemicals_org_idx ON chemicals(organization_id) WHERE organization_id IS NOT NULL;
+
+-- Lab catalog (specs/lab-catalog/TECH.md, tier A): report header on the lab, plus the lab's own field names and analysis types.
+-- Additive and safe to re-run. Trials copy what they pick, so no table points here.
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS report_name text NOT NULL DEFAULT '' CHECK (length(report_name) <= 120);
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS report_parent text NOT NULL DEFAULT '' CHECK (length(report_parent) <= 120);
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS report_address text NOT NULL DEFAULT '' CHECK (length(report_address) <= 200);
+-- name_key and unit_key are the duplicate keys from src/lib/step-fields.ts. A hidden row marks a built-in type the lab does not use.
+CREATE TABLE IF NOT EXISTS lab_catalog (
+  id uuid PRIMARY KEY,
+  organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('field', 'analysis_type')),
+  name text NOT NULL CHECK (length(name) BETWEEN 1 AND 60),
+  unit text NOT NULL DEFAULT '' CHECK (length(unit) <= 20),
+  name_key text NOT NULL,
+  unit_key text NOT NULL DEFAULT '',
+  hidden boolean NOT NULL DEFAULT false,
+  created_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (NOT hidden OR kind = 'analysis_type')
+);
+CREATE UNIQUE INDEX IF NOT EXISTS lab_catalog_unique_idx ON lab_catalog(organization_id, kind, name_key, unit_key);

@@ -4,6 +4,13 @@ import { businessWorkspacePath, legacyViewSuffix, workspaceBase } from '../lib/u
 type OrgLink = { name: string; slug: string };
 type BusinessWorkspace = { id: string; org_slug: string; slug?: string | null };
 
+/** Aim the workspace links of the page sidebar at one workspace. The workspace screen has none. */
+export function pointViews(base: string): void {
+  document.querySelectorAll<HTMLAnchorElement>('.nav a[data-view]').forEach((a) => {
+    a.href = `${base}/${a.dataset.view}`;
+  });
+}
+
 /** Link the sidebar to the user's businesses and to business creation. Failure leaves the sidebar as it was. */
 export async function renderBusinessNav(
   membersLink: HTMLAnchorElement | null,
@@ -31,7 +38,10 @@ export async function renderBusinessNav(
       const target = current
         ? businessWorkspacePath(current)
         : `/w/${encodeURIComponent(workspaceId)}`;
-      if (!target.includes('?')) history.replaceState(null, '', target + legacyViewSuffix());
+      if (!target.includes('?')) {
+        history.replaceState(null, '', target + legacyViewSuffix());
+        pointViews(target);
+      }
     }
     const here = location.pathname.endsWith('.html') ? location.pathname : workspaceBase();
     const make = (href: string, text: string) => {

@@ -214,7 +214,7 @@ function ownOptions(fields: StepField[], cur: ColumnId): string {
 
 function fieldSelect(c: number, cur: ColumnId, fields: StepField[]): string {
   return (
-    '<select data-pgcol="' +
+    '<select data-menu="1" data-pgcol="' +
     c +
     '" aria-label="' +
     esc(t('Cột') + ' ' + (c + 1)) +

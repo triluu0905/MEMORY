@@ -1,11 +1,14 @@
 import '../shell/page-entry';
+import '../ui/select-menu';
 import { ApiError, json, request } from '../lib/api';
 import { auth } from '../lib/auth';
 import { ask, confirmAction, notice } from '../ui/dialog';
 import { fail } from '../lib/fail';
+import { esc } from '../lib/text';
 import { locale, setLanguage, translateText } from '../lib/i18n';
 import { businessWorkspacePath } from '../lib/urls';
 import { chemicalsSection } from '../chemicals/business-chemicals';
+import { labCatalogSection } from '../chemicals/business-catalog';
 
 type Workspace = { id: string; name: string; role: string; slug?: string | null };
 type Overview = {
@@ -35,12 +38,6 @@ const roleName = (role: string) =>
 let flash: { text: string; failed: boolean } | null = null;
 const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : String(error));
 const slug = location.pathname.replace(/^\/|\/$/g, '');
-function esc(value: unknown) {
-  return String(value ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
-}
 const date = (value: string) => new Date(value).toLocaleString(locale());
 const del = (confirmName?: string): RequestInit => ({
   method: 'DELETE',
@@ -96,20 +93,23 @@ async function load(): Promise<void> {
     ? `${esc(org.plan.code)} · ${org.plan.active ? t('còn hạn đến') : t('đã hết hạn')} ${org.plan.expiresAt ? date(org.plan.expiresAt) : ''}`
     : t('Chưa có gói');
   const chem = await chemicalsSection(slug, admin, org.status === 'suspended');
+  const catalog = await labCatalogSection(slug, admin, org.status === 'suspended');
   main.innerHTML = `<header><a href="/me">${t('← Workspace cá nhân')}</a><h1>${esc(org.name)}</h1><p>/${esc(org.slug)} · ${admin ? t('Bạn là admin') : t('Bạn là thành viên')}${org.status === 'suspended' ? ` · <b class="err">${t('Đang bị tạm khóa, chỉ đọc')}</b>` : ''}</p>${admin ? `<p>${t('Gói')}: ${planText}</p>` : ''}</header>
     <section><h2>Workspace</h2><ul>${org.workspaces.map((w) => `<li><span><a href="${businessWorkspacePath({ ...w, org_slug: slug })}">${esc(w.name)}</a> <span class="tag">${roleName(w.role)}</span></span>${admin ? `<span><button data-rename="${w.id}">${t('Đổi tên')}</button> <button class="icon-btn" data-delete="${w.id}" data-name="${esc(w.name)}" title="${t('Xóa workspace')}" aria-label="${t('Xóa workspace')}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></span>` : ''}</li>`).join('') || `<li>${t('Chưa có workspace nào bạn được truy cập.')}</li>`}</ul>
       ${admin ? `<form id="ws"><input name="name" placeholder="${t('Tên workspace mới')}" required><button>${t('Thêm workspace')}</button></form>` : ''}</section>
     ${chem.html}
+    ${catalog.html}
     ${
       admin
         ? `<section><h2>${t('Thành viên')}</h2><ul>${members!.members.map((m) => `<li><span><b>${esc(m.name)}</b> · ${esc(m.email)} <span class="tag">${roleName(m.role)}</span></span><span><button data-toggle="${m.user_id}" data-role="${m.role}">${m.role === 'admin' ? t('Hạ xuống thành viên') : t('Nâng lên admin')}</button> <button class="icon-btn" data-remove="${m.user_id}" title="${t('Xóa thành viên')}" aria-label="${t('Xóa thành viên')}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></span></li>`).join('')}</ul>
-      <h3>${t('Mời')}</h3><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" required><select name="role"><option value="member">${t('Thành viên')}</option><option value="admin">${t('Admin')}</option></select><button>${t('Tạo lời mời')}</button></form><p id="invite-result"></p>
+      <h3>${t('Mời')}</h3><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" required><select name="role" data-menu="1" aria-label="${t('Quyền')}"><option value="member">${t('Thành viên')}</option><option value="admin">${t('Admin')}</option></select><button>${t('Tạo lời mời')}</button></form><p id="invite-result"></p>
       <ul>${invitations!.invitations.map((i) => `<li><span>${esc(i.email)} <span class="tag">${roleName(i.role)}</span> <small>${t('Hết hạn')} ${date(i.expires_at)}</small></span><button data-revoke="${i.id}">${t('Thu hồi')}</button></li>`).join('')}</ul></section>
       <section><details ${openRequest ? 'open' : ''}><summary><b>${t('Đổi địa chỉ (slug)')}</b></summary>${openRequest ? `<p>${t('Yêu cầu đang xử lý')}: /${esc(openRequest.new_slug)} (${esc(openRequest.status)})</p>${openRequest.status === 'pending' ? `<button data-cancel="${openRequest.id}">${t('Hủy yêu cầu')}</button>` : ''}` : `<form id="slug"><input name="slug" placeholder="slug-moi" required><button>${t('Gửi yêu cầu')}</button></form><p id="slug-msg"></p>`}
       <small>${t('Quản trị hệ thống duyệt, sau đó địa chỉ mới áp dụng trong khoảng 1 giờ. Địa chỉ cũ chuyển hướng 30 ngày.')}</small></details></section>`
         : ''
     }`;
   chem.bind(main, load, (text) => notice(main, text, true));
+  catalog.bind(main, load);
   if (flash) {
     notice(main, flash.text, flash.failed);
     flash = null;

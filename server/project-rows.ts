@@ -1,4 +1,5 @@
 // Pure conversion between one workspace document and one row per project and chart (D-70, specs/project-rows/TECH.md).
+import { plain } from './input.js';
 import { canonicalHash, flattenProjects, projectHash } from './project-tree.js';
 
 type Json = Record<string, unknown>;
@@ -12,8 +13,7 @@ export interface SplitResult extends WorkspaceRows {
   detachedCharts: string[];
 }
 
-const isObject = (value: unknown): value is Json => value !== null && typeof value === 'object' && !Array.isArray(value);
-const idOf = (item: unknown): string | null => (isObject(item) && typeof item.id === 'string' && item.id !== '' ? item.id : null);
+const idOf = (item: unknown): string | null => (plain(item) && typeof item.id === 'string' && item.id !== '' ? item.id : null);
 
 /** Position of every project among its siblings. Also reports what flattenProjects would silently skip. */
 function walk(list: unknown, where: string, problems: string[], positions: Map<string, number>): void {
@@ -44,11 +44,11 @@ function survey(document: Json): { problems: string[]; positions: Map<string, nu
   return { problems, positions };
 }
 /** Reasons a document cannot be stored as rows. Empty when it can. */
-export const workspaceProblems = (document: unknown): string[] => (isObject(document) ? survey(document).problems : ['tài liệu không phải một đối tượng']);
+export const workspaceProblems = (document: unknown): string[] => (plain(document) ? survey(document).problems : ['tài liệu không phải một đối tượng']);
 
 export function splitWorkspace(document: unknown): SplitResult {
   const result: SplitResult = { rest: {}, projects: [], charts: [], problems: [], detachedCharts: [] };
-  if (!isObject(document)) { result.problems.push('tài liệu không phải một đối tượng'); return result; }
+  if (!plain(document)) { result.problems.push('tài liệu không phải một đối tượng'); return result; }
   const { projects, charts, ...rest } = document;
   result.rest = rest;
   const { problems, positions } = survey(document);

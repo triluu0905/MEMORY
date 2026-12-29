@@ -74,6 +74,11 @@
 .sfrow.pdrop-down{box-shadow:0 3.2px 0 -.8px var(--cyan)}
 body:has(.sfrow.pdrag){cursor:grabbing;user-select:none}
 .sftools{display:flex;flex-wrap:wrap;gap:6.4px}
+.sfsug{display:flex;flex-wrap:wrap;align-items:center;gap:6.4px}
+.sfsug[hidden]{display:none}
+.sfsug>small{flex-basis:100%;color:var(--tx-label);font-size:var(--fs-ctl);font-weight:600}
+.sfsug .btn{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.sfsug .btn span{min-width:0}
 .sfempty{margin:0;color:var(--tx-label);font-size:var(--fs-ctl)}
 .sfhidden{padding-top:11.2px;border-top:1px solid var(--line2)}
 .sfhidden>small{color:var(--tx-label);font-size:var(--fs-ctl);font-weight:600}

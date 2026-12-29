@@ -5,7 +5,7 @@ import { drawAct, vArchive, vMenu } from '../shell/menu';
 import { vTrash } from '../trash/trash-view';
 import { vProject } from '../project/project';
 import { runCalc, vCalc } from '../calc/calc';
-import { vExport, xList } from '../export/report';
+import { vExport, xList, xSyncPick } from '../export/report';
 import { paCanEdit, paWorkspaceHtml } from '../../access/project-access-ui';
 import { drawChart, vChart } from '../calc/chart';
 import { renderTree } from '../shell/sidebar';
@@ -69,7 +69,9 @@ function render() {
     (v as HTMLElement)
       .querySelectorAll('input,textarea,select,button[data-act],button[data-step]')
       .forEach(function (el) {
-        if (!el.matches('[data-go],[data-goP]')) (el as HTMLInputElement).disabled = true;
+        // data-tlay arranges the person's own view and changes no data (specs/table-layout, Q4).
+        if (!el.matches('[data-go],[data-goP],[data-tlay]'))
+          (el as HTMLInputElement).disabled = true;
       });
   }
   mountFlow();
@@ -86,7 +88,10 @@ function render() {
   if (route.v === 'menu') drawAct();
   if (route.v === 'calc') runCalc();
   if (route.v === 'chart') drawChart();
-  if (route.v === 'export') $('xinfo').textContent = xList().length + ' dự án · A4';
+  if (route.v === 'export') {
+    $('xinfo').textContent = xList().length + ' dự án · A4';
+    xSyncPick();
+  }
 }
 var rz: ReturnType<typeof setTimeout> | undefined;
 addEventListener('resize', function () {

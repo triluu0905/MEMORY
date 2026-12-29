@@ -1,3 +1,5 @@
+import { esc } from '../lib/text.js';
+
 // D-27 step 6: pure, DOM-free builders for the Workspace page, the grant dialog and the notification list.
 // Every piece of user text goes through esc() (P23); no builder concatenates a raw name. This file is compiled for the
 // unit tests (tests/project-access-ui.mjs) as well as bundled into the app.
@@ -38,14 +40,6 @@ export interface Note {
   payload: Record<string, unknown>;
   created_at: string;
   read_at: string | null;
-}
-
-export function esc(value: unknown): string {
-  return String(value ?? '').replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!,
-  );
 }
 
 /** Flatten the nested project blob into rows in display order, with depth and parent. */
@@ -268,7 +262,7 @@ export function grantDialogHtml(
       .join('') +
     '</div>' +
     (candidates.length
-      ? `<div class="pa-add"><select class="sel" id="paWho" aria-label="Thêm người">${candidates.map((person) => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('')}</select><button class="btn sm pri" data-pa="addeditor">Cho phép sửa</button></div>`
+      ? `<div class="pa-add"><select data-menu="1" class="sel" id="paWho" aria-label="Thêm người">${candidates.map((person) => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('')}</select><button class="btn sm pri" data-pa="addeditor">Cho phép sửa</button></div>`
       : '') +
     '<div class="pa-err" id="paErr" role="alert"></div></div><div class="df"><button class="btn pri" data-act="close">Xong</button></div>'
   );

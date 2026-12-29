@@ -1,0 +1,153 @@
+// "Danh mục của lab" section of the lab page (specs/lab-catalog). Admins add, edit and delete the step fields the
+// lab shares; members see the list read only. A suspended lab is read only for everyone. The server enforces all of it.
+import { ApiError, json, request } from '../lib/api';
+import { translateText } from '../lib/i18n';
+import { esc } from '../lib/text';
+import type { CatalogField } from '../lib/lab-catalog';
+import { FIELD_NAME_MAX, FIELD_UNIT_MAX } from '../lib/step-fields';
+import { ask, confirmAction } from '../ui/dialog';
+
+const t = (value: string) => translateText(value);
+
+function failText(error: unknown): string {
+  if (!(error instanceof ApiError)) return String(error);
+  if (error.status === 0) return t('Chưa lưu được. Kiểm tra mạng rồi thử lại.');
+  return error.code === 'duplicate' ? t('Trường này đã có') : t(error.message);
+}
+
+function row(field: CatalogField, canEdit: boolean): string {
+  const actions = canEdit
+    ? `<span class="row-actions"><button type="button" data-field-edit="${esc(field.id)}">${t('Sửa')}</button><button type="button" data-field-remove="${esc(field.id)}">${t('Xóa')}</button></span>`
+    : '';
+  const unit = field.unit ? ` <span class="tag" translate="no">${esc(field.unit)}</span>` : '';
+  return `<li><span><b translate="no">${esc(field.name)}</b>${unit}</span>${actions}</li>`;
+}
+
+/** Loads the lab's catalog and returns the section HTML plus a function that wires its buttons. `reload` redraws the page. */
+export async function labCatalogSection(
+  slug: string,
+  admin: boolean,
+  suspended: boolean,
+): Promise<{ html: string; bind: (root: HTMLElement, reload: () => Promise<void>) => void }> {
+  const path = `/orgs/${slug}/catalog`;
+  /* A failed load must not take the rest of the lab page with it. */
+  const fields = await request<{ fields: CatalogField[] }>(path)
+    .then((r) => r.fields)
+    .catch((error) => {
+      if (!(error instanceof ApiError)) throw error;
+      return null;
+    });
+  const canEdit = admin && !suspended;
+  const reason = suspended
+    ? `<p class="err">${t('Lab đang bị tạm khóa nên không sửa danh mục được.')}</p>`
+    : '';
+  const hint = `<p>${admin ? t('Người trong lab chọn các trường này khi thêm trường cho bước. Sửa hoặc xóa ở đây không đổi dự án đang có.') : t('Chỉ admin lab thêm, sửa hoặc xóa được. Bạn chọn các trường này khi thêm trường cho bước.')}</p>`;
+  const list = !fields
+    ? `<p class="err" role="alert">${t('Chưa tải được danh mục.')}</p><button type="button" data-catalog-retry>${t('Thử lại')}</button>`
+    : fields.length
+      ? `<ul>${fields.map((f) => row(f, canEdit)).join('')}</ul>`
+      : `<p>${canEdit ? t('Chưa có trường nào. Thêm trường cả lab hay đo.') : t('Chưa có trường nào.')}</p>`;
+  const form =
+    canEdit && fields
+      ? `<form id="field-add"><input name="name" placeholder="${t('Tên trường')}" aria-label="${t('Tên trường')}" maxlength="${FIELD_NAME_MAX}" required><input name="unit" placeholder="${t('Đơn vị')}" aria-label="${t('Đơn vị')}" maxlength="${FIELD_UNIT_MAX}"><button>${t('Thêm')}</button></form>`
+      : '';
+  const html = `<section id="lab-catalog"><h2>${t('Danh mục của lab')}</h2>${reason}<h3>${t('Trường của bước')}</h3>${hint}${list}${form}<p class="err" id="catalog-msg" role="alert"></p></section>`;
+
+  const bind = (root: HTMLElement, reload: () => Promise<void>) => {
+    const say = (text: string) => {
+      const out = root.querySelector<HTMLElement>('#catalog-msg');
+      if (out) out.textContent = text;
+    };
+    root
+      .querySelector<HTMLButtonElement>('[data-catalog-retry]')
+      ?.addEventListener('click', () => void reload());
+    /* The page is drawn again only after a save that worked, so what was typed stays when it fails. */
+    root.querySelector<HTMLFormElement>('#field-add')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const d = new FormData(event.currentTarget as HTMLFormElement);
+      say('');
+      try {
+        await request(
+          path,
+          json('POST', {
+            kind: 'field',
+            name: String(d.get('name') ?? ''),
+            unit: String(d.get('unit') ?? ''),
+          }),
+        );
+        await reload();
+        root.querySelector<HTMLInputElement>('#field-add input')?.focus({ preventScroll: true });
+      } catch (error) {
+        say(failText(error));
+      }
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-field-edit]').forEach(
+      (btn) =>
+        (btn.onclick = async () => {
+          const field = fields?.find((x) => x.id === btn.dataset.fieldEdit);
+          if (!field) return;
+          let typed = { name: field.name, unit: field.unit };
+          let message: string | undefined;
+          /* A refused save opens the dialog again with the same text. */
+          for (;;) {
+            const answer = await ask({
+              title: t('Sửa trường'),
+              message,
+              submit: t('Lưu'),
+              cancel: t('Hủy'),
+              fields: [
+                {
+                  name: 'name',
+                  label: t('Tên trường'),
+                  value: typed.name,
+                  maxLength: FIELD_NAME_MAX,
+                },
+                {
+                  name: 'unit',
+                  label: t('Đơn vị'),
+                  value: typed.unit,
+                  required: false,
+                  maxLength: FIELD_UNIT_MAX,
+                },
+              ],
+            });
+            if (!answer) return;
+            typed = { name: answer.name, unit: answer.unit };
+            try {
+              await request(`${path}/${field.id}`, json('PATCH', typed));
+              return await reload();
+            } catch (error) {
+              message = failText(error);
+            }
+          }
+        }),
+    );
+    root.querySelectorAll<HTMLButtonElement>('[data-field-remove]').forEach(
+      (btn) =>
+        (btn.onclick = async () => {
+          const field = fields?.find((x) => x.id === btn.dataset.fieldRemove);
+          if (!field) return;
+          const yes = await confirmAction({
+            title: t('Xóa trường khỏi danh mục'),
+            message: t('Dự án đang có trường này vẫn giữ nguyên.'),
+            submit: t('Xóa'),
+            cancel: t('Hủy'),
+            danger: true,
+          });
+          if (!yes) return;
+          say('');
+          try {
+            await request(`${path}/${field.id}`, {
+              method: 'DELETE',
+              headers: { 'content-type': 'application/json' },
+              body: '{}',
+            });
+            await reload();
+          } catch (error) {
+            say(failText(error));
+          }
+        }),
+    );
+  };
+  return { html, bind };
+}

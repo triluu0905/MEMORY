@@ -1,7 +1,7 @@
 import { resultText } from '../../lib/result-fields';
 import { csvText, fieldExport, trialStepOf } from '../../lib/field-export';
 import { COND } from '../core/constants';
-import { XO, concTxt, reportHTML, xList, xLoad, xSave } from './report';
+import { XO, concTxt, pickHTML, xList, xLoad, xPaint, xPick, xSave, xSyncPick } from './report';
 import { $, fdate } from '../core/util';
 import { isPresent } from '../../lib/trial-progress';
 import type { Project } from '../../lib/workspace-types';
@@ -91,6 +91,11 @@ function csv(p: Project) {
 }
 
 var xTimer: any = 0;
+/** Redraw the sample list after the project or its subproject setting changes. */
+function repick() {
+  $('xpick').innerHTML = pickHTML();
+  xSyncPick();
+}
 function xEvents(e: Event) {
   var t = e.target as HTMLInputElement;
   if (t.dataset.xt) {
@@ -98,13 +103,32 @@ function xEvents(e: Event) {
     xSave();
     clearTimeout(xTimer);
     xTimer = setTimeout(function () {
-      $('paper').innerHTML = reportHTML();
+      xPaint();
     }, 250);
+    return true;
+  }
+  if (t.dataset.xy) {
+    XO[t.dataset.xy] = t.value;
+    xSave();
+    xPaint();
+    return true;
+  }
+  if (t.dataset.xh) {
+    XO.hide = XO.hide.filter((k: string) => k !== t.dataset.xh);
+    if (!t.checked) XO.hide.push(t.dataset.xh);
+    xSave();
+    xPaint();
+    return true;
+  }
+  if (t.dataset.xs) {
+    xPick(t.dataset.xs, t.checked);
+    xPaint();
     return true;
   }
   if (t.dataset.xo) {
     XO[t.dataset.xo] = t.checked;
-    $('paper').innerHTML = reportHTML();
+    if (t.dataset.xo === 'sub') repick();
+    xPaint();
     $('xinfo').textContent = xList().length + ' dự án · A4';
     return true;
   }
@@ -114,7 +138,14 @@ function xEvents(e: Event) {
     document.querySelectorAll<HTMLTextAreaElement>('[data-xt]').forEach(function (a) {
       a.value = XO[a.dataset.xt as string];
     });
-    $('paper').innerHTML = reportHTML();
+    document.querySelectorAll<HTMLSelectElement>('[data-xy]').forEach(function (a) {
+      a.value = XO[a.dataset.xy as string];
+    });
+    document.querySelectorAll<HTMLInputElement>('[data-xh]').forEach(function (a) {
+      a.checked = !XO.hide.includes(a.dataset.xh);
+    });
+    repick();
+    xPaint();
     $('xinfo').textContent = xList().length + ' dự án · A4';
     return true;
   }

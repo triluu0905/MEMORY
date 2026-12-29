@@ -77,6 +77,9 @@ a.nv{text-decoration:none}
 
 /* ============ TOPBAR ============ */
 .main{min-width:0;display:flex;flex-direction:column;background-color:var(--paper);background-image:linear-gradient(rgba(var(--edge),.045) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--edge),.045) 1px,transparent 1px);background-size:19.2px 19.2px}
+:root[data-bg=dots] .main{background-image:radial-gradient(rgba(var(--edge),.16) 1px,transparent 1.5px)}
+:root[data-bg=plain] .main{background-image:none}
+:root[data-bg=custom]:not([data-theme=dark]) .main{background-color:var(--page-bg-color,var(--paper));background-image:var(--page-bg-image);background-size:auto}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:11.2px;height:60.8px;padding:0 22.4px;background:color-mix(in srgb,var(--paper) 86%,transparent);-webkit-backdrop-filter:blur(9.6px);backdrop-filter:blur(9.6px);border-bottom:1px solid var(--line)}
 .burger{display:grid;border:1px solid var(--line);background:var(--card);padding:6.4px;border-radius:8px;color:var(--gt);box-shadow:0 1px 1.6px rgba(0,0,0,.06);cursor:pointer}.burger:hover{background:var(--g50,var(--s2));border-color:var(--cyan)}
 .side>.sidetog{position:absolute;top:23.4px;right:-12.6px;width:25.2px;height:25.2px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--gt);box-shadow:0 1.8px 7.2px rgba(0,0,0,.25);cursor:pointer;z-index:5}.side>.sidetog:hover{background:var(--cyan);border-color:var(--cyan);color:#fff}.sidetog svg{width:12.8px;height:12.8px;transform:rotate(180deg)}@media (max-width:860px){.side>.sidetog{display:none}}
@@ -136,8 +139,8 @@ a.nv{text-decoration:none}
 
 /* Save state: shown in the project header; the top bar shows it only when saving fails */
 .top .saved:not(.err){display:none}
-.saved.sv-p{order:4;padding:3.2px 9.6px;border-radius:799.2px;background:var(--g50);border:1px solid var(--line);font-size:9.6px;max-width:100%}
-.saved.sv-p.err{background:var(--rose2);border-color:var(--rose)}
+.saved.sv-p{order:4;font-size:9.6px;max-width:100%}
+.saved.sv-p.err{padding:3.2px 9.6px;border-radius:799.2px;background:var(--rose2);border:1px solid var(--rose)}
 .saved .svr{flex:none;margin-left:1.6px;padding:1.6px 8px;border:1px solid currentColor;border-radius:799.2px;background:var(--card);color:inherit;font:inherit;font-weight:600;cursor:pointer}
 /* Select menu: button that opens the app's own list instead of the browser's */
 .sm-btn{display:inline-flex;align-items:center;gap:6px;text-align:left;cursor:pointer;color:var(--ink)}

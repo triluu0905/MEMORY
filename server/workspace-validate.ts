@@ -1,5 +1,6 @@
 /** Checks a workspace document before it is stored. Identifier fields must be plain tokens so they can never carry markup. */
 import { projectAnalysisProblem } from './analysis-validate.js';
+import { plain } from './input.js';
 import { FIELDS_MAX, FIELD_NAME_MAX, FIELD_UNIT_MAX, FIELD_VALUE_MAX, isFieldId } from '../src/lib/step-fields.js';
 import { TRASH_MAX } from '../src/lib/trash.js';
 const TOKEN = /^[A-Za-z0-9_-]{1,64}$/;
@@ -18,9 +19,6 @@ const NODE_KEYS = new Set(['id', 'type', 'x', 'y', 'title', 'params', 'equip', '
 const EDGE_KEYS = new Set(['id', 'fromId', 'toId', 'label', 'bend']);
 const TEXT_KEYS = ['title', 'params', 'equip'] as const;
 
-function plain(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
 function onlyKeys(value: Record<string, unknown>, allowed: Set<string>): boolean {
   return Object.keys(value).every(key => allowed.has(key));
 }

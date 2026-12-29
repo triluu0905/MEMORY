@@ -18,10 +18,10 @@ type NewId = () => string;
 /* ---------- names, units, ids ---------- */
 
 /** Text as stored: no outer spaces, single inner spaces, one Unicode form for Vietnamese letters. */
-const tidy = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ');
-const nameKey = (name: string) => tidy(name).toLowerCase();
+export const tidy = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ');
+export const nameKey = (name: string) => tidy(name).toLowerCase();
 /** Units keep their case (mM is not MM). The Greek mu and the micro sign look the same, so they are the same. */
-const unitKey = (unit: string) => tidy(unit).replace(/\u03bc/g, '\u00b5');
+export const unitKey = (unit: string) => tidy(unit).replace(/\u03bc/g, '\u00b5');
 
 export const sameName = (a: string, b: string) => nameKey(a) === nameKey(b);
 export const sameUnit = (a: string, b: string) => unitKey(a) === unitKey(b);

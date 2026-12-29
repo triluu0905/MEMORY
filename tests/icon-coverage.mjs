@@ -46,7 +46,7 @@ const TEXT_ONLY = {
   'src/workspace/trash/trash-view.ts|data-act="trashKind"': FILTER,
   'src/workspace/project/output.ts|data-act="pinOff"': DIALOG,
   'src/workspace/project/output.ts|data-act="close"': DIALOG,
-  'src/workspace/project/zoom.ts|data-act="wsZoom"': 'shows the zoom percent',
+  'src/workspace/project/cells.ts|type="button" class="cmu sm-btn" aria-la': 'unit picker, shows the chosen unit',
   'src/workspace/project/process-view.ts|data-act="pstepDelOk"': DIALOG,
   'src/workspace/project/process-view.ts|data-act="pstepDelNo"': DIALOG,
   'src/workspace/project/overview.ts|data-act="ovReset"': DIALOG,
@@ -65,14 +65,13 @@ const TEXT_ONLY = {
   'src/workspace/dialogs/results.ts|data-act="close"': DIALOG,
   'src/workspace/dialogs/results.ts|data-act="applyY"': NO_ICON,
   'src/workspace/dialogs/results.ts|data-act="clearRes"': DIALOG,
-  'src/workspace/dialogs/dialogs.ts|data-act="saveSettings"': DIALOG,
-  'src/workspace/dialogs/dialogs.ts|data-act="settings"': DIALOG,
   'src/workspace/events/actions/process.ts|data-act="stColorSet"': 'option inside the color popup, next to swatches',
   'src/workspace/events/actions/chart.ts|data-act="close"': DIALOG,
   'src/workspace/events/actions/chart.ts|data-act="confirmDelChart"': DIALOG,
   'src/workspace/events/actions/tree.ts|data-act="close"': DIALOG,
   'src/workspace/events/actions/tree.ts|data-act="confirmDel"': DIALOG,
   'src/workspace/analysis/analysis-dialog.ts|data-an="open"': 'list row that names a result, not an action',
+  'src/workspace/project/table-layout-bar.ts|data-act="${act}"': 'the caller passes the label with its icon or arrow glyph',
 };
 
 const HAS_ICON = /<svg|\bico\(|\bicon\(|#i-/;

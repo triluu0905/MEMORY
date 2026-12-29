@@ -2,17 +2,12 @@ import '../shell/page-entry';
 import { ApiError, json, request } from '../lib/api';
 import { auth } from '../lib/auth';
 import { fail } from '../lib/fail';
+import { esc } from '../lib/text';
 import { ask, notice } from '../ui/dialog';
 import { locale, setLanguage, translateText } from '../lib/i18n';
 
 const main = document.querySelector<HTMLElement>('main')!;
 const t = (value: string) => translateText(value);
-function esc(value: unknown) {
-  return String(value ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  );
-}
 const date = (value: string | null) => (value ? new Date(value).toLocaleString(locale()) : '');
 type Req = {
   id: string;

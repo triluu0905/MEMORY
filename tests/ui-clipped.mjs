@@ -36,7 +36,8 @@ const MEASURE = `() => {
     if (!t || !shown(b)) continue;
     seen++;
     const old = t.textContent;
-    for (const o of s.options) { t.textContent = o.textContent; if (t.scrollWidth > t.clientWidth) cut.push(where(b) + ': ' + o.textContent); }
+    const labels = s.dataset.options ? s.dataset.options.split('|') : [...s.options].map((o) => o.textContent);
+    for (const o of labels) { t.textContent = o; if (t.scrollWidth > t.clientWidth) cut.push(where(b) + ': ' + o); }
     t.textContent = old;
   }
   return { seen, cut };

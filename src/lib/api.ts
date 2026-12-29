@@ -1,3 +1,4 @@
+export type Features = { tableLayout: boolean };
 export interface Account {
   id: string;
   email: string;
@@ -18,6 +19,7 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly code?: string,
   ) {
     super(message);
   }
@@ -36,7 +38,9 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
       typeof data === 'object' && data !== null && 'error' in data
         ? String(data.error)
         : 'Yêu cầu không thành công.';
-    throw new ApiError(response.status, message);
+    const code =
+      typeof data === 'object' && data !== null && 'code' in data ? String(data.code) : undefined;
+    throw new ApiError(response.status, message, code);
   }
   return data as T;
 }

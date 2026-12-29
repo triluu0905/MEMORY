@@ -1,0 +1,39 @@
+/* Font and text size of the report. Preview, PDF and PNG all copy the wrapper, so they match. */
+const FONTS: [string, string][] = [
+  ['app', 'Mặc định'],
+  ['times', 'Times New Roman'],
+  ['arial', 'Arial'],
+];
+const SIZES: [string, string][] = [
+  ['s', 'Nhỏ'],
+  ['m', 'Vừa'],
+  ['l', 'Lớn'],
+];
+
+function select(key: string, label: string, options: [string, string][], value: string) {
+  return (
+    '<label><span>' +
+    label +
+    '</span><select data-menu="1" class="sel" data-xy="' +
+    key +
+    '" style="width:100%">' +
+    options
+      .map(
+        ([k, name]) =>
+          '<option value="' + k + '"' + (k === value ? ' selected' : '') + '>' + name + '</option>',
+      )
+      .join('') +
+    '</select></label>'
+  );
+}
+
+/** The two pickers on the export page. */
+function styleHTML(font: string, size: string) {
+  return select('font', 'Font chữ', FONTS, font) + select('size', 'Cỡ chữ', SIZES, size);
+}
+
+function styled(html: string, font: string, size: string) {
+  return '<div class="rp-z rp-f-' + font + ' rp-s-' + size + '">' + html + '</div>';
+}
+
+export { styled, styleHTML };

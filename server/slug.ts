@@ -48,6 +48,7 @@ export function pageForPath(pathname: string): string | null {
   if (first === 'me') {
     if (!second) return '/app.html';
     if (second === 'members' && parts.length === 2) return '/members.html';
+    if (second === 'settings' && parts.length === 2) return '/settings.html';
     return isAppView(parts.slice(1)) ? '/app.html' : null;
   }
   if (first === 'w') return second && UUID.test(second) && (parts.length === 2 || isAppView(parts.slice(2))) ? '/app.html' : null;

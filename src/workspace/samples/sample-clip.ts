@@ -1,5 +1,6 @@
 import { findP, findSample, touch } from '../core/tree';
 import { route } from '../core/route';
+import { editing } from '../project/table-layout-store';
 import { STORE, chem, logA, save, step } from '../core/state';
 import { paCanEdit } from '../../access/project-access-ui';
 import { archivedRoot, askRestore } from '../trash/archive-guard';
@@ -54,6 +55,7 @@ function copySample(sid: string): void {
 }
 /** Paste below `afterSid`, or at the end of the open project when there is no target row. */
 async function pasteSample(afterSid: string | null): Promise<void> {
+  if (editing()) return; /* data is locked while the table layout is edited */
   if (!clip) return;
   const at = afterSid ? findSample(afterSid) : null;
   let p = at ? at.p : route.id ? findP(route.id) : null;

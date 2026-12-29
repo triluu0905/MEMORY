@@ -1,10 +1,10 @@
 import { USERNAME_RE } from '../patterns.js';
 import { cookies, jsonBody, send } from '../http.js';
-import { hash } from '../security.js';
-import { emailVerificationRequired } from '../config.js';
+import { hash, hashPassword, validPassword, verifyPassword } from '../security.js';
+import { emailVerificationRequired, tableLayout } from '../config.js';
 import { route, type AccountCtx, type Route } from './route.js';
 
-const me = async ({ res, account }: AccountCtx): Promise<void> => send(res, 200, { user: emailVerificationRequired ? account : { ...account, emailVerificationRequired: false } });
+const me = async ({ res, account }: AccountCtx): Promise<void> => send(res, 200, { user: emailVerificationRequired ? account : { ...account, emailVerificationRequired: false }, features: { tableLayout } });
 
 async function logout({ req, res, deps, account }: AccountCtx): Promise<void> {
   await deps.repos.projects.closeBatchesFor(account.id);
@@ -35,9 +35,28 @@ async function updateMe({ req, res, deps, account }: AccountCtx): Promise<void> 
   return send(res, 200, { user });
 }
 
+/** Change the password of the signed-in account only; ids or emails in the body are ignored. */
+async function changePassword({ req, res, deps, account }: AccountCtx): Promise<void> {
+  if (deps.limiter.limited(req, 'password', account.id)) return send(res, 429, { error: 'Too many attempts' });
+  const input = await jsonBody(req);
+  const current = typeof input.currentPassword === 'string' ? input.currentPassword : '';
+  const next = typeof input.newPassword === 'string' ? input.newPassword : '';
+  const stored = await deps.repos.users.passwordOf(account.id);
+  // 400, not 401: the page must not take a mistyped password for an ended session.
+  if (!stored || !current || current.length > 256 || !(await verifyPassword(current, stored)).ok) return send(res, 400, { error: 'Mật khẩu hiện tại không đúng.', code: 'wrong_password' });
+  if (!validPassword(next)) return send(res, 400, { error: 'Mật khẩu phải có từ 12 đến 256 ký tự.' });
+  if (next === current) return send(res, 400, { error: 'Mật khẩu mới phải khác mật khẩu hiện tại.' });
+  const token = cookies(req).memory_session!;
+  const changed = await deps.repos.users.changePassword(account.id, stored.password_hash, await hashPassword(next), hash(token), `${deps.appOrigin}/forgot-password.html`);
+  if (!changed) return send(res, 409, { error: 'Mật khẩu vừa được đổi ở nơi khác. Hãy thử lại.' });
+  deps.kickMail();
+  return send(res, 200, { ok: true });
+}
+
 export const accountRoutes: Route<AccountCtx>[] = [
   route('GET', '/api/me', me),
   route('POST', '/api/logout', logout),
   route('POST', '/api/logout-all', logoutAll),
+  route('POST', '/api/change-password', changePassword),
   route('PATCH', '/api/me', updateMe)
 ];
