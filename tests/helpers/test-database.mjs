@@ -13,7 +13,7 @@ function target(url) {
   return { place: `${LOCAL.has(host) ? 'local' : host}:${port}/${database}`, database };
 }
 
-function appDatabaseUrls() {
+export function appDatabaseUrls() {
   const file = new URL('../../.env', import.meta.url);
   const saved = existsSync(file) ? parseEnv(readFileSync(file, 'utf8')).DATABASE_URL : undefined;
   return [process.env.DATABASE_URL, saved].filter(Boolean);

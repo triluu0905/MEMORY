@@ -5,7 +5,7 @@ import test from 'node:test';
 // A test file that no script names never runs. New file: add it to test:unit (no database) or test:db.
 const RUN_BY = ['test:unit', 'test:db', 'posttest:db'];
 // These need the app running, so they have their own scripts.
-const BY_HAND = ['ui-density.mjs', 'ui-clipped.mjs'];
+const BY_HAND = ['ui-density.mjs', 'ui-clipped.mjs', 'ui-language.mjs'];
 
 test('every test file is run by a script', async () => {
   const { scripts } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));

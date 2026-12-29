@@ -14,7 +14,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
 import { DONE, MAIN, languageProjects } from './helpers/language-data.mjs';
-import { testDatabaseUrl } from './helpers/test-database.mjs';
+import { appDatabaseUrls, checkTestDatabaseUrl } from './helpers/test-database.mjs';
 import { VIETNAMESE_PATTERNS } from './helpers/vietnamese.mjs';
 
 const root = new URL('../', import.meta.url).pathname;
@@ -42,8 +42,7 @@ const { chromium } = (() => {
 const started = execFileSync('bash', [join(root, 'scripts/test-pg14.sh'), 'start'], {
   encoding: 'utf8',
 });
-process.env.TEST_DATABASE_URL = started.match(/TEST_DATABASE_URL=(\S+)/)[1];
-const serverUrl = testDatabaseUrl();
+const serverUrl = checkTestDatabaseUrl(started.match(/TEST_DATABASE_URL=(\S+)/)[1], appDatabaseUrls());
 
 const freePort = () =>
   new Promise((resolve) => {
