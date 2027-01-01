@@ -305,7 +305,7 @@ export function noteHtml(
     const parts = (Array.isArray(p.parts) ? p.parts : [])
       .map((part) => PART_LABEL[String(part)] ?? String(part))
       .join(', ');
-    return `<div class="pa-note${unread}" data-note="${esc(note.id)}" data-goP="${esc(p.projectId)}"><span><b>${esc(p.actorName)}</b> đã sửa <b>${esc(p.projectName)}</b><br><small>${esc(p.saves)} lần lưu${parts ? ' · <span>' + esc(parts) + '</span>' : ''} · ${esc(fmt(String(p.to ?? note.created_at)))}</small></span></div>`;
+    return `<button type="button" class="pa-note${unread}" data-note="${esc(note.id)}" data-goP="${esc(p.projectId)}"><span><b>${esc(p.actorName)}</b> đã sửa <b>${esc(p.projectName)}</b><br><small>${esc(p.saves)} lần lưu${parts ? ' · <span>' + esc(parts) + '</span>' : ''} · ${esc(fmt(String(p.to ?? note.created_at)))}</small></span></button>`;
   }
   return '';
 }

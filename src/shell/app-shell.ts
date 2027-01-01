@@ -24,7 +24,7 @@ ${SIDEBAR} <div class="sidescrim" id="sidescrim"></div>
    <button class="bell" id="themeBtn" type="button" aria-label="Chuyển sang giao diện tối" title="Chuyển sang giao diện tối" aria-pressed="false">${iconSvg('moon')}</button>
    <div style="position:relative">
     <button class="bell" id="bell" aria-label="Thông báo">${iconSvg('bell')}<span class="n" id="bn" style="display:none">0</span></button>
-    <div class="npop" id="npop"></div>
+    <div class="npop" id="npop" role="region" aria-label="Thông báo"></div>
    </div>
    <div class="uname"><svg viewBox="0 0 24 24"><use href="#i-user"/></svg><span id="topName"></span></div>
   </header>

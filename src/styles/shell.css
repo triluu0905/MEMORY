@@ -113,11 +113,12 @@ a.nv{text-decoration:none}
 .bell .n{font:var(--t-caption);position:absolute;top:-2.4px;right:-2.4px;min-width:14.4px;height:14.4px;padding:0 4px;border-radius:7.2px;background:var(--rose);color:#fff;font-family:var(--mono);line-height:14.4px;border:1.6px solid var(--paper)}
 .npop{position:absolute;right:0;top:41.6px;width:256px;padding:6.4px;border-radius:11.2px;background:var(--raised);box-shadow:var(--sh2);display:none}
 .npop.on{display:block;animation:fade .15s}
-.npop h4{font:var(--t-body);font-weight:600;margin:4.8px 8px 6.4px;}
-.npop div{font:var(--t-body);display:flex;gap:8px;padding:8px;border-radius:6.4px;color:var(--muted)}
-.npop div:hover{background:var(--g50)}
-.npop div b{color:var(--ink)}
-.npop div i{flex:none;width:6.4px;height:6.4px;margin-top:4px;border-radius:50%}
+.npop :is(div,button){font:var(--t-body);display:flex;gap:8px;padding:8px;border-radius:6.4px;color:var(--muted)}
+.npop :is(div,button):hover{background:var(--g50)}
+.npop :is(div,button) b{color:var(--ink)}
+.npop :is(div,button) i{flex:none;width:6.4px;height:6.4px;margin-top:4px;border-radius:50%}
+.npop button{width:100%;border-width:0;background:none;text-align:left;cursor:pointer}
+.npop button.pa-note{border-top-width:1px}
 .uname{font:var(--t-body);display:flex;align-items:center;gap:6.4px;font-weight:600;white-space:nowrap}
 .uname svg{width:16px;height:16px;fill:var(--ink);stroke:none}
 

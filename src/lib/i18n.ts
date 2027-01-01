@@ -214,7 +214,7 @@ const patternPairs: Array<[string, string]> = [
   ['{0} biểu đồ', '{0} charts'],
   ['{0} phút trước', '{0} min ago'],
   ['{0} giờ trước', '{0} h ago'],
-  ['{0} mẫu chưa có kết quả', '{0} samples without results'],
+  ['{0} mẫu thử chưa có hiệu suất', '{0} samples without a yield'],
   ['{#1} tệp', '{#1} files'],
   ['Tối đa {#1} tệp cho mỗi kết quả', 'At most {#1} files per result'],
   ['Cập nhật {0}', 'Updated {0}'],
