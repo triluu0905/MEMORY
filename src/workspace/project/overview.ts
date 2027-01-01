@@ -1,5 +1,6 @@
 import { cardHead } from '../../ui/card-head';
 import { showDate } from '../../ui/date';
+import { feedList } from '../../ui/activity-feed';
 import { iconSvg } from '../../ui/icon';
 import { btnClass } from '../../ui/button';
 import type { Project } from '../../lib/workspace-types';
@@ -156,24 +157,7 @@ function feedBlock(p: Project, tr: Project[], max: number) {
     '<section class="card ovc tk-blk" aria-labelledby="ovh-feed">' +
     cardHead({ title: 'Hoạt động gần đây', note: 'Trong dự án này', tag: 'h2', id: 'ovh-feed' }) +
     (lg.length
-      ? '<ul class="feed">' +
-        lg
-          .map(function (l) {
-            return (
-              '<li>' +
-              esc(
-                String(l.m || '')
-                  .replace(/<\/?b>/g, '')
-                  .replace(/&lt;/g, '<')
-                  .replace(/&gt;/g, '>'),
-              ) +
-              '<span class="t">' +
-              showDate(l.t || null) +
-              '</span></li>'
-            );
-          })
-          .join('') +
-        '</ul>'
+      ? feedList(lg)
       : '<p class="mt" style="margin:0 14.4px 14.4px">Chưa có hoạt động.</p>') +
     '</section>'
   );

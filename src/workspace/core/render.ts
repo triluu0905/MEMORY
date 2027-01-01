@@ -5,7 +5,7 @@ import { drawAct, vArchive, vMenu } from '../shell/menu';
 import { vTrash } from '../trash/trash-view';
 import { vProject } from '../project/project';
 import { runCalc, vCalc } from '../calc/calc';
-import { vExport, xList, xSyncPick } from '../export/report';
+import { vExport, xHead, xList, xSyncPick } from '../export/report';
 import { paCanEdit, paWorkspaceHtml } from '../../access/project-access-ui';
 import { drawChart, vChart } from '../calc/chart';
 import { renderTree } from '../shell/sidebar';
@@ -91,6 +91,7 @@ function render() {
   if (route.v === 'export') {
     $('xinfo').textContent = xList().length + ' dự án · A4';
     xSyncPick();
+    xHead();
   }
 }
 var rz: ReturnType<typeof setTimeout> | undefined;

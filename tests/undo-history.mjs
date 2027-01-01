@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   addField,
   editField,
-  moveField,
+  moveInSteps,
   removeField,
   setFieldHidden,
   setFieldValue,
@@ -121,7 +121,7 @@ test('F13: step fields and their values undo and redo without touching other cel
   change(() => addField(step, { name: 'Tốc độ', unit: 'rpm' }, id('f2')));
   change(() => setFieldValue(trial, 'f1', '<0,5'));
   change(() => editField(data.projects[0], step, 'f1', { name: 'Thế', unit: 'V' }));
-  change(() => moveField(step, 'f2', 0));
+  change(() => moveInSteps([step], 'f2', 0));
   change(() => setFieldHidden(step, 'f1', true));
   change(() => setFieldValue(trial, 'f1', ''));
   change(() => removeField(data.projects[0], step, 'f2'));

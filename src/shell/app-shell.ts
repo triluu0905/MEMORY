@@ -1,6 +1,7 @@
 import { iconSvg } from '../ui/icon';
 import { ICON_SPRITE } from './icons';
 import { applyBackground } from './background';
+import { applyTextSize } from './text-size';
 import { bindThemeToggle } from './theme';
 import { SIDEBAR } from './sidebar-html';
 
@@ -32,6 +33,7 @@ ${SIDEBAR} <div class="sidescrim" id="sidescrim"></div>
 </div>`;
 
 export function mountAppShell(slot: HTMLElement): void {
+  applyTextSize();
   slot.outerHTML = ICON_SPRITE + APP_SHELL;
   bindThemeToggle();
   applyBackground();

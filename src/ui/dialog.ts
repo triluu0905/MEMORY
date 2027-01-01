@@ -20,8 +20,8 @@ type Options = {
   confirmLabel?: string;
 };
 
-const style = `dialog.md{border:1px solid var(--line,#dde8e4);border-radius:14px;padding:20px;max-width:420px;width:calc(100% - 32px);background:var(--raised,#fff);color:var(--ink,#0e2123);font:15px system-ui,sans-serif}
-dialog.md::backdrop{background:#0e212355}dialog.md h2{margin:0 0 8px;font-size:18px}dialog.md p{margin:0 0 12px;color:var(--muted,#59706b)}
+const style = `dialog.md{border:1px solid var(--line,#dde8e4);border-radius:14px;padding:20px;max-width:420px;width:calc(100% - 32px);background:var(--raised,#fff);color:var(--ink,#0e2123);font:calc(15px*var(--fs,1)) system-ui,sans-serif}
+dialog.md::backdrop{background:#0e212355}dialog.md h2{margin:0 0 8px;font-size:calc(18px*var(--fs,1))}dialog.md p{margin:0 0 12px;color:var(--muted,#59706b)}
 dialog.md label{display:block;margin:10px 0 4px;font-weight:600}dialog.md input{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--line,#c9d8d3);border-radius:8px;background:var(--card,#fff);color:inherit;font:inherit}
 dialog.md .row{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}dialog.md .err{color:var(--rose-t,#b3261e);margin:10px 0 0;min-height:1.2em}
 dialog.md button{padding:8px 14px;border-radius:8px;border:1px solid var(--line,#c9d8d3);background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}

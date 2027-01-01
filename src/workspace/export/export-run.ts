@@ -5,6 +5,7 @@ import { toast } from '../core/feedback';
 import { exportXlsx } from './zip-xlsx';
 import { dl } from './export-io';
 import { printReport } from './export-print';
+import { headerReady } from './report-header';
 function fname(ext: string) {
   var p = findP(XO.pid)!;
   return (
@@ -20,6 +21,17 @@ function fname(ext: string) {
       .slice(0, 40) +
     '.' +
     ext
+  );
+}
+/** The type roles as the report has them (its text size is fixed), for the PNG: its SVG is a separate document and does not see the page's tokens. */
+function roleCss() {
+  var page = getComputedStyle($('paper'));
+  return (
+    '.paper{' +
+    ['caption', 'body', 'strong', 'title', 'display']
+      .map((r) => '--t-' + r + ':' + page.getPropertyValue('--t-' + r))
+      .join(';') +
+    '}'
   );
 }
 /* -- render report to canvas via SVG foreignObject -- */
@@ -45,6 +57,7 @@ function reportCanvas(cb: (c: HTMLCanvasElement | null, err?: unknown) => void) 
     '" height="' +
     H +
     '"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>' +
+    roleCss() +
     RP_CSS +
     '</style>' +
     xml +
@@ -72,7 +85,7 @@ function reportCanvas(cb: (c: HTMLCanvasElement | null, err?: unknown) => void) 
   };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
-function doExport() {
+async function doExport() {
   var b = $('xbtn');
   if (!XO.pid) return;
   b.disabled = true;
@@ -83,6 +96,7 @@ function doExport() {
     b.innerHTML = old;
     if (m) toast(m);
   };
+  await headerReady();
   if (XO.fmt === 'xlsx') {
     exportXlsx().then(
       function () {

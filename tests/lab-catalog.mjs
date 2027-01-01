@@ -5,6 +5,8 @@ import {
   BUILT_IN_TYPES,
   filterTypes,
   isTypeName,
+  reportHeadBlock,
+  reportHeader,
   selectableTypes,
   suggestFields,
   typeAttr,
@@ -124,4 +126,41 @@ test('D4: a type name is 1 to 30 characters of text without control characters',
     ['XRD'],
   ])
     assert.equal(isTypeName(bad), false, JSON.stringify(bad));
+});
+
+const LAB = { name: 'Phòng thí nghiệm Vật liệu', parent: 'Đại học Mẫu', address: '12 đường Ví Dụ' };
+
+test('E1: a filled lab name gives the report the lab’s three texts, as typed text', () => {
+  const head = reportHeader(LAB, 'LAB-07');
+  assert.deepEqual(head, { ...LAB, own: true });
+  assert.equal(
+    reportHeadBlock(head, true),
+    '<small translate="no">Đại học Mẫu</small><b translate="no">Phòng thí nghiệm Vật liệu</b>' +
+      '<small translate="no">12 đường Ví Dụ</small><small>Báo cáo dự án</small>',
+  );
+  const bare = reportHeader({ ...LAB, parent: '', address: '' }, 'LAB-07');
+  assert.equal(
+    reportHeadBlock(bare, true),
+    '<b translate="no">Phòng thí nghiệm Vật liệu</b><small>Báo cáo dự án</small>',
+  );
+});
+
+test('E2: without a lab name the output is the exporter’s lab code alone, as before', () => {
+  for (const lab of [null, undefined, { ...LAB, name: '' }, { ...LAB, name: '  ' }]) {
+    const head = reportHeader(lab, 'LAB-07');
+    assert.deepEqual(head, { name: 'LAB-07', parent: '', address: '', own: false });
+    assert.equal(reportHeadBlock(head, true), '<b>LAB-07</b><small>Báo cáo dự án</small>');
+  }
+  assert.equal(reportHeadBlock(reportHeader(null, undefined), true), '<b>Báo cáo dự án</b>');
+});
+
+test('E3: unticking the lab hides the parent unit, the name and the address', () => {
+  assert.equal(reportHeadBlock(reportHeader(LAB, 'LAB-07'), false), '<b>Báo cáo dự án</b>');
+});
+
+test('E5: HTML in the three texts is shown as text', () => {
+  const x = '<img src=x>';
+  const html = reportHeadBlock(reportHeader({ name: x, parent: x, address: x }, ''), true);
+  assert.equal(html.includes('<img'), false);
+  assert.equal(html.split('&lt;img src=x&gt;').length, 4);
 });

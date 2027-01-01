@@ -140,6 +140,7 @@ register('addImg', (ctx) => {
     }
     if (!records.length) return;
     f.st.images.push.apply(f.st.images, records);
+    f.st.upd = Date.now();
     touch(f.p);
     logA('Tải ' + records.length + ' tệp cho mẫu <b>' + esc(f.s.code) + '</b>', f.p.id);
     save();

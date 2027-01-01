@@ -19,11 +19,11 @@ const remember = (): void => {
 };
 
 const CSS = `
-.cookie-banner{position:fixed;left:16px;right:16px;bottom:16px;z-index:80;max-width:560px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;background:var(--card,#fff);color:var(--ink,#0E2123);border:1px solid var(--line,#CBCDCF);border-radius:var(--r,11px);box-shadow:var(--sh2,0 12px 32px rgba(11,36,34,.22));font:400 13px/1.5 var(--sans,system-ui,sans-serif)}
+.cookie-banner{position:fixed;left:16px;right:16px;bottom:16px;z-index:80;max-width:560px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;background:var(--card,#fff);color:var(--ink,#0E2123);border:1px solid var(--line,#CBCDCF);border-radius:var(--r,11px);box-shadow:var(--sh2,0 12px 32px rgba(11,36,34,.22));font:400 calc(13px*var(--fs,1))/1.5 var(--sans,system-ui,sans-serif)}
 .cookie-banner p{flex:1 1 260px;margin:0}
 .cookie-banner b{font-weight:600}
 .cookie-banner a{color:inherit;text-decoration:underline;font-weight:600;white-space:nowrap}
-.cookie-banner button{flex:0 0 auto;padding:7px 16px;border:0;border-radius:8px;background:var(--g700,#2E5C57);color:#fff;font:600 13px var(--sans,system-ui,sans-serif);cursor:pointer}
+.cookie-banner button{flex:0 0 auto;padding:7px 16px;border:0;border-radius:8px;background:var(--g700,#2E5C57);color:#fff;font:600 calc(13px*var(--fs,1)) var(--sans,system-ui,sans-serif);cursor:pointer}
 .cookie-banner button:hover{background:var(--g800,#1B3F3B)}
 .cookie-banner button:focus-visible{outline:2px solid var(--cyan,#1FB5BD);outline-offset:2px}
 `;

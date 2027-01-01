@@ -193,10 +193,26 @@ window.__smoke = (async () => {
         await act('moveDown', { pid: kidB });
         record('tree', 'moveDown', order() === o0, order());
       } else record('tree', 'moveUp/moveDown', false, 'second child missing');
-      const kidRow = document.querySelector(`.tn[data-pid="${kidA}"]`);
-      if (kidRow) { const rb = document.createElement('button'); rb.dataset.act = 'renameTree'; rb.dataset.pid = kidA; kidRow.appendChild(rb); rb.click(); await wait(250); rb.remove(); }
-      record('tree', 'renameTree opens an input', !!document.querySelector('.tn input'), '');
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(150);
+      /* Through the real menu: a button planted in the row hid that Rename did nothing from the menu. */
+      const rowInput = () => document.querySelector(`#tree .tn[data-pid="${kidA}"] input`);
+      const rowName = () => document.querySelector(`#tree .tn[data-pid="${kidA}"] .nm`)?.textContent;
+      const rename = async (name, key) => {
+        await openMenu('treeMenu', { pid: kidA });
+        document.querySelector('.ctxmenu [data-act="renameTree"]')?.click();
+        await wait(250);
+        const input = rowInput();
+        if (!input) return false;
+        input.value = name;
+        input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        await wait(250);
+        return true;
+      };
+      const opened = await rename('Smoke renamed', 'Enter');
+      record('tree', 'renameTree from the menu, Enter saves', opened && rowName() === 'Smoke renamed', `input ${opened}, name ${rowName()}`);
+      await rename('Smoke dropped', 'Escape');
+      /* Redraw from the data: Escape once showed the old name while it saved the typed one. */
+      await act('toggleDone', { pid: kidA }); await act('toggleDone', { pid: kidA });
+      record('tree', 'renameTree, Escape keeps the name', !rowInput() && rowName() === 'Smoke renamed', `name ${rowName()}`);
     }
     await eff('tree', 'toggleTree');
     await eff('tree', 'toggleTree', {}, 'toggleTree back');
@@ -353,22 +369,20 @@ window.__smoke = (async () => {
     await act('pstepDown', { proc: procId, ps: lastPs });
     const psIds3 = $$('[data-act="pstepDel"]').map((x) => x.dataset.ps);
     record('process', 'pstepDown', psIds3.indexOf(lastPs) === psIds.length - 1, psIds3.join(','));
-    /* Fields of a step: add one to the first step, copy it into the new step, then take it off the first step again. */
+    /* Fields of every step: add one, check that no step lacks it, then delete it. */
     const sf = (name) => $$(`#dlg [data-sf="${name}"]`);
     const sfNames = () => $$('#dlg .sfname').map((x) => x.value);
-    await act('pstepFields', { proc: procId, ps: psIds3[0] });
+    await act('pstepFields', { proc: procId });
     sf('add')[0]?.click();
     const sfNew = $$('#dlg .sfname').pop();
     if (sfNew) sfNew.value = 'Smoke field';
     sf('done')[0]?.click();
     await wait(250);
     record('process', 'pstepFields adds a field', !!sfNew && !dialogOpen(), '');
-    await act('pstepFields', { proc: procId, ps: lastPs });
-    await act('pstepFieldsCopy', { ps: psIds3[0] });
-    record('process', 'pstepFieldsCopy copies the field', sfNames().includes('Smoke field'), sfNames().join(','));
-    sf('done')[0]?.click();
-    await wait(250);
-    await act('pstepFields', { proc: procId, ps: psIds3[0] });
+    await act('pstepFields', { proc: procId });
+    record('process', 'the new field is in every step', sfNames().includes('Smoke field') && !$$('#dlg .sfpart').length, sfNames().join(','));
+    await act('pstepFieldsCopy', { proc: procId });
+    record('process', 'pstepFieldsCopy from the same procedure adds nothing', sfNames().filter((x) => x === 'Smoke field').length === 1, sfNames().join(','));
     $$('#dlg .sfrow').find((r) => r.querySelector('.sfname').value === 'Smoke field')?.querySelector('[data-sf="del"]')?.click();
     record('process', 'a field without values can be deleted', !sfNames().includes('Smoke field'), sfNames().join(','));
     sf('done')[0]?.click();

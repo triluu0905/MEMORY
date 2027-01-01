@@ -24,6 +24,7 @@ import { concSum, condSum, imgCell, resSum } from './cells';
 import { procSel, stChip } from './process';
 import { isPresent, trialProgress } from '../../lib/trial-progress';
 import { dhead, openDlg } from '../dialogs/dialogs';
+import { stepFieldsButton } from '../dialogs/step-fields-button';
 import { grpCollapsed } from './project';
 import { grpAllKeys } from './group-collapse';
 /* ---------- output ---------- */
@@ -464,6 +465,7 @@ function wsTray(p: Project, columns: boolean): string {
   // An own layout replaces the column chooser and the row density (R9).
   const layouts = auth.features().tableLayout && viewMode(p) === 'full';
   const own = layouts && !!ownLayout(p.id);
+  const fields = stepFieldsButton(p, procSel(p), ['sm'], 'Thêm, sửa');
   return (
     '<div class="wtray" id="wsTray" role="group" aria-label="Tùy chỉnh bảng thí nghiệm">' +
     (layouts ? layoutButtons(own) : '') +
@@ -471,6 +473,9 @@ function wsTray(p: Project, columns: boolean): string {
       ? '<div class="tcols"><div class="chips" role="group" aria-label="Cột hiển thị">' +
         cols +
         '</div></div>'
+      : '') +
+    (fields
+      ? '<div class="tg"><span class="wtl">Trường của mọi bước</span>' + fields + '</div>'
       : '') +
     (own
       ? ''
@@ -551,7 +556,7 @@ function wsToolbar(p: Project) {
     (auth.features().tableLayout ? ' data-tlay="tools"' : '') +
     ' aria-expanded="' +
     !!S.open.wsTools +
-    '" aria-controls="wsTray" aria-haspopup="true" title="Chọn cột, mật độ hàng, thu phóng, vị trí quy trình">' +
+    '" aria-controls="wsTray" aria-haspopup="true" title="Chọn cột, sửa trường, mật độ hàng, thu phóng, vị trí quy trình">' +
     iconSvg('gear') +
     'Tùy chỉnh' +
     (wm !== 'sample' && hidden ? ' <small>(' + hidden + ' cột ẩn)</small>' : '') +

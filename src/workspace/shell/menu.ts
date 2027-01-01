@@ -1,4 +1,5 @@
 import { cardHead } from '../../ui/card-head';
+import { feedList } from '../../ui/activity-feed';
 import { showDate } from '../../ui/date';
 import { iconSvg } from '../../ui/icon';
 import { iptClass } from '../../ui/field';
@@ -10,7 +11,7 @@ import { S } from '../core/state';
 import { active, archived, codeOf, walk } from '../core/tree';
 import { $, emptyBlock, esc, fdate } from '../core/util';
 import { assigneesOf, taskStatus, todayLocal } from '../../lib/task-status';
-import { nextOpenStep, trialProgress } from '../../lib/trial-progress';
+import { latestOpenSample, nextOpenStep, trialProgress } from '../../lib/trial-progress';
 import { PEOPLE, loadPeople } from '../project/process';
 import type { Project } from '../../lib/workspace-types';
 /* ---------- MAIN MENU ---------- */
@@ -223,26 +224,32 @@ function vMenu() {
     .sort(function (x, y) {
       return String(y.updated || '').localeCompare(String(x.updated || ''));
     });
-  var pick: any = null;
-  running.some(function (p) {
-    return p.samples.some(function (s) {
-      var i = nextOpenStep(s);
-      if (i < 0) return false;
-      var pr = p.processes.filter(function (x) {
+  /* The sample recorded last, in any running project, not the first one in the newest project. */
+  var pick: any = null,
+    latest = latestOpenSample(
+      running.reduce(function (all: any[], p) {
+        return all.concat(p.samples);
+      }, []),
+    );
+  if (latest) {
+    var s: any = latest.sample,
+      p = running.filter(function (x) {
+        return x.samples.indexOf(s) > -1;
+      })[0],
+      steps: any[] =
+        p.processes.filter(function (x) {
           return x.id === s.processId;
-        })[0],
-        stp = pr && pr.steps[i];
-      pick = {
-        p: p,
-        s: s,
-        i: i,
-        title: (stp && stp.title) || 'Bước ' + (i + 1),
-        done: trialProgress([s]).done,
-        total: trialProgress([s]).total,
-      };
-      return true;
-    });
-  });
+        })[0]?.steps || [],
+      i = nextOpenStep(s);
+    pick = {
+      p: p,
+      s: s,
+      i: i,
+      title: (steps[i] && steps[i].title) || 'Bước ' + (i + 1),
+      done: trialProgress([s]).done,
+      total: trialProgress([s]).total,
+    };
+  }
   loadPeople();
   var tasksHtml = '';
   if (PEOPLE.me) {
@@ -301,7 +308,15 @@ function vMenu() {
   var closable = running.filter(function (p) {
     return finished(p) && paCanEdit(p.id);
   });
-  var plist = running
+  /* The project to resume is the first row; the others keep their order. */
+  var ordered = pick
+    ? [pick.p].concat(
+        running.filter(function (x) {
+          return x !== pick.p;
+        }),
+      )
+    : running;
+  var plist = ordered
     .filter(function (p, i) {
       return i < 6 || closable.indexOf(p) > -1;
     })
@@ -309,7 +324,8 @@ function vMenu() {
       var pg = trialProgress(p.samples),
         d = pg.done,
         t = pg.total,
-        close = closable.indexOf(p) > -1;
+        close = closable.indexOf(p) > -1,
+        go = !!pick && p === pick.p;
       var row =
         '<button type="button" class="rrow pr" data-goP="' +
         esc(p.id) +
@@ -318,10 +334,38 @@ function vMenu() {
         '</span><b>' +
         esc(p.name) +
         '</b><span class="rs">' +
-        (close ? 'Đã xong hết lần thử' : t ? d + '/' + t + ' lần thử xong' : 'Chưa có mẫu') +
+        (go
+          ? '<span>Mẫu ' +
+            esc(pick.s.code) +
+            '</span> · <span translate="no">' +
+            esc(pick.title) +
+            '</span> · <span>' +
+            pick.done +
+            '/' +
+            pick.total +
+            ' lần thử xong</span>'
+          : close
+            ? 'Đã xong hết lần thử'
+            : t
+              ? d + '/' + t + ' lần thử xong'
+              : 'Chưa có mẫu') +
         '</span>' +
-        iconSvg('right') +
+        (go ? '' : iconSvg('right')) +
         '</button>';
+      if (go)
+        return (
+          '<div class="rdone rgo">' +
+          row +
+          '<button type="button" ' +
+          btnClass(['pri', 'sm']) +
+          ' data-gosample="' +
+          esc(pick.s.id) +
+          '" data-pp="' +
+          esc(pick.p.id) +
+          '">Tiếp tục' +
+          iconSvg('right') +
+          '</button></div>'
+        );
       return close
         ? '<div class="rdone">' +
             row +
@@ -336,50 +380,12 @@ function vMenu() {
     })
     .join('');
   var projCard =
-    running.length > 1 || closable.length
-      ? '<div class="card">' +
-        cardHead({ title: 'Dự án đang thực hiện', note: 'Mới cập nhật xếp trước' }) +
+    '<div class="card">' +
+    (running.length
+      ? cardHead({ title: 'Dự án đang thực hiện', note: 'Dự án làm dở xếp đầu' }) +
         '<div class="resume">' +
         plist +
-        '</div></div>'
-      : '';
-  var arrow = iconSvg('right');
-  var goBody = pick
-    ? '<div class="gobody"><div class="gotxt"><div class="gop"><span class="code">' +
-      codeOf(pick.p) +
-      '</span><b>' +
-      esc(pick.p.name) +
-      '</b></div><div class="gonext"><small>Bước tiếp theo · mẫu ' +
-      esc(pick.s.code) +
-      '</small><b>' +
-      esc(pick.title) +
-      '</b></div><div class="gopb"><div class="pb"><i style="width:' +
-      (pick.total ? Math.round((pick.done / pick.total) * 100) : 0) +
-      '%;background:var(--g600)"></i></div><span class="rs">' +
-      pick.done +
-      '/' +
-      pick.total +
-      ' lần thử xong</span></div></div><button type="button" ' +
-      btnClass(['pri'], 'golink') +
-      ' data-gosample="' +
-      esc(pick.s.id) +
-      '" data-pp="' +
-      esc(pick.p.id) +
-      '">Tiếp tục' +
-      arrow +
-      '</button></div>'
-    : running.length
-      ? '<div class="gobody"><div class="gotxt"><div class="gop"><span class="code">' +
-        codeOf(running[0]) +
-        '</span><b>' +
-        esc(running[0].name) +
-        '</b></div><div class="gonext"><small>Chưa có mẫu cần làm tiếp</small><b>Thêm mẫu để bắt đầu ghi số liệu</b></div></div><button type="button" ' +
-        btnClass(['pri'], 'golink') +
-        ' data-goP="' +
-        esc(running[0].id) +
-        '">Mở dự án' +
-        arrow +
-        '</button></div>'
+        '</div>'
       : emptyBlock(
           'flask',
           'Chưa có dự án đang thực hiện',
@@ -389,7 +395,14 @@ function vMenu() {
             ' data-act="openFirst">' +
             iconSvg('plus') +
             'Tạo dự án</button>',
-        );
+        )) +
+    '</div>';
+  var feedCard = S.log.length
+    ? '<div class="card">' +
+      cardHead({ title: 'Hoạt động gần đây', note: 'Nhật ký thay đổi' }) +
+      feedList(S.log.slice(0, 5)) +
+      '</div>'
+    : '';
   /* The activity chart takes a column only when it has something to draw. */
   var actCard = wk
     ? '<div class="mmR"><div class="card">' +
@@ -404,12 +417,9 @@ function vMenu() {
     '<div class="view"><div class="mm ' +
     (wk ? 'two' : 'one') +
     '"><div class="mmL">' +
-    '<div class="card mmgo">' +
-    cardHead({ title: 'Làm tiếp', note: 'Thí nghiệm gần nhất chưa xong' }) +
-    goBody +
-    '</div>' +
-    tasksHtml +
     projCard +
+    feedCard +
+    tasksHtml +
     '</div>' +
     actCard +
     '</div></div>'

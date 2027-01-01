@@ -42,9 +42,9 @@ export interface OwnTable {
 function tableStyle({ padding, size, background, header }: Layout['table']): string[] {
   const css: string[] = [];
   if (padding !== undefined) css.push(`--tl-pad:${padding}px`);
-  // The same steps between the three sizes as the default table (11.2, 10.4, 9.6).
+  // The same steps between the three sizes as the default table (13, 12, 11).
   if (size !== undefined)
-    css.push(`--tb-head:${size + 0.8}px`, `--tb-body:${size}px`, `--tb-meta:${size - 0.8}px`);
+    css.push(`--tb-head:${size + 1}px`, `--tb-body:${size}px`, `--tb-meta:${size - 1}px`);
   if (background) css.push(`--tl-bg:${background}`, `--tl-fg:${textOn(background)}`);
   if (header) css.push(`--tl-head:${header}`, `--tl-headfg:${textOn(header)}`);
   return css;

@@ -12,6 +12,8 @@ import { S } from '../core/state';
 import { chartSVG, charts } from '../calc/chart-plot';
 import { crumb } from '../shell/topbar';
 import RP_CSS from '../../styles/report.css?raw';
+import { reportHeadBlock } from '../../lib/lab-catalog';
+import { head, headerNote, loadHeader } from './report-header';
 import { mainTable } from './report-results';
 import { styled, styleHTML } from './report-style';
 import { group, headFields, infoFields } from './report-fields';
@@ -109,6 +111,19 @@ function xPaint() {
   $('paper').innerHTML = reportHTML();
   $('xempty').innerHTML = emptyHTML();
 }
+/** Read the lab's header again and redraw what shows it (TECH.md T3). */
+function xHead() {
+  void loadHeader().then(function () {
+    var note = document.getElementById('xhead');
+    if (!note) return;
+    note.textContent = headerNote();
+    var box = document.querySelector('[data-xh="lab"]')!.closest('label')!;
+    box.querySelector('small')?.remove();
+    if (!head().name.trim())
+      box.insertAdjacentHTML('beforeend', '<small>Chưa có trong hồ sơ</small>');
+    xPaint();
+  });
+}
 function reportHTML() {
   var list = xList();
   if (!list.length) return '<p>Chưa chọn dự án.</p>';
@@ -132,10 +147,10 @@ function reportHTML() {
     : '—';
   // The header names the lab and the report, never the app.
   var shown = (k: string) => !XO.hide.includes(k);
-  var lab = shown('lab') ? (S.user.lab || '').trim() : '';
+  var top = head();
   var h =
     '<div class="rp-h"><div>' +
-    (lab ? '<b>' + esc(lab) + '</b><small>Báo cáo dự án</small>' : '<b>Báo cáo dự án</b>') +
+    reportHeadBlock(top, shown('lab')) +
     '</div>' +
     (shown('date') ? '<div class="rp-d"><span>Ngày lập</span> ' + fdate(today()) + '</div>' : '') +
     '</div>';
@@ -165,8 +180,7 @@ function reportHTML() {
           .join('') +
         '</tbody></table>';
   }
-  if ((XO.goal || '').trim())
-    h += '<h2>Mục tiêu</h2><div class="rp-tx">' + nl(XO.goal.trim()) + '</div>';
+  if ((XO.goal || '').trim()) h += '<h2>Mục tiêu</h2><div>' + nl(XO.goal.trim()) + '</div>';
   if (XO.chem) {
     var cr = chemRows(list);
     if (cr.length)
@@ -246,7 +260,7 @@ function reportHTML() {
     }
   }
   if ((XO.concl || '').trim())
-    h += '<h2>Nhận xét và kết luận</h2><div class="rp-tx">' + nl(XO.concl.trim()) + '</div>';
+    h += '<h2>Nhận xét và kết luận</h2><div>' + nl(XO.concl.trim()) + '</div>';
   if (XO.sign)
     h +=
       '<div class="rp-sg"><div><b>Người thực hiện</b><span>(Ký, ghi rõ họ tên)</span><em>' +
@@ -340,7 +354,7 @@ function reportHTML() {
   }
   h +=
     '<div class="rp-f">Xuất từ MEMORY · Dữ liệu thuộc ' +
-    esc(S.user.lab || 'phòng thí nghiệm') +
+    esc(top.name || 'phòng thí nghiệm') +
     '</div>';
   return styled(h, XO.font, XO.size);
 }
@@ -407,7 +421,9 @@ function vExport() {
     pickHTML() +
     '</div>' +
     '</div></div>' +
-    '<div class="card xgrps">' +
+    '<p class="xempty" id="xhead" role="status">' +
+    headerNote() +
+    '</p><div class="card xgrps">' +
     group(
       'body',
       'Nội dung',
@@ -424,7 +440,7 @@ function vExport() {
     group(
       'look',
       'Trình bày',
-      headFields(XO.hide, (S.user.lab || '').trim()) +
+      headFields(XO.hide, head().name.trim()) +
         '<div class="xtx">' +
         styleHTML(XO.font, XO.size) +
         '</div>',
@@ -484,6 +500,7 @@ export {
   xList,
   reportHTML,
   xPaint,
+  xHead,
   pickHTML,
   xPick,
   xSyncPick,

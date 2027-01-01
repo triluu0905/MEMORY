@@ -15,7 +15,7 @@ Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Đã xong bước 
 | `src/lib/workspace-types.ts` | sửa | Kiểu `StepField`, `fields?`, `values?` |
 | `server/workspace-validate.ts` | sửa | Từ chối trường và giá trị sai dạng hoặc quá giới hạn |
 | `server/sample-history.ts` | sửa | Ghi thay đổi giá trị theo mã trường |
-| `src/workspace/dialogs/step-fields.ts` | mới | Hộp thoại "Trường của bước" |
+| `src/workspace/dialogs/step-fields.ts` | mới | Hộp thoại "Trường của mọi bước" (D-88); HTML của từng dòng ở `step-fields-rows.ts` |
 | `src/workspace/events/actions/step-fields.ts` | mới | Các thao tác; tên bắt đầu bằng `pstep` để `archive-guard.ts` đã chặn sẵn ở dự án lưu trữ |
 | `src/workspace/project/project.ts`, `output.ts`, `process-view.ts` | sửa | Cột, ô, nút `Trường`, nút "Trường riêng" ở Tùy chỉnh |
 | `src/workspace/events/events-input.ts` | sửa | Nhập giá trị, báo "Không phải số" mà không vẽ lại bảng |

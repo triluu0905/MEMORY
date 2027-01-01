@@ -4,7 +4,7 @@ Trạng thái: chủ dự án đã duyệt (chat 2026-12-27). Đã có hộp tho
 
 ## Tóm tắt
 
-Người dùng tự thêm trường số kèm đơn vị vào một bước của quy trình, ví dụ "Điện áp (V)". Tạo một lần, mọi mẫu ở bước đó có ô để điền. Mỗi trường là một cột trong bảng Thí nghiệm.
+Người dùng tự thêm trường số kèm đơn vị vào quy trình, ví dụ "Điện áp (V)". Tạo một lần, mọi bước và mọi mẫu đều có ô để điền (D-88; trước đó mỗi bước có trường riêng). Mỗi trường là một cột trong bảng Thí nghiệm.
 
 ## Câu hỏi
 
@@ -14,7 +14,7 @@ Chủ dự án đã chọn ngày 2026-12-27:
 |---|---|---|
 | D1 | Trường hiện ở đâu | Mỗi trường một cột |
 | D2 | Ai thêm, sửa, ẩn | Ai sửa được dự án |
-| D3 | Dùng lại thế nào | Chép từ bước khác trong dự án; nhân bản quy trình mang trường theo |
+| D3 | Dùng lại thế nào | Chép từ quy trình khác trong dự án (D-88); nhân bản quy trình mang trường theo |
 | D4 | Kiểu trường bản đầu | Chỉ số kèm đơn vị |
 
 Chủ dự án duyệt cả bốn đề xuất ngày 2026-12-27:
@@ -29,9 +29,9 @@ Chủ dự án duyệt cả bốn đề xuất ngày 2026-12-27:
 ## Phạm vi
 
 Trong phạm vi:
-- Thêm, đổi tên, ẩn, hiện lại, xóa trường của một bước.
+- Thêm, đổi tên, ẩn, hiện lại, xóa trường cho mọi bước của quy trình cùng lúc.
 - Kéo thả để đổi thứ tự trường.
-- Chép trường từ bước khác trong cùng dự án.
+- Chép trường từ quy trình khác trong cùng dự án.
 - Nhập giá trị ở kiểu "Đầy đủ"; xem ở "Tóm tắt", "Theo mẫu" và tab Output.
 - Xuất CSV, XLSX, báo cáo; dán từ Excel; lịch sử mẫu.
 - Tiếng Việt và tiếng Anh.
@@ -102,34 +102,35 @@ Trạng thái được lưu (`hidden`). "Có giá trị" được tính khi mở
 
 ### 1. Bảng Thí nghiệm, kiểu "Đầy đủ"
 
-Cột trường nằm giữa "Kết quả" và "Hình ảnh". Nút `Trường` nằm ở đầu mỗi bước.
+Cột trường nằm giữa "Kết quả" và "Hình ảnh". Nút `Thêm, sửa` ở dòng "Trường của mọi bước" trong khung "Tùy chỉnh", ngay dưới phần chọn cột. Ô xám chỉ còn ở dự án cũ có trường chưa đủ mọi bước.
 
 ```text
 | Mã mẫu | … | Kết quả   | Điện áp (V) | Độ nhớt (cP) | Hình ảnh | Ghi chú |
-| ▾ Bước 1 · Điện phân   1/2 mẫu thử   [+] [Trường]                       |
+| ▾ Bước 1 · Điện phân   1/2 mẫu thử   [+]                                |
 | A1     | … | m1 2,04 g | [ 12      ] | ░░░░░░░░░░░░ |          |         |
 | A2     | … |           | [         ] | ░░░░░░░░░░░░ |          |         |
-| ▾ Bước 2 · Đo          0/1 mẫu thử   [+] [Trường]                       |
+| ▾ Bước 2 · Đo          0/1 mẫu thử   [+]                                |
 | B1     | … |           | ░░░░░░░░░░░ | [ <0,5     ] |          |         |
                                          Không phải số
 ```
 
 | Trạng thái | Người dùng thấy |
 |---|---|
-| Trống | Không bước nào có trường: không có cột mới, bảng như hiện nay. Chỉ thêm nút `Trường` |
+| Trống | Không bước nào có trường: không có cột mới, bảng như hiện nay |
 | Có dữ liệu | Ô nhập ngay trong bảng, không mở hộp thoại |
 | Lỗi | Chữ không phải số: dòng "Không phải số" dưới ô, giá trị vẫn được lưu |
-| Chỉ xem | Không có nút `Trường`; ô là chữ, không nhập được |
+| Chỉ xem | Không có dòng "Trường của mọi bước" và nút `Trường`; ô là chữ, không nhập được |
 
-### 2. Hộp thoại "Trường của bước"
+### 2. Hộp thoại "Trường của mọi bước"
 
-Mở từ nút `Trường` ở bảng Thí nghiệm hoặc ở dòng bước trong tab Quy trình.
+Mở từ "Tùy chỉnh" → `Thêm, sửa` ở bảng Thí nghiệm, hoặc từ nút `Trường` ở cuối danh sách bước trong tab Quy trình. Mỗi thay đổi áp dụng cho mọi bước của quy trình đang chọn.
 
 ```text
-Trường của bước 1 · Điện phân                         [x]
+Trường của mọi bước                                   [x]
  ⠿ [Điện áp        ]  [V   ]  2 giá trị        [Ẩn]
  ⠿ [Lưu lượng      ]  [mL/min]  chưa có        [Xóa]
- [+ Thêm trường]   [Chép từ bước khác ▾]
+    Mới có ở 1/3 bước
+ [+ Thêm trường]   [Đưa đủ vào mọi bước]   [Chép từ quy trình khác ▾]
  Đã ẩn (1)
     Dòng điện (A)   5 giá trị              [Hiện lại]
                                                [Xong]
@@ -137,18 +138,19 @@ Trường của bước 1 · Điện phân                         [x]
 
 | Trạng thái | Người dùng thấy |
 |---|---|
-| Trống | "Bước này chưa có trường riêng." và hai nút Thêm, Chép |
+| Trống | "Chưa có trường nào. Trường thêm ở đây có ở mọi bước." và nút Thêm; nút Chép khi quy trình khác có trường |
 | Có dữ liệu | Danh sách theo thứ tự cột; đơn vị bị khóa khi trường đã có giá trị |
+| Trường cũ chưa đủ mọi bước | Dòng "Mới có ở 1/3 bước" và nút "Đưa đủ vào mọi bước" |
 | Lỗi | Tên trống, trùng tên hoặc quá giới hạn: báo ngay dưới dòng đó, dòng đó chưa được lưu |
 | Chỉ xem | Không mở được |
 
 ## Ví dụ
 
-Lab có quy trình "Mạ điện" gồm bước 1 Điện phân và bước 2 Đo. Lan có quyền sửa dự án. Ở bước 1, Lan bấm `Trường`, thêm "Điện áp", đơn vị "V". Cột "Điện áp (V)" hiện ra, A1 và A2 có ô trống. Lan gõ 12 và 15.
+Lab có quy trình "Mạ điện" gồm bước 1 Điện phân và bước 2 Đo. Lan có quyền sửa dự án. Lan mở "Tùy chỉnh", bấm `Thêm, sửa`, thêm "Điện áp", đơn vị "V". Cột "Điện áp (V)" hiện ra, mọi mẫu ở cả hai bước có ô trống. Ở bước 1, Lan gõ 12 và 15.
 
-Lan mở bước 2, chọn "Chép từ bước khác", chọn bước 1. "Điện áp (V)" có ở bước 2 và dùng chung cột, nhưng ô ở bước 2 trống vì chỉ chép trường, không chép số.
+Lan thêm bước 3. Bước này có sẵn ô "Điện áp (V)", chưa có số.
 
-Tuần sau lab không đo điện áp ở bước 1 nữa. Lan bấm Ẩn. Cột vẫn còn vì bước 2 đang dùng; ô ở bước 1 thành nền xám. Lan bấm Hiện lại thì 12 và 15 trở về.
+Tuần sau lab không đo điện áp nữa. Lan bấm Ẩn. Cột biến mất ở mọi bước. Lan bấm Hiện lại thì 12 và 15 trở về.
 
 ---
 
@@ -158,15 +160,17 @@ Tuần sau lab không đo điện áp ở bước 1 nữa. Lan bấm Ẩn. Cột
 
 | ID | Khi | Thì |
 |---|---|---|
-| R1 | Thêm trường | Mọi mẫu có ở bước đó có ô trống, kể cả mẫu thêm sau |
+| R1 | Thêm trường | Mọi bước của quy trình có trường đó; mọi mẫu có ô trống, kể cả mẫu thêm sau. Một bước không nhận được thì không bước nào thay đổi |
+| R1a | Thêm hoặc nhập bước mới | Bước mới nhận các trường đang hiện ở mọi bước |
+| R1b | Trường cũ chưa đủ mọi bước | Không tự sửa. "Đưa đủ vào mọi bước" thêm vào bước còn thiếu và hiện lại ở bước đang ẩn; giá trị cũ giữ nguyên. Báo số trường không đưa được vì trùng tên hoặc bước đã đủ 20 |
 | R2 | Dựng cột | Theo Q1 và Q2. Thứ tự: theo bước, rồi theo thứ tự trường trong bước. Cột chung đứng ở vị trí của bước đầu tiên có nó |
 | R3 | So tên trường | Không phân biệt hoa thường, bỏ dấu cách thừa. Trong một bước không có hai trường trùng tên, kể cả trường đã ẩn |
 | R4 | Nhập số | Nhận dấu phẩy hoặc dấu chấm thập phân, số âm và số 0. Lưu đúng chữ đã gõ (Q3) |
 | R5 | Đổi tên | Giá trị giữ nguyên; tên mới hiện ở mọi nơi |
 | R6 | Đổi đơn vị | Chỉ khi chưa có giá trị (Q4) |
-| R7 | Đổi thứ tự | Kéo tay nắm trong hộp thoại, hoặc dùng phím mũi tên khi tay nắm đang được chọn |
+| R7 | Đổi thứ tự | Kéo tay nắm trong hộp thoại, hoặc dùng phím mũi tên khi tay nắm đang được chọn. Thứ tự đổi ở mọi bước |
 | R8 | Ẩn | Trường không hiện ở bảng, Output, tệp xuất và danh sách dán. Lịch sử mẫu vẫn giữ |
-| R9 | Chép từ bước khác | Chép tên và đơn vị của mọi trường đang dùng, không chép giá trị. Bỏ qua trường trùng tên và báo số trường đã bỏ qua. Sau khi chép, hai trường độc lập |
+| R9 | Chép từ quy trình khác | Chép tên và đơn vị của mọi trường đang dùng vào mọi bước, không chép giá trị. Bỏ qua trường trùng tên và báo số trường đã bỏ qua. Sau khi chép, hai trường độc lập |
 | R10 | Nhân bản quy trình | Bản sao có cùng trường, kể cả trường đã ẩn, không có giá trị |
 | R11 | Dán mẫu đã sao chép | Giá trị đi theo khi bước đích có trường cùng tên và cùng đơn vị. Giá trị còn lại không dán và thông báo nêu số lượng |
 | R12 | Lần thử đã Xong | Khóa ô như các ô khác. Vẫn được thêm hoặc ẩn trường của bước |

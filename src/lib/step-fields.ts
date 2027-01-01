@@ -12,6 +12,7 @@ export const FIELD_UNIT_MAX = 20;
 export const FIELD_VALUE_MAX = 40;
 
 type StepLike = Pick<ProcessStep, 'fields'>;
+type Step = Pick<ProcessStep, 'id' | 'fields'>;
 type TrialLike = Pick<TrialStep, 'values'>;
 type NewId = () => string;
 
@@ -74,8 +75,7 @@ export function addField(step: StepLike, draft: Draft, newId: NewId): FieldError
   return null;
 }
 
-/** Rename, or change the unit while no trial has a value (R5, R6). On an error nothing changes. */
-export function editField(
+function editError(
   project: ProjectLike,
   step: StepLike,
   id: string,
@@ -85,7 +85,19 @@ export function editField(
   if (!field) return 'missing';
   const error = draftError(step, draft, id);
   if (error) return error;
-  if (tidy(draft.unit) !== field.unit && countValues(project, id)) return 'unit-locked';
+  return tidy(draft.unit) !== field.unit && countValues(project, id) ? 'unit-locked' : null;
+}
+
+/** Rename, or change the unit while no trial has a value (R5, R6). On an error nothing changes. */
+export function editField(
+  project: ProjectLike,
+  step: StepLike,
+  id: string,
+  draft: Draft,
+): FieldError | null {
+  const error = editError(project, step, id, draft);
+  if (error) return error;
+  const field = fieldsOf(step).find((f) => f.id === id)!;
   field.name = tidy(draft.name);
   field.unit = tidy(draft.unit);
   return null;
@@ -108,16 +120,6 @@ export function setFieldHidden(step: StepLike, id: string, hidden: boolean): Fie
   if (hidden) field.hidden = true;
   else delete field.hidden;
   return null;
-}
-
-/** Move a field to a place among the active fields (R7). Hidden fields keep their places. False when nothing moved. */
-export function moveField(step: StepLike, id: string, to: number): boolean {
-  const active = activeFields(step);
-  const from = active.findIndex((f) => f.id === id);
-  if (from < 0 || to < 0 || to >= active.length || to === from) return false;
-  active.splice(to, 0, active.splice(from, 1)[0]);
-  step.fields = fieldsOf(step).map((f) => (f.hidden ? f : active.shift()!));
-  return true;
 }
 
 /* ---------- values ---------- */
@@ -180,10 +182,14 @@ export interface FieldColumn {
 }
 
 /** Columns for the open steps, in step order then field order; same name and unit share one column (R2). */
-export function fieldColumns(openSteps: Pick<ProcessStep, 'id' | 'fields'>[]): FieldColumn[] {
+export function fieldColumns(openSteps: Step[]): FieldColumn[] {
+  return groupFields(openSteps, activeFields);
+}
+
+function groupFields(steps: Step[], pick: (step: Step) => StepField[]): FieldColumn[] {
   const columns = new Map<string, FieldColumn>();
-  for (const step of openSteps) {
-    for (const field of activeFields(step)) {
+  for (const step of steps) {
+    for (const field of pick(step)) {
       // The server accepts two equal names in one step; each still gets its own column so no value is out of sight.
       let key = '';
       for (let n = 0; !key || columns.get(key)?.fields.has(step.id); n++)
@@ -202,24 +208,170 @@ export function fieldColumns(openSteps: Pick<ProcessStep, 'id' | 'fields'>[]): F
   return [...columns.values()];
 }
 
+/* ---------- one field on every step of a procedure (D-88) ---------- */
+
+/** The same field (name and unit) across the steps of one procedure. The dialog shows one row for each. */
+export interface SharedField extends FieldColumn {
+  /** The field id in the first step that has it. */
+  id: string;
+  /** Number of steps that show it. 0 means hidden; fewer than all steps means gray cells in the table. */
+  shown: number;
+}
+
+export function sharedFields(steps: Step[]): SharedField[] {
+  return groupFields(steps, fieldsOf).map((c) => ({
+    ...c,
+    id: [...c.fields.values()][0],
+    shown: steps.filter((s) => activeFields(s).some((f) => f.id === c.fields.get(s.id))).length,
+  }));
+}
+const shownFields = (steps: Step[]) => sharedFields(steps).filter((f) => f.shown);
+
+/** The steps that have the field, each with its own field id. Empty when the field is gone. */
+function holders(steps: Step[], id: string): [Step, string][] {
+  const fields = sharedFields(steps).find((f) => f.id === id)?.fields;
+  return fields ? steps.filter((s) => fields.has(s.id)).map((s) => [s, fields.get(s.id)!]) : [];
+}
+
+/** Values of the field in all steps, counted as in `countValues`. */
+export function countShared(project: ProjectLike, field: FieldColumn): number {
+  return [...field.fields.values()].reduce((n, id) => n + countValues(project, id), 0);
+}
+
+/* Each change below is checked on every step first, so an error leaves all steps as they were. */
+
+export function addToSteps(steps: Step[], draft: Draft, newId: NewId): FieldError | null {
+  if (!steps.length) return 'missing';
+  for (const step of steps) {
+    const error = fieldsOf(step).length >= FIELDS_MAX ? 'full' : draftError(step, draft);
+    if (error) return error;
+  }
+  for (const step of steps) addField(step, draft, newId);
+  return null;
+}
+
+export function editInSteps(
+  project: ProjectLike,
+  steps: Step[],
+  id: string,
+  draft: Draft,
+): FieldError | null {
+  const all = holders(steps, id);
+  if (!all.length) return 'missing';
+  for (const [step, own] of all) {
+    const error = editError(project, step, own, draft);
+    if (error) return error;
+  }
+  for (const [step, own] of all) editField(project, step, own, draft);
+  return null;
+}
+
+export function removeFromSteps(
+  project: ProjectLike,
+  steps: Step[],
+  id: string,
+): FieldError | null {
+  const all = holders(steps, id);
+  if (!all.length) return 'missing';
+  if (all.some(([, own]) => countValues(project, own))) return 'in-use';
+  for (const [step, own] of all) removeField(project, step, own);
+  return null;
+}
+
+export function hideInSteps(steps: Step[], id: string, hidden: boolean): FieldError | null {
+  const all = holders(steps, id);
+  if (!all.length) return 'missing';
+  for (const [step, own] of all) setFieldHidden(step, own, hidden);
+  return null;
+}
+
+/** Put the shown fields of each step in the order of `keys`. Hidden fields keep their places. */
+function arrange(steps: Step[], keys: string[]): void {
+  const shared = shownFields(steps);
+  for (const step of steps) {
+    const place = (f: StepField) =>
+      keys.indexOf(shared.find((x) => x.fields.get(step.id) === f.id)!.key);
+    const active = activeFields(step).sort((a, b) => place(a) - place(b));
+    if (active.length) step.fields = fieldsOf(step).map((f) => (f.hidden ? f : active.shift()!));
+  }
+}
+
+/**
+ * Move a field to a place among the shown fields (R7). False, with nothing changed, when it did not move:
+ * the place is not valid, or a field that only some steps have makes that order impossible.
+ */
+export function moveInSteps(steps: Step[], id: string, to: number): boolean {
+  const order = shownFields(steps);
+  const from = order.findIndex((f) => f.id === id);
+  if (from < 0 || to < 0 || to >= order.length || to === from) return false;
+  order.splice(to, 0, order.splice(from, 1)[0]);
+  const keys = order.map((f) => f.key);
+  const next = steps.map((s) => ({ ...s }));
+  arrange(next, keys);
+  if (shownFields(next).some((f, i) => f.key !== keys[i])) return false;
+  steps.forEach((s, i) => {
+    if (s.fields) s.fields = next[i].fields;
+  });
+  return true;
+}
+
+/**
+ * Give every step the fields that only some steps show, so the table has no gray cells. A field is skipped
+ * whole when a step is full or already uses its name with another unit.
+ */
+export function spreadFields(steps: Step[], newId: NewId): { added: number; skipped: number } {
+  const order = shownFields(steps);
+  let added = 0;
+  let skipped = 0;
+  for (const field of order) {
+    if (field.shown === steps.length) continue;
+    const without = steps.filter((s) => !field.fields.has(s.id));
+    const blocked = without.some(
+      (s) =>
+        fieldsOf(s).length >= FIELDS_MAX || fieldsOf(s).some((f) => sameName(f.name, field.name)),
+    );
+    if (blocked) {
+      skipped++;
+      continue;
+    }
+    hideInSteps(steps, field.id, false);
+    for (const step of without) addField(step, field, newId);
+    added++;
+  }
+  if (added)
+    arrange(
+      steps,
+      order.map((f) => f.key),
+    );
+  return { added, skipped };
+}
+
+/** Fields for a step added to a procedure: those every step shows. Undefined when there are none. */
+export function fieldsForNewStep(steps: Step[], newId: NewId): StepField[] | undefined {
+  const fields = shownFields(steps).filter((f) => f.shown === steps.length);
+  return fields.length
+    ? fields.map((f) => ({ id: newId(), name: f.name, unit: f.unit }))
+    : undefined;
+}
+
 /* ---------- copy ---------- */
 
 export type CopyResult = { ok: true; added: number; skipped: number } | { ok: false };
 
 /**
- * Copy the active fields of another step, without values (R9). Names already in the target are skipped.
- * When the result would pass the limit, nothing is copied and `ok` is false.
+ * Copy the shown fields of another procedure to every step, without values (R9). Names already used in any
+ * step are skipped. When a step would pass the limit, nothing is copied and `ok` is false.
  */
-export function copyFields(from: StepLike, to: StepLike, newId: NewId): CopyResult {
-  const next = [...fieldsOf(to)];
-  const source = activeFields(from);
-  for (const f of source)
-    if (!next.some((x) => sameName(x.name, f.name)))
-      next.push({ id: newId(), name: f.name, unit: f.unit });
-  if (next.length > FIELDS_MAX) return { ok: false };
-  const added = next.length - fieldsOf(to).length;
-  if (added) to.fields = next;
-  return { ok: true, added, skipped: source.length - added };
+export function copyToSteps(from: Step[], to: Step[], newId: NewId): CopyResult {
+  const source = shownFields(from);
+  const fresh = source.filter(
+    (f, i) =>
+      source.findIndex((x) => sameName(x.name, f.name)) === i &&
+      !to.some((s) => fieldsOf(s).some((x) => sameName(x.name, f.name))),
+  );
+  if (to.some((s) => fieldsOf(s).length + fresh.length > FIELDS_MAX)) return { ok: false };
+  for (const f of fresh) addToSteps(to, f, newId);
+  return { ok: true, added: fresh.length, skipped: source.length - fresh.length };
 }
 
 /** Fields for a cloned step: all of them, hidden ones too, with new ids (R10). Undefined when there are none. */

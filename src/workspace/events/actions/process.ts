@@ -1,5 +1,5 @@
 import { btnClass } from '../../../ui/button';
-import { cloneFields } from '../../../lib/step-fields';
+import { cloneFields, fieldsForNewStep } from '../../../lib/step-fields';
 import { register } from '.';
 import type { FreeFlow, Process, ProcessStep, Sample } from '../../../lib/workspace-types';
 import { trashDelete } from '../../trash/trash-ops';
@@ -350,7 +350,15 @@ register('pstepAdd', (ctx) => {
     var pa = p && procById(p, b.dataset.proc);
     if (!pa) return;
 
-    pa.steps.push({ id: uid(), title: '', assigneeIds: [], due: null, taskNote: '' });
+    const fields = fieldsForNewStep(pa.steps, uid);
+    pa.steps.push({
+      id: uid(),
+      title: '',
+      assigneeIds: [],
+      due: null,
+      taskNote: '',
+      ...(fields ? { fields } : {}),
+    });
     procSamples(p, pa).forEach(function (sm: Sample) {
       sm.steps.push(step({ chems: [chem('', '', 'g')], skip: true }));
     });

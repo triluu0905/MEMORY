@@ -37,11 +37,12 @@
   };
   let last = performance.now();
   let queued = false;
-  // Until the page has loaded and gone quiet it shows its raw HTML, which the app is still translating.
+  // Every page starts as Vietnamese HTML. The app sets lang to "en" when its first translation is done.
+  // A page that never gets there is reported by the crawler ("opened in vi").
   let ready = false;
   addEventListener('load', () => {
     const wait = setInterval(() => {
-      if (performance.now() - last > 80) {
+      if (document.documentElement.lang === 'en' && performance.now() - last > 80) {
         clearInterval(wait);
         ready = true;
       }
@@ -70,8 +71,30 @@
 
   /* Everything a user can press now. The key ignores numbers, so ten equal rows count as one button. */
   const SHELL = '#side,.side,.sidebar,aside,header,.topbar';
+  /* Some buttons appear only while the mouse is over their row. The style sheets say which: every rule that shows
+   * something on hover. Without this, a whole menu (rename, archive, delete a project) was never opened. */
+  const onHover = () => {
+    const out = [];
+    const walk = (rules) => {
+      for (const rule of rules) {
+        if (rule.selectorText?.includes(':hover') && !['', 'none'].includes(rule.style.display))
+          out.push(rule.selectorText.replace(/:hover|:focus-within/g, ''));
+        else if (rule.cssRules?.length) walk(rule.cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      try {
+        walk(sheet.cssRules);
+      } catch {
+        // A style sheet from another site cannot be read.
+      }
+    }
+    return out.join(',');
+  };
+  const shown = (el) => !!el?.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
   const pressable = () => {
     const out = [];
+    const hover = onHover();
     for (const el of document.querySelectorAll(
       'button,summary,[role="button"],[role="tab"],[role="menuitem"],[data-act]',
     )) {
@@ -79,8 +102,7 @@
         el.disabled ||
         el.closest(MEANT) ||
         el.matches('input,select,textarea') ||
-        !el.getClientRects().length ||
-        getComputedStyle(el).visibility === 'hidden'
+        !(shown(el) || (hover && shown(el.closest(hover)?.parentElement)))
       )
         continue;
       if (el.matches('a[href]') && !el.dataset.act) continue;

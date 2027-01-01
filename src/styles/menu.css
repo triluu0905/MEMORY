@@ -2,25 +2,25 @@
 .hello{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:20.8px 22.4px;border-radius:14.4px;overflow:hidden;color:#fff;background:linear-gradient(115deg,var(--g900) 0%,var(--g700) 55%,#347C78 100%);box-shadow:0 14.4px 32px rgba(27,63,59,.25)}
 .hello svg.mol{position:absolute;right:208px;top:-32px;width:336px;height:192px;opacity:.16;pointer-events:none}
 .hello .tagm{color:#9CCBC0}
-.hello h1{margin:4.8px 0 4.8px;font-family:var(--head);font-size:24px;font-weight:700;letter-spacing:-.01em}
-.hello p{margin:0;color:#CFE5DF;font-size:10.8px;max-width:448px}
-.hello .meta{position:relative;display:flex;gap:17.6px;font-family:var(--sans);font-size:8.8px;color:#9CCBC0;text-align:right}
-.hello .meta b{display:block;font-family:var(--head);font-size:17.6px;color:#fff;font-weight:600;margin-top:1.6px}
+.hello h1{margin:4.8px 0 4.8px;font-family:var(--head);font-size:calc(24px*var(--fs));font-weight:700;letter-spacing:-.01em}
+.hello p{margin:0;color:#CFE5DF;font-size:calc(10.8px*var(--fs));max-width:448px}
+.hello .meta{position:relative;display:flex;gap:17.6px;font-family:var(--sans);font-size:calc(8.8px*var(--fs-sm));color:#9CCBC0;text-align:right}
+.hello .meta b{display:block;font-family:var(--head);font-size:calc(17.6px*var(--fs));color:#fff;font-weight:600;margin-top:1.6px}
 .mm{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:17.6px}
 .mmL{display:flex;flex-direction:column;gap:17.6px;min-width:0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14.4px}
 .el{position:relative;padding:12.8px 14.4px 12.8px;border-radius:12.8px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);overflow:hidden;transition:transform .25s,box-shadow .25s}
 .el:hover{transform:translateY(-2.4px);box-shadow:0 14.4px 28.8px rgba(var(--shade),.12)}
-.el .z{position:absolute;top:11.2px;left:14.4px;font-family:var(--sans);font-size:8.8px;color:var(--soft)}
-.el .sym{position:absolute;top:8px;right:11.2px;display:grid;place-items:center;width:35.2px;height:35.2px;border-radius:8px;font-family:var(--head);font-weight:700;font-size:13.6px}
+.el .z{position:absolute;top:11.2px;left:14.4px;font-family:var(--sans);font-size:calc(8.8px*var(--fs-sm));color:var(--soft)}
+.el .sym{position:absolute;top:8px;right:11.2px;display:grid;place-items:center;width:35.2px;height:35.2px;border-radius:8px;font-family:var(--head);font-weight:700;font-size:calc(13.6px*var(--fs))}
 .el .sym svg{width:20.8px;height:20.8px}
-.el .v{margin-top:20.8px;font-family:var(--head);font-size:32px;font-weight:600;line-height:1;letter-spacing:-.02em}
+.el .v{margin-top:20.8px;font-family:var(--head);font-size:calc(32px*var(--fs));font-weight:600;line-height:1;letter-spacing:-.02em}
 .el.no-z .v{margin-top:6.4px}
-.el .lb{margin-top:6.4px;font-size:10.4px;font-weight:500;color:var(--muted)}
+.el .lb{margin-top:6.4px;font-size:max(9.6px,10.4px*var(--fs));font-weight:500;color:var(--muted)}
 .el .ft span:first-child{font-weight:600;letter-spacing:.06em}
 .el .pb{height:3.2px;margin-top:11.2px;border-radius:1.6px;background:var(--line2);overflow:hidden}
 .el .pb i{display:block;height:100%;border-radius:1.6px;transform-origin:left;animation:grow 1.1s cubic-bezier(.2,.7,.2,1) .2s backwards}
-.el .ft{display:flex;justify-content:space-between;margin-top:6.4px;font-family:var(--sans);font-size:8.4px;color:var(--soft)}
+.el .ft{display:flex;justify-content:space-between;margin-top:6.4px;font-family:var(--sans);font-size:calc(8.4px*var(--fs-sm));color:var(--soft)}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .charts{display:grid;grid-template-columns:1.25fr 1fr;gap:14.4px}
 .chart{padding:3.2px 9.6px 9.6px 4.8px;position:relative}
@@ -30,7 +30,7 @@
 .tip{position:absolute;pointer-events:none;padding:5.6px 8px;border-radius:6.4px;background:var(--ink);color:var(--paper);font:var(--t-caption);opacity:0;transform:translate(-50%,-115%);transition:opacity .12s;white-space:nowrap;z-index:2}
 .tip.on{opacity:1}
 .hb{display:flex;flex-direction:column;gap:9.6px;padding:12.8px 16px 16px}
-.hb .r{display:grid;grid-template-columns:96px 1fr 41.6px;align-items:center;gap:8px;font-size:10px}
+.hb .r{display:grid;grid-template-columns:96px 1fr 41.6px;align-items:center;gap:8px;font-size:max(9.6px,10px*var(--fs))}
 .hb .r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 .hb .r .tr{height:8px;border-radius:4px;background:var(--line2);overflow:hidden}
 .hb .r .tr i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--g500),var(--g700));transform-origin:left;animation:grow 1s cubic-bezier(.2,.7,.2,1) backwards}
@@ -49,18 +49,18 @@
 .tile .go{position:absolute;right:11.2px;top:12.8px;z-index:1;width:17.6px;height:17.6px;color:#BFE8E3;opacity:.7;transition:transform .2s,opacity .2s}
 .tile:hover .go{transform:translateX(2.4px);opacity:1}
 .tile>span{position:relative;z-index:1}
-.tile b{display:block;font-family:var(--head);font-size:12.8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:1.15}
-.tile small{display:block;font-family:var(--sans);font-size:8.8px;color:#A9CFC7;margin-top:3.2px;font-weight:400}
+.tile b{display:block;font-family:var(--head);font-size:calc(12.8px*var(--fs));font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:1.15}
+.tile small{display:block;font-family:var(--sans);font-size:calc(8.8px*var(--fs-sm));color:#A9CFC7;margin-top:3.2px;font-weight:400}
 .tile.alt{background:linear-gradient(150deg,var(--g800),var(--g600))}
 .tile.more{background:var(--card);color:var(--gt);border:1.2px dashed var(--g200);box-shadow:none}
 .tile.more svg{color:var(--gt2)}
 .tile.more small{color:var(--soft)}
 .tile.more::after{display:none}
 .feed{list-style:none;margin:0;padding:9.6px 14.4px 14.4px;display:flex;flex-direction:column;gap:1.6px}
-.feed li{position:relative;padding:6.4px 0 6.4px 16px;font-size:10px;color:var(--muted);border-left:1px solid var(--line);margin-left:3.2px}
+.feed li{position:relative;padding:6.4px 0 6.4px 16px;font:var(--t-body);color:var(--muted);border-left:1px solid var(--line);margin-left:3.2px}
 .feed li::before{content:"";position:absolute;left:-4px;top:9.6px;width:7.2px;height:7.2px;border-radius:50%;background:var(--card);border:1.6px solid var(--g500)}
 .feed b{color:var(--ink);font-weight:600}
-.feed .t{display:block;font-family:var(--sans);font-size:8.4px;color:var(--soft);margin-top:1.6px}
+.feed .t{display:block;font:var(--t-caption);color:var(--soft);margin-top:1.6px}
 .mm .card>.mt{padding:9.6px 16px 14.4px}
 .resume{display:flex;flex-direction:column;padding:4.8px 8px 9.6px}
 .rrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto 14.4px;align-items:center;gap:9.6px;padding:9.6px 8px;border:0;border-radius:8px;background:none;text-align:left;font:var(--t-body);color:var(--ink);cursor:pointer}
@@ -70,23 +70,10 @@
 .rrow .rd{font:var(--t-caption);color:var(--soft)}
 .rrow svg.i{width:12.8px;height:12.8px;color:var(--soft)}
 /* Archive list: full width like Trash. The table itself is `.rowtbl` in project-tools.css. */
-.arch .ptools>.ipt{width:240px}.ovt td.agh{background:var(--g50);color:var(--muted);font-size:10px;font-weight:700}
+.arch .ptools>.ipt{width:240px}.ovt td.agh{background:var(--g50);color:var(--muted);font-size:max(9.6px,10px*var(--fs));font-weight:700}
 @media(max-width:640px){.rrow{grid-template-columns:auto minmax(0,1fr) 14.4px}.rrow .rs,.rrow .rd{display:none}}
 @media(max-width:640px){.arch .ptools,.arch .ptools>.ipt{width:100%}}
 .mm.one{grid-template-columns:minmax(0,1fr)}
-.mmgo .gobody{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:6px 20px 18px}
-.mmgo .gotxt{min-width:0;flex:1;display:flex;flex-direction:column;gap:10px}
-.mmgo .gop{display:flex;align-items:center;gap:8px;min-width:0;font:var(--t-body);color:var(--muted)}
-.mmgo .gop b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:600}
-.mmgo .gonext small{display:block;font:var(--t-caption);color:var(--soft)}
-.mmgo .gonext b{display:block;margin-top:2px;font:var(--t-title);letter-spacing:-.01em}
-.mmgo .gopb{display:flex;align-items:center;gap:10px;max-width:420px}
-.mmgo .gopb .pb{flex:1;height:4px;border-radius:2px;background:var(--line2);overflow:hidden}
-.mmgo .gopb .pb i{display:block;height:100%;border-radius:2px}
-.mmgo .gopb .rs{font:var(--t-caption);color:var(--muted);white-space:nowrap}
-.mmgo .golink{flex:none;padding:10px 18px;font:var(--t-body);font-weight:600}
-.mmgo .resume{border-top:1px solid var(--line);padding-top:8px}
-@media(max-width:640px){.mmgo .gobody{flex-direction:column;align-items:stretch;gap:14px;padding:4px 14px 14px}.mmgo .golink{justify-content:center}}
 .mmtasks{display:grid;grid-template-columns:1fr 1fr;gap:14.4px}
 .mmtasks.one{grid-template-columns:minmax(0,1fr)}
 .mmtask .trows{display:flex;flex-direction:column;padding:2px 8px 8px}
@@ -103,15 +90,6 @@
 .tmore{margin:0;padding:0 16px 12px;font:var(--t-caption);color:var(--soft)}
 @media(max-width:900px){.mmtasks{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.trow{grid-template-columns:auto minmax(0,1fr) auto}.trow .rs{display:none}}
-/* Whole "Làm tiếp" card is the click target: the real button stretches over it, so keyboard and screen readers still get one button. */
-.mmgo{position:relative;transition:border-color .2s,box-shadow .2s}
-.mmgo .golink{position:static}
-.mmgo .golink::after{content:"";position:absolute;inset:0;border-radius:inherit;cursor:pointer}
-.mmgo:has(.golink):hover{border-color:var(--g500);box-shadow:0 10px 24px rgba(46,92,87,.14)}
-.mmgo:has(.golink:hover) .golink,.mmgo:has(.golink):hover .golink{filter:brightness(1.12)}
-.mmgo .golink svg{transition:transform .2s}
-.mmgo:has(.golink):hover .golink svg{transform:translateX(3px)}
-.mmgo:has(.golink:focus-visible){outline:2px solid var(--g500);outline-offset:2px}
 
 
 /* Two columns on wide screens: work on the left, activity chart on the right. */
@@ -121,10 +99,6 @@
 @media(max-width:1100px){.mm.two{grid-template-columns:minmax(0,1fr)}}
 
 /* Overview review 2026-12-17: one left edge (16px, same as .ch), calm type, no decoration. */
-.mmgo .golink{box-shadow:none}
-.mmgo:has(.golink):hover{box-shadow:none}
-.mmgo:has(.golink):hover .golink svg{transform:none}
-.mmgo .gobody{padding:8px 16px 18px}
 .mm .rrow{border-radius:0;border-bottom:1px solid var(--line2)}
 .mm .rrow:last-child{border-bottom:0}
 .mm .card>.mt{padding:8px 16px 14px}
@@ -137,6 +111,8 @@
 .rdone .rrow{flex:1;min-width:0}
 .mm .rdone .rrow{border-bottom:0}
 .mm .rdone:last-child{border-bottom:0}
+/* First row: the project to resume. On a phone the sample moves under the name instead of hiding. */
+@media(max-width:640px){.rgo .rrow.pr{grid-template-columns:auto minmax(0,1fr)}.rgo .rrow.pr .rs{display:block;grid-column:2}}
 /* Archive and Trash take the type roles. The table and controls are shared with other screens, so scope to .lst. */
 .lst .ovt,.lst .ipt,.lst .empty p,.lst .notice{font:var(--t-body)}
 .lst .ovt th,.lst .ovt td.agh,.lst .btn.sm{font:var(--t-caption);font-weight:600}

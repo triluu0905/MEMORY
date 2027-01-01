@@ -1,4 +1,5 @@
 import { fieldsOf, sameName } from './step-fields.js';
+import { esc } from './text.js';
 import type { StepField } from './workspace-types.js';
 
 export type CatalogField = { id: string; name: string; unit: string };
@@ -59,4 +60,27 @@ export function filterTypes(present: string[]): string[] {
 /** Attribute for an element that shows a type: a name typed by a person is never translated. */
 export function typeAttr(type: string, other?: string): string {
   return !BUILT_IN_TYPES.includes(type) || (type === OTHER_TYPE && other) ? ' translate="no"' : '';
+}
+
+export type ReportHeader = { name: string; parent: string; address: string };
+
+/** What the report says about the lab (R6, T2): the lab's three texts once its name is filled in,
+ * otherwise the exporter's "Mã phòng lab" alone. `own` marks the lab's texts. */
+export function reportHeader(
+  lab: ReportHeader | null | undefined,
+  userLab: string | undefined,
+): ReportHeader & { own: boolean } {
+  if (lab?.name.trim()) return { ...lab, own: true };
+  return { name: userLab || '', parent: '', address: '', own: false };
+}
+
+/** The left side of the report header. `show` is the "Phòng thí nghiệm" tick. */
+export function reportHeadBlock(head: ReportHeader & { own: boolean }, show: boolean): string {
+  const name = show ? head.name.trim() : '';
+  const title = '<small>Báo cáo dự án</small>';
+  if (!name) return '<b>Báo cáo dự án</b>';
+  if (!head.own) return '<b>' + esc(name) + '</b>' + title;
+  const line = (tag: string, text: string) =>
+    text ? '<' + tag + ' translate="no">' + esc(text) + '</' + tag + '>' : '';
+  return line('small', head.parent) + line('b', name) + line('small', head.address) + title;
 }

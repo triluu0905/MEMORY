@@ -1,0 +1,45 @@
+/* Project tab Output: scope pills, toolbar, pinned cards, table by step. Table base is table.lab in project.css. */
+.oscope{display:flex;align-items:center;gap:9.6px;flex-wrap:wrap;padding:8px 11.2px;margin-bottom:9.6px}
+.ocols{display:flex;gap:4.8px;flex-wrap:wrap}
+.ocols button{border:1px solid var(--line);background:var(--card);border-radius:799.2px;padding:3.2px 7.2px;font:var(--t-body);font-weight:600;cursor:pointer}
+.ocols button.on{background:var(--g50);border-color:var(--g700);color:var(--gt)}
+.osec{margin-top:14.4px}
+.osh{display:flex;align-items:baseline;gap:8px;margin-bottom:6.4px}
+.osh h3{margin:0;font:var(--t-strong)}
+.osh span{font:var(--t-caption);color:var(--soft)}
+.opins{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:9.6px}
+.opin{background:var(--card);border:1px solid var(--line);border-radius:9.6px;padding:9.6px 11.2px;display:flex;flex-direction:column;gap:6.4px}
+.opin header{display:flex;align-items:center;gap:6.4px}
+.opin header .sp{flex:1}
+.opin footer{margin-top:auto}
+.omemo{margin:0;padding:6.4px 8px;border-radius:6.4px;background:var(--amber2);border:1px solid var(--amber-line);font:var(--t-body)}
+.orw{display:grid;grid-template-columns:62.4px 1fr;gap:6.4px;font:var(--t-body)}
+.orw>span{font:var(--t-caption)}
+.ochips{display:flex;gap:3.2px;flex-wrap:wrap}
+.ochips span{padding:1.6px 6.4px;border-radius:799.2px;background:var(--g50);border:1px solid var(--line2)}
+.otb tr.pinned td{background:var(--amber2)}
+.pinb.on{color:#C9962E}
+.pinb.on svg{fill:currentColor}
+/* Same borderless icon button as the step table (.pstbl .x). */
+.otb .pinb{display:grid;place-items:center;width:28.8px;height:28.8px;padding:0;border:0;border-radius:7.2px;background:none}
+.otb .pinb:not(.on){color:var(--soft)}
+.otb .pinb:hover{background:var(--g100)}
+.otb .pinb:not(.on):hover{color:var(--gt)}
+.opin button.lnk{padding:4.8px 0;border:0;background:none;color:var(--gt);text-align:left}
+.opin button.lnk:hover{text-decoration:underline;text-underline-offset:3px}
+@media (pointer:coarse){.otb .pinb{width:44px;height:44px}.opin button.lnk{min-height:44px}}
+
+/* Type roles of the shared pieces (toolbar, pills, step chip, code, links) under Output-only blocks. */
+.card.wtool,.oscope{--fs-ctl:calc(12px*var(--fs))}
+.oscope .pchip{font:var(--t-body);font-weight:600}
+.oscope .pchip small{font:var(--t-caption)}
+table.otb :is(th,td),.osec>.mt,.opin .mt,.card.wtool~.empty p{font:var(--t-body)}
+table.otb th{font-weight:600}
+:is(.otb,.opin) .stc{font:var(--t-body);font-weight:600}
+:is(.otb,.opin) :is(.pcode,.fbtn){font:var(--t-caption);font-weight:600}
+.opin .lnk{font:var(--t-body);font-weight:600}
+.opin header .mut{font:var(--t-caption)}
+.card.wtool~.empty h3{font:var(--t-strong)}
+/* One row at 1280px: the toolbar gives up padding so Xuất CSV stays on the first line. */
+.card.wtool{column-gap:8px}
+.card.wtool .seg button{padding:0 8px}

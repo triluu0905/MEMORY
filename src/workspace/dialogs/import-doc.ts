@@ -1,4 +1,5 @@
 import { iconSvg } from '../../ui/icon';
+import { fieldsForNewStep } from '../../lib/step-fields';
 import { btnClass, xClass } from '../../ui/button';
 import { findP, touch } from '../core/tree';
 import { route } from '../core/route';
@@ -183,6 +184,7 @@ function impApply() {
     });
     nd.stepId = stp.id;
   };
+  const before = pr.steps.slice();
   rows.forEach(function (r: ImpRow, i: number) {
     var ex = mode === 'map' ? pr.steps[i] : null;
     if (ex) {
@@ -191,6 +193,7 @@ function impApply() {
       linkBox(r, ex);
       return;
     }
+    const fields = fieldsForNewStep(before, uid);
     var ns = {
       id: uid(),
       title: r.t.trim(),
@@ -198,6 +201,7 @@ function impApply() {
       assigneeIds: [],
       due: null,
       taskNote: '',
+      ...(fields ? { fields } : {}),
     };
     pr.steps.push(ns);
     linkBox(r, ns);

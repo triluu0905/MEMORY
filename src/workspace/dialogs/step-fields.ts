@@ -1,24 +1,23 @@
 import { iconSvg } from '../../ui/icon';
-import { iptClass } from '../../ui/field';
 import { btnClass } from '../../ui/button';
 import { request } from '../../lib/api';
 import { suggestFields, type CatalogField } from '../../lib/lab-catalog';
 import {
-  FIELD_NAME_MAX,
-  FIELD_UNIT_MAX,
   FIELDS_MAX,
   activeFields,
-  addField,
-  copyFields,
-  countValues,
-  editField,
+  addToSteps,
+  copyToSteps,
+  countShared,
+  editInSteps,
   fieldsOf,
-  moveField,
-  removeField,
-  setFieldHidden,
+  hideInSteps,
+  moveInSteps,
+  removeFromSteps,
+  sharedFields,
+  spreadFields,
   type FieldError,
 } from '../../lib/step-fields';
-import type { Process, ProcessStep, Project, StepField } from '../../lib/workspace-types';
+import type { Process, ProcessStep, Project } from '../../lib/workspace-types';
 import { openContextMenu, type MenuItem } from '../../ui/context-menu';
 import { pushUndo, toast } from '../core/feedback';
 import { render } from '../core/render';
@@ -29,40 +28,27 @@ import { procById } from '../project/process';
 import { closeDlg, dhead, openDlg } from './dialogs';
 
 import { canEditFields } from './step-fields-button';
+import { ERRORS, button, hiddenHtml, rowHtml } from './step-fields-rows';
 
-/** Dialog "Trường của bước" (specs/step-fields, screen 2). */
-
-const ERRORS: Record<FieldError, string> = {
-  full: 'Mỗi bước tối đa ' + FIELDS_MAX + ' trường, tính cả trường đã ẩn',
-  missing: 'Trường này không còn',
-  'name-empty': 'Nhập tên trường',
-  'name-long': 'Tên trường tối đa ' + FIELD_NAME_MAX + ' ký tự',
-  'name-taken': 'Bước này đã có trường cùng tên, kể cả trường đã ẩn',
-  'unit-long': 'Đơn vị tối đa ' + FIELD_UNIT_MAX + ' ký tự',
-  'unit-locked': 'Đơn vị bị khóa vì trường đã có giá trị',
-  'in-use': 'Trường đã có giá trị nên chỉ ẩn được',
-};
+/** Dialog "Trường của mọi bước" (specs/step-fields, screen 2): each change goes to every step of the procedure. */
 
 /** The row that adds a field. It is not in the project until its name is accepted. */
 const DRAFT = '+';
 type Typed = { name: string; unit: string; error: FieldError | null };
-type Found = { p: Project; pr: Process; step: ProcessStep; index: number };
+type Found = { p: Project; pr: Process; steps: ProcessStep[] };
 
-let copyInto: ((fromStep: string) => void) | null = null;
-/** Runs from the "Chép từ bước khác" menu of the open dialog. */
-export function stepFieldsCopy(fromStep: string): void {
-  copyInto?.(fromStep);
+let copyInto: ((fromProc: string) => void) | null = null;
+/** Runs from the "Chép từ quy trình khác" menu of the open dialog. */
+export function stepFieldsCopy(fromProc: string): void {
+  copyInto?.(fromProc);
 }
 
-export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
-  /* Undo, or data loaded again, replaces the objects: find the step by id every time. */
+export function stepFieldsDlg(pid: string, proc: string): void {
+  /* Undo, or data loaded again, replaces the objects: find the procedure by id every time. */
   function find(): Found | null {
     const p = findP(pid) as Project | null;
     const pr = p && procById(p, proc);
-    const index = pr ? pr.steps.findIndex((x) => x.id === stepId) : -1;
-    return p && pr && index >= 0 && canEditFields(p)
-      ? { p, pr, step: pr.steps[index], index }
-      : null;
+    return p && pr && pr.steps.length && canEditFields(p) ? { p, pr, steps: pr.steps } : null;
   }
   const first = find();
   if (!first) return;
@@ -78,12 +64,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
 
   openDlg(
     '<div class="sfdlg">' +
-      dhead(
-        esc(first.pr.name),
-        'Trường của bước ' +
-          (first.index + 1) +
-          (first.step.title ? ' · ' + esc(first.step.title) : ''),
-      ) +
+      dhead(esc(first.pr.name), 'Trường của mọi bước') +
       '<div class="db"></div><div class="df"><button type="button" ' +
       btnClass(['pri']) +
       ' data-sf="done">Xong</button></div></div>',
@@ -99,87 +80,48 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
   /* ---------- drawing ---------- */
 
   const signature = (f: Found) =>
-    JSON.stringify(fieldsOf(f.step).map((x) => [x, countValues(f.p, x.id)]));
-
-  const countText = (n: number) =>
-    '<span class="sfcount">' + (n ? n + ' giá trị' : 'chưa có') + '</span>';
-  const button = (act: string, label: string, mark: string) =>
-    '<button type="button" ' +
-    btnClass(['sm']) +
-    ' data-sf="' +
-    act +
-    '">' +
-    iconSvg(mark) +
-    label +
-    '</button>';
-
-  function rowHtml(field: { id: string; name: string; unit: string }, count: number): string {
-    const locked = count > 0;
-    return (
-      '<div class="sfrow" data-id="' +
-      esc(field.id) +
-      '"><button type="button" class="sfgrip" data-sf="grip">⋮⋮</button>' +
-      '<input ' +
-      iptClass('sfname') +
-      ' translate="no" value="' +
-      esc(field.name) +
-      '" placeholder="Tên trường" autocomplete="off">' +
-      '<input ' +
-      iptClass('sfunit') +
-      ' translate="no" value="' +
-      esc(field.unit) +
-      '" placeholder="Đơn vị" autocomplete="off"' +
-      (locked ? ' readonly title="' + ERRORS['unit-locked'] + '"' : '') +
-      '>' +
-      countText(count) +
-      (locked ? button('hide', 'Ẩn', 'eye-off') : button('del', 'Xóa', 'trash')) +
-      '<small class="sferr" role="alert" hidden></small></div>'
-    );
-  }
-
-  function hiddenHtml(field: StepField, count: number): string {
-    return (
-      '<li data-id="' +
-      esc(field.id) +
-      '"><span class="sfold" translate="no"><b>' +
-      esc(field.name) +
-      '</b>' +
-      (field.unit ? '<i>' + esc(field.unit) + '</i>' : '') +
-      '</span>' +
-      countText(count) +
-      (count ? '' : button('del', 'Xóa', 'trash')) +
-      '<button type="button" ' +
-      btnClass(['sm']) +
-      ' data-sf="show">Hiện lại</button></li>'
-    );
-  }
+    JSON.stringify([
+      f.steps.length,
+      sharedFields(f.steps).map((x) => [x.id, x.name, x.unit, x.shown, countShared(f.p, x)]),
+    ]);
 
   function paint(): void {
     const f = find();
     if (!f) return lost();
-    const count = (id: string) => countValues(f.p, id);
-    const active = activeFields(f.step);
-    const hidden = fieldsOf(f.step).filter((x) => x.hidden);
+    const all = sharedFields(f.steps);
+    const active = all.filter((x) => x.shown);
+    const hidden = all.filter((x) => !x.shown);
+    const total = f.steps.length;
+    const partial = active.some((x) => x.shown < total);
     for (const id of typed.keys())
       if (id !== DRAFT && !active.some((x) => x.id === id)) typed.delete(id);
     const shown = active.map((x) => ({ ...x, ...typed.get(x.id) }));
     const draft = typed.get(DRAFT);
     const list =
-      shown.map((x) => rowHtml(x, count(x.id))).join('') +
-      (draft ? rowHtml({ ...draft, id: DRAFT }, 0) : '');
+      shown
+        .map((x) =>
+          rowHtml(
+            x,
+            countShared(f.p, x),
+            x.shown < total ? 'Mới có ở ' + x.shown + '/' + total + ' bước' : '',
+          ),
+        )
+        .join('') + (draft ? rowHtml({ ...draft, id: DRAFT }, 0) : '');
     body.innerHTML =
       (list
         ? '<div class="sflist">' + list + '</div>'
-        : '<p class="sfempty">Bước này chưa có trường riêng.</p>') +
+        : '<p class="sfempty">Chưa có trường nào. Trường thêm ở đây có ở mọi bước.</p>') +
       '<div class="sftools">' +
       button('add', 'Thêm trường', 'plus') +
-      '<button type="button" ' +
-      btnClass(['sm']) +
-      ' data-sf="copy" aria-haspopup="menu"' +
-      (sources(f).length ? '' : ' disabled title="Chưa có bước nào khác có trường"') +
-      '>' +
-      iconSvg('copy') +
-      'Chép từ bước khác</button></div>' +
+      (partial ? button('spread', 'Đưa đủ vào mọi bước', 'check') : '') +
+      (sources(f).length
+        ? '<button type="button" ' +
+          btnClass(['sm']) +
+          ' data-sf="copy" aria-haspopup="menu">' +
+          iconSvg('copy') +
+          'Chép từ quy trình khác</button>'
+        : '') +
+      '</div>' +
       '<div class="sfsug" hidden></div>' +
       '<div class="hint" role="status"' +
       (notice ? '' : ' hidden') +
@@ -190,7 +132,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
         ? '<div class="sfhidden"><small>Đã ẩn (' +
           hidden.length +
           ')</small><ul>' +
-          hidden.map((x) => hiddenHtml(x, count(x.id))).join('') +
+          hidden.map((x) => hiddenHtml(x, countShared(f.p, x))).join('') +
           '</ul></div>'
         : '');
     painted = signature(f);
@@ -203,7 +145,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
     const f = find();
     const box = body.querySelector<HTMLElement>('.sfsug');
     if (!f || !box) return;
-    const items = suggestFields(f.step, catalog);
+    const items = suggestFields({ fields: f.steps.flatMap(fieldsOf) }, catalog);
     box.hidden = !items.length;
     box.innerHTML = items.length
       ? '<small>Từ danh mục của lab</small>' +
@@ -224,20 +166,18 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
       : '';
   }
 
+  const addedLog = (f: Found, name: string) =>
+    'Thêm trường <b>' + esc(name.trim()) + '</b> vào mọi bước của <b>' + esc(f.pr.name) + '</b>';
+
   function pick(id: string): void {
     const f = find();
     if (!f) return lost();
     const item = catalog.find((x) => x.id === id);
     if (!item) return;
     notice = '';
-    const error = addField(f.step, item, uid);
+    const error = addToSteps(f.steps, item, uid);
     if (error) notice = ERRORS[error];
-    else
-      done(
-        f,
-        'Đã thêm trường',
-        'Thêm trường <b>' + esc(item.name) + '</b> vào bước ' + (f.index + 1),
-      );
+    else done(f, 'Đã thêm trường', addedLog(f, item.name));
     paint();
     const next = body.querySelector<HTMLElement>('.sfsug [data-sf="pick"]');
     if (next) next.focus();
@@ -275,7 +215,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
   function lost(): void {
     typed.clear();
     closeDlg();
-    toast('Bước này không còn, hoặc bạn không còn quyền sửa');
+    toast('Quy trình này không còn, hoặc bạn không còn quyền sửa');
   }
 
   /* ---------- changes ---------- */
@@ -298,32 +238,48 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
     const draft = { name: nameOf(row).value, unit: unitOf(row).value };
     if (id === DRAFT) {
       let newId = '';
-      const error = addField(f.step, draft, () => (newId = uid()));
+      /* The row is known by its field in the first step. */
+      const error = addToSteps(f.steps, draft, () => {
+        const id = uid();
+        newId ||= id;
+        return id;
+      });
       if (error) typed.set(DRAFT, { ...draft, error });
       else {
         typed.delete(DRAFT);
         row.dataset.id = newId;
-        done(
-          f,
-          'Đã thêm trường',
-          'Thêm trường <b>' + esc(draft.name.trim()) + '</b> vào bước ' + (f.index + 1),
-        );
+        done(f, 'Đã thêm trường', addedLog(f, draft.name));
       }
     } else {
-      const field = fieldsOf(f.step).find((x) => x.id === id);
+      const all = sharedFields(f.steps);
+      const field = all.find((x) => x.id === id);
       if (!field) return;
       const before = field.name + '\n' + field.unit;
       if (draft.name + '\n' + draft.unit === before) typed.delete(id);
       else {
-        const error = editField(f.p, f.step, id, draft);
+        const error = editInSteps(f.p, f.steps, id, draft);
         if (error) typed.set(id, { ...draft, error });
         else {
           typed.delete(id);
-          if (field.name + '\n' + field.unit !== before) done(f, 'Đã sửa trường');
+          const now = sharedFields(f.steps);
+          if (signature(f) !== painted) done(f, 'Đã sửa trường');
+          /* The new name and unit match a field of other steps: the two rows are one field now. */
+          if (now.length < all.length) return repaint();
         }
       }
     }
     number();
+  }
+  /** Draw the rows again and put the focus back where it was. */
+  function repaint(): void {
+    const at = document.activeElement as HTMLElement | null;
+    const id = at?.closest<HTMLElement>('.sfrow')?.dataset.id;
+    const unit = !!at?.matches('.sfunit');
+    const inside = !!at && body.contains(at);
+    paint();
+    const row = id && rowOf(id);
+    if (row) (unit ? unitOf(row) : nameOf(row)).focus();
+    else if (inside) focusTool('add');
   }
   const commitAll = () => rows().forEach(commit);
 
@@ -332,7 +288,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
     if (!f) return lost();
     notice = '';
     if (!typed.has(DRAFT)) {
-      if (fieldsOf(f.step).length >= FIELDS_MAX) notice = ERRORS.full;
+      if (f.steps.some((s) => fieldsOf(s).length >= FIELDS_MAX)) notice = ERRORS.full;
       else typed.set(DRAFT, { name: '', unit: '', error: null });
       paint();
     }
@@ -347,7 +303,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
     const f = find();
     if (!f) return lost();
     typed.delete(id);
-    if (id !== DRAFT && !removeField(f.p, f.step, id)) done(f, 'Đã xóa trường');
+    if (id !== DRAFT && !removeFromSteps(f.p, f.steps, id)) done(f, 'Đã xóa trường');
     paint();
     focusTool('add');
   }
@@ -355,13 +311,17 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
   function setHidden(id: string, hidden: boolean): void {
     const f = find();
     if (!f) return lost();
-    const field = fieldsOf(f.step).find((x) => x.id === id);
-    if (field && !setFieldHidden(f.step, id, hidden))
+    const field = sharedFields(f.steps).find((x) => x.id === id);
+    if (field && !hideInSteps(f.steps, id, hidden))
       if (hidden)
         done(
           f,
           'Đã ẩn trường',
-          'Ẩn trường <b>' + esc(field.name) + '</b> khỏi bước ' + (f.index + 1),
+          'Ẩn trường <b>' +
+            esc(field.name) +
+            '</b> khỏi mọi bước của <b>' +
+            esc(f.pr.name) +
+            '</b>',
         );
       else done(f, 'Đã hiện lại trường');
     paint();
@@ -372,8 +332,13 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
   function move(id: string, to: number): void {
     const f = find();
     if (!f) return lost();
-    if (moveField(f.step, id, to)) {
+    const last = sharedFields(f.steps).filter((x) => x.shown).length - 1;
+    if (moveInSteps(f.steps, id, to)) {
+      notice = '';
       done(f, 'Đã đổi thứ tự trường');
+      paint();
+    } else if (to >= 0 && to <= last) {
+      notice = 'Chưa đổi được thứ tự vì có trường chưa có ở mọi bước';
       paint();
     }
     const grip = rowOf(id)?.querySelector<HTMLElement>('.sfgrip');
@@ -381,41 +346,48 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
     grip?.scrollIntoView({ block: 'nearest' });
   }
 
-  /* ---------- copy from another step ---------- */
-
-  function sources(f: Found): { pr: Process; step: ProcessStep; index: number }[] {
-    return f.p.processes.flatMap((pr) =>
-      pr.steps
-        .map((step, index) => ({ pr, step, index }))
-        .filter((x) => x.step.id !== stepId && activeFields(x.step).length),
-    );
+  /** Old fields can be in some steps only. Put them in every step. */
+  function spread(): void {
+    const f = find();
+    if (!f) return lost();
+    const result = spreadFields(f.steps, uid);
+    notice = result.skipped
+      ? 'Còn ' + result.skipped + ' trường chưa đưa được vì có bước đã đủ trường hoặc trùng tên'
+      : '';
+    if (result.added)
+      done(
+        f,
+        'Đã đưa ' + result.added + ' trường vào mọi bước',
+        'Đưa ' + result.added + ' trường vào mọi bước của <b>' + esc(f.pr.name) + '</b>',
+      );
+    paint();
+    focusTool('add');
   }
+
+  /* ---------- copy from another procedure ---------- */
+
+  const sources = (f: Found) =>
+    f.p.processes.filter((x) => x.id !== proc && x.steps.some((s) => activeFields(s).length));
 
   function copyMenu(opener: HTMLElement): void {
     const f = find();
     if (!f) return lost();
-    const items: MenuItem[] = [];
-    let last = '';
-    for (const x of sources(f)) {
-      if (f.p.processes.length > 1 && x.pr.id !== last) items.push({ heading: x.pr.name });
-      last = x.pr.id;
-      items.push({
-        label: 'Bước ' + (x.index + 1) + (x.step.title ? ' · ' + x.step.title : ''),
-        icon: 'i-copy',
-        act: 'pstepFieldsCopy',
-        data: { ps: x.step.id },
-      });
-    }
+    const items: MenuItem[] = sources(f).map((x) => ({
+      label: x.name,
+      icon: 'i-copy',
+      act: 'pstepFieldsCopy',
+      data: { proc: x.id },
+    }));
     const at = opener.getBoundingClientRect();
-    openContextMenu(items, at.left, at.bottom + 4, { label: 'Chép từ bước khác', opener });
+    openContextMenu(items, at.left, at.bottom + 4, { label: 'Chép từ quy trình khác', opener });
   }
 
-  copyInto = (fromStep) => {
+  copyInto = (fromProc) => {
     const f = find();
     if (!f) return lost();
-    const from = sources(f).find((x) => x.step.id === fromStep);
+    const from = sources(f).find((x) => x.id === fromProc);
     if (!from) return paint();
-    const result = copyFields(from.step, f.step, uid);
+    const result = copyToSteps(from.steps, f.steps, uid);
     if (!result.ok) notice = 'Không chép trường nào vì bước sẽ có hơn ' + FIELDS_MAX + ' trường';
     else {
       notice = result.skipped ? 'Bỏ qua ' + result.skipped + ' trường trùng tên' : '';
@@ -423,7 +395,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
         done(
           f,
           'Đã chép ' + result.added + ' trường',
-          'Chép ' + result.added + ' trường vào bước ' + (f.index + 1),
+          'Chép ' + result.added + ' trường vào mọi bước của <b>' + esc(f.pr.name) + '</b>',
         );
     }
     paint();
@@ -474,6 +446,7 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
       if (act !== 'del' || row.dataset.id !== id) commit(row);
     });
     if (act === 'add') add();
+    else if (act === 'spread') spread();
     else if (act === 'copy') copyMenu(b);
     else if (act === 'done') finish();
     else if (act === 'pick') pick(b.dataset.cat!);
@@ -568,8 +541,8 @@ export function stepFieldsDlg(pid: string, proc: string, stepId: string): void {
     if (draft && !draft.name.trim() && !draft.unit.trim()) typed.delete(DRAFT);
     if (typed.size) toast('Có trường chưa được lưu vì tên hoặc đơn vị chưa hợp lệ');
     if (changed) render();
-    Array.from(document.querySelectorAll<HTMLElement>('#view [data-act="pstepFields"]'))
-      .find((b) => b.dataset.ps === stepId)
+    document
+      .querySelector<HTMLElement>('#view [data-act="pstepFields"], #view [data-act="wsTools"]')
       ?.focus({ preventScroll: true });
   }
 

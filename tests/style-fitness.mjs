@@ -32,7 +32,6 @@ const UNSTYLED_CLASS_DEBT = [
   'chem-list',
   'muted',
   'pa-grant',
-  'pa-inh',
   'pa-members',
   'res',
   'savedText',
@@ -412,18 +411,14 @@ const RAW_FONT_SIZE_DEBT = {
   'src/styles/base.css': 1,
   'src/styles/chart.css': 7,
   'src/styles/components.css': 9,
-  'src/styles/dialog.css': 15,
-  'src/styles/export.css': 12,
-  'src/styles/menu.css': 15,
-  'src/styles/page.css': 13,
+  'src/styles/dialog.css': 1,
+  'src/styles/export.css': 5,
+  'src/styles/menu.css': 13,
+  'src/styles/page.css': 2,
   'src/styles/policy.css': 4,
-  'src/styles/project-tools.css': 10,
-  'src/styles/project.css': 126,
+  'src/styles/project-tools.css': 7,
+  'src/styles/project.css': 38,
   'src/styles/report-print.css': 1,
-  'src/styles/report.css': 18,
-  'src/styles/sample-view.css': 3,
-  'src/styles/task.css': 15,
-  'src/styles/workspace-access.css': 10,
   'src/ui/cookie-banner.ts': 2,
   'src/ui/dialog.ts': 3,
   'src/workspace/analysis/analysis-spectrum.ts': 6,
@@ -432,11 +427,24 @@ const RAW_FONT_SIZE_DEBT = {
   'src/workspace/shell/menu.ts': 2,
 };
 
+// Settings offers four text sizes (tokens.css, --fs). A size without the factor would stay behind when the rest grows.
+test('every text size on screen follows the text size setting', async () => {
+  // Pages without the setting, and the report, which keeps its size.
+  const fixed = new Set(['auth-card.css', 'policy.css', 'report.css', 'report-print.css']);
+  for (const file of (await readdir(new URL('src/styles/', root))).filter((f) => f.endsWith('.css') && !fixed.has(f))) {
+    for (const [size] of (await read(`src/styles/${file}`)).matchAll(/(?:font-size|font|--tb-\w+|--t-\w+|--fs-ctl):[^;}]*?\dpx[^;}]*/g)) {
+      // Touch screens need 16px fields to stop the phone from zooming in; the bare page has one display heading.
+      if (/^font-size:(16px|clamp\(32px)/.test(size)) continue;
+      assert.match(size, /var\(--fs/, `${file}: "${size}" must be multiplied by var(--fs), or var(--fs-sm) up to 9.6px`);
+    }
+  }
+});
+
 test('no new raw font size: use a type role', async () => {
   const files = (await readdir(new URL('src/', root), { recursive: true }))
     .filter((f) => /\.(css|ts)$/.test(f) && f !== 'styles/tokens.css')
     .map((f) => `src/${f}`);
-  const raw = /font-size\s*[:=]\s*["']?[\d.]|font:[^;}"']*?[\d.]+(px|rem|em)/g;
+  const raw = /font-size\s*[:=]\s*["']?(?:calc\(|max\()?[\d.]|font:[^;}"']*?[\d.]+(px|rem|em)/g;
   for (const file of files.sort()) {
     const n = ((await read(file)).match(raw) ?? []).length;
     const limit = RAW_FONT_SIZE_DEBT[file] ?? 0;

@@ -12,25 +12,27 @@
 .lab th.fc,.lab td.fc{width:112px;min-width:112px;max-width:112px}
 .lab thead th.fc span{flex-direction:column;gap:0;line-height:1.15}.lab th.fc b,.lab th.fc em{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}.lab th.fc b{font-weight:600}
 .lab td.fc{text-align:center}.lab td.fcx{background:var(--s2)}
-.fci{display:block;width:100%;height:29.2px;padding:0 6.4px;border:1px solid color-mix(in srgb,var(--sc,var(--g500)) 28%,var(--card));border-radius:7.2px;background:var(--card);color:var(--ink);font-size:10.4px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.fci{display:block;width:100%;height:29.2px;padding:0 6.4px;border:1px solid color-mix(in srgb,var(--sc,var(--g500)) 28%,var(--card));border-radius:7.2px;background:var(--card);color:var(--ink);font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
 .fci:focus{outline:0;border-color:var(--cyan);box-shadow:0 0 0 2.4px var(--cyan2)}
-.fct{font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.fcn{display:block;margin-top:3.2px;font-size:9.6px;color:var(--rose-t)}
+.fct{font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.fcn{display:block;margin-top:3.2px;color:var(--rose-t)}
 @media(pointer:coarse){.fci{height:44px}}
 .lab.dense td{padding-top:3.2px;padding-bottom:3.2px}.lab.dense td.no{padding-top:3.2px;padding-bottom:3.2px}
 
 .wscard{overflow:hidden}.wscard:has(#wsTray){overflow:visible}
 .wtanc{position:relative;display:inline-flex}
 .wtray{position:absolute;top:calc(100% + 4px);left:0;z-index:30;display:flex;flex-direction:column;gap:9.6px;align-items:flex-start;width:max-content;max-width:min(420px,calc(100vw - 25.6px));padding:11.2px;border:1px solid var(--line);border-radius:9.6px;background:var(--card);box-shadow:var(--sh2)}
+/* On a phone the tray spans the toolbar: placed at its button it can run off the screen. */
+@media(max-width:640px){.wtool{position:relative}.wtanc{position:static}.wtray{left:11.2px;right:11.2px;width:auto;max-width:none}}
 .wtray .tg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.wtray .chips{display:flex;flex-wrap:wrap;gap:4.8px}
 .wtray .seg button{height:24px;padding:0 9.6px;font-size:var(--fs-ctl);font-weight:600;line-height:1}
 
 /* Trash page (specs/trash) */
 /* Row lists with actions (Trash, Archive): second column is the name, last cell `.ra` holds the buttons; stacks into blocks on narrow screens. */
 .rowtbl td{vertical-align:middle;white-space:nowrap}.rowtbl td:nth-child(2){width:100%;white-space:normal}
-.rowtbl th{white-space:nowrap}.rowtbl td.ra{width:1%}.rowtbl .ract{display:flex;gap:6px;justify-content:flex-end}.rowtbl .sub{color:var(--gt2);font-size:9.6px;margin-top:2px}
-.view>.notice.err{padding:8px 11.2px;margin-bottom:9.6px;border:1px solid var(--rose);border-radius:8px;background:var(--rose2);color:var(--rose-t,var(--rose));font-size:10.4px}
+.rowtbl th{white-space:nowrap}.rowtbl td.ra{width:1%}.rowtbl .ract{display:flex;gap:6px;justify-content:flex-end}.rowtbl .sub{color:var(--gt2);font-size:calc(9.6px*var(--fs-sm));margin-top:2px}
+.view>.notice.err{padding:8px 11.2px;margin-bottom:9.6px;border:1px solid var(--rose);border-radius:8px;background:var(--rose2);color:var(--rose-t,var(--rose));font-size:max(9.6px,10.4px*var(--fs))}
 .view .ptools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.view>.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
-@media(max-width:860px){.rowtbl thead{display:none}.rowtbl,.rowtbl tbody,.rowtbl tr,.rowtbl td{display:block}.rowtbl tr{padding:10px 12px;border-bottom:1px solid var(--g200)}.rowtbl td{padding:2px 0;border:0;white-space:normal}.rowtbl td:empty{display:none}.ovt.rowtbl td:first-child:not(.agh){padding-left:0}.rowtbl td[data-label]::before{content:attr(data-label)": ";color:var(--gt2);font-size:11px}.rowtbl td:first-child::before,.rowtbl td:nth-child(2)::before{content:none}.rowtbl .ract{justify-content:flex-start;margin-top:6px}}
+@media(max-width:860px){.rowtbl thead{display:none}.rowtbl,.rowtbl tbody,.rowtbl tr,.rowtbl td{display:block}.rowtbl tr{padding:10px 12px;border-bottom:1px solid var(--g200)}.rowtbl td{padding:2px 0;border:0;white-space:normal}.rowtbl td:empty{display:none}.ovt.rowtbl td:first-child:not(.agh){padding-left:0}.rowtbl td[data-label]::before{content:attr(data-label)": ";color:var(--gt2);font-size:calc(11px*var(--fs))}.rowtbl td:first-child::before,.rowtbl td:nth-child(2)::before{content:none}.rowtbl .ract{justify-content:flex-start;margin-top:6px}}
 .wtray .tcols{min-width:0}
 .wtray .tcols .chips{display:grid;grid-template-columns:repeat(2,max-content);gap:6px 24px;justify-content:start}
 .wtray .tg{gap:8px;width:100%;padding-top:9.6px;border-top:1px solid var(--line)}.wtray .tg .wtl{min-width:128px}
@@ -55,9 +57,9 @@
 /* Three numbers stay on one line on a phone; a lone third cell looked broken. */
 @media (max-width:860px){.ovgrid[style*="--ovn:3"]{grid-template-columns:repeat(3,1fr)}.ovgrid[style*="--ovn:3"] .ovk+.ovk{border-left:1px solid var(--line2)}.ovgrid[style*="--ovn:3"] .ovk:nth-child(n+3){border-top:0}}
 /* Unit pickers use the app menu (select-menu) instead of the browser list */
-.cmr .sm-btn{height:27.2px;border:0;background:transparent;min-width:0;font-size:10px;justify-content:center}
-.qr .sm-btn{flex:none;width:48px;border:0;border-left:1px solid var(--line);background:var(--s2);justify-content:center;font:inherit;font-size:10.4px;font-weight:600;color:var(--gt)}
-.fr .qr .sm-btn{width:67.2px;font-size:10.8px}
+.cmr .sm-btn{height:27.2px;border:0;background:transparent;min-width:0;justify-content:center}
+.qr .sm-btn{flex:none;width:48px;border:0;border-left:1px solid var(--line);background:var(--s2);justify-content:center;font:inherit;font-size:max(9.6px,10.4px*var(--fs));font-weight:600;color:var(--gt)}
+.fr .qr .sm-btn{width:67.2px;font-size:calc(10.8px*var(--fs))}
 .vr .qr .sm-btn{font:var(--t-caption);font-weight:600;width:auto;min-width:56px}
-.qr .qu{flex:none;display:flex;align-items:center;justify-content:center;width:48px;border-left:1px solid var(--line);background:var(--s2);font-size:10.4px;font-weight:600;color:var(--gt)}
-.fr .qr .qu{width:67.2px;font-size:10.8px}
+.qr .qu{flex:none;display:flex;align-items:center;justify-content:center;width:48px;border-left:1px solid var(--line);background:var(--s2);font-size:max(9.6px,10.4px*var(--fs));font-weight:600;color:var(--gt)}
+.fr .qr .qu{width:67.2px;font-size:calc(10.8px*var(--fs))}
