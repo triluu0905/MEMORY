@@ -52,14 +52,14 @@ html .xo input{margin-top:1.6px}
  .stats{grid-template-columns:1fr 1fr 1fr;gap:8px}
  .el{padding:9.6px}
  .el .z{left:9.6px;top:8px}
- .el .sym{width:24px;height:24px;font-size:9.6px;top:6.4px;right:6.4px}.el .sym svg{width:13.6px;height:13.6px}
- .el .v{font-size:22.4px}
- .el .lb{font-size:9.2px}
+ .el .sym{width:24px;height:24px;font-size:calc(9.6px*var(--fs-sm));top:6.4px;right:6.4px}.el .sym svg{width:13.6px;height:13.6px}
+ .el .v{font-size:calc(22.4px*var(--fs))}
+ .el .lb{font-size:calc(9.2px*var(--fs-sm))}
  .el .ft{display:none}
  .mmR{grid-template-columns:1fr}
  .fr{grid-template-columns:1fr;gap:4.8px}
  .tblwrap{max-height:none}
- .ptitle{font-size:16.8px}
+ .ptitle{font-size:calc(16.8px*var(--fs))}
  .hb .r{grid-template-columns:72px 1fr 36.8px}
 }
 @media (max-width:480px){.stats{grid-template-columns:1fr}.calc .row3{grid-template-columns:1fr}.npop{position:fixed;left:9.6px;right:9.6px;top:56px;width:auto}}

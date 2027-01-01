@@ -7,6 +7,7 @@ import { confirmAction, notice } from '../ui/dialog';
 import { installTranslations, setLanguage, translateText } from '../lib/i18n';
 import type { Background } from '../shell/background';
 import { backgroundPanel, wireBackgroundPanel } from '../shell/background-panel';
+import { setTextSize, textSizeChoice, type TextSize } from '../shell/text-size';
 import { onThemeChange, setThemeChoice, themeChoice, type ThemeChoice } from '../shell/theme';
 
 /** Account settings (specs/settings): account, security, appearance and data. */
@@ -24,6 +25,8 @@ const password = (id: string, label: string, autocomplete: string) =>
   );
 const radio = (value: ThemeChoice, label: string) =>
   `<label class="set-radio"><input type="radio" name="theme" value="${value}"><span>${label}</span></label>`;
+const sizeRadio = (value: TextSize, label: string) =>
+  `<label class="set-radio"><input type="radio" name="textSize" value="${value}"><span>${label}</span></label>`;
 const swatch = (value: Background, label: string) =>
   `<label class="set-radio"><input type="radio" name="background" value="${value}"><i class="set-swatch" data-swatch="${value}" aria-hidden="true"></i><span>${label}</span></label>`;
 
@@ -52,6 +55,7 @@ ${pageHead('Cài đặt', 'Tài khoản, bảo mật, giao diện và dữ liệ
 </section>
 <section><h2>Giao diện và dữ liệu</h2>
  <fieldset class="set-theme"><legend>Giao diện</legend>${radio('light', 'Sáng')}${radio('dark', 'Tối')}${radio('auto', 'Theo máy')}</fieldset>
+ <fieldset class="set-theme"><legend>Cỡ chữ</legend>${sizeRadio('small', 'Nhỏ')}${sizeRadio('medium', 'Vừa')}${sizeRadio('large', 'Lớn')}${sizeRadio('xlarge', 'Rất lớn')}</fieldset>
  <fieldset class="set-theme"><legend>Nền trang</legend>${swatch('grid', 'Kẻ ô')}${swatch('dots', 'Chấm')}${swatch('plain', 'Trơn')}${swatch('custom', 'Tự đặt')}</fieldset>
  ${backgroundPanel}
  <div class="set-row"><span>Dự án trong không gian cá nhân của bạn</span><button ${btnClass()} type="button" id="setExport">Xuất dữ liệu cá nhân (JSON)</button></div>
@@ -261,6 +265,11 @@ function render(main: HTMLElement, account: Account): void {
   markTheme();
   themes.forEach((input) => (input.onchange = () => setThemeChoice(input.value as ThemeChoice)));
   onThemeChange(markTheme);
+
+  main.querySelectorAll<HTMLInputElement>('input[name=textSize]').forEach((input) => {
+    input.checked = input.value === textSizeChoice();
+    input.onchange = () => setTextSize(input.value as TextSize);
+  });
 
   wireBackgroundPanel(main);
 

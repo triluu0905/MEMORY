@@ -48,7 +48,8 @@
 .an-peaks th{font:var(--t-caption);font-weight:600}
 .an-peaks th,.an-peaks td{padding:4.8px 8px;border-bottom:1px solid var(--line2);text-align:right}
 .an-peaks th:first-child,.an-peaks td:first-child{text-align:left}
-.an-radio{display:flex;align-items:flex-start;gap:6.4px;min-height:25.6px;font:var(--t-body)}
+.an-radio{display:flex;align-items:baseline;gap:6.4px;min-height:25.6px;font:var(--t-body)}
+.an-radio input[type=radio]{position:relative;top:2.5px}
 .an-dl{display:flex;flex-direction:column;gap:6.4px}
 .an-dlr{display:flex;align-items:center;gap:4.8px}
 .an-dlr .btn{flex:1;min-width:0;text-align:left;justify-content:flex-start}

@@ -23,9 +23,9 @@ function fname(ext: string) {
     ext
   );
 }
-/** The type roles of tokens.css, for the PNG: its SVG is a separate document and does not see the page's tokens. */
+/** The type roles as the report has them (its text size is fixed), for the PNG: its SVG is a separate document and does not see the page's tokens. */
 function roleCss() {
-  var page = getComputedStyle(document.documentElement);
+  var page = getComputedStyle($('paper'));
   return (
     '.paper{' +
     ['caption', 'body', 'strong', 'title', 'display']

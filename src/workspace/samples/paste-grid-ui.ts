@@ -1,5 +1,6 @@
 // Paste a range from Excel into the sample table (specs/paste-grid). Preview dialog, apply through the same fields as hand input, one Undo.
 import { btnClass } from '../../ui/button';
+import { selClass } from '../../ui/field';
 import { autoYield } from '../../lib/yield';
 import { translateText as t } from '../../lib/i18n';
 import { paCanEdit } from '../../access/project-access-ui';
@@ -215,7 +216,9 @@ function ownOptions(fields: StepField[], cur: ColumnId): string {
 
 function fieldSelect(c: number, cur: ColumnId, fields: StepField[]): string {
   return (
-    '<select data-menu="1" data-pgcol="' +
+    '<select data-menu="1" ' +
+    selClass() +
+    ' data-pgcol="' +
     c +
     '" aria-label="' +
     esc(t('Cột') + ' ' + (c + 1)) +

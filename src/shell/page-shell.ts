@@ -7,6 +7,7 @@ import { workspaceBase } from '../lib/urls';
 import { pointViews, renderBusinessNav } from './business-nav';
 import { bindSidebarToggle } from './sidebar-toggle';
 import { applyBackground } from './background';
+import { applyTextSize } from './text-size';
 import { bindThemeToggle } from './theme';
 import { mountVerifyBanner } from './verify-banner';
 
@@ -27,6 +28,7 @@ ${SIDEBAR} <div class="sidescrim" id="sidescrim"></div>
 
 /** Mount the shell and return the content area. Page scripts keep finding it with `querySelector('main')`. */
 export function mountPageShell(): HTMLElement {
+  applyTextSize();
   document.body.insertAdjacentHTML('afterbegin', ICON_SPRITE + PAGE_SHELL);
   document.body.classList.add('shelled');
   const crumb = document.getElementById('crumb')!;

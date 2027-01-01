@@ -63,6 +63,10 @@ Mọi ca R1 phải đạt. Chỉ dùng cơ sở dữ liệu thử.
 | B15 | Mã nền | Mã đúng (12 mẫu và hình tự vẽ) được vẽ; mã sai, quá dài, quá nhiều hình hoặc có nội dung lạ bị từ chối cả mã | đạt 2026-12-28 (kiểm tự động `tests/page-background.mjs`) |
 | B16 | Mã nền | Xem trước đổi theo mã; bấm "Dùng mã này" thì nền trang đổi và giữ sau khi tải lại; "Về mặc định" trở lại Kẻ ô | đạt 2026-12-28 (bản chạy thử với người dùng giả) |
 | B17 | Mã nền | Giao diện tối giữ nền mặc định; 1280 px và 375 px không cuộn ngang | đạt 2026-12-28 (bản chạy thử với người dùng giả) |
+| B18 | Cỡ chữ | Bốn mức áp dụng ngay, giữ sau khi tải lại, chọn được bằng phím mũi tên; tiếng Anh đủ chữ | đạt 2027-01-01 (bản chạy thử với người dùng giả) |
+| B19 | Cỡ chữ | Mức Vừa: vị trí và kích thước mọi phần tử giống bản cũ trên 15 màn hình, 1280 px và 375 px | đạt 2027-01-01 (so tự động) |
+| B20 | Cỡ chữ | Rất lớn: không có chữ bị cắt thêm, trang không rộng thêm, 1280 px và 375 px | đạt 2027-01-01 (đo tự động và xem ảnh) |
+| B21 | Cỡ chữ | Ảnh PNG của báo cáo giống từng byte ở bản cũ, mức Vừa và Rất lớn; cỡ chữ của bản xem trước không đổi ở mọi mức | đạt 2027-01-01; chưa mở hộp thoại in PDF |
 
 ## Chủ dự án kiểm tay
 

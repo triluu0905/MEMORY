@@ -23,6 +23,7 @@ Không đổi lược đồ PostgreSQL. Thêm đúng một đường API.
 | `server/slug.ts`, `vite.config.ts` | sửa | `/me/settings` mở `settings.html` |
 | `settings.html`, `src/pages/settings.ts`, `settings-page.ts` | mới | Ba nhóm theo bản vẽ |
 | `src/styles/page.css` | sửa | Kiểu của trang, trong phạm vi `.pg` |
+| `src/shell/text-size.ts` | mới 2027-01-01 | Cỡ chữ: đọc, lưu và đặt `data-text` trên trang; hai khung gọi trước khi vẽ. Hệ số `--fs`, `--fs-sm` ở `src/styles/tokens.css`, đặt lại bằng 1 cho `.paper` (báo cáo) |
 | `src/lib/auth.ts` | sửa | `changePassword` |
 | `src/shell/theme.ts` | sửa | Thêm "Theo máy" (xóa lựa chọn đã lưu); báo cho trang khi nút trên thanh trên đổi |
 | `src/shell/app-shell.ts`, `page-shell.ts` | sửa | Liên kết "Cài đặt"; "Hồ sơ" mở cùng trang |

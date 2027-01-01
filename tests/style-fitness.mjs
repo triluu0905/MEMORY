@@ -427,11 +427,24 @@ const RAW_FONT_SIZE_DEBT = {
   'src/workspace/shell/menu.ts': 2,
 };
 
+// Settings offers four text sizes (tokens.css, --fs). A size without the factor would stay behind when the rest grows.
+test('every text size on screen follows the text size setting', async () => {
+  // Pages without the setting, and the report, which keeps its size.
+  const fixed = new Set(['auth-card.css', 'policy.css', 'report.css', 'report-print.css']);
+  for (const file of (await readdir(new URL('src/styles/', root))).filter((f) => f.endsWith('.css') && !fixed.has(f))) {
+    for (const [size] of (await read(`src/styles/${file}`)).matchAll(/(?:font-size|font|--tb-\w+|--t-\w+|--fs-ctl):[^;}]*?\dpx[^;}]*/g)) {
+      // Touch screens need 16px fields to stop the phone from zooming in; the bare page has one display heading.
+      if (/^font-size:(16px|clamp\(32px)/.test(size)) continue;
+      assert.match(size, /var\(--fs/, `${file}: "${size}" must be multiplied by var(--fs), or var(--fs-sm) up to 9.6px`);
+    }
+  }
+});
+
 test('no new raw font size: use a type role', async () => {
   const files = (await readdir(new URL('src/', root), { recursive: true }))
     .filter((f) => /\.(css|ts)$/.test(f) && f !== 'styles/tokens.css')
     .map((f) => `src/${f}`);
-  const raw = /font-size\s*[:=]\s*["']?[\d.]|font:[^;}"']*?[\d.]+(px|rem|em)/g;
+  const raw = /font-size\s*[:=]\s*["']?(?:calc\(|max\()?[\d.]|font:[^;}"']*?[\d.]+(px|rem|em)/g;
   for (const file of files.sort()) {
     const n = ((await read(file)).match(raw) ?? []).length;
     const limit = RAW_FONT_SIZE_DEBT[file] ?? 0;

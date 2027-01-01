@@ -22,7 +22,7 @@
 :is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea{background:var(--card)}
 :is(.pg,.mbr) input,:is(.pg,.mbr) textarea{min-width:min(192px,100%)}
 :is(.pg,.mbr) :focus-visible{outline:1.6px solid var(--cyan);outline-offset:1.6px}
-:is(.pg,.mbr) input:focus,:is(.pg,.mbr) select:focus,:is(.pg,.mbr) textarea:focus{border-color:transparent}
+:is(.pg,.mbr) input:not([type=radio],[type=checkbox]):focus,:is(.pg,.mbr) select:focus,:is(.pg,.mbr) textarea:focus{border-color:transparent}
 :is(.pg,.mbr) button,:is(.pg,.mbr) a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6.4px;background:var(--card);color:var(--gt);border:1px solid var(--line);font:var(--t-body);font-weight:600;cursor:pointer;text-decoration:none}
 :is(.pg,.mbr) button:hover,:is(.pg,.mbr) a.btn:hover{background:var(--g100)}
 :is(.pg,.mbr) form button,:is(.pg,.mbr) a.btn.go{background:var(--g700);border-color:var(--g700);color:#fff;box-shadow:0 6.4px 14.4px rgba(var(--shade),.25)}
@@ -93,7 +93,6 @@
 .pg .set-theme{display:flex;flex-wrap:wrap;gap:4.8px 16px;margin:0;padding:0;border:0}
 .pg .set-theme legend{padding:0;margin-bottom:4.8px;font:var(--t-body);font-weight:600;color:var(--gt)}
 .pg .set-radio{display:inline-flex;align-items:center;gap:6.4px;min-height:30.4px;cursor:pointer}
-.pg .set-radio input{width:16px;min-width:0;height:16px;min-height:0;margin:0;padding:0}
 .pg .set-swatch{width:28px;height:20px;border:1px solid var(--line);border-radius:4px;background-color:var(--paper)}
 .pg .set-swatch[data-swatch=grid]{background-image:linear-gradient(rgba(var(--edge),.18) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--edge),.18) 1px,transparent 1px);background-size:6px 6px}
 .pg .set-swatch[data-swatch=dots]{background-image:radial-gradient(rgba(var(--edge),.45) 1px,transparent 1.5px);background-size:6px 6px}
