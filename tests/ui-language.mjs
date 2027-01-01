@@ -200,6 +200,8 @@ async function newPage(user, signedOut) {
     `if (location.protocol === 'http:') { localStorage.setItem('memory.lang','en'); ${signedOut ? '' : "localStorage.setItem('memory.cookie-notice','1');"} } window.__viPattern=${JSON.stringify(VIETNAMESE_PATTERNS.map((p) => [p.source, p.flags]))}`,
   );
   await context.addInitScript({ path: join(root, 'tests/helpers/page-text-scan.js') });
+  // Nothing outside this computer: the web font of a slow network kept a page loading for more than 30 seconds.
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1[:/])/, (route) => route.abort());
   // Only the workspace document is really saved, because it can be put back. Other writes (sign out, invite, delete)
   // get a server error, which also shows the app's own failure text.
   await context.route('**/api/**', (route) => {
@@ -217,7 +219,9 @@ async function newPage(user, signedOut) {
     page.dialog = d.type() === 'beforeunload' ? '' : d.message();
     d.accept().catch(() => {});
   });
-  page.on('pageerror', (e) => pageErrors.add(`${new URL(page.url()).pathname}: ${e.message.split('\n')[0]}`));
+  page.on('pageerror', (e) =>
+    pageErrors.add(`${new URL(page.url()).pathname}: ${(e.stack || e.message).split('\n').slice(0, 3).join(' ')}`),
+  );
   context.on('page', (p) => {
     if (p !== page) p.close().catch(() => {});
   });
@@ -255,7 +259,7 @@ async function visit(page, user, screen) {
   if (!screen.signedOut) await restore(user);
   const answer = await page.goto(base + path);
   if (!answer?.ok()) throw new Error(`${path} answered ${answer?.status()}`);
-  await settle(page);
+  await settle(page, 10_000);
 }
 
 /** A page can still be drawing under load, so wait a moment for the button. */

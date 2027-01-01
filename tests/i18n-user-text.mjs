@@ -42,6 +42,7 @@ const workspace = {
         { code: 'Kết quả', steps: [{ note: 'Hiệu suất', values: { fa: { v: 'Khối lượng' } } }] },
       ],
     },
+    { name: 'Hiệu suất chiết (bản sao)' },
     {
       name: 'Dự án mới',
       processes: [
@@ -71,6 +72,11 @@ test('text typed as the value of a custom field stays as written', () => {
 
 test('a user name stays as written inside a joined sentence', () => {
   assert.equal(i18n.translateText('Xóa · Chuẩn độ'), 'Delete · Chuẩn độ');
+});
+
+test('a copy of a typed name keeps the name and translates the ending the app added', () => {
+  assert.equal(i18n.translateText('Hiệu suất chiết (bản sao)'), 'Hiệu suất chiết (copy)');
+  assert.equal(i18n.translateText('Xóa · Hiệu suất chiết'), 'Delete · Hiệu suất chiết');
 });
 
 test('names the app gives and interface text still translate', () => {
