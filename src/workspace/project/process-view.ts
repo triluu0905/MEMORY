@@ -233,7 +233,6 @@ function vProcess(p: Project) {
       '%"></i></div><small>' +
       data +
       ' có số liệu</small></td><td class="pa">' +
-      stepFieldsButton(p, pr, i) +
       '<button type="button" ' +
       xClass() +
       ' data-act="pstepUp" data-proc="' +
@@ -304,7 +303,9 @@ function vProcess(p: Project) {
     pid +
     '">' +
     iconSvg('plus') +
-    'Thêm bước</button><button type="button" ' +
+    'Thêm bước</button>' +
+    stepFieldsButton(p, pr) +
+    '<button type="button" ' +
     btnClass() +
     ' data-act="impFile" data-proc="' +
     pid +

@@ -73,6 +73,7 @@
 .sfunit[readonly]{background:var(--g50);color:var(--tx-label)}
 .sfrow [aria-invalid]{border-color:var(--rose)}
 .sferr{grid-column:2/-1;color:var(--rose-t);font:var(--t-caption)}
+.sfpart{grid-column:2/-1;color:var(--tx-label);font:var(--t-caption)}
 .sfcount{color:var(--tx-label);font:var(--t-caption);white-space:nowrap}
 .sfrow.pdrag{opacity:.55;background:var(--g50)}
 .sfrow.pdrop-up{box-shadow:0 -3.2px 0 -.8px var(--cyan)}
@@ -94,11 +95,10 @@ body:has(.sfrow.pdrag){cursor:grabbing;user-select:none}
 .sfold i{margin-left:4.8px;font-style:normal;color:var(--tx-label)}
 .sfold i::before{content:"("}
 .sfold i::after{content:")"}
-.lab .gwrap .sfopen,.pstbl .sfopen{flex:none;margin-left:8px}
 @media(max-width:540px){.sfrow{grid-template-columns:28px minmax(0,1fr) auto}.sfrow .sfname{grid-column:2/-1}.sfrow .sfunit{grid-column:2}.sfrow .sfgrip{grid-row:1/3;height:100%}.sfrow .sfcount{grid-column:2;grid-row:3}.sfrow .btn{grid-column:3;grid-row:2}.sfrow{padding-bottom:8px;border-bottom:1px solid var(--line2);border-radius:0}}
 /* A long step name wraps, so the buttons after it stay inside the table's visible width (the row is sticky: scrolling never reveals them). */
 @media(max-width:720px){.lab tr.grp .gwrap{max-width:calc(100vw - 80px);flex-wrap:wrap;row-gap:4px;padding-bottom:4px}.lab tr.grp .gwrap .gt{flex:0 1 auto;max-width:calc(100% - 56px)}.lab tr.grp .gwrap .gt .gc{flex:none;white-space:nowrap}}
-@media(pointer:coarse){.sfrow{grid-template-columns:44px minmax(0,1fr) auto}.sfgrip,.sfdlg .btn,.sfdlg .ipt,.sfopen{min-height:44px;min-width:44px}.sfdlg .dh .x{width:44px;height:44px}}
+@media(pointer:coarse){.sfrow{grid-template-columns:44px minmax(0,1fr) auto}.sfgrip,.sfdlg .btn,.sfdlg .ipt{min-height:44px;min-width:44px}.sfdlg .dh .x{width:44px;height:44px}}
 
 /* Shared parts inside a dialog: same type roles as the dialog's own text. Outside a dialog they keep their size. */
 .dlg :is(.btn,.qr .sm-btn,.qr .qu){font:var(--t-body);font-weight:600}

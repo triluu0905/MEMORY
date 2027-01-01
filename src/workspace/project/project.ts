@@ -12,7 +12,7 @@ import { emptyBlock, esc, fdate } from '../core/util';
 import { loadPeople, ownerName, procSamples, procSel, stStyle } from './process';
 import { translateText as tr } from '../../lib/i18n';
 import { groupTask } from './task-ui';
-import { canEditFields, stepFieldsButton } from '../dialogs/step-fields-button';
+import { canEditFields } from '../dialogs/step-fields-button';
 import { fieldCells, fieldHeads, tableFieldColumns } from './field-cells';
 import { ptabsBar, vOverview } from './overview';
 import { wsDock, procPanel, vProcess } from './process-view';
@@ -329,7 +329,6 @@ function vProject() {
           '">' +
           iconSvg('plus') +
           '</button>' +
-          (pst ? stepFieldsButton(p, pr, gi) : '') +
           (gskip.length
             ? '<button type="button" ' +
               btnClass(['sm'], 'gback') +

@@ -71,8 +71,14 @@ const patternPairs: Array<[string, string]> = [
   // `{0}`, not `{t0}`: the name of a custom field is the user's own text.
   ['Trường riêng · {0}', 'Custom field · {0}'],
   // Fields of a step (specs/step-fields).
-  ['Trường của bước {#0} · {1}', 'Fields of step {#0} · {1}'],
-  ['Trường của bước {#0}', 'Fields of step {#0}'],
+  ['Mới có ở {#0}/{#1} bước', 'Only in {#0} of {#1} steps'],
+  ['Đã đưa {#0} trường vào mọi bước', 'Fields added to every step: {#0}'],
+  ['Đưa {#0} trường vào mọi bước của', 'Fields added: {#0}, to every step of'],
+  ['Chép {#0} trường vào mọi bước của', 'Fields copied: {#0}, to every step of'],
+  [
+    'Còn {#0} trường chưa đưa được vì có bước đã đủ trường hoặc trùng tên',
+    'Fields not added because a step is full or already uses the name: {#0}',
+  ],
   [
     'Mỗi bước tối đa {#0} trường, tính cả trường đã ẩn',
     'At most {#0} fields per step, hidden ones included',

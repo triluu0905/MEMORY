@@ -53,7 +53,7 @@ Vì có phần R1, mọi tiêu chí phải đạt, không chấp nhận "một p
 | F17 | R2 | Bước không có trường: ô nền xám, không nhập được. Thu gọn bước: cột chỉ của bước đó biến mất, cột chung vẫn còn | Test đơn vị, Kiểm tay | [đạt] |
 | F18 | R4 | Gõ `<0,5`: hiện "Không phải số" ngay, con trỏ không nhảy, giá trị vẫn lưu | Kiểm tay | [đạt] |
 | F19 | R7 | Đổi thứ tự bằng kéo tay nắm và bằng phím mũi tên cho cùng kết quả; tay nắm giữ được tiêu điểm | Kiểm tay | [đạt] |
-| F20 | R9 | Chép từ bước khác: chỉ chép trường đang dùng, không chép giá trị; báo số trường trùng tên đã bỏ qua; sửa trường ở bước này không đổi bước kia. Chép quá 20 trường thì không chép gì và báo | Test đơn vị, Kiểm tay | [đạt] |
+| F20 | R9 | Chép từ quy trình khác (D-88; trước là từ bước khác): chỉ chép trường đang dùng, không chép giá trị; báo số trường trùng tên đã bỏ qua; sửa trường ở bước này không đổi bước kia. Chép quá 20 trường thì không chép gì và báo | Test đơn vị, Kiểm tay | [đạt] |
 | F21 | R10 | Nhân bản quy trình: đủ trường kể cả trường ẩn, không có giá trị; sửa bản sao không đổi bản gốc | Test đơn vị | [đạt] |
 | F22 | R12 | Lần thử đã Xong: ô bị khóa; vẫn thêm và ẩn trường được | Kiểm tay | [đạt] |
 | F23 | R14 | Từng nút cột ở Tùy chỉnh ẩn đúng cột của nó, nhất là "Hình ảnh" và "Ghi chú", khi có 0, 1 và 3 cột trường. "Trường riêng" tắt mọi cột trường | Kiểm tay | [đạt] |
