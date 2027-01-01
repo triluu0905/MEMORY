@@ -1,6 +1,7 @@
 // "Danh mục của lab" section of the lab page (specs/lab-catalog). Admins manage the step fields and the analysis
 // types the lab shares; members see the lists read only. A suspended lab is read only for everyone. The server enforces all of it.
 import { btnClass } from '../ui/button';
+import { iptClass } from '../ui/field';
 import { ApiError, json, request } from '../lib/api';
 import { translateText } from '../lib/i18n';
 import { esc } from '../lib/text';
@@ -9,6 +10,7 @@ import {
   OTHER_TYPE,
   TYPE_NAME_MAX,
   type CatalogField,
+  type ReportHeader,
   type TypeCatalog,
 } from '../lib/lab-catalog';
 import { FIELD_NAME_MAX, FIELD_UNIT_MAX } from '../lib/step-fields';
@@ -49,6 +51,27 @@ function typeRows(catalog: TypeCatalog, canEdit: boolean): string {
   return `<ul>${[...builtIn, ...own].join('')}</ul>`;
 }
 
+const HEADER: [keyof ReportHeader, string, number][] = [
+  ['name', 'Tên lab', 120],
+  ['parent', 'Đơn vị chủ quản', 120],
+  ['address', 'Địa chỉ', 200],
+];
+
+/** The three texts of the report header: a form for the admin, plain lines for everyone else. */
+function headerPart(header: ReportHeader, admin: boolean, canEdit: boolean): string {
+  const hint = admin
+    ? t(
+        'Điền tên lab thì báo cáo xuất từ lab này ghi ba dòng dưới. Để trống thì dùng mã phòng lab của người xuất.',
+      )
+    : t('Chỉ admin lab sửa được. Báo cáo xuất từ lab này ghi các dòng dưới.');
+  const body = canEdit
+    ? `<form id="head-form">${HEADER.map(([key, label, max]) => `<label>${t(label)}<input ${iptClass()} name="${key}" value="${esc(header[key])}" maxlength="${max}" translate="no"></label>`).join('')}<button ${btnClass(['pri'])}>${t('Lưu')}</button></form><p id="head-done" role="status"></p><p class="err" id="head-msg" role="alert"></p>`
+    : header.name
+      ? `<ul>${HEADER.map(([key, label]) => `<li><span>${t(label)}</span> <b translate="no">${esc(header[key])}</b></li>`).join('')}</ul>`
+      : `<p>${t('Chưa điền.')}</p>`;
+  return `<h3>${t('Đầu báo cáo')}</h3><p>${hint}</p>${body}`;
+}
+
 /** Loads the lab's catalog and returns the section HTML plus a function that wires its buttons. `reload` redraws the page. */
 export async function labCatalogSection(
   slug: string,
@@ -57,7 +80,9 @@ export async function labCatalogSection(
 ): Promise<{ html: string; bind: (root: HTMLElement, reload: () => Promise<void>) => void }> {
   const path = `/orgs/${slug}/catalog`;
   /* A failed load must not take the rest of the lab page with it. */
-  const catalog = await request<{ fields: CatalogField[] } & TypeCatalog>(path).catch((error) => {
+  const catalog = await request<{ fields: CatalogField[]; header: ReportHeader } & TypeCatalog>(
+    path,
+  ).catch((error) => {
     if (!(error instanceof ApiError)) throw error;
     return null;
   });
@@ -85,7 +110,8 @@ export async function labCatalogSection(
   const types = catalog
     ? `<h3>${t('Loại phân tích')}</h3>${typeHint}${typeRows(catalog, canEdit)}${typeForm}<p class="err" id="type-msg" role="alert"></p>`
     : '';
-  const html = `<section id="lab-catalog"><h2>${t('Danh mục của lab')}</h2>${reason}<h3>${t('Trường của bước')}</h3>${hint}${list}${form}<p class="err" id="catalog-msg" role="alert"></p>${types}</section>`;
+  const head = catalog ? headerPart(catalog.header, admin, canEdit) : '';
+  const html = `<section id="lab-catalog"><h2>${t('Danh mục của lab')}</h2>${reason}<h3>${t('Trường của bước')}</h3>${hint}${list}${form}<p class="err" id="catalog-msg" role="alert"></p>${types}${head}</section>`;
 
   const bind = (root: HTMLElement, reload: () => Promise<void>) => {
     const say = (text: string, at = '#catalog-msg') => {
@@ -113,6 +139,27 @@ export async function labCatalogSection(
         root.querySelector<HTMLInputElement>('#field-add input')?.focus({ preventScroll: true });
       } catch (error) {
         say(failText(error));
+      }
+    });
+    /* Saved in place: the page is not drawn again, so nothing else on it moves. */
+    root.querySelector<HTMLFormElement>('#head-form')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget as HTMLFormElement;
+      const d = new FormData(form);
+      const done = root.querySelector<HTMLElement>('#head-done')!;
+      done.textContent = '';
+      say('', '#head-msg');
+      try {
+        const saved = await request<{ header: ReportHeader }>(
+          `/orgs/${slug}/report-header`,
+          json('PUT', Object.fromEntries(HEADER.map(([key]) => [key, String(d.get(key) ?? '')]))),
+        );
+        HEADER.forEach(([key]) => {
+          form.querySelector<HTMLInputElement>(`[name="${key}"]`)!.value = saved.header[key];
+        });
+        done.textContent = t('Đã lưu');
+      } catch (error) {
+        say(failText(error), '#head-msg');
       }
     });
     /* Types say their messages under their own list, next to what was clicked. */

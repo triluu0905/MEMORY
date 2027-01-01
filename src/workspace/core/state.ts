@@ -144,10 +144,6 @@ walk(S.projects, function (p) {
         .sort();
       s.date = ds[0] || p.updated || today();
     }
-    s.steps.forEach(function (st, i) {
-      if (!st.upd && p.updated)
-        st.upd = new Date(p.updated + 'T00:00').getTime() + (9 + i * 3) * 36e5;
-    });
   });
 });
 var saveT: ReturnType<typeof setTimeout> | null | undefined;

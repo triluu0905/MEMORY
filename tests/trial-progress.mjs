@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isPresent, nextOpenStep, trialProgress } from '../dist-server/src/lib/trial-progress.js';
+import { isPresent, latestOpenSample, nextOpenStep, trialProgress } from '../dist-server/src/lib/trial-progress.js';
 
 const T = (done, skip) => Object.assign({ done: done ? 1 : 0 }, skip ? { skip: true } : {});
 // Screenshot case 2026-12-20: three steps of 2 samples shown, a second procedure holds 4 more trials.
@@ -16,6 +16,19 @@ const shown = [
   { processId: 'a', steps: [T(0, true), T(0, true), T(0)] },
 ];
 const other = [{ processId: 'b', steps: [T(0), T(0)] }, { processId: 'b', steps: [T(0), T(0)] }];
+
+test('the open sample recorded last is picked', () => {
+  const s = (id, ...steps) => ({ id, steps });
+  const old = s('old', { upd: 10 }), fresh = s('fresh', { upd: 20 });
+  const finished = s('finished', { done: 1, upd: 99 });
+  assert.equal(latestOpenSample([old, fresh, finished]).sample.id, 'fresh');
+  // A done mark is a record too; a trial the sample is not at is not.
+  const ticked = s('ticked', { done: 2e12 }, { done: 0 });
+  assert.equal(latestOpenSample([fresh, ticked]).sample.id, 'ticked');
+  assert.equal(latestOpenSample([fresh, s('skip', { skip: true, upd: 50 }, {})]).sample.id, 'fresh');
+  assert.equal(latestOpenSample([s('a', {}), s('b', {})]).sample.id, 'a');
+  assert.equal(latestOpenSample([finished]), null);
+});
 
 test('absent trials are not counted', () => {
   assert.deepEqual(trialProgress(shown), { done: 2, total: 6 });

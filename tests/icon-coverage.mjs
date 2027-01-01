@@ -42,8 +42,6 @@ const TEXT_ONLY = {
   'src/workspace/dialogs/step-fields.ts|data-sf="done"': DIALOG,
   'src/workspace/dialogs/step-fields.ts|data-sf="show"': NO_ICON,
   'src/workspace/shell/menu.ts|data-act="archOpen"': NO_ICON,
-  'src/workspace/shell/menu.ts|data-gosample': 'ends with an arrow glyph already',
-  'src/workspace/shell/menu.ts|data-goP': 'ends with an arrow glyph already',
   'src/workspace/trash/trash-view.ts|data-act="trashKind"': FILTER,
   'src/workspace/project/output.ts|data-act="pinOff"': DIALOG,
   'src/workspace/project/output.ts|data-act="close"': DIALOG,

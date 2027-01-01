@@ -8,6 +8,7 @@ body>*:not(#rpPrint){display:none!important}
 #rpPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #rpPrint .paper{width:auto;max-width:none;margin:0;padding:0!important;box-shadow:none;border-radius:0}
 #rpPrint tr,#rpPrint figure,#rpPrint .rp-c,#rpPrint .rp-bars div,#rpPrint .rp-sg{break-inside:avoid}
+#rpPrint .rp-sm th{white-space:nowrap}
 #rpPrint h2,#rpPrint h3{break-after:avoid}
 #rpPrint h2.rp-ap{break-before:page;margin-top:0}
 }

@@ -113,7 +113,7 @@ function condDlg(id: string) {
 function helpDlg() {
   openDlg(
     dhead('Trợ giúp', 'Hướng dẫn nhanh') +
-      '<div class="db" style="font-size:10.8px;line-height:1.6;color:var(--muted)">' +
+      '<div class="db" style="color:var(--muted)">' +
       '<div class="fs"><small>Dự án</small><div>Mở cây dự án ở thanh bên. Nhấp đúp tên để đổi tên. Dùng <b>+</b> để thêm dự án con.</div></div>' +
       '<div class="fs"><small>Bảng thí nghiệm</small><div>Mỗi mẫu có nhiều bước. Thêm quy trình, điều kiện và kết quả ngay trong bảng.</div></div>' +
       '<div class="fs"><small>Phím tắt</small><div class="legendrow"><span><kbd>/</kbd> tìm kiếm</span><span><kbd>g</kbd> <kbd>m</kbd> tổng quan</span><span><kbd>g</kbd> <kbd>c</kbd> tính toán</span><span><kbd>g</kbd> <kbd>h</kbd> biểu đồ</span><span><kbd>Esc</kbd> đóng</span></div></div></div><div class="df"><button ' +

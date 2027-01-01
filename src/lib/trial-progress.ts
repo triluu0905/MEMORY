@@ -55,3 +55,23 @@ export function trialProgress(samples: SampleLike[], scope: TrialScope = {}): Pr
 export function nextOpenStep(sample: SampleLike): number {
   return (sample.steps || []).findIndex((t) => !!t && isPresent(t) && !t.done);
 }
+
+/** When a trial was last recorded: its last edit or its done mark, ms since epoch. 0 when unknown. */
+export function recordedAt(trial: TrialLike & { upd?: unknown }): number {
+  // An old done mark may be 1, not a time.
+  const done = typeof trial.done === 'number' && trial.done > 1e12 ? trial.done : 0;
+  return Math.max(typeof trial.upd === 'number' ? trial.upd : 0, done);
+}
+
+/** The sample recorded last among those with a step still open. A tie keeps the first in order. */
+export function latestOpenSample<S extends SampleLike>(
+  samples: S[],
+): { sample: S; at: number } | null {
+  let best: { sample: S; at: number } | null = null;
+  for (const sample of samples) {
+    if (nextOpenStep(sample) < 0) continue;
+    const at = Math.max(0, ...presentTrials([sample]).map((x) => recordedAt(x.trial)));
+    if (!best || at > best.at) best = { sample, at };
+  }
+  return best;
+}

@@ -3,12 +3,12 @@ import { fieldExport, numberOrText, trialStepOf } from '../../lib/field-export';
 import { XO, xList } from './report';
 import { fdate, num } from '../core/util';
 import { codeOf } from '../core/tree';
-import { S } from '../core/state';
 import { locale } from '../../lib/i18n';
 import { E, charts } from '../calc/chart-plot';
 import { TPL } from '../calc/chart-engine';
 import { dl } from './export-io';
 import { fname } from './export-run';
+import { head } from './report-header';
 import { xesc, colL, nv, stepSheets } from './xlsx-steps';
 import type { XSheet } from './xlsx-steps';
 import { isPresent } from '../../lib/trial-progress';
@@ -304,7 +304,7 @@ async function exportXlsx() {
     ['Mã', codeOf(root)],
     ['Trạng thái', root.status === 'done' ? 'Hoàn thành' : 'Đang thực hiện'],
     ['Người thực hiện', XO.author.trim()],
-    ['Phòng lab', S.user.lab || ''],
+    ['Phòng lab', head().name],
     ['Số dự án', list.length],
     [
       'Số mẫu',

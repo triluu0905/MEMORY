@@ -58,22 +58,22 @@ D1 và D3 theo T1.
 
 | ID | Tiêu chí | Cách kiểm | Trạng thái |
 |---|---|---|---|
-| E1 | Có "Tên lab": đầu trang, chân trang báo cáo và dòng "Phòng lab" trong XLSX dùng tên đó (R6) | Test đơn vị, Kiểm tay | [chưa] |
-| E2 | "Tên lab" trống: đầu ra giống hệt hiện nay, kể cả khi hai ô kia có chữ (T2) | Test đơn vị | [chưa] |
-| E3 | Bỏ dấu "Phòng thí nghiệm" thì ẩn cả đơn vị chủ quản, tên lab, địa chỉ | Test đơn vị | [chưa] |
-| E4 | Chữ dài tối đa không đè lên ngày lập, cả bản xem trước và bản in | Kiểm tay | [chưa] |
-| E5 | Ba ô chứa ký tự HTML hiện như chữ; ô bắt đầu bằng `=` không chạy công thức khi mở XLSX | Test đơn vị, Kiểm tay | [chưa] |
-| E6 | Tải danh mục lỗi: báo cáo vẫn xuất được, có một dòng báo ở cột tùy chọn | Kiểm tay | [chưa] |
+| E1 | Có "Tên lab": đầu trang, chân trang báo cáo và dòng "Phòng lab" trong XLSX dùng tên đó (R6) | Test đơn vị, Kiểm tay | Đạt: test đơn vị; thử trên trình duyệt 2027-01-01 (đầu trang, chân trang, dòng "Phòng lab"). Chờ chủ dự án kiểm tay |
+| E2 | "Tên lab" trống: đầu ra giống hệt hiện nay, kể cả khi hai ô kia có chữ (T2) | Test đơn vị | Đạt: test đơn vị; thử trên trình duyệt giống đầu ra cũ |
+| E3 | Bỏ dấu "Phòng thí nghiệm" thì ẩn cả đơn vị chủ quản, tên lab, địa chỉ | Test đơn vị | Đạt: test đơn vị; thử trên trình duyệt |
+| E4 | Chữ dài tối đa không đè lên ngày lập, cả bản xem trước và bản in | Kiểm tay | Đạt một phần: bản xem trước với chữ dài tối đa không đè. Chưa in ra PDF thật |
+| E5 | Ba ô chứa ký tự HTML hiện như chữ; ô bắt đầu bằng `=` không chạy công thức khi mở XLSX | Test đơn vị, Kiểm tay | Đạt một phần: test đơn vị; chữ HTML hiện như chữ; tệp XLSX ghi `=` dạng chữ, không có công thức. Chưa mở bằng Excel |
+| E6 | Tải danh mục lỗi: báo cáo vẫn xuất được, có một dòng báo ở cột tùy chọn | Kiểm tay | Đạt: giả lỗi tải trên trình duyệt, có dòng báo, nút xuất vẫn bấm được |
 
 ## F. Giao diện chung
 
 | ID | Tiêu chí | Cách kiểm | Trạng thái |
 |---|---|---|---|
-| F1 | Mục "Danh mục của lab" đúng ba trạng thái: trống, có dữ liệu, lỗi; mất mạng giữ chữ đang gõ | Kiểm tay | Đạt: kiểm tay trang lab, phần trường của bước; loại phân tích và đầu báo cáo chưa có mục |
-| F2 | Thành viên thấy bảng, không có nút sửa | Kiểm tay | Đạt: kiểm tay, phần trường của bước |
-| F3 | Rộng 320px và 375px: không tràn ngang ở trang lab và hộp thoại trường | Kiểm tay | Đạt: kiểm tay 375px và 320px, phần trường của bước |
-| F4 | Đủ chữ tiếng Anh | `npm run check:i18n` | Đạt cho bước 2: `npm run test:unit` (gồm kiểm chữ tiếng Anh), xem trang tiếng Anh |
-| F5 | `npm run check` và `npm run test:db` qua | Chạy lệnh | [chưa] |
+| F1 | Mục "Danh mục của lab" đúng ba trạng thái: trống, có dữ liệu, lỗi; mất mạng giữ chữ đang gõ | Kiểm tay | Đạt: trang lab có dữ liệu; lỗi lưu giữ chữ đang gõ ở loại phân tích và đầu báo cáo; trường của bước đã kiểm tay ở bước 2 |
+| F2 | Thành viên thấy bảng, không có nút sửa | Kiểm tay | Đạt: thành viên thấy trường, loại phân tích, đầu báo cáo và không có nút hay ô sửa (2027-01-01) |
+| F3 | Rộng 320px và 375px: không tràn ngang ở trang lab và hộp thoại trường | Kiểm tay | Đạt: 375px và 320px ở trang lab, hộp thoại trường, hộp thoại phân tích, đầu báo cáo (2027-01-01) |
+| F4 | Đủ chữ tiếng Anh | `npm run check:i18n` | Đạt: `npm run check:i18n`; xem bản tiếng Anh các màn của tính năng (2027-01-01) |
+| F5 | `npm run check` và `npm run test:db` qua | Chạy lệnh | Đạt 2027-01-01 trên bản sao mã: `npm run check` cả năm phần; `npm run test:db` không ca rớt trên CSDL thử trống. Trên CSDL thử còn dữ liệu cũ, `tests/project-batches.mjs` rớt một ca |
 
 ## Cổng trước khi phát hành
 

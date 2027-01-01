@@ -326,7 +326,7 @@ function body(): string {
     .join('');
   const more =
     dataRows.length > 8
-      ? '<div class="muted" style="font-size:12px;margin-top:4px">' +
+      ? '<div class="muted" style="margin-top:4px">' +
         esc(t('Hiện 8 trong {0} dòng').replace('{0}', String(dataRows.length))) +
         '</div>'
       : '';

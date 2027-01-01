@@ -310,7 +310,6 @@ const patternPairs: Array<[string, string]> = [
   ['Kết quả phân tích · {0} · {1}', 'Analysis results · {0} · {1}'],
   ['Kết quả phân tích · {0}', 'Analysis results · {0}'],
   ['Bước {#0}', 'Step {#0}'],
-  ['Bước tiếp theo · mẫu {0}', 'Next step · sample {0}'],
   ['Quá hạn {#0} ngày', 'Overdue {#0} days'],
   ['Chưa bắt đầu {#0}', 'Not started {#0}'],
   ['Đang làm {#0}', 'In progress {#0}'],
