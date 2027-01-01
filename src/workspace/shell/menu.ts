@@ -1,4 +1,5 @@
 import { cardHead } from '../../ui/card-head';
+import { feedList } from '../../ui/activity-feed';
 import { showDate } from '../../ui/date';
 import { iconSvg } from '../../ui/icon';
 import { iptClass } from '../../ui/field';
@@ -396,6 +397,12 @@ function vMenu() {
             'Tạo dự án</button>',
         )) +
     '</div>';
+  var feedCard = S.log.length
+    ? '<div class="card">' +
+      cardHead({ title: 'Hoạt động gần đây', note: 'Nhật ký thay đổi' }) +
+      feedList(S.log.slice(0, 5)) +
+      '</div>'
+    : '';
   /* The activity chart takes a column only when it has something to draw. */
   var actCard = wk
     ? '<div class="mmR"><div class="card">' +
@@ -411,6 +418,7 @@ function vMenu() {
     (wk ? 'two' : 'one') +
     '"><div class="mmL">' +
     projCard +
+    feedCard +
     tasksHtml +
     '</div>' +
     actCard +
