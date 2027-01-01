@@ -150,7 +150,9 @@ register('addChild', (ctx) => {
 
 register('renameTree', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
-  startRename(b.dataset.pid, b.closest('.tn') as Element);
+  // The menu sits outside the tree, so the row is found by its project, not from the button.
+  const row = document.querySelector(`#tree .tn[data-pid="${CSS.escape(b.dataset.pid || '')}"]`);
+  if (row) startRename(b.dataset.pid, row);
 });
 
 register('delProject', (ctx) => {

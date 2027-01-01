@@ -72,7 +72,11 @@ function startRename(pid: string | undefined, el: Element) {
   nm.replaceWith(inp);
   inp.focus();
   inp.select();
+  // Redrawing the tree removes the input, which fires blur: without this, Escape still saved the typed name.
+  let finished = false;
   var done = function (ok: boolean) {
+    if (finished) return;
+    finished = true;
     if (ok && inp.value.trim()) {
       if (inp.value !== shown) p.name = inp.value.trim();
       touch(p);
