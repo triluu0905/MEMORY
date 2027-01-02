@@ -1672,5 +1672,16 @@
   "Chưa có ai khác trong lab.": "No one else is in your lab yet.",
   "Người chỉ được xem không có trong danh sách.": "View-only members are not listed.",
   "Mời người ở trang Thành viên": "Invite people on Members",
-  "Nhờ chủ lab mời thêm người.": "Ask the lab owner to invite people."
+  "Nhờ chủ lab mời thêm người.": "Ask the lab owner to invite people.",
+  "Nhập CSV": "Import CSV",
+  "Cột: Formula, English name, CAS, Other names": "Columns: Formula, English name, CAS, Other names",
+  "File không có dòng hóa chất nào.": "The file has no chemical rows.",
+  "File chưa ở dạng UTF-8. Trong Excel, hãy lưu dạng CSV UTF-8.": "The file is not UTF-8. In Excel, save it as CSV UTF-8.",
+  "File cần có cột Formula và English name ở dòng đầu.": "The first line must have the columns Formula and English name.",
+  "File có quá 2000 dòng.": "The file has more than 2000 rows.",
+  "Đã thêm": "Added",
+  "Đã có sẵn nên bỏ qua": "Already there, skipped",
+  "Lỗi": "Errors",
+  "Số dòng trong file": "Rows in the file",
+  "Chất đã có được giữ nguyên. Chất đã thêm chỉ ẩn được, không xóa được.": "Existing chemicals stay unchanged. Added chemicals can be hidden, not deleted."
 }
