@@ -52,11 +52,14 @@ document.addEventListener('input', function (e) {
 });
 document.addEventListener('input', function (e) {
   var t = e.target as HTMLInputElement;
-  if (t.dataset && t.dataset.archq !== undefined) {
-    S.open.archQ = t.value;
+  const listQ =
+    t.dataset?.archq !== undefined ? 'archq' : t.dataset?.trashq !== undefined ? 'trashq' : '';
+  if (listQ) {
+    if (listQ === 'archq') S.open.archQ = t.value;
+    else S.open.trashQ = t.value;
     var pos = t.selectionStart;
     render();
-    var n = document.querySelector<HTMLInputElement>('[data-archq]');
+    var n = document.querySelector<HTMLInputElement>('[data-' + listQ + ']');
     if (n) {
       n.focus();
       n.setSelectionRange(pos, pos);

@@ -29,7 +29,7 @@ Ngoài `app/` (trong thư mục `memory/` của vault) còn có `ops/docker-comp
 
 Chạy `grep -rn "<chuỗi tiếng Việt đang hiện>" src/` rồi đọc đúng khoảng dòng tìm thấy. Mọi file `.ts` trong `src/` đã định dạng bằng `prettier` (`npm run format`); vẫn chỉ đọc khoảng dòng cần. Bước kiểm khi commit (`.githooks/pre-commit`) chặn file `.ts` chưa định dạng, thiếu bản dịch, lỗi kiểu, hoặc bản chép của hàm dùng chung; nó kiểm bản đã stage, mất khoảng 5 đến 10 giây. `npm run check` chạy mọi bước không cần cơ sở dữ liệu (định dạng, kiểu, bản dịch, test đơn vị, build; khoảng 12 giây) và liệt kê bước nào lỗi, không dừng ở lỗi đầu. File test mới phải ghi tên vào `test:unit` hoặc `test:db` trong `package.json`; `tests/test-list.mjs` báo lỗi nếu sót. GitHub (`.github/workflows/test.yml`) chạy cả `check` và `test:db`. `TEST_DATABASE_URL=… npm run test:db` build một lần rồi chạy mọi file test cần PostgreSQL (khoảng 40 giây); dùng cơ sở dữ liệu thử trên cổng 55432, không bao giờ dùng `DATABASE_URL`. Chuỗi hiển thị tiếng Anh nằm ở `src/lib/language-map.json`; đổi chuỗi tiếng Việt thì đổi key ở đó.
 
-Danh sách dòng có nút thao tác (Thùng rác, Lưu trữ): dùng `<table class="ovt rowtbl">` (`styles/project-tools.css`); cột 2 là tên, ô cuối `td.ra > .ract` chứa nút, màn hẹp tự xếp khối và lấy nhãn từ `data-label`.
+Danh sách dòng có nút thao tác (Thùng rác, Lưu trữ): dùng `<table class="ovt rowtbl">` (`styles/project-tools.css`); cột 1 là tên (dòng phụ `.sub`), ô cuối `td.ra > .ract` chứa nút, màn hẹp tự xếp khối và lấy nhãn từ `data-label`.
 
 ## Hoàn tác và làm lại
 

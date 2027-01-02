@@ -8,7 +8,7 @@ import { paCanEdit } from '../../access/project-access-ui';
 import { pageHead } from '../../ui/page-head';
 import { crumb } from './topbar';
 import { S } from '../core/state';
-import { active, archived, codeOf, walk } from '../core/tree';
+import { active, archived, codeOf, pathOf, walk } from '../core/tree';
 import { $, emptyBlock, esc, fdate } from '../core/util';
 import { assigneesOf, taskStatus, todayLocal } from '../../lib/task-status';
 import { latestOpenSample, nextOpenStep, trialProgress } from '../../lib/trial-progress';
@@ -47,16 +47,24 @@ function vArchive() {
   // A count column with no value in any row is left out.
   var hasSamples = rows.some((r) => r.samples),
     hasSubs = rows.some((r) => r.subs),
-    span = 4 + (hasSamples ? 1 : 0) + (hasSubs ? 1 : 0);
+    span = 3 + (hasSamples ? 1 : 0) + (hasSubs ? 1 : 0);
   var count = (label: string, n: number) => '<td data-label="' + label + '">' + (n || '') + '</td>';
   var row = function (r: (typeof rows)[number]) {
     var id = esc(r.p.id);
     return (
-      '<tr><td data-label="Mã"><span class="code">' +
-      codeOf(r.p) +
-      '</span></td><td data-label="Tên"><b>' +
+      '<tr><td data-label="Tên"><b>' +
       esc(r.p.name) +
-      '</b></td><td data-label="Lưu trữ lúc">' +
+      '</b><div class="sub">' +
+      [
+        codeOf(r.p),
+        pathOf(r.p.id)
+          .slice(0, -1)
+          .map((x) => esc(x.name))
+          .join(' › '),
+      ]
+        .filter(Boolean)
+        .join(' · ') +
+      '</div></td><td data-label="Lưu trữ lúc">' +
       showDate(r.at) +
       '</td>' +
       (hasSamples ? count('Số mẫu', r.samples) : '') +
@@ -82,7 +90,7 @@ function vArchive() {
       ? '<tr><td class="agh" colspan="' + span + '">' + title + '</td></tr>'
       : '') + g.map(row).join('');
   var table =
-    '<div class="ovtw"><table class="ovt rowtbl"><thead><tr><th>Mã</th><th>Tên</th><th>Lưu trữ lúc</th>' +
+    '<div class="ovtw"><table class="ovt rowtbl"><thead><tr><th>Tên</th><th>Lưu trữ lúc</th>' +
     (hasSamples ? '<th>Số mẫu</th>' : '') +
     (hasSubs ? '<th>Dự án con</th>' : '') +
     '<th aria-label="Thao tác"></th></tr></thead><tbody>' +
@@ -90,7 +98,7 @@ function vArchive() {
     group('Cũ hơn', older) +
     '</tbody></table></div>';
   return (
-    '<div class="view arch lst">' +
+    '<div class="view rowpage lst">' +
     pageHead(
       'Lưu trữ',
       'Dự án đã hoàn thành. Dữ liệu vẫn xem và xuất được, và có thể khôi phục.',
