@@ -3,15 +3,22 @@ import { codeOf, finalYield } from '../core/tree';
 import { esc, fmt } from '../core/util';
 import { coord, fixed } from '../../ui/number';
 import { sampleCond } from './report-results';
-import { resultStats, stats } from '../../lib/report-stats';
+import { resultStats, stats, trialResults } from '../../lib/report-stats';
+import { trialStepOf } from '../../lib/field-export';
 import { isPresent, trialProgress } from '../../lib/trial-progress';
 import { chartSVG, charts } from '../calc/chart-plot';
+import { nl } from './report';
 import { XO } from './report-state';
 import type { Project } from '../../lib/workspace-types';
 
 export const shown = (key: string): boolean => !XO.hide.includes(key);
 export const goalOf = (list: Project[]): string =>
-  (XO.goal || '').trim() || (list[0].purpose || '').trim();
+  (XO.goal || '').trim() ||
+  // A sub-project says what its own part is for.
+  list
+    .filter((p) => p.purpose.trim())
+    .map((p, i) => (i || p !== list[0] ? p.name + ': ' : '') + p.purpose.trim())
+    .join('\n');
 export const pct = (n: number | null): string => (n == null ? '—' : fmt(n, 1) + ' %');
 export const meanSd = (s: { mean: number; sd: number | null }): string =>
   fmt(s.mean, 1) + (s.sd == null ? '' : ' ± ' + fmt(s.sd, 1)) + ' %';
@@ -48,6 +55,39 @@ export function setup(rows: Row[]): (s: Row['s']) => string {
     if (!own.length) return cond;
     return `<div>${own.map((t) => `<span>${esc(t)}</span>`).join('; ')}</div>${cond === '—' ? '' : cond}`;
   };
+}
+
+/** Every result of a sample except the yield, which has its own column. A later step replaces the same result. */
+export function sampleResults(p: Project, s: Row['s']): string {
+  const last = new Map<string, string>();
+  s.steps.forEach((st, i) => {
+    if (!isPresent(st)) return;
+    const step = trialStepOf(p, s, i) as Project['processes'][number]['steps'][number] | undefined;
+    for (const { label, unit, value } of trialResults(step, st))
+      if (!(label === 'Hiệu suất' && unit === '%'))
+        last.set(
+          label + '\n' + unit,
+          `<div><span>${esc(label)}</span>: <span translate="no">${esc(value + (unit ? ' ' + unit : ''))}</span></div>`,
+        );
+  });
+  return [...last.values()].join('');
+}
+
+/** Notes pinned to the Output tab: what the lab marked as worth reading. */
+export function pinnedNotes(list: Project[]): string {
+  const rows = list.flatMap((p) =>
+    p.samples.flatMap((s) =>
+      s.steps.flatMap((st, i) => {
+        const memo = isPresent(st) && st.out?.on ? (st.out.memo || '').trim() : '';
+        return memo
+          ? [
+              `<li><b translate="no">${esc(s.code)}</b> · <span>Bước ${i + 1}</span>: <span translate="no">${nl(memo)}</span></li>`,
+            ]
+          : [];
+      }),
+    ),
+  );
+  return rows.length ? '<h4>Ghi chú đã ghim</h4><ul class="rp-hl">' + rows.join('') + '</ul>' : '';
 }
 
 /** Columns from zero, with the average as a dashed line when `average` is on. Colors come from the template's CSS class on the figure. */
@@ -100,7 +140,13 @@ export const dec = (n: number | null, d = 2): string => (n == null ? '—' : fix
 
 /** n, mean, SD, RSD and range of every kind of result. Empty when no result is a number. */
 export function statsTable(list: Project[]): string {
-  const rows = resultStats(list.flatMap((p) => p.samples));
+  const owner = new Map<object, Project>(
+    list.flatMap((p) => p.samples.map((s) => [s, p] as const)),
+  );
+  const rows = resultStats(
+    list.flatMap((p) => p.samples),
+    (s, i) => trialStepOf(owner.get(s)!, s as Row['s'], i),
+  );
   if (!rows.length) return '';
   const heads = ['Chỉ tiêu', 'n', 'Trung bình', 'SD', 'RSD (%)', 'Nhỏ nhất', 'Lớn nhất'];
   return (

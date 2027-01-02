@@ -1,7 +1,7 @@
 /* Measurements (XRD, FTIR…) in the report templates: facts, the drawn spectrum with its peaks, and pictures. */
 import { axisLabel } from '../../ui/number';
 import { paVisible } from '../../access/project-access-ui';
-import { fileUrl, isImage, typeLabel, type Analysis } from '../analysis/analysis';
+import { fileUrl, isImage, linkText, typeLabel, type Analysis } from '../analysis/analysis';
 import { LABELS, load, loaded } from '../analysis/analysis-load';
 import { SERIES_COLORS, SPECTRUM_FILE, findPeaks, plotSvg } from '../analysis/analysis-spectrum';
 import { esc, fdate } from '../core/util';
@@ -34,11 +34,13 @@ export async function loadSpectra(list: Project[]): Promise<boolean> {
 
 type Fig = (title: string, body: string, kind?: string) => string;
 export function measuresHTML(list: Project[], fig: Fig): string {
-  const codes = new Map(list.flatMap((p) => p.samples.map((s) => [s.id, s.code] as const)));
+  const owner = new Map(list.flatMap((p) => p.samples.map((s) => [s.id, p] as const)));
   return measures(list)
     .map((a) => {
       const type = `<span${typeAttr(a.type, a.other)}>${esc(typeLabel(a))}</span>`;
-      const own = [...new Set((a.links || []).map((l) => codes.get(l.sid)).filter(Boolean))];
+      const own = [
+        ...new Set((a.links || []).map((l) => linkText(owner.get(l.sid) ?? {}, l)).filter(Boolean)),
+      ];
       const facts = [
         ['Mẫu', own.map(esc).join(', ')],
         ['Ngày đo', a.date ? fdate(a.date) : ''],

@@ -46,7 +46,11 @@ export function resultDates(
 ): Range {
   const trials = samples.flatMap((s) =>
     s.steps
-      .filter((t) => isPresent(t) && resultRows(t.res as TrialResults).length)
+      .filter(
+        (t) =>
+          isPresent(t) &&
+          (resultRows(t.res as TrialResults).length || Object.keys(t.values || {}).length),
+      )
       .map((t) => dayOf(t.done) ?? (t.date || s.date)),
   );
   return range([...trials, ...measured]);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resultStats, stats } from '../dist-server/src/lib/report-stats.js';
+import { resultStats, stats, trialResults } from '../dist-server/src/lib/report-stats.js';
 
 test('stats use the n - 1 standard deviation', () => {
   const s = stats([2, 4, 4, 4, 5, 5, 7, 9]);
@@ -29,4 +29,14 @@ test('a sample counts once, units stay apart, skipped steps and text are left ou
   assert.deepEqual([yields.n, yields.min, yields.max], [2, 0, 80.5]);
   assert.deepEqual(rows.filter((r) => r.label === 'Thể tích').map((r) => r.unit), ['mL', 'L']);
   assert.equal(rows.some((r) => r.label === 'Độ tinh khiết'), false);
+});
+
+test('fields of a step count as results; hidden, empty and equal names in another unit stay apart', () => {
+  const step = { fields: [{ id: 'f1', name: 'TPC', unit: 'mg/g' }, { id: 'f2', name: 'Ẩn', unit: '', hidden: true }] };
+  const trial = (v) => ({ res: {}, values: { f1: { v }, f2: { v: '9' } } });
+  assert.deepEqual(trialResults(step, trial('1,5')), [{ label: 'TPC', unit: 'mg/g', value: '1,5' }]);
+  const rows = resultStats([{ steps: [trial('1,5')] }, { steps: [trial('2.5')] }, { steps: [trial('')] }], () => step);
+  assert.deepEqual(rows.map((r) => [r.label, r.n, r.mean]), [['TPC', 2, 2]]);
+  const both = resultStats([{ steps: [{ res: { volume: { v: '5', u: 'mL' } } }, { res: { volume: { v: '1', u: 'L' } } }] }]);
+  assert.deepEqual(both.map((r) => r.unit), ['mL', 'L']);
 });

@@ -3,7 +3,9 @@ import { buildScene, flowIsEmpty, flowReadable } from '../../flowchart/layout';
 import { renderScene } from '../../flowchart/render';
 import { measure } from '../../flowchart/view-dom';
 import { dayOf, range, resultDates, stepDates } from '../../lib/report-timeline';
+import { assigneesOf } from '../../lib/task-status';
 import { esc, fdate } from '../core/util';
+import { ownerName } from '../project/process';
 import { chemRows, chemTable, nl } from './report';
 import { measures } from './report-measures';
 import { equipmentOf, materialPhotos, materialsOf, usedProcesses } from './report-project';
@@ -22,16 +24,20 @@ const LABELS = {
   empty: '',
 };
 
+function flowHTML(flow: unknown): string {
+  if (!flowReadable(flow) || flowIsEmpty(flow)) return '';
+  const svg = renderScene(buildScene(flow, LABELS, measure));
+  // Natural size at most, so a short chart does not grow to the page width.
+  svg.setAttribute('style', `max-width:${svg.getAttribute('width')}px`);
+  return `<div class="rp-fl" translate="no">${svg.outerHTML}</div>`;
+}
+
 /** The whole procedure at a glance: the user's own flowchart, or its steps in a row when none is drawn. */
 function overview(pr: Process): string {
   const note = (pr.note || '').trim();
   let h = note ? '<p>' + nl(note) + '</p>' : '';
-  if (flowReadable(pr.flow) && !flowIsEmpty(pr.flow)) {
-    const svg = renderScene(buildScene(pr.flow, LABELS, measure));
-    // Natural size at most, so a short chart does not grow to the page width.
-    svg.setAttribute('style', `max-width:${svg.getAttribute('width')}px`);
-    return h + `<div class="rp-fl" translate="no">${svg.outerHTML}</div>`;
-  }
+  const drawn = flowHTML(pr.flow);
+  if (drawn) return h + drawn;
   const steps = pr.steps.filter((st) => st.title.trim());
   if (steps.length > 1)
     h +=
@@ -43,6 +49,11 @@ function overview(pr: Process): string {
 
 export function procedureHTML(list: Project[]): string {
   const used = usedProcesses(list);
+  const flows = list
+    .flatMap((p) => p.flows)
+    .map((f) => [f.name, flowHTML(f.flow)])
+    .filter(([, svg]) => svg)
+    .map(([name, svg]) => `<h4 translate="no">${esc(name)}</h4>${svg}`);
   return used
     .map((pr) => {
       const steps = pr.steps.filter((st) => st.title.trim() || (st.detail || '').trim());
@@ -50,7 +61,10 @@ export function procedureHTML(list: Project[]): string {
       if (!steps.length && !body) return '';
       const detail = steps.some((st) => (st.detail || '').trim());
       return (
-        (used.length > 1 ? `<p class="rp-pr">${esc(pr.name)}</p>` : '') +
+        // The name every project starts with says nothing on its own.
+        (used.length > 1 || pr.name !== 'Quy trình chung'
+          ? `<p class="rp-pr">${esc(pr.name)}</p>`
+          : '') +
         (body ? '<h4>Quy trình tổng quát</h4>' + body : '') +
         (detail || !body
           ? '<h4>Các bước thực hiện</h4><ol class="rp-dt">' +
@@ -65,6 +79,7 @@ export function procedureHTML(list: Project[]): string {
           : '')
       );
     })
+    .concat(flows)
     .join('');
 }
 
@@ -103,6 +118,16 @@ export function timelineHTML(list: Project[]): string {
     list.flatMap((p) => p.samples),
     measures(list).map((a) => a.date),
   );
+  const planOf = (g: (typeof rows)[number]) => g.process?.steps[g.index];
+  const names = (g: (typeof rows)[number]) =>
+    assigneesOf(planOf(g) ?? {})
+      .map(ownerName)
+      .filter(Boolean)
+      .join(', ');
+  // These two columns appear only when a step has a person or a deadline.
+  const who = rows.some(names),
+    due = rows.some((g) => planOf(g)?.due),
+    wide = 3 + Number(who) + Number(due);
   const root = list[0],
     closed = dayOf(root.finished);
   const end =
@@ -112,7 +137,11 @@ export function timelineHTML(list: Project[]): string {
         ? fdate(closed)
         : 'Đã hoàn thành, chưa ghi ngày';
   return (
-    '<table class="rp-tb"><thead><tr><th>Bước</th><th>Ngày thực hiện</th><th>Ngày hoàn thành</th><th>Tiến độ</th></tr></thead><tbody>' +
+    '<table class="rp-tb"><thead><tr><th>Bước</th>' +
+    (who ? '<th>Người phụ trách</th>' : '') +
+    '<th>Ngày thực hiện</th>' +
+    (due ? '<th>Hạn chót</th>' : '') +
+    '<th>Ngày hoàn thành</th><th>Tiến độ</th></tr></thead><tbody>' +
     rows
       .map((g) => {
         const d = stepDates(
@@ -121,11 +150,14 @@ export function timelineHTML(list: Project[]): string {
         );
         return (
           `<tr><td>${g.index + 1}. <span translate="no">${esc(g.title)}${many && g.process ? ' (' + esc(g.process.name) + ')' : ''}</span></td>` +
-          `<td>${span(d.run)}</td><td>${d.finished ? fdate(d.finished) : '—'}</td><td>${d.done}/${d.total}</td></tr>`
+          (who ? `<td translate="no">${esc(names(g)) || '—'}</td>` : '') +
+          `<td>${span(d.run)}</td>` +
+          (due ? `<td>${planOf(g)?.due ? fdate(planOf(g)!.due!) : '—'}</td>` : '') +
+          `<td>${d.finished ? fdate(d.finished) : '—'}</td><td>${d.done}/${d.total}</td></tr>`
         );
       })
       .join('') +
-    `<tr class="rp-ms1"><th scope="row">Ngày cho ra kết quả</th><td colspan="3">${span(results)}</td></tr>` +
-    `<tr class="rp-ms1"><th scope="row">Ngày hoàn thiện dự án</th><td colspan="3">${end}</td></tr></tbody></table>`
+    `<tr class="rp-ms1"><th scope="row">Ngày cho ra kết quả</th><td colspan="${wide}">${span(results)}</td></tr>` +
+    `<tr class="rp-ms1"><th scope="row">Ngày hoàn thiện dự án</th><td colspan="${wide}">${end}</td></tr></tbody></table>`
   );
 }

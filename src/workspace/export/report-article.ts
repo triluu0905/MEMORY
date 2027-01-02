@@ -13,7 +13,9 @@ import {
   facts,
   goalOf,
   meanSd,
+  pinnedNotes,
   projectCharts,
+  sampleResults,
   setup,
   shown,
   statsTable,
@@ -111,10 +113,18 @@ export function articleHTML(list: Project[]): string {
   let results = '';
   if (f.rows.length)
     results +=
-      tab('Điều kiện và hiệu suất của từng mẫu', mainTable(list, f.many, setup(f.rows))) +
+      tab(
+        'Điều kiện và kết quả của từng mẫu',
+        mainTable(list, f.many, setup(f.rows), sampleResults),
+      ) +
+      pinnedNotes(list) +
       stepPhotos(list, pics);
   results += measuresHTML(list, fig);
-  if (XO.charts) for (const c of projectCharts(list)) results += fig(esc(c.name), c.svg, 'rp-ms');
+  if (XO.charts)
+    for (const c of projectCharts(list))
+      results +=
+        fig(esc(c.name), c.svg, 'rp-ms') +
+        (c.result ? '<div class="rp-cr">' + c.result + '</div>' : '');
   if (XO.yield && f.yields) results += fig('<span>Hiệu suất theo mẫu</span>', yieldFigure(f));
   const st = statsTable(list);
   if (st)

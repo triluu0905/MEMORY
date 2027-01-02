@@ -10,6 +10,9 @@ import { XO } from './report-state';
 import type { Project, Sample, TrialStep } from '../../lib/workspace-types';
 
 type Entry = { s: Sample; st: TrialStep };
+/** An attached document has no picture to show; it is listed by name. */
+export const isPhoto = (im: { src?: string; name?: string }): boolean =>
+  !!im.src && !/\.(pdf|csv|xlsx?|docx?|txt)$/i.test(im.name || '');
 
 const table = (kind: string, heads: string[], rows: string[][]) =>
   `<table class="rp-tb ${kind}"><thead><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>` +
@@ -50,7 +53,17 @@ function infoTable(p: Project, index: number, title: string, entries: Entry[]): 
           .concat(fieldLinesHtml(trialStepOf(p, s, index), st, esc))
           .join('<br>'),
     ],
+    [
+      'Tệp đính kèm',
+      ({ st }) =>
+        st.images
+          .filter((im) => !isPhoto(im) && im.name)
+          .map((im) => esc(im.name))
+          .join('<br>'),
+    ],
     ['Ghi chú', ({ st }) => nl(st.note)],
+    // Only what is still open is worth a column.
+    ['Trạng thái', ({ st }) => (st.done ? '' : 'Chưa xong')],
   ];
   const used = cols.filter(([, cell]) => entries.some((e) => cell(e)));
   return table(
@@ -74,7 +87,7 @@ export const photoCells = (photos: { src: string; name: string }[]): string =>
 /** The photos of each sample at one step, without those shown as materials. */
 function photoTable(entries: Entry[]): string {
   const rows = entries
-    .map(({ s, st }) => ({ s, photos: st.images.filter((im) => im.src && !isMaterial(im)) }))
+    .map(({ s, st }) => ({ s, photos: st.images.filter((im) => isPhoto(im) && !isMaterial(im)) }))
     .filter((r) => r.photos.length);
   return rows.length
     ? table(

@@ -9,7 +9,7 @@ import { esc } from '../core/util';
 import { chemRows } from './report';
 import { measures } from './report-measures';
 import { XO, xAll } from './report-state';
-import { groups } from './report-steps';
+import { groups, isPhoto } from './report-steps';
 import type { Project } from '../../lib/workspace-types';
 
 const split = (text: unknown, by: RegExp): string[] => [
@@ -23,13 +23,18 @@ const split = (text: unknown, by: RegExp): string[] => [
 const typed = (key: string, by = /\n/): string[] => split(XO[key], by);
 const or = (own: string[], auto: () => string[]) => (own.length ? own : auto());
 
-/** Procedures that the chosen samples follow. */
+/** Procedures that the chosen samples follow. A project without samples yet still shows its plan. */
 export const usedProcesses = (list: Project[]) =>
-  list.flatMap((p) => p.processes.filter((pr) => p.samples.some((s) => s.processId === pr.id)));
+  list.flatMap((p) => {
+    const planned = !xAll().find((x) => x.id === p.id)?.samples.length;
+    return p.processes.filter((pr) => planned || p.samples.some((s) => s.processId === pr.id));
+  });
 
 /** Boxes of the drawn flowcharts of those procedures. */
 const nodes = (list: Project[]): { type: string; title?: string; equip?: string }[] =>
-  usedProcesses(list).flatMap((pr) => (Array.isArray(pr.flow?.nodes) ? pr.flow.nodes : []));
+  [...usedProcesses(list), ...list.flatMap((p) => p.flows)].flatMap((x) =>
+    Array.isArray(x.flow?.nodes) ? x.flow.nodes : [],
+  );
 
 const auto = {
   team: (list: Project[]) => {
@@ -84,7 +89,7 @@ export const isMaterial = (im: Photo): boolean => XO.matimg.includes(photoKey(im
 const photosIn = (list: Project[]) =>
   groups(list).flatMap((g) =>
     g.entries.flatMap(({ s, st }) =>
-      (st.images as Photo[]).filter((im) => im.src).map((im) => ({ im, s })),
+      (st.images as Photo[]).filter(isPhoto).map((im) => ({ im, s })),
     ),
   );
 export const materialPhotos = (list: Project[]) => photosIn(list).filter((x) => isMaterial(x.im));

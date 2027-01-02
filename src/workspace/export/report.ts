@@ -10,6 +10,7 @@ import { all, codeOf, finalYield, findP, pathOf } from '../core/tree';
 import { $, esc, fdate, fmt, num, today } from '../core/util';
 import { S } from '../core/state';
 import { chartSVG, charts } from '../calc/chart-plot';
+import { loadPeople } from '../project/process';
 import { crumb } from '../shell/topbar';
 import BASE_CSS from '../../styles/report.css?raw';
 import TPL_CSS from '../../styles/report-templates.css?raw';
@@ -398,6 +399,8 @@ function reportHTML() {
 }
 function vExport() {
   crumb(['Không gian làm việc', 'Xuất dữ liệu']);
+  // Names of the people in charge of the steps.
+  loadPeople();
   var ps = all();
   if (!XO.pid || !findP(XO.pid)) XO.pid = S.lastP && findP(S.lastP) ? S.lastP : ps[0] && ps[0].id;
   if (XO.loaded !== XO.pid) xLoad();

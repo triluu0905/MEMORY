@@ -1684,7 +1684,7 @@
   "Từ khóa:": "Keywords:",
   "Kết quả và thảo luận": "Results and discussion",
   "Hình": "Figure",
-  "Điều kiện và hiệu suất của từng mẫu": "Conditions and yield of each sample",
+  "Điều kiện và kết quả của từng mẫu": "Conditions and results of each sample",
   "Thống kê kết quả trên các mẫu": "Statistics of the results over the samples",
   "SD: độ lệch chuẩn mẫu (n − 1). RSD: độ lệch chuẩn tương đối. Mỗi mẫu tính một lần, theo giá trị ghi sau cùng.": "SD: sample standard deviation (n − 1). RSD: relative standard deviation. Each sample counts once, with its last recorded value.",
   "Chỉ tiêu": "Measure",
@@ -1733,5 +1733,7 @@
   "Ngày cho ra kết quả": "Results obtained",
   "Ngày hoàn thiện dự án": "Project completed",
   "Chưa hoàn thành": "Not completed",
-  "Đã hoàn thành, chưa ghi ngày": "Completed, date not recorded"
+  "Đã hoàn thành, chưa ghi ngày": "Completed, date not recorded",
+  "Ghi chú đã ghim": "Pinned notes",
+  "Tệp đính kèm": "Attached files"
 }

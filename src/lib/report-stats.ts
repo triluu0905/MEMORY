@@ -1,7 +1,8 @@
 // Numbers of the report templates (src/workspace/export). Pure, no DOM. Compiled for tests/report-stats.mjs.
 import { resultRows, strictNumber, type TrialResults } from './result-fields.js';
 import { isPresent } from './trial-progress.js';
-import type { Sample } from './workspace-types.js';
+import { activeFields, fieldValue } from './step-fields.js';
+import type { ProcessStep, Sample, TrialStep } from './workspace-types.js';
 
 export interface Stats {
   n: number;
@@ -34,17 +35,38 @@ export interface ResultStats extends Stats {
   unit: string;
 }
 
+type StepOf = (
+  sample: Pick<Sample, 'steps'>,
+  index: number,
+) => Pick<ProcessStep, 'fields'> | undefined;
+
+/** Results of one trial, then the values of the step's own fields. */
+export function trialResults(
+  step: Pick<ProcessStep, 'fields'> | undefined,
+  trial: Pick<TrialStep, 'res' | 'values'>,
+): { label: string; unit: string; value: string }[] {
+  return [
+    ...resultRows(trial.res as TrialResults),
+    ...(step ? activeFields(step) : [])
+      .map((f) => ({ label: f.name, unit: f.unit, value: fieldValue(trial, f.id).trim() }))
+      .filter((x) => x.value),
+  ];
+}
+
 /** Statistics of each kind of result over the samples. A sample counts once, with its last recorded value, as the
  *  final yield does. Values in different units are never mixed; text that is not one number is left out. */
-export function resultStats(samples: Pick<Sample, 'steps'>[]): ResultStats[] {
+export function resultStats(
+  samples: Pick<Sample, 'steps'>[],
+  stepOf: StepOf = () => undefined,
+): ResultStats[] {
   const groups = new Map<string, { label: string; unit: string; values: number[] }>();
   for (const sample of samples) {
     const last = new Map<string, { label: string; unit: string; value: number }>();
-    for (const step of sample.steps) {
+    for (const [index, step] of sample.steps.entries()) {
       if (!isPresent(step)) continue;
-      for (const { label, unit, value } of resultRows(step.res as TrialResults)) {
+      for (const { label, unit, value } of trialResults(stepOf(sample, index), step)) {
         const n = strictNumber(value.trim());
-        if (n !== null) last.set(label, { label, unit, value: n });
+        if (n !== null) last.set(label + '\n' + unit, { label, unit, value: n });
       }
     }
     for (const { label, unit, value } of last.values()) {

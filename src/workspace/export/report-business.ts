@@ -15,6 +15,7 @@ import {
   goalOf,
   meanSd,
   pct,
+  pinnedNotes,
   projectCharts,
   setup,
   shown,
@@ -190,6 +191,7 @@ export function businessHTML(list: Project[]): string {
       '<h2>Xếp hạng mẫu</h2>' +
       ranking(f) +
       '<p class="rp-nt">Chênh lệch với trung bình tính bằng điểm phần trăm.</p>';
+  h += pinnedNotes(list);
   const pr = progress(list, f.many);
   if (pr) h += '<h2>Tiến độ theo quy trình</h2><div class="rp-pg">' + pr + '</div>';
   if (f.rows.length) h += '<h2>Thời gian thực hiện</h2>' + timelineHTML(list);
