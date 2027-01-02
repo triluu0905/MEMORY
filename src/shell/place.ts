@@ -1,9 +1,10 @@
+import { request } from '../lib/api';
 import { esc } from '../lib/text';
 import { workspaceBase } from '../lib/urls';
+import type { Listing } from './place-choices';
 
 /** Where the open screen's data lives: "Cá nhân", "Được chia sẻ", or the lab and team names.
  *  It is the first breadcrumb on every screen of one place. */
-type Team = { id: string; name: string; slug?: string | null; org_slug: string; org_name: string };
 
 let names: string | null = null;
 
@@ -15,14 +16,15 @@ export function placeHtml(): string {
   return `<span class="place">${word}</span>`;
 }
 
+/** Every place the signed-in person belongs to. */
+export const fetchPlaces = () => request<Listing>('/workspaces');
+
 /** Read the lab and team names once and fill any breadcrumb already on screen. Failure keeps the general word. */
 export async function loadPlace(): Promise<void> {
   const [first, second] = workspaceBase().split('/').slice(1).map(decodeURIComponent);
   if (first === 'me') return;
   try {
-    const response = await fetch('/api/workspaces', { credentials: 'same-origin' });
-    if (!response.ok) return;
-    const { businessWorkspaces } = (await response.json()) as { businessWorkspaces: Team[] };
+    const { businessWorkspaces } = await fetchPlaces();
     const team = businessWorkspaces.find((w) =>
       first === 'w' ? w.id === second : w.org_slug === first && w.slug === second,
     );
