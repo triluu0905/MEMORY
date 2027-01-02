@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { validateSlug, RESERVED_SLUGS, pageForPath } from '../dist-server/server/slug.js';
+import { validateSlug, RESERVED_SLUGS, pageForPath, canonicalPath, PAGE_NAMES } from '../dist-server/server/slug.js';
 import { slugifyName, uniqueSlug } from '../dist-server/server/workspace-slug.js';
 import { isFeatureEnabled, isPlanActive, planWarning, featureMap } from '../dist-server/server/entitlements.js';
 import { decideSettlement, planExpiryAfterPayment, canTransition } from '../dist-server/server/payments/rules.js';
@@ -143,6 +143,11 @@ test('small-screen rules exist in shared CSS, dialog and app.html (N25 to N29)',
 });
 
 test('readable paths pick the right page', () => {
+  assert.equal(pageForPath('/login'), '/login.html');
+  assert.equal(canonicalPath('/login.html'), '/login');
+  assert.equal(canonicalPath('/index.html'), '/');
+  assert.equal(canonicalPath('/assets/x.html'), null);
+  for (const name of PAGE_NAMES) assert.ok(RESERVED_SLUGS.has(name), name);
   assert.equal(pageForPath('/me'), '/app.html');
   assert.equal(pageForPath('/me/members'), '/members.html');
   assert.equal(pageForPath('/me/other'), null);

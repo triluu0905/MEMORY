@@ -46,7 +46,7 @@ export async function startMembersPage(): Promise<void> {
   embedded = false;
   const user = await auth.restore();
   if (!user) {
-    location.replace(`/login.html?next=${encodeURIComponent(location.pathname + location.search)}`);
+    location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
     return;
   }
   userId = user.id;

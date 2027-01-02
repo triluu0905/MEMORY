@@ -20,7 +20,7 @@ const reasons: Record<string, string> = {
 async function start(): Promise<void> {
   const user = await auth.restore();
   if (!user) {
-    location.replace('login.html?next=/create-business.html');
+    location.replace('/login?next=/create-business');
     return;
   }
   setLanguage(user.language);

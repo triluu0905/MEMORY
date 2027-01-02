@@ -5,14 +5,14 @@ import { language, setLanguage } from '../lib/i18n';
 
 // Going on to sign up or sign in keeps the language being read: those pages are written in Vietnamese.
 document
-  .querySelectorAll('a[href="login.html"],a[href="signup.html"]')
+  .querySelectorAll('a[href="/login"],a[href="/signup"]')
   .forEach((link) => link.addEventListener('click', () => setLanguage(language())));
 void auth
   .restore()
   .then((user) => {
     if (!user) return;
-    document.querySelectorAll('a[href="login.html"]').forEach((link) => link.remove());
-    document.querySelectorAll<HTMLAnchorElement>('a[href="signup.html"]').forEach((link) => {
+    document.querySelectorAll('a[href="/login"]').forEach((link) => link.remove());
+    document.querySelectorAll<HTMLAnchorElement>('a[href="/signup"]').forEach((link) => {
       link.href = '/me';
       link.textContent = link.closest('[data-lang="vi"]') ? 'Vào sổ tay' : 'Open notebook';
     });

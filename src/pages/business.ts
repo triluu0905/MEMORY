@@ -111,7 +111,7 @@ async function load(): Promise<void> {
   const user = await auth.restore();
   const invite = new URLSearchParams(location.search).get('invite');
   if (!user) {
-    location.replace(`login.html?next=${encodeURIComponent(location.pathname + location.search)}`);
+    location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
     return;
   }
   setLanguage(user.language);

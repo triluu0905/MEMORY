@@ -38,6 +38,22 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** True when `rest` is a known app view with at most an id and a tab after it. */
 const isAppView = (rest: string[]): boolean => rest.length <= 3 && APP_VIEWS.has(rest[0]!) && rest.slice(1).every(part => VIEW_PART.test(part));
 
+/** Static pages with an address of their own: /login serves login.html. Every name is also a reserved slug. */
+export const PAGE_NAMES: ReadonlySet<string> = new Set([
+  'admin', 'app', 'cookie-policy', 'create-business', 'error', 'forgot-password', 'login', 'members', 'privacy',
+  'reset-password', 'settings', 'signup', 'verify-email'
+]);
+
+/** True for the first segment of a static page address, in the clean form or the old `.html` one. */
+export const isPageSegment = (segment: string): boolean => PAGE_NAMES.has(segment) || segment.endsWith('.html');
+
+/** Clean address for an old `.html` one, so saved links and links in sent mail keep working. Null when there is none. */
+export function canonicalPath(pathname: string): string | null {
+  if (pathname === '/index.html') return '/';
+  const name = /^\/([a-z-]+)\.html$/.exec(pathname)?.[1];
+  return name && PAGE_NAMES.has(name) ? `/${name}` : null;
+}
+
 /** Which built page serves a URL path, or null when the path is a plain file or unknown. Pure, shared by server and dev server.
  *  Workspace bases: /me (own workspace), /w/<uuid> (another person's personal workspace), /<biz>/<workspace>.
  *  A base may be followed by an app view, such as /me/projects/<id>/work. /me/members stays the members page. /<biz> is the business page. */
@@ -45,6 +61,7 @@ export function pageForPath(pathname: string): string | null {
   const parts = pathname.replace(/\/$/, '').split('/').slice(1);
   if (!parts.length || parts.length > 5 || parts.some(part => !part || part.includes('.'))) return null;
   const [first, second] = parts;
+  if (parts.length === 1 && PAGE_NAMES.has(first!)) return `/${first}.html`;
   if (first === 'me') {
     if (!second) return '/app.html';
     if (second === 'members' && parts.length === 2) return '/members.html';

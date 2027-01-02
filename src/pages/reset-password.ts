@@ -30,7 +30,7 @@ form.addEventListener('submit', async (event) => {
   button.disabled = true;
   try {
     await auth.resetPassword(token, password);
-    location.replace('login.html?reset=1');
+    location.replace('/login?reset=1');
   } catch (error) {
     message.className = 'message error';
     message.textContent = error instanceof ApiError ? error.message : 'Không thể đặt lại mật khẩu.';

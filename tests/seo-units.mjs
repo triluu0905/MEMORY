@@ -5,8 +5,8 @@ import { isIndexable, robotsTxt, sitemapXml, withOrigin } from '../dist-server/s
 
 // D-34: search engine rules (SEO1 to SEO5).
 test('SEO1 only the landing page and sign-up are indexable', () => {
-  for (const ok of ['/', '/index.html', '/signup.html']) assert.equal(isIndexable(ok), true, ok);
-  for (const no of ['/login.html', '/me', '/me/members', '/some-lab', '/some-lab/main', '/admin.html', '/verify-email.html', '/api/health']) assert.equal(isIndexable(no), false, no);
+  for (const ok of ['/', '/signup']) assert.equal(isIndexable(ok), true, ok);
+  for (const no of ['/login', '/me', '/me/members', '/some-lab', '/some-lab/main', '/admin', '/verify-email', '/api/health']) assert.equal(isIndexable(no), false, no);
 });
 
 test('SEO2 robots.txt closes the api and points to the sitemap on the configured origin', () => {
@@ -19,7 +19,7 @@ test('SEO2 robots.txt closes the api and points to the sitemap on the configured
 test('SEO3 sitemap lists only indexable pages with absolute urls', () => {
   const xml = sitemapXml('https://memory.example');
   assert.match(xml, /<loc>https:\/\/memory\.example\/<\/loc>/);
-  assert.match(xml, /<loc>https:\/\/memory\.example\/signup\.html<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/memory\.example\/signup<\/loc>/);
   assert.equal((xml.match(/<loc>/g) || []).length, 2);
   assert.doesNotMatch(xml, /\/(login|admin|me)[.\/<]/);
 });
