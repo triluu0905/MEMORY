@@ -49,9 +49,9 @@ Last verified: 2026-12-28 (source inspection). Mặc định tắt; bật bằng
 
 ## Cài đặt tài khoản
 
-Last verified: 2027-01-01 (source inspection).
+Last verified: 2027-01-02 (source inspection).
 
-`settings.html` → `src/pages/settings.ts` → `src/pages/settings-page.ts` (tài khoản, bảo mật, giao diện, dữ liệu) → `server/routes/account.ts`. Giao diện sáng tối: `src/shell/theme.ts`. Cỡ chữ: `src/shell/text-size.ts`, hệ số `--fs` ở `src/styles/tokens.css`; cỡ chữ mới viết bằng `var(--t-…)` hoặc nhân `var(--fs)` (`tests/style-fitness.mjs` kiểm). Nền trang (kẻ ô, chấm, trơn, tự đặt): `src/shell/background.ts`, kiểu ở `src/styles/shell.css`; mã nền tự đặt đọc và vẽ ở `src/shell/page-background.ts`, giao diện ở `src/shell/background-panel.ts`. Kiểu tiêu đề thẻ: `src/shell/card-style.ts`, kiểu ở `src/styles/components.css` (`.ch`) và `src/styles/page.css`. Test: `tests/account-settings.mjs`. Đặc tả: `specs/settings/`.
+`settings.html` → `src/pages/settings.ts` → `src/pages/settings-page.ts` (ba mục: tài khoản, bảo mật, giao diện; `wireSections` chuyển mục theo `#account`, `#security`, `#appearance`), danh sách thiết bị ở `src/pages/settings-devices.ts` → `server/routes/account.ts`. Giao diện sáng tối: `src/shell/theme.ts`. Cỡ chữ: `src/shell/text-size.ts`, hệ số `--fs` ở `src/styles/tokens.css`; cỡ chữ mới viết bằng `var(--t-…)` hoặc nhân `var(--fs)` (`tests/style-fitness.mjs` kiểm). Nền trang (kẻ ô, chấm, trơn, tự đặt): `src/shell/background.ts`, kiểu ở `src/styles/shell.css`; mã nền tự đặt đọc và vẽ ở `src/shell/page-background.ts`, giao diện ở `src/shell/background-panel.ts`. Kiểu tiêu đề thẻ: `src/shell/card-style.ts`, kiểu ở `src/styles/components.css` (`.ch`) và `src/styles/page.css`. Test: `tests/account-settings.mjs`. Đặc tả: `specs/settings/`.
 
 ## Kết quả thí nghiệm
 

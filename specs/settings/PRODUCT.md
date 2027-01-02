@@ -6,7 +6,7 @@ Mở rộng: FR-AC-04, FR-AC-05, FR-AC-08 trong `Memory Functional Requirements`
 
 ## Tóm tắt
 
-Hộp thoại "Cài đặt" và "Hồ sơ" được gộp thành một trang Cài đặt nằm trong khung chung của ứng dụng. Trang có ba nhóm: Tài khoản, Bảo mật, Giao diện và dữ liệu. Chức năng mới là đổi mật khẩu khi đang đăng nhập.
+Hộp thoại "Cài đặt" và "Hồ sơ" được gộp thành một trang Cài đặt nằm trong khung chung của ứng dụng. Trang có ba mục, chọn ở menu bên trái: Tài khoản (gồm xuất dữ liệu cá nhân), Bảo mật, Giao diện (chủ dự án chọn trong chat 2027-01-02). Chức năng mới là đổi mật khẩu khi đang đăng nhập.
 
 ## Câu hỏi đã chốt
 
@@ -32,11 +32,11 @@ Trong phạm vi:
 - Chọn kiểu tiêu đề thẻ (chủ dự án duyệt trong chat 2027-01-01): Dải nền (mặc định), Vạch màu, Chữ in hoa. Lưu trong trình duyệt, áp dụng ngay, cho mọi thẻ có tiêu đề. Không đổi nhãn nhóm trong hộp thoại, khung công thức ở Tính toán và báo cáo.
 - Chọn cỡ chữ (chủ dự án duyệt trong chat 2027-01-01): Nhỏ 90%, Vừa 100% (mặc định), Lớn 112%, Rất lớn 125%. Xem mục "Cỡ chữ" bên dưới.
 
-Ngoài phạm vi: xóa tài khoản, đổi thư điện tử, tùy chọn thông báo, danh sách thiết bị, ảnh đại diện, xác thực hai bước, thành viên và quyền, bố cục bảng, mẫu dán.
+Ngoài phạm vi: xóa tài khoản, đổi thư điện tử, tùy chọn thông báo, ảnh đại diện, xác thực hai bước, thành viên và quyền, bố cục bảng, mẫu dán.
 
 ## Thay đổi dữ liệu
 
-Không thêm, bớt hay đổi bảng và trường nào so với `Memory ERD`.
+Từ 2027-01-02, bảng `sessions` thêm bốn trường cho danh sách thiết bị: mã phiên, tên thiết bị, lúc đăng nhập, lúc dùng gần nhất. Không bảng hay trường nào khác đổi so với `Memory ERD`. Không lưu địa chỉ IP hay vị trí.
 
 | Việc | Dữ liệu bị tác động | Nơi lưu |
 |---|---|---|
@@ -87,6 +87,7 @@ Cài đặt thuộc về tài khoản của chính người đang đăng nhập.
 | Gửi lại thư xác thực | Không cần | Có | Không |
 | Đổi mật khẩu | Có | Có | Không |
 | Đăng xuất mọi thiết bị | Có | Có | Không |
+| Xem và đăng xuất từng thiết bị | Có, của mình | Có, của mình | Không |
 | Chọn sáng hoặc tối | Có | Có | Không |
 | Xuất dữ liệu không gian cá nhân | Có | Có | Không |
 
@@ -114,27 +115,26 @@ Máy chủ có thể tắt yêu cầu xác thực. Khi tắt, trang không hiệ
 
 ### Đã có dữ liệu
 
+Menu bên trái chọn một trong ba mục, mỗi lần hiện một mục. Mỗi hàng: tên bên trái, ô hoặc nút bên phải. Khung rộng bằng tiêu đề trang. Dưới 860 px menu thành một hàng ba nút ở trên; dưới 640 px nhãn nằm trên ô.
+
 ```
-┌ thanh bên ┐  Cài đặt
-│ ...       │
-│ Cài đặt ◀ │  TÀI KHOẢN
-└───────────┘  Thư điện tử    lan@example.com   ● Chưa xác thực  [Gửi lại thư]
-               Tên đăng nhập  [ nguyen.lan      ]
-                              Đổi tên đăng nhập cũng đổi tên hiển thị.
-               Mã phòng lab   [ LAB-07          ]
-               Ngôn ngữ       [ Tiếng Việt   ▾  ]
-                                                                     [Lưu]
+Cài đặt
+┌──────────────┐ ┌ Tài khoản ─────────────────────────────────────────┐
+│ Tài khoản  ◀ │ │ Thư điện tử       lan@example.com ● Chưa xác thực  │
+│ Bảo mật      │ │                                     [Gửi lại thư]  │
+│ Giao diện    │ │ Tên đăng nhập                 [ nguyen.lan      ]  │
+└──────────────┘ │ Mã phòng lab                  [ LAB-07          ]  │
+                 │ Ngôn ngữ                      [ Tiếng Việt    ▾ ]  │
+                 │                                             [Lưu]  │
+                 │ Dự án trong không gian cá nhân   [Xuất dữ liệu]    │
+                 └────────────────────────────────────────────────────┘
 
-               BẢO MẬT
-               Mật khẩu hiện tại   [ ••••••••••••  👁 ]
-               Mật khẩu mới        [                👁 ]  từ 12 ký tự
-               Nhập lại            [                👁 ]
-                                                          [Đổi mật khẩu]
-               Phiên đăng nhập     [Đăng xuất mọi thiết bị]
+Bảo mật          Mật khẩu hiện tại, Mật khẩu mới, Nhập lại, [Đổi mật khẩu]
+                 Thiết bị đang đăng nhập         [Đăng xuất mọi thiết bị]
+                 Chrome, Windows                          (Thiết bị này)
+                 Safari, iPhone                              [Đăng xuất]
 
-               GIAO DIỆN VÀ DỮ LIỆU
-               Giao diện     ( ) Sáng  ( ) Tối  (•) Theo máy
-               Dữ liệu       [Xuất dữ liệu cá nhân (JSON)]
+Giao diện        Chế độ màu, Cỡ chữ, Nền trang, Tiêu đề thẻ
 ```
 
 ### Trống
@@ -190,6 +190,9 @@ Chị Lan vừa đăng nhập trên máy chung của lab và nghĩ rằng mật 
 | R12 | Có chữ mới trên trang hoặc trong thư | Có cả tiếng Việt và tiếng Anh |
 | R13 | Bấm xuất dữ liệu | Chỉ xuất không gian cá nhân, kể cả khi vừa mở không gian lab |
 | R14 | Mở trang Cài đặt | Không hiện số đếm dự án, mẫu, bước |
+| R15 | Chọn một mục ở menu | Chỉ hiện mục đó; nội dung đang gõ ở mục khác được giữ; địa chỉ nhớ mục (`#security`) nên tải lại vẫn ở đó; địa chỉ lạ thì mở Tài khoản |
+| R16 | Mở mục Bảo mật | Liệt kê thiết bị đang đăng nhập: tên trình duyệt và hệ điều hành, ngày đăng nhập, ngày dùng gần nhất (trang chỉ hiện ngày, như mọi nơi trừ lịch sử sửa). Thiết bị đang dùng đứng đầu, có nhãn "Thiết bị này", không có nút |
+| R17 | Bấm "Đăng xuất" ở một thiết bị | Hỏi xác nhận, nêu tên thiết bị; chỉ thiết bị đó mất phiên, danh sách tải lại |
 
 ### Trường hợp biên
 
@@ -201,6 +204,9 @@ Chị Lan vừa đăng nhập trên máy chung của lab và nghĩ rằng mật 
 | Đã xác thực thư | Mở trang | Không có nút gửi lại |
 | Cùng một tài khoản trên hai thiết bị | Cả hai lưu thông tin khác nhau | Lần lưu sau cùng thắng |
 | Phiên đã bị hủy | Bấm Lưu hoặc Đổi mật khẩu | Về trang đăng nhập, không đổi gì |
+| Thiết bị đăng nhập trước khi có danh sách | Mở Bảo mật | Hiện "Thiết bị không rõ tên"; vẫn đăng xuất được |
+| Thiết bị vừa tự đăng xuất | Bấm Đăng xuất ở dòng đó | Coi như xong, dòng biến mất |
+| Không tải được danh sách | Mở Bảo mật | Báo lỗi tại chỗ kèm "Thử lại"; đổi mật khẩu vẫn dùng được |
 | Mất mạng | Bấm Đổi mật khẩu | Báo lỗi, giữ nội dung đã nhập, không báo thành công |
 | Tài khoản cũ có mật khẩu dưới chuẩn hiện tại | Đổi mật khẩu | Nhập mật khẩu cũ như bình thường; mật khẩu mới theo R3 |
 | Đang có thay đổi dự án chưa lưu | Đăng xuất mọi thiết bị | Lưu trước; lưu không được thì dừng và báo |

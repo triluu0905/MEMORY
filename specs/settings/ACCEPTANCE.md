@@ -41,6 +41,10 @@ Mọi ca R1 phải đạt. Chỉ dùng cơ sở dữ liệu thử.
 | A12 | R4 | Hai yêu cầu đổi cùng lúc: chỉ một thành công | đạt 2026-12-27 |
 | A13 | R6, R7 | Đặt tên đăng nhập đổi tên hiển thị; xóa trống giữ tên; trùng tên trả 409 | đạt 2026-12-27 |
 | A14 | R13 | Người thuộc lab xuất dữ liệu chỉ nhận dự án cá nhân | đạt 2026-12-27 |
+| A15 | R16 | Chỉ liệt kê phiên còn hạn của mình, phiên đang dùng đứng đầu; phiên cũ không có tên; không lộ mã phiên bí mật | đạt 2027-01-02 |
+| A16 | R17 | Đăng xuất một thiết bị: thiết bị đó mất phiên, thiết bị đang dùng giữ nguyên | đạt 2027-01-02 |
+| A17 | R17 | Tài khoản khác, nguồn lạ, phiên đang dùng hoặc phiên đã hết đều bị từ chối (404, 403, 400, 404) | đạt 2027-01-02 |
+| A18 | R16 | Lúc dùng gần nhất ghi tối đa 10 phút một lần | đạt 2027-01-02 |
 
 ## Trang (kiểm trên trình duyệt)
 
@@ -68,6 +72,9 @@ Mọi ca R1 phải đạt. Chỉ dùng cơ sở dữ liệu thử.
 | B20 | Cỡ chữ | Rất lớn: không có chữ bị cắt thêm, trang không rộng thêm, 1280 px và 375 px | đạt 2027-01-01 (đo tự động và xem ảnh) |
 | B21 | Cỡ chữ | Ảnh PNG của báo cáo giống từng byte ở bản cũ, mức Vừa và Rất lớn; cỡ chữ của bản xem trước không đổi ở mọi mức | đạt 2027-01-01; chưa mở hộp thoại in PDF |
 | B22 | Tiêu đề thẻ | Ba kiểu đổi tiêu đề thẻ ở Tổng quan, trang chính, Tính toán, Xuất báo cáo, Biểu đồ, Cài đặt; mặc định Dải nền; tiếng Anh đủ chữ; Dải nền ở 375 px và giao diện tối | đạt 2027-01-01 (bản chạy thử với người dùng giả, xem ảnh); chưa xem Vạch màu, Chữ in hoa ở điện thoại và giao diện tối |
+| B23 | R15 | Ba mục: bấm và phím mũi tên, Home, End đều chuyển mục; chữ đang gõ còn nguyên; tải lại giữ mục; đổi ngôn ngữ xong vẫn ở Tài khoản và báo đã lưu | đạt 2027-01-02 (trình duyệt, cơ sở dữ liệu thử) |
+| B24 | Bố cục | 1680 px: khung rộng bằng tiêu đề trang; 1280 px và 375 px không cuộn ngang; tiếng Việt, tiếng Anh và giao diện tối | đạt 2027-01-02 (đo tự động và xem ảnh) |
+| B25 | R16, R17 | Danh sách ở 1680 px và 375 px; hủy thì giữ nguyên; đăng xuất xong dòng biến mất và con trỏ về tiêu đề; lỗi tải có "Thử lại"; tiếng Anh, giao diện tối | đạt 2027-01-02 (trình duyệt, cơ sở dữ liệu thử) |
 
 ## Chủ dự án kiểm tay
 

@@ -1,8 +1,9 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { EMAIL_RE, USERNAME_RE } from '../patterns.js';
 import { jsonBody, send, type Account } from '../http.js';
 import { emailVerificationRequired } from '../config.js';
+import { deviceName } from '../device.js';
 import { hash, hashPassword, validPassword, verifyPassword } from '../security.js';
 import { route, type AccountCtx, type PublicCtx, type Route, type Deps } from './route.js';
 
@@ -10,10 +11,10 @@ const resetTtlSeconds = 60 * 60;
 const verifyTtlSeconds = 24 * 60 * 60;
 const resendIntervalSeconds = 60;
 
-export async function startSession(res: ServerResponse, deps: Deps, account: Account, remember: boolean): Promise<void> {
+export async function startSession(req: IncomingMessage, res: ServerResponse, deps: Deps, account: Account, remember: boolean): Promise<void> {
   const token = randomBytes(32).toString('base64url');
   const age = remember ? 30 * 86400 : 86400;
-  await deps.repos.users.createSession(hash(token), account.id, age);
+  await deps.repos.users.createSession(hash(token), account.id, age, deviceName(req.headers['user-agent']));
   const secure = deps.isProduction ? '; Secure' : '';
   send(res, 200, { user: { id: account.id, email: account.email, username: account.username ?? null, name: account.name, lab: account.lab, language: account.language || 'vi', emailVerified: !!account.emailVerified, ...(emailVerificationRequired ? {} : { emailVerificationRequired: false }) } }, { 'set-cookie': `memory_session=${token}; HttpOnly; SameSite=Lax; Path=/api${remember ? `; Max-Age=${age}` : ''}${secure}` });
 }
@@ -42,7 +43,7 @@ async function register({ req, res, deps }: PublicCtx): Promise<void> {
   if (created === 'duplicate') return send(res, 409, { error: 'Email already registered' });
   if (created === 'duplicate_username') return send(res, 409, { error: 'Tên đăng nhập đã được sử dụng.' });
   await issueAndSendVerification(deps, id, 0);
-  return startSession(res, deps, { id, email, name, lab: '', language: 'vi', emailVerified: false }, true);
+  return startSession(req, res, deps, { id, email, name, lab: '', language: 'vi', emailVerified: false }, true);
 }
 
 async function login({ req, res, deps }: PublicCtx): Promise<void> {
@@ -55,7 +56,7 @@ async function login({ req, res, deps }: PublicCtx): Promise<void> {
   const checked = await verifyPassword(plain, found);
   if (!found || !checked.ok) return send(res, 401, { error: 'Invalid credentials' });
   if (checked.rehash) await upgradeStoredPassword(deps, found.id, found.password_hash, plain);
-  return startSession(res, deps, found, !!input.remember);
+  return startSession(req, res, deps, found, !!input.remember);
 }
 
 /** Best effort: a failed upgrade must not block a correct login. */

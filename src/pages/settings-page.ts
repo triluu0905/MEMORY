@@ -4,6 +4,7 @@ import { pageHead } from '../ui/page-head';
 import { ApiError, request, type Account, type Workspace } from '../lib/api';
 import { auth } from '../lib/auth';
 import { confirmAction, notice } from '../ui/dialog';
+import { DEVICES_VIEW, wireDevices } from './settings-devices';
 import { installTranslations, setLanguage, translateText } from '../lib/i18n';
 import type { Background } from '../shell/background';
 import { cardStyleChoice, setCardStyle, type CardStyle } from '../shell/card-style';
@@ -51,7 +52,7 @@ ${pageHead('Cài đặt', 'Tài khoản, bảo mật, giao diện và dữ liệ
 ${panel(
   SECTIONS[0],
   `
- <div class="set-mail"><span><span class="set-label">Email</span><b id="setEmail" translate="no"></b></span><span class="tag" id="setVerified"></span><button ${btnClass()} type="button" id="setResend" hidden>Gửi lại email xác minh</button></div>
+ <div class="set-mail"><span class="set-label">Email</span><b id="setEmail" translate="no"></b><span class="tag" id="setVerified"></span><button ${btnClass()} type="button" id="setResend" hidden>Gửi lại email xác minh</button></div>
  <p class="hint" id="setResendNote" role="status"></p>
  <form id="accountForm" novalidate>
   ${field('setUsername', 'Tên đăng nhập', '<input id="setUsername" translate="no" autocapitalize="none" autocomplete="username" spellcheck="false" maxlength="30" aria-describedby="setUsernameErr">')}
@@ -60,7 +61,7 @@ ${panel(
   <p class="set-msg" id="accountMsg" role="status"></p>
   <button ${btnClass(['pri'])} type="submit">Lưu</button>
  </form>
- <div class="set-row"><span>Dự án trong không gian cá nhân của bạn</span><button ${btnClass()} type="button" id="setExport">Xuất dữ liệu cá nhân (JSON)</button></div>
+ <div class="set-row"><span class="set-label">Dự án trong không gian cá nhân của bạn</span><button ${btnClass()} type="button" id="setExport">Xuất dữ liệu cá nhân (JSON)</button></div>
  <p class="err" id="exportErr" role="alert"></p>`,
 )}
 ${panel(
@@ -73,7 +74,7 @@ ${panel(
   <p class="set-msg" id="passwordMsg" role="status"></p>
   <button ${btnClass(['pri'])} type="submit">Đổi mật khẩu</button>
  </form>
- <div class="set-row"><span>Phiên đăng nhập</span><button ${btnClass()} type="button" id="setLogoutAll">Đăng xuất mọi thiết bị</button></div>
+ ${DEVICES_VIEW}
 `,
 )}
 ${panel(
@@ -281,6 +282,7 @@ function render(main: HTMLElement, account: Account): void {
     };
   });
 
+  const reloadDevices = wireDevices(reason);
   const passwordForm = el<HTMLFormElement>('passwordForm');
   passwordForm.onsubmit = (event) => {
     event.preventDefault();
@@ -297,6 +299,7 @@ function render(main: HTMLElement, account: Account): void {
         await auth.changePassword(current.value, next.value);
         passwords.forEach((input) => (input.value = ''));
         show('passwordMsg', 'Đã đổi mật khẩu. Các thiết bị khác đã đăng xuất.');
+        void reloadDevices();
       } catch (error) {
         if (error instanceof ApiError && error.code === 'wrong_password')
           fieldError('curPw', error.message);

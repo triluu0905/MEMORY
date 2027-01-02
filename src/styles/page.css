@@ -5,13 +5,13 @@
 .pg>:not(.phead,.set){max-width:1100px}
 :is(.pg,.mbr) .phead{margin-bottom:17.6px}
 @keyframes pgfade{from{opacity:0;transform:translateY(4.8px)}to{opacity:1;transform:none}}
-:is(.pg,.mbr) section{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14.4px;box-shadow:var(--sh)}
+:is(.pg,.mbr) section{background:var(--card);border:1px solid var(--line);border-radius:var(--r);--pad:16px;padding:var(--pad);margin-bottom:14.4px;box-shadow:var(--sh)}
 :is(.pg,.mbr) h1,:is(.pg,.mbr) h2,:is(.pg,.mbr) h3{margin:0 0 8px;font-weight:700}
 /* Section title: accent bar like .ch h3 in app.html. */
 :is(.pg,.mbr) h2{position:relative;margin-bottom:11.2px;padding-left:9.6px;font:var(--t-strong);letter-spacing:-.01em;color:var(--gt)}
 :is(.pg,.mbr) h2::before{content:"";position:absolute;left:0;top:2.4px;bottom:2.4px;width:3.2px;border-radius:1.6px;background:linear-gradient(var(--cyan),var(--g700))}
 /* The card header choice of Settings (shell/card-style.ts), as .ch follows it in components.css. */
-:root:not([data-card=bar],[data-card=caps]) :is(.pg,.mbr) section>h2:first-child{display:flex;align-items:center;min-height:46px;margin:-16px -16px 11.2px;padding:7px 16px;background:var(--g50);border-bottom:1px solid var(--line);border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0;color:var(--tx-label)}
+:root:not([data-card=bar],[data-card=caps]) :is(.pg,.mbr) section>h2:first-child{display:flex;align-items:center;min-height:46px;margin:calc(-1*var(--pad)) calc(-1*var(--pad)) 11.2px;padding:7px 16px;background:var(--g50);border-bottom:1px solid var(--line);border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0;color:var(--tx-label)}
 :root:not([data-card=bar],[data-card=caps]) :is(.pg,.mbr) section>h2:first-child::before{content:none}
 :root[data-card=caps] :is(.pg,.mbr) h2{padding-left:0;text-transform:uppercase;letter-spacing:.06em;color:var(--ink)}
 :root[data-card=caps] :is(.pg,.mbr) h2::before{content:none}
@@ -51,7 +51,7 @@
 @media (max-width:860px){:is(.pg,.mbr) .sm-btn{font-size:16px}}
 @media (max-width:480px){
   .pg{padding:12.8px}
-  :is(.pg,.mbr) section{padding:12.8px}
+  :is(.pg,.mbr) section{--pad:12.8px}
 }
 @media (pointer:coarse){
   :is(.pg,.mbr) button,:is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea,:is(.pg,.mbr) a.btn{min-height:44px}
@@ -82,7 +82,7 @@
 .pg #head-form{flex-direction:column;max-width:420px;gap:9.6px}
 .pg #head-form label{display:flex;flex-direction:column;gap:3.2px}
 .pg #head-form button{align-self:flex-start}
-.pg .set-f,.pg .set-theme{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,384px);gap:0 16px;align-items:center;width:100%;padding-bottom:11.2px;border-bottom:1px solid var(--line2)}
+.pg .set-f,.pg .set-theme{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,416px);gap:0 16px;align-items:center;width:100%;padding-bottom:11.2px;border-bottom:1px solid var(--line2)}
 .pg .set-f>:not(label){grid-column:2}
 .pg .set-f label,.pg .set-label{display:block;font:var(--t-body);font-weight:600;color:var(--gt)}
 .pg .set-f input,.pg .set-f select,.pg .set-f .sm-btn{width:100%;box-sizing:border-box}
@@ -100,9 +100,19 @@
 .pg .set-sec svg{width:14.4px;height:14.4px}
 .pg .set-mail,.pg .set-row{display:flex;flex-wrap:wrap;align-items:center;gap:9.6px;min-width:0}
 .pg .set-mail{margin-bottom:11.2px;padding-bottom:11.2px;border-bottom:1px solid var(--line2)}
-.pg .set-mail>span:first-child{min-width:0;overflow-wrap:anywhere}
+.pg .set-mail>.set-label{margin-right:auto}
+.pg .set-mail>b{min-width:0;overflow-wrap:anywhere}
 .pg .set-row{justify-content:space-between;margin-top:14.4px;padding-top:11.2px;border-top:1px solid var(--line2)}
 /* A floated legend takes part in the grid like any other child. */
+.pg h3.set-label{margin:0}
+.pg .set-devices{margin:0;padding:0;list-style:none}
+.pg .set-devices li{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:9.6px 16px;padding:9.6px 0;border-width:1px 0 0;border-top:1px solid var(--line2)}
+.pg .set-devices li:first-child{margin-top:11.2px}
+.pg .set-devices li>div{min-width:0;overflow-wrap:anywhere}
+.pg .set-devices li>:last-child{flex:none}
+.pg .set-devices .hint{display:flex;flex-wrap:wrap;gap:0 16px;margin:0}
+.pg .set #devicesErr{margin:3.2px 0 9.6px;font:var(--t-caption)}
+.pg .set #devicesErr:empty{display:none}
 .pg .set-theme{margin:0 0 11.2px;padding:0 0 11.2px;border-width:0 0 1px}
 .pg .set-theme:last-child{margin:0;padding:0;border:0}
 .pg .set-opts{display:flex;flex-wrap:wrap;gap:4.8px 16px}
@@ -126,7 +136,7 @@
 .pg .set-code .err{margin:0;font:var(--t-caption);color:var(--rose-t)}
 .pg .set-code .err:empty,.pg .set-code .hint:empty{display:none}
 .pg .set-code-actions{display:flex;flex-wrap:wrap;gap:8px}
-@media (max-width:640px){.pg .set-f,.pg .set-theme{grid-template-columns:minmax(0,1fr);gap:4.8px}.pg .set-f>*{grid-column:1}.pg .set form{align-items:stretch}}
+@media (max-width:640px){.pg .set-f,.pg .set-theme{grid-template-columns:minmax(0,1fr);gap:4.8px}.pg .set-f>:not(label){grid-column:1}.pg .set form{align-items:stretch}}
 @media (pointer:coarse){.pg .set-radio{min-height:44px}.pg .set form button.set-sec{width:44px}}
 /* error.html: one centred card, no shell. */
 .pg.pg-bare{min-height:100vh;min-height:100dvh;display:grid;place-content:center;grid-template-columns:minmax(0,560px);padding:16px}

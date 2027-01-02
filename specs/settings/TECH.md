@@ -12,16 +12,18 @@ Trạng thái: chủ dự án đã duyệt, T1 đến T3 theo đề xuất (chat
 
 ## Thiết kế
 
-Không đổi lược đồ PostgreSQL. Thêm đúng một đường API.
+Bản đầu (2026-12-27) không đổi lược đồ và thêm một đường API. Danh sách thiết bị (2027-01-02) thêm bốn cột vào `sessions` (`id`, `device`, `created_at`, `last_seen_at`) và hai đường API.
 
 | Tệp | Loại | Nội dung |
 |---|---|---|
 | `server/routes/account.ts` | sửa | `POST /api/change-password` |
+| `server/routes/account.ts`, `server/device.ts` | sửa, mới 2027-01-02 | `GET /api/sessions`, `DELETE /api/sessions/<mã>` (chỉ phiên của mình; phiên đang dùng trả 400; không có trả 404); `deviceName` rút tên ngắn, không lưu chuỗi trình duyệt gốc. Không gửi `token_hash` xuống trình duyệt |
+| `src/pages/settings-devices.ts` | mới 2027-01-02 | Danh sách thiết bị trong mục Bảo mật |
 | `server/repositories/users.ts` | sửa | Đọc mật khẩu theo mã tài khoản; đổi mật khẩu trong một giao dịch |
 | `server/outbox.ts` | sửa | Mẫu thư `password_changed`, hai ngôn ngữ |
 | `server/rate-limit.ts` | sửa | Phạm vi `password`: 40 lần mỗi địa chỉ, 8 lần mỗi tài khoản |
 | `server/slug.ts`, `vite.config.ts` | sửa | `/me/settings` mở `settings.html` |
-| `settings.html`, `src/pages/settings.ts`, `settings-page.ts` | mới | Ba nhóm theo bản vẽ |
+| `settings.html`, `src/pages/settings.ts`, `settings-page.ts` | mới | Ba mục theo bản vẽ, `wireSections` chuyển mục |
 | `src/styles/page.css` | sửa | Kiểu của trang, trong phạm vi `.pg` |
 | `src/shell/text-size.ts` | mới 2027-01-01 | Cỡ chữ: đọc, lưu và đặt `data-text` trên trang; hai khung gọi trước khi vẽ. Hệ số `--fs`, `--fs-sm` ở `src/styles/tokens.css`, đặt lại bằng 1 cho `.paper` (báo cáo) |
 | `src/lib/auth.ts` | sửa | `changePassword` |
@@ -66,7 +68,7 @@ Một giao dịch làm đủ năm việc hoặc không việc nào:
 | 1 | Đổi mật khẩu ở máy chủ và thư | Các ca A đạt |
 | 2 | Địa chỉ, trang, nhóm Tài khoản | Lưu được tên, mã lab, ngôn ngữ |
 | 3 | Nhóm Bảo mật | Đổi được mật khẩu trên trang |
-| 4 | Nhóm Giao diện và dữ liệu | Ba lựa chọn giao diện, tệp xuất |
+| 4 | Nhóm Giao diện, xuất dữ liệu | Ba lựa chọn giao diện, tệp xuất |
 | 5 | Nối liên kết, bỏ hộp thoại cũ | `npm run check` đạt |
 | 6 | Kiểm trên trình duyệt ở 1280 px và 375 px | Ảnh chụp cạnh trang Thành viên |
 
@@ -77,4 +79,4 @@ Một giao dịch làm đủ năm việc hoặc không việc nào:
 | Lỗi làm người dùng mất quyền đăng nhập | Kiểm thử đăng nhập bằng mật khẩu mới và cũ; luồng quên mật khẩu không đổi |
 | Một lần đăng nhập bằng mật khẩu cũ xen đúng lúc đang đổi vẫn tạo được phiên | Chấp nhận ở bản này, cửa sổ rất ngắn |
 | Thư báo không gửi được vì chưa cấu hình máy gửi thư | Việc đổi mật khẩu vẫn thành công; thư nằm trong hàng đợi như thư khác |
-| Cần lùi bản | Quay lại mã cũ là đủ, vì không đổi dữ liệu |
+| Cần lùi bản | Quay lại mã cũ là đủ: bốn cột mới của `sessions` đều có giá trị mặc định hoặc được để trống, mã cũ bỏ qua chúng |
