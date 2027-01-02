@@ -22,6 +22,8 @@
 .fr .qr input{font:var(--t-body);font-weight:600;text-align:left;padding:0 11.2px;color:var(--ink)}
 .fr .qr input::placeholder{color:#B4C4BF;font-weight:400}
 .fr .qr select{min-width:67.2px;font:var(--t-body);font-weight:600;color:var(--gt);padding:0 16px 0 4.8px}
+/* A label above its field, for labels too long for .fr's narrow column. */
+.fcol{display:flex;flex-direction:column;gap:6.4px;font:var(--t-body);font-weight:600}
 .hint{font-size:max(9.6px,10px*var(--fs));color:var(--muted);padding:8px 9.6px;border-radius:8px;background:var(--g50);border:1px solid var(--line2)}
 .calcy{display:flex;align-items:center;justify-content:space-between;gap:9.6px;padding:9.6px 11.2px;border-radius:9.6px;background:var(--g50);border:1px solid var(--line2)}
 .calcy b{font:var(--t-display);color:var(--gt)}

@@ -1,4 +1,5 @@
 import { iconSvg } from '../../ui/icon';
+import { addSlot } from '../../ui/button';
 import { taClass } from '../../ui/field';
 import { resultRows } from '../../lib/result-fields';
 import type { TrialStep } from '../../lib/workspace-types';
@@ -103,7 +104,7 @@ function concSum(st: TrialStep, aligned?: boolean) {
           return (
             '<div class="cmr ccr"><input value="' +
             esc(x.v || '') +
-            '" placeholder=" " inputmode="decimal" autocomplete="off" data-step="' +
+            '" placeholder="Nồng độ" inputmode="decimal" autocomplete="off" data-step="' +
             sa +
             '" data-path="' +
             pa +
@@ -122,17 +123,18 @@ function concSum(st: TrialStep, aligned?: boolean) {
     if (x && x.v !== '' && x.v != null)
       conc.push([ch.name || 'Hóa chất ' + (k + 1), x.v, x.u || 'M']);
   });
+  if (!conc.length)
+    return (
+      '<div class="pcard empty">' +
+      addSlot('data-act="cond" data-step="' + esc(st.id) + '"', 'Thêm nồng độ') +
+      '</div>'
+    );
   var btn =
     '<button class="pbtn" data-act="cond" data-step="' +
     esc(st.id) +
-    '" title="' +
-    (conc.length ? 'Sửa nồng độ' : 'Thêm nồng độ') +
-    '" aria-label="' +
-    (conc.length ? 'Sửa nồng độ' : 'Thêm nồng độ') +
-    '">' +
-    (conc.length ? iconSvg('edit') : iconSvg('plus')) +
+    '" title="Sửa nồng độ" aria-label="Sửa nồng độ">' +
+    iconSvg('edit') +
     '</button>';
-  if (!conc.length) return '<div class="pcard empty">' + btn + '</div>';
   return (
     '<div class="pcard"><div class="plist">' +
     conc
@@ -198,17 +200,12 @@ function condSum(st: TrialStep) {
         k[0] === 'pH' ? '' : k[2] === '%' || k[2] === 'rpm' ? k[2] : c[k[0]].u || DEFU[k[0]],
       ]);
   });
-  var btn =
-    '<button class="pbtn" data-act="cond" data-step="' +
-    esc(st.id) +
-    '" title="' +
-    (env.length ? 'Sửa điều kiện' : 'Thêm điều kiện') +
-    '" aria-label="' +
-    (env.length ? 'Sửa điều kiện' : 'Thêm điều kiện') +
-    '">' +
-    (env.length ? iconSvg('edit') : iconSvg('plus')) +
-    '</button>';
-  if (!env.length) return '<div class="pcard empty">' + btn + '</div>';
+  if (!env.length)
+    return (
+      '<div class="pcard empty">' +
+      addSlot('data-act="cond" data-step="' + esc(st.id) + '"', 'Thêm điều kiện') +
+      '</div>'
+    );
   return pline(
     'cond',
     st.id,
@@ -226,17 +223,12 @@ function resSum(st: TrialStep) {
       r.value + (r.unit ? ' ' + r.unit : ''),
     ]);
   const has = rows.length > 0;
-  var btn =
-    '<button class="pbtn" data-act="res" data-step="' +
-    esc(st.id) +
-    '" title="' +
-    (has ? 'Sửa kết quả' : 'Thêm kết quả') +
-    '" aria-label="' +
-    (has ? 'Sửa kết quả' : 'Thêm kết quả') +
-    '">' +
-    (has ? iconSvg('edit') : iconSvg('plus')) +
-    '</button>';
-  if (!has) return '<div class="pcard empty">' + btn + '</div>';
+  if (!has)
+    return (
+      '<div class="pcard empty">' +
+      addSlot('data-act="res" data-step="' + esc(st.id) + '"', 'Thêm kết quả') +
+      '</div>'
+    );
   return pline('res', st.id, 'Sửa kết quả', rows);
 }
 function imgCell(st: TrialStep) {

@@ -1,6 +1,6 @@
 /** Dialogs of analysis results: upload a new result (linked to an experiment or not) and the results of one step. */
 import { iconSvg } from '../../ui/icon';
-import { iptClass } from '../../ui/field';
+import { iptClass, selClass } from '../../ui/field';
 import { btnClass, xClass } from '../../ui/button';
 import { all, findP, findStep, touch } from '../core/tree';
 import { STORE, save } from '../core/state';
@@ -86,7 +86,7 @@ export function newDlg(from: NewInit = {}): void {
       field(
         'Dự án',
         '<select data-menu="1" ' +
-          iptClass() +
+          selClass() +
           ' id="anNp"' +
           (fixed ? ' disabled' : '') +
           '>' +
@@ -97,7 +97,7 @@ export function newDlg(from: NewInit = {}): void {
       field(
         'Mẫu (theo quy trình)',
         '<select data-menu="1" ' +
-          iptClass() +
+          selClass() +
           ' id="anNs"' +
           (fixed ? ' disabled' : '') +
           '></select>',
@@ -105,7 +105,7 @@ export function newDlg(from: NewInit = {}): void {
       field(
         'Bước',
         '<select data-menu="1" ' +
-          iptClass() +
+          selClass() +
           ' id="anNst"' +
           (fixed ? ' disabled' : '') +
           '></select>',
@@ -120,7 +120,7 @@ export function newDlg(from: NewInit = {}): void {
       field(
         'Loại phép đo',
         '<select data-menu="1" ' +
-          iptClass() +
+          selClass() +
           ' id="anNtype">' +
           typeOptions('Khác') +
           '</select>',
@@ -270,13 +270,13 @@ export function sampleDlg(id?: string): void {
       '</div>' +
       (can
         ? '<div class="fs"><small>Gắn vào bước nào của quy trình?</small><div class="an-add"><select data-menu="1" ' +
-          iptClass() +
+          selClass() +
           ' id="anSst">' +
           stepOptionsHtml(f.p, f.s) +
           '</select></div>' +
           (free.length
             ? '<div class="an-add"><select data-menu="1" ' +
-              iptClass() +
+              selClass() +
               ' id="anAtt">' +
               free
                 .map(

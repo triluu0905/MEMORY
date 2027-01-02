@@ -39,3 +39,12 @@
 
 /* Inline text editor (src/ui/inline-edit.ts) */
 .ie{display:block}.ie-ta{width:100%;box-sizing:border-box;min-height:76.8px;resize:vertical}.ie-foot{display:flex;align-items:center;justify-content:flex-end;gap:6.4px;margin-top:6.4px}.ie-cnt{margin-right:auto;font-size:calc(9.6px*var(--fs-sm));color:var(--gt)}.ie-cnt.bad{color:var(--rose-t);font-weight:700}
+/* The "+" inside a cell (ui/button.ts addSlot): the drawn box is as tall as a field; the target may be taller. */
+.addslot{position:relative;display:flex;flex:none;align-items:flex-start;justify-content:center;width:100%;min-height:29.2px;padding:0;border:0;background:transparent;color:var(--gt2);cursor:pointer;opacity:0;transition:opacity .12s}
+.addslot::before{content:'';position:absolute;inset:0 0 auto;height:29.2px;box-sizing:border-box;border:1px dashed var(--line);border-radius:7.2px;background:var(--card)}
+.addslot:hover::before{background:var(--g100)}
+.addslot svg{position:relative;width:11.2px;height:11.2px;margin-top:9px}
+.pcard.empty>.addslot{flex:1}
+.chm>.addslot:only-child,.pcard.empty:focus-within>.addslot,.lab tr:hover td:not(.lk) .addslot,.lab td:not(.lk):focus-within .addslot{opacity:1}
+@media (hover:none){.lab td:not(.lk) .addslot{opacity:.55}}
+.lab tr[data-sid] .addslot::before{border-color:color-mix(in srgb,var(--sc,var(--g500)) 35%,var(--card))}

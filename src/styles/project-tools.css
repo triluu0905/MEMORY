@@ -19,8 +19,8 @@
 .lab.dense td{padding-top:3.2px;padding-bottom:3.2px}.lab.dense td.no{padding-top:3.2px;padding-bottom:3.2px}
 
 .wscard{overflow:hidden}.wscard:has(#wsTray){overflow:visible}
-.wtanc{position:relative;display:inline-flex}
-.wtray{position:absolute;top:calc(100% + 4px);left:0;z-index:30;display:flex;flex-direction:column;gap:9.6px;align-items:flex-start;width:max-content;max-width:min(420px,calc(100vw - 25.6px));padding:11.2px;border:1px solid var(--line);border-radius:9.6px;background:var(--card);box-shadow:var(--sh2)}
+.wtanc{position:relative;display:inline-flex;margin-left:auto}
+.wtray{position:absolute;top:calc(100% + 4px);right:0;z-index:30;display:flex;flex-direction:column;gap:9.6px;align-items:flex-start;width:max-content;max-width:min(420px,calc(100vw - 25.6px));padding:11.2px;border:1px solid var(--line);border-radius:9.6px;background:var(--card);box-shadow:var(--sh2)}
 /* On a phone the tray spans the toolbar: placed at its button it can run off the screen. */
 @media(max-width:640px){.wtool{position:relative}.wtanc{position:static}.wtray{left:11.2px;right:11.2px;width:auto;max-width:none}}
 .wtray .tg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.wtray .chips{display:flex;flex-wrap:wrap;gap:4.8px}

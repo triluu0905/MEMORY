@@ -22,7 +22,7 @@ import { codeOf, findP, findStep } from '../core/tree';
 import { emptyBlock, esc, fdate } from '../core/util';
 import { concSum, condSum, imgCell, resSum } from './cells';
 import { procSel, stChip } from './process';
-import { isPresent, trialProgress } from '../../lib/trial-progress';
+import { isPresent } from '../../lib/trial-progress';
 import { dhead, openDlg } from '../dialogs/dialogs';
 import { stepFieldsButton } from '../dialogs/step-fields-button';
 import { grpCollapsed } from './project';
@@ -510,10 +510,7 @@ function wsTray(p: Project, columns: boolean): string {
   );
 }
 function wsToolbar(p: Project) {
-  var wm = viewMode(p),
-    prog = trialProgress(p.samples, { processId: procSel(p).id }),
-    tot = prog.total,
-    dn = prog.done;
+  var wm = viewMode(p);
   var gall = grpAllKeys(p),
     gcn = grpCollapsed(p.id).filter(function (k) {
       return gall.indexOf(k) > -1;
@@ -563,15 +560,7 @@ function wsToolbar(p: Project) {
     '</button>' +
     wsTray(p, wm !== 'sample') +
     '</span>' +
-    '<span class="sp"></span><span class="stprog' +
-    (tot && dn === tot ? ' all' : '') +
-    '" title="Số mẫu thử đã hoàn thành"><i style="--w:' +
-    (tot ? (dn / tot) * 100 : 0) +
-    '%"></i><b>' +
-    dn +
-    '/' +
-    tot +
-    '</b><span class="sr"> mẫu thử hoàn thành</span></span><button type="button" ' +
+    '<button type="button" ' +
     btnClass(['sm']) +
     ' data-act="wsMore" aria-haspopup="menu" title="Mở rộng, thu nhỏ, xuất dữ liệu">' +
     iconSvg('dots') +

@@ -1,7 +1,7 @@
 import { showDate } from '../../ui/date';
 import { iconSvg } from '../../ui/icon';
 import { selClass, taClass } from '../../ui/field';
-import { btnClass, xClass } from '../../ui/button';
+import { addSlot, btnClass, xClass } from '../../ui/button';
 import { codeOf, finalYield, findP, pathOf } from '../core/tree';
 import { go, ptab, route } from '../core/route';
 import { archivedRoot } from '../trash/archive-guard';
@@ -437,7 +437,7 @@ function vProject() {
                     (k + 1) +
                     '"><input class="cma" value="' +
                     esc(c.amount) +
-                    '" placeholder=" " inputmode="decimal" data-step="' +
+                    '" placeholder="Lượng" inputmode="decimal" data-step="' +
                     sa +
                     '" data-path="chems.' +
                     k +
@@ -453,11 +453,8 @@ function vProject() {
                   );
                 })
                 .join('') +
-              '<button class="addc" data-act="addChem" data-step="' +
-              esc(st.id) +
-              '" title="Thêm hóa chất" aria-label="Thêm hóa chất">' +
-              iconSvg('plus') +
-              '</button></div></td>',
+              addSlot('data-act="addChem" data-step="' + esc(st.id) + '"', 'Thêm hóa chất') +
+              '</div></td>',
           );
           cells.push('<td' + lk + ' style="width:152px">' + concSum(st, true) + '</td>');
           cells.push('<td' + lk + ' style="width:184px">' + condSum(st) + '</td>');

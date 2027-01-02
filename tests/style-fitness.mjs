@@ -206,7 +206,7 @@ test('button classes come from src/ui/button.ts', async () => {
 // Tabs, chips, cards, grips and menu rows are buttons with their own look. The list is closed: a new
 // screen reuses one of these or a helper above, and a new look is added here on purpose.
 const OWN_LOOK = new Set(
-  'an-card an-chip addc addp avbtn bell burger chip chipt cmu fbtn gdone gt history-close icn lnk nv out pa-note pbtn pchip pgrip pill pline rm rrow sdone set-sec setbtn sfgrip sidetog spc svr tcard tk-it tlh-n trow wsn wsnone zv'.split(
+  'an-card an-chip addp addslot avbtn bell burger chip chipt cmu fbtn gdone gt history-close icn lnk nv out pa-note pbtn pchip pgrip pill pline rm rrow sdone set-sec setbtn sfgrip sidetog spc svr tcard tk-it tlh-n trow wsn wsnone zv'.split(
     ' ',
   ),
 );
@@ -223,6 +223,17 @@ test('no screen invents a new button look', async () => {
     [],
     'reuse an existing button look, or add the new one here on purpose',
   );
+});
+
+// The "+" in a cell has one drawing, addSlot: a hand-typed one drifts in size and color.
+test('the add button of a cell comes from src/ui/button.ts', async () => {
+  const files = (await readdir(new URL('src/', root), { recursive: true }))
+    .filter((f) => f.endsWith('.ts') && f !== 'ui/button.ts')
+    .map((f) => `src/${f}`);
+  const bad = [];
+  for (const file of files.sort())
+    if (/addslot|class="addc\b/.test(await read(file))) bad.push(file);
+  assert.deepEqual(bad, [], 'use addSlot from src/ui/button.ts');
 });
 
 // Field classes are written once too, in src/ui/field.ts.
@@ -420,7 +431,7 @@ const RAW_FONT_SIZE_DEBT = {
   'src/styles/project.css': 38,
   'src/styles/report-print.css': 1,
   'src/ui/cookie-banner.ts': 2,
-  'src/ui/dialog.ts': 3,
+  'src/ui/dialog.ts': 1,
   'src/workspace/analysis/analysis-spectrum.ts': 6,
   'src/workspace/dialogs/dialogs.ts': 1,
   'src/workspace/samples/paste-grid-ui.ts': 1,
@@ -453,4 +464,18 @@ test('no new raw font size: use a type role', async () => {
       `${file}: ${n} raw font sizes, allowed ${limit}. Use font:var(--t-caption|body|strong|title|display)`,
     );
   }
+});
+
+// The shared dialog once drew its own frame, fields and buttons with its own colors, so all its screens looked
+// unlike the rest of the app (fixed 2027-01-02). It builds its elements in code, which the tag checks cannot see.
+test('the shared dialog uses the app frame, fields and buttons', async () => {
+  const code = await read('src/ui/dialog.ts');
+  for (const part of [
+    'styles/components.css?inline',
+    'styles/dialog.css?inline',
+    "from './button'",
+    "from './field'",
+  ])
+    assert.ok(code.includes(part), `src/ui/dialog.ts must use ${part}`);
+  assert.deepEqual(code.match(/#[0-9a-f]{3,8}\b/gi), null, 'take colors from tokens.css');
 });

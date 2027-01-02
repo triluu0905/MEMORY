@@ -1,3 +1,9 @@
+import components from '../styles/components.css?inline';
+import frame from '../styles/dialog.css?inline';
+import { translateText } from '../lib/i18n';
+import { btnNames, xClass } from './button';
+import { iconSvg } from './icon';
+import { iptClass } from './field';
 export type Field = {
   name: string;
   label: string;
@@ -20,14 +26,16 @@ type Options = {
   confirmLabel?: string;
 };
 
-const style = `dialog.md{border:1px solid var(--line,#dde8e4);border-radius:14px;padding:20px;max-width:420px;width:calc(100% - 32px);background:var(--raised,#fff);color:var(--ink,#0e2123);font:calc(15px*var(--fs,1)) system-ui,sans-serif}
-dialog.md::backdrop{background:#0e212355}dialog.md h2{margin:0 0 8px;font-size:calc(18px*var(--fs,1))}dialog.md p{margin:0 0 12px;color:var(--muted,#59706b)}
-dialog.md label{display:block;margin:10px 0 4px;font-weight:600}dialog.md input{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--line,#c9d8d3);border-radius:8px;background:var(--card,#fff);color:inherit;font:inherit}
-dialog.md .row{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}dialog.md .err{color:var(--rose-t,#b3261e);margin:10px 0 0;min-height:1.2em}
-dialog.md button{padding:8px 14px;border-radius:8px;border:1px solid var(--line,#c9d8d3);background:var(--card,#fff);color:inherit;font:inherit;cursor:pointer}
-dialog.md button.go{background:#1fb5bd;border-color:#1fb5bd;color:#fff}dialog.md button.danger{background:#b3261e;border-color:#b3261e;color:#fff}
-@media (max-width:860px){dialog.md input{font-size:16px}}@media (pointer:coarse){dialog.md button,dialog.md input{min-height:44px}}
-.notice{padding:10px 14px;border-radius:10px;margin-bottom:16px;background:var(--cyan2,#e8f6f4);color:var(--ink,#0e2123)}.notice.err{background:var(--rose2,#fdecea);color:var(--rose-t,#b3261e)}`;
+/* The frame, fields and buttons are the app's own (components.css, dialog.css). Pages outside the workspace do
+   not load those sheets, so they are nested under dialog.md here and cannot restyle the page behind. */
+const style = `dialog.md{${components}
+${frame}}
+dialog.md{border:0;padding:0;background:transparent;color:var(--ink);width:min(448px,calc(100% - 25.6px));max-width:none;overflow:visible}
+dialog.md::backdrop{background:rgba(var(--shade),.5);-webkit-backdrop-filter:blur(2.4px);backdrop-filter:blur(2.4px)}
+dialog.md .dlg{width:100%;transform:none}
+dialog.md .db p{margin:0}dialog.md .err:empty{display:none}dialog.md .err{color:var(--rose-t)}
+@media (max-width:860px){dialog.md .dlg .ipt,dialog.md input{font-size:16px}}@media (pointer:coarse){dialog.md .dlg :is(.btn,.ipt){min-height:44px}dialog.md .dh .x{width:44px;height:44px}}
+.notice{padding:10px 14px;border-radius:10px;margin-bottom:16px;background:var(--cyan2);color:var(--ink)}.notice.err{background:var(--rose2);color:var(--rose-t)}`;
 
 function ensureStyle(): void {
   if (document.getElementById('md-style')) return;
@@ -47,18 +55,24 @@ export function ask(options: Options): Promise<Record<string, string> | null> {
     const dialog = document.createElement('dialog');
     dialog.className = 'md';
     const form = document.createElement('form');
-    const title = document.createElement('h2');
-    title.textContent = options.title;
-    form.append(title);
+    form.className = 'dlg';
+    // Only fixed markup goes in as HTML; every caller's text is set with textContent below.
+    form.innerHTML = `<div class="dh"><h3></h3><button ${xClass()} type="button">${iconSvg('x', { hidden: true })}</button></div><div class="db"></div><div class="df"></div>`;
+    const [body, row] = [form.querySelector('.db')!, form.querySelector('.df')!];
+    const close = form.querySelector<HTMLButtonElement>('.dh button')!;
+    close.setAttribute('aria-label', translateText('Đóng'));
+    form.querySelector('h3')!.textContent = options.title;
     if (options.message) {
       const p = document.createElement('p');
       p.textContent = options.message;
-      form.append(p);
+      body.append(p);
     }
     for (const field of fields) {
       const label = document.createElement('label');
+      label.className = 'fcol';
       label.textContent = field.label;
-      const input = document.createElement('input');
+      label.insertAdjacentHTML('beforeend', `<input ${iptClass()}>`);
+      const input = label.querySelector('input')!;
       input.name = field.name;
       input.type = field.type ?? 'text';
       input.required = field.required ?? true;
@@ -66,23 +80,21 @@ export function ask(options: Options): Promise<Record<string, string> | null> {
       if (field.min !== undefined) input.min = String(field.min);
       if (field.value !== undefined) input.value = field.value;
       if (field.maxLength !== undefined) input.maxLength = field.maxLength;
-      label.append(input);
-      form.append(label);
+      body.append(label);
     }
     const error = document.createElement('p');
     error.className = 'err';
     error.setAttribute('role', 'alert');
-    const row = document.createElement('div');
-    row.className = 'row';
+    body.append(error);
     const cancel = document.createElement('button');
     cancel.type = 'button';
+    cancel.className = btnNames();
     cancel.textContent = options.cancel;
     const ok = document.createElement('button');
     ok.type = 'submit';
-    ok.className = options.danger ? 'danger' : 'go';
+    ok.className = btnNames([options.danger ? 'dg' : 'pri']);
     ok.textContent = options.submit;
     row.append(cancel, ok);
-    form.append(error, row);
     dialog.append(form);
     document.body.append(dialog);
     const finish = (value: Record<string, string> | null) => {
@@ -90,7 +102,7 @@ export function ask(options: Options): Promise<Record<string, string> | null> {
       dialog.remove();
       resolve(value);
     };
-    cancel.onclick = () => finish(null);
+    close.onclick = cancel.onclick = () => finish(null);
     dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
       finish(null);
@@ -108,7 +120,7 @@ export function ask(options: Options): Promise<Record<string, string> | null> {
       finish(data);
     };
     dialog.showModal();
-    form.querySelector('input')?.focus();
+    (form.querySelector('input') ?? cancel).focus();
   });
 }
 

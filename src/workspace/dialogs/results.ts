@@ -1,5 +1,5 @@
 import { iconSvg } from '../../ui/icon';
-import { iptClass } from '../../ui/field';
+import { iptClass, selClass } from '../../ui/field';
 import { btnClass } from '../../ui/button';
 import { RESULT_FIELDS, type ResultValue } from '../../lib/result-fields';
 import { autoYield, calcYield, yieldText, yieldWarning } from '../../lib/yield';
@@ -68,7 +68,7 @@ export function resDlg(id: string) {
       (Array.isArray(r.custom) && r.custom.length > 0);
     let html =
       '<label class="result-picker"><span>Kết quả</span><select ' +
-      iptClass() +
+      selClass() +
       ' data-menu="1" data-result-add aria-label="Chọn kết quả"><option value="">Chọn kết quả</option>' +
       RESULT_FIELDS.map(
         (field) =>
@@ -145,7 +145,7 @@ export function resDlg(id: string) {
     if (r.yield !== undefined)
       html +=
         '<label class="result-picker"><span>Hiệu suất cho</span><select ' +
-        iptClass() +
+        selClass() +
         ' data-menu="1" data-step="' +
         esc(id) +
         '" data-path="res.ytype" aria-label="Hiệu suất cho"><option value="synth"' +
