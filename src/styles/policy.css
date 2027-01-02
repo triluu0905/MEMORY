@@ -1,3 +1,4 @@
+@import './lang.css';
 .card.policy{width:min(720px,calc(100% - 40px));margin:32px 0 96px}
 .policy h1{font-size:28px}
 .policy h2{margin:24px 0 8px;font-size:18px}
@@ -8,4 +9,3 @@
 .policy th{width:28%;color:var(--ink);font-weight:600}
 .policy td{color:var(--muted)}
 .policy code{font:13px ui-monospace,monospace;background:var(--s1);padding:1px 5px;border-radius:4px}
-html[lang=en] .policy [data-lang=vi],html:not([lang=en]) .policy [data-lang=en]{display:none}

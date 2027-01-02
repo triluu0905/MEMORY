@@ -17,7 +17,8 @@ button.addEventListener('click', () => {
   setLanguage(language() === 'en' ? 'vi' : 'en');
   refresh();
 });
-setLanguage(storedLanguage());
+// Opening a page is not a choice: only the button above stores one.
+setLanguage(storedLanguage(), false);
 installTranslations();
 document.body.appendChild(button);
 refresh();

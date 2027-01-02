@@ -497,3 +497,10 @@ test('the shared dialog uses the app frame, fields and buttons', async () => {
     assert.ok(code.includes(part), `src/ui/dialog.ts must use ${part}`);
   assert.deepEqual(code.match(/#[0-9a-f]{3,8}\b/gi), null, 'take colors from tokens.css');
 });
+
+// The rule that shows one of the two languages of a page lives in lang.css only.
+test('one rule hides the other language', async () => {
+  for (const file of (await readdir(new URL('src/styles/', root))).filter((f) => f.endsWith('.css') && f !== 'lang.css')) {
+    assert.doesNotMatch(await read(`src/styles/${file}`), /\[data-lang=(vi|en)\]/, `${file}: import lang.css instead`);
+  }
+});

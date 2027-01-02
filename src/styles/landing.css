@@ -1,7 +1,7 @@
 @import './tokens.css';
+@import './lang.css';
 html{scroll-behavior:smooth}
 .landing{--gut:clamp(20px,5vw,72px);margin:0;background:var(--card);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6}
-html[lang=en] .landing [data-lang=vi],html:not([lang=en]) .landing [data-lang=en]{display:none}
 .landing h1,.landing h2{margin:0;font-weight:600;letter-spacing:-.025em;text-wrap:balance}
 .landing h1{font-size:clamp(36px,5.2vw,68px);line-height:1.12}
 .landing h2{font-size:clamp(27px,3vw,40px);line-height:1.2;color:var(--g800)}
@@ -13,7 +13,7 @@ html[lang=en] .landing [data-lang=vi],html:not([lang=en]) .landing [data-lang=en
 .landing section{scroll-margin-top:24px}
 
 /* The language button (lib/auth-language.ts) is fixed in the top right corner: the header leaves it room. */
-.landing header{display:flex;align-items:center;gap:24px;padding:12px 84px 12px var(--gut);background:var(--g900);color:#fff}
+.landing header{display:flex;align-items:center;gap:24px;padding:12px 84px 12px var(--gut);background:var(--g900);color:var(--card)}
 .landing .brand{display:flex;align-items:center;gap:12px;font-weight:600;letter-spacing:.06em;text-decoration:none}
 .landing header [data-lang]{flex:1;display:flex;align-items:center;justify-content:space-between;gap:24px;font-size:15px}
 .landing nav{display:flex;gap:28px;margin-left:24px}
@@ -22,13 +22,13 @@ html[lang=en] .landing [data-lang=vi],html:not([lang=en]) .landing [data-lang=en
 .landing .signin{margin-left:auto;font-weight:600}
 
 /* Dark to the middle of the screenshot, so the app stands on the edge of the page. */
-.hero{padding:clamp(48px,7vw,104px) var(--gut) 0;background:linear-gradient(var(--g900) calc(100% - 16vw),var(--card) 0);color:#fff}
+.hero{padding:clamp(48px,7vw,104px) var(--gut) 0;background:linear-gradient(var(--g900) calc(100% - 16vw),var(--card) 0);color:var(--card)}
 .hero h1{max-width:17ch}
 .landing .hero p{max-width:54ch;color:var(--g200)}
 .cta{display:inline-block;margin-top:30px;padding:13px 26px;border-radius:10px;background:var(--g200);font-weight:600;text-decoration:none;transition:background .15s}
 .landing .cta{color:var(--g950)}
-.cta:hover{background:#fff}
-.hero figure{margin-top:clamp(44px,5vw,72px);overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 30px 60px -20px rgba(11,36,34,.4)}
+.cta:hover{background:var(--card)}
+.hero figure{margin-top:clamp(44px,5vw,72px);overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px var(--line),var(--sh2)}
 
 .note{display:grid;padding:clamp(56px,7vw,96px) var(--gut)}
 .note [data-lang]{display:grid;grid-template-columns:2fr 3fr;gap:16px 6vw}
@@ -47,7 +47,7 @@ html[lang=en] .landing [data-lang=vi],html:not([lang=en]) .landing [data-lang=en
 /* The preview runs off the bottom of the band, like a page still being printed. */
 .report{align-items:end;padding-bottom:0}
 .report [data-lang]:not(figure *){align-self:center;padding-bottom:56px}
-.report img{border-radius:8px 8px 0 0;box-shadow:0 0 50px rgba(11,36,34,.14)}
+.report img{border-radius:8px 8px 0 0;box-shadow:var(--sh2)}
 
 .lab{padding:clamp(56px,7vw,104px) var(--gut)}
 .lab dl{display:grid;grid-template-columns:2fr 3fr;gap:0 6vw;margin:36px 0 0}
@@ -56,7 +56,7 @@ html[lang=en] .landing [data-lang=vi],html:not([lang=en]) .landing [data-lang=en
 .lab dd{color:var(--muted)}
 
 .start{padding:clamp(56px,7vw,96px) var(--gut);background:var(--g900)}
-.landing .start h2{color:#fff}
+.landing .start h2{color:var(--card)}
 .landing footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px;padding:20px var(--gut) 28px;background:var(--g900);color:var(--g200);font-size:15px}
 .landing footer a{display:inline-block;padding:8px 0;margin-right:24px;text-decoration:none}
 
@@ -70,9 +70,15 @@ html[lang=en] .landing [data-lang=vi],html:not([lang=en]) .landing [data-lang=en
  .lab dd{padding-top:0;border:0}
  .lab dt{padding-bottom:4px}
 }
-/* The full window is unreadable on a phone: show only the conditions and results of the three samples. */
+/* Whole windows are unreadable on a phone, so each frame shows one part: the three samples' conditions and results,
+   the calculation steps, and the top of the report. */
 @media (max-width:600px){
  .hero figure{aspect-ratio:840/740}
  .hero figure img{width:297%;max-width:none;transform:translate(-65.4%,-29.7%)}
+ .split figure{overflow:hidden;border-radius:12px}
+ .split:not(.report) figure{aspect-ratio:390/430}
+ .split:not(.report) img{width:359%;max-width:none;transform:translateX(-72.1%)}
+ .report figure{aspect-ratio:700/600;border-radius:8px 8px 0 0}
+ .report img{width:172%;max-width:none;transform:translateX(-5%)}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cta{transition:none}}
