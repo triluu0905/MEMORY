@@ -35,7 +35,29 @@ function roleCss() {
   );
 }
 /* -- render report to canvas via SVG foreignObject -- */
-function reportCanvas(cb: (c: HTMLCanvasElement | null, err?: unknown) => void) {
+/** An SVG picture loads nothing from the server, so the photos go in as data. One that fails keeps its caption. */
+async function inlineImages(root: HTMLElement) {
+  await Promise.all(
+    Array.from(root.querySelectorAll('img'), async (img) => {
+      if (img.src.startsWith('data:')) return;
+      try {
+        const res = await fetch(img.src);
+        if (!res.ok) throw new Error(String(res.status));
+        const blob = await res.blob();
+        img.src = await new Promise<string>((ok, no) => {
+          const r = new FileReader();
+          r.onload = () => ok(String(r.result));
+          r.onerror = () => no(r.error);
+          r.readAsDataURL(blob);
+        });
+        await img.decode();
+      } catch {
+        img.remove();
+      }
+    }),
+  );
+}
+async function reportCanvas(cb: (c: HTMLCanvasElement | null, err?: unknown) => void) {
   var src = $('paper'),
     W = 794,
     clone = src.cloneNode(true);
@@ -44,6 +66,7 @@ function reportCanvas(cb: (c: HTMLCanvasElement | null, err?: unknown) => void) 
   hold.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px';
   hold.appendChild(clone);
   document.body.appendChild(hold);
+  await inlineImages(hold);
   var H = Math.ceil(clone.getBoundingClientRect().height);
   clone.querySelectorAll('svg').forEach(function (s: SVGElement) {
     s.setAttribute('width', '100%');

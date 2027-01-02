@@ -9,6 +9,11 @@
 .rp-nt{margin:5px 0 0;font:var(--t-caption);color:#55706A}
 .rp-nm :is(th,td):nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
 :is(.rp-art,.rp-biz) .rp-cm :is(th,td):nth-child(2){text-align:left}
+:is(.rp-art,.rp-biz) .rp-tb td.no{min-width:54px}
+/* Photos of a step: whole picture, three to a row, full file name. */
+:is(.rp-art,.rp-biz) .rp-tb figure{width:calc((100% - 16px)/3)}
+:is(.rp-art,.rp-biz) .rp-tb figure img{width:100%;height:auto;max-height:240px;object-fit:contain;object-position:left top;border-radius:0}
+:is(.rp-art,.rp-biz) .rp-tb figcaption{margin-top:3px;white-space:normal;overflow-wrap:anywhere;color:#3B5550}
 /* Article */
 .rp-art{color:#111}
 .rp-jr{display:flex;gap:14px;padding-bottom:6px;border-bottom:2px solid #111;font:var(--t-caption)}
@@ -35,6 +40,11 @@
 .rp-art .rp-tb th{background:none;color:#111;border-bottom:1px solid #111}
 .rp-art .rp-tb td,.rp-art .rp-tb td.no{border:0;padding:4px 6px;background:none;color:#111}
 .rp-art .rp-tb tr.sp td{height:8px;padding:0}
+/* The step-by-step tables are dense: cells get lines, samples stay apart. The numbered tables keep three lines. */
+.rp-art .rp-p+.rp-tb{border:0}
+.rp-art .rp-p+.rp-tb :is(th,td){border:1px solid #9A9FA0}
+.rp-art .rp-p+.rp-tb th{background:#F1F2F2}
+.rp-art .rp-p+.rp-tb tr.sp td{border:0}
 .rp-art .rp-fg>svg text{fill:#111}
 .rp-art .rp-fg>svg rect{fill:#5A5F60}
 .rp-art .rp-mean{stroke:#111}
