@@ -33,7 +33,7 @@ Danh sách dòng có nút thao tác (Thùng rác, Lưu trữ): dùng `<table cla
 
 ## Mẫu báo cáo
 
-Last verified: 2027-01-02 (chạy thử trên trình duyệt). Ô "Mẫu báo cáo" ở trang Xuất dữ liệu lưu `XO.tpl` theo dự án (`src/workspace/export/report-state.ts`): `std` vẽ trong `report.ts`, `art` (bài báo khoa học) ở `report-article.ts`, `biz` (thống kê số liệu) ở `report-business.ts`. Phụ lục của hai mẫu này chia theo bước ở `report-steps.ts`. Phần dùng chung ở `report-parts.ts`; số thống kê (n, trung bình, SD, RSD) ở `src/lib/report-stats.ts`, test `tests/report-stats.mjs`. Kiểu: `src/styles/report-templates.css`, được nối vào PNG nên không dùng biến màu của app.
+Last verified: 2027-01-02 (chạy thử trên trình duyệt). Ô "Mẫu báo cáo" ở trang Xuất dữ liệu lưu `XO.tpl` theo dự án (`src/workspace/export/report-state.ts`): `std` vẽ trong `report.ts`, `art` (bài báo khoa học) ở `report-article.ts`, `biz` (thống kê số liệu) ở `report-business.ts`. Phụ lục của hai mẫu này chia theo bước ở `report-steps.ts`. Thông tin đề tài (nhóm, người quản lý, ngày bắt đầu, từ khóa, thiết bị, nguyên liệu) ở `report-project.ts`: ô trống thì lấy từ dự án. Quy trình, nguyên liệu và tiến độ ở `report-sections.ts`; phép đo XRD, FTIR ở `report-measures.ts`; ngày tháng ở `src/lib/report-timeline.ts`. Ngày hoàn thiện là `project.finished`, chỉ ghi qua `setStatus` trong `core/tree.ts`. Phần dùng chung ở `report-parts.ts`; số thống kê (n, trung bình, SD, RSD) ở `src/lib/report-stats.ts`, test `tests/report-stats.mjs`. Kiểu: `src/styles/report-templates.css`, được nối vào PNG nên không dùng biến màu của app.
 
 ## Hoàn tác và làm lại
 

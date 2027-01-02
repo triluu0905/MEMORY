@@ -5,6 +5,7 @@ import { esc, fdate } from '../core/util';
 import { fieldLinesHtml, trialStepOf } from '../../lib/field-export';
 import { isPresent } from '../../lib/trial-progress';
 import { concTxt, condTxt, nl, resTxt } from './report';
+import { isMaterial } from './report-project';
 import { XO } from './report-state';
 import type { Project, Sample, TrialStep } from '../../lib/workspace-types';
 
@@ -59,52 +60,82 @@ function infoTable(p: Project, index: number, title: string, entries: Entry[]): 
   );
 }
 
+/** Photos in boxes of one size, four to a row. */
+export const photoCells = (photos: { src: string; name: string }[]): string =>
+  '<div class="rp-im">' +
+  photos
+    .map(
+      (im) =>
+        `<figure><img src="${esc(im.src)}" alt=""><figcaption translate="no">${esc(im.name)}</figcaption></figure>`,
+    )
+    .join('') +
+  '</div>';
+
+/** The photos of each sample at one step, without those shown as materials. */
 function photoTable(entries: Entry[]): string {
   const rows = entries
-    .map(({ s, st }) => ({ s, photos: st.images.filter((im) => im.src) }))
+    .map(({ s, st }) => ({ s, photos: st.images.filter((im) => im.src && !isMaterial(im)) }))
     .filter((r) => r.photos.length);
-  if (!rows.length) return '';
-  return table(
-    'rp-st rp-ph',
-    ['Mã mẫu', 'Hình ảnh'],
-    rows.map(({ s, photos }) => [
-      `<b>${esc(s.code)}</b>`,
-      '<div>' +
-        photos
-          .map(
-            (im) =>
-              `<figure><img src="${esc(im.src)}" alt=""><figcaption>${esc(im.name)}</figcaption></figure>`,
-          )
-          .join('') +
-        '</div>',
-    ]),
-  );
+  return rows.length
+    ? table(
+        'rp-st rp-ph',
+        ['Mã mẫu', 'Hình ảnh'],
+        rows.map(({ s, photos }) => [`<b>${esc(s.code)}</b>`, photoCells(photos)]),
+      )
+    : '';
 }
 
-export function stepAppendix(list: Project[]): string {
-  const filled = list.filter((p) => p.samples.length);
-  if (!XO.table || !filled.length) return '';
-  let h = '<h2 class="rp-ap">Phụ lục · Bảng thí nghiệm chi tiết</h2>';
-  for (const p of filled) {
-    h += `<h3 class="rp-p">${codeOf(p)} · ${esc(p.name)}</h3>`;
-    const used = [...new Set(p.samples.map((s) => s.processId))];
-    for (const id of used) {
+/** The chosen samples by procedure step. A step that no sample reached is left out. */
+export function groups(list: Project[]) {
+  return list.flatMap((p) =>
+    [...new Set(p.samples.map((s) => s.processId))].flatMap((id) => {
       const process = p.processes.find((pr) => pr.id === id);
       const samples = p.samples.filter((s) => s.processId === id);
-      if (used.length > 1 && process) h += `<p class="rp-pr">${esc(process.name)}</p>`;
-      const count = Math.max(...samples.map((s) => s.steps.length));
-      for (let i = 0; i < count; i++) {
-        const entries = samples
-          .filter((s) => isPresent(s.steps[i]))
-          .map((s) => ({ s, st: s.steps[i] }));
-        if (!entries.length) continue;
-        const title = (process?.steps[i]?.title || '').trim();
-        h +=
-          `<h4><span>Bước ${i + 1}</span>${title ? '. ' + esc(title) : ''}</h4>` +
-          infoTable(p, i, title, entries) +
-          (XO.img ? photoTable(entries) : '');
-      }
-    }
-  }
+      const count = Math.max(0, ...samples.map((s) => s.steps.length));
+      return Array.from({ length: count }, (_, index) => ({
+        p,
+        process,
+        index,
+        title: (process?.steps[index]?.title || '').trim(),
+        entries: samples
+          .filter((s) => isPresent(s.steps[index]))
+          .map((s): Entry => ({ s, st: s.steps[index] })),
+      })).filter((g) => g.entries.length);
+    }),
+  );
+}
+type Group = ReturnType<typeof groups>[number];
+const stepName = (g: Group) =>
+  `<span>Bước ${g.index + 1}</span>${g.title ? '. ' + esc(g.title) : ''}`;
+
+/** The photos of the samples, one table for each step that has some. */
+export const stepPhotos = (
+  list: Project[],
+  cap: (title: string, body: string) => string,
+): string =>
+  XO.img
+    ? groups(list)
+        .map((g) => [g, photoTable(g.entries)] as const)
+        .filter(([, body]) => body)
+        .map(([g, body]) => cap('<span>Hình ảnh mẫu</span> · ' + stepName(g), body))
+        .join('')
+    : '';
+
+/** `photos` is off when the report shows them in its results. */
+export function stepAppendix(list: Project[], photos = true): string {
+  const all = groups(list);
+  if (!XO.table || !all.length) return '';
+  let h = '<h2 class="rp-ap">Phụ lục · Bảng thí nghiệm chi tiết</h2>';
+  all.forEach((g, i) => {
+    const before = all[i - 1];
+    if (before?.p !== g.p) h += `<h3 class="rp-p">${codeOf(g.p)} · ${esc(g.p.name)}</h3>`;
+    const many = all.some((x) => x.p === g.p && x.process !== g.process);
+    if (many && g.process && (before?.p !== g.p || before.process !== g.process))
+      h += `<p class="rp-pr">${esc(g.process.name)}</p>`;
+    h +=
+      `<h4>${stepName(g)}</h4>` +
+      infoTable(g.p, g.index, g.title, g.entries) +
+      (photos && XO.img ? photoTable(g.entries) : '');
+  });
   return h;
 }

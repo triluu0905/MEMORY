@@ -96,6 +96,8 @@ export interface Project {
   id: string;
   name: string;
   status: 'running' | 'done' | string;
+  /** Time the project was marked done, ms since epoch. Missing on a project marked done before 2027-01. */
+  finished?: number;
   purpose: string;
   updated: ISODate;
   /** Time the project was archived, ms since epoch. Missing or 0 means not archived. */

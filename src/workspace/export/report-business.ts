@@ -3,8 +3,11 @@ import { codeOf } from '../core/tree';
 import { esc, fdate, fmt, today } from '../core/util';
 import { reportHeadBlock } from '../../lib/lab-catalog';
 import { trialProgress } from '../../lib/trial-progress';
-import { chemRows, chemTable, nl, periodOf, signature } from './report';
+import { nl, periodOf, signature } from './report';
 import { head } from './report-header';
+import { measuresHTML } from './report-measures';
+import { bossOf, startOf, teamOf } from './report-project';
+import { materialsHTML, procedureHTML, timelineHTML } from './report-sections';
 import { stepAppendix } from './report-steps';
 import {
   dec,
@@ -139,7 +142,11 @@ export function businessHTML(list: Project[]): string {
   const root = list[0],
     f = facts(list),
     goal = goalOf(list),
-    chems = XO.chem ? chemRows(list) : [];
+    start = startOf(list),
+    cap = (title: string, body: string) =>
+      `<div class="rp-ft"><p class="rp-cap"><b>${title}</b></p>${body}</div>`,
+    fig = (title: string, body: string, kind = 'rp-fg') =>
+      `<figure class="${kind}">${body}<figcaption class="rp-cap">${title}</figcaption></figure>`;
   let h =
     '<div class="rp-h"><div>' +
     reportHeadBlock(head(), shown('lab')) +
@@ -152,13 +159,19 @@ export function businessHTML(list: Project[]): string {
     '</h1></div>';
   if (XO.info) {
     const meta = [
-      ['author', 'Người thực hiện', esc(XO.author.trim()) || '—'],
+      [
+        'author',
+        'Nhóm thực hiện',
+        [XO.group.trim(), teamOf(list).join(', ')].filter(Boolean).map(esc).join(': '),
+      ],
+      ['', 'Người quản lý', esc(bossOf(list))],
+      ['', 'Ngày bắt đầu dự án', start ? fdate(start) : ''],
       ['period', 'Thời gian thí nghiệm', periodOf(list)],
-    ].filter(([key]) => shown(key));
+    ].filter(([key, , value]) => value && shown(key));
     if (meta.length)
       h +=
         '<p class="rp-mt">' +
-        meta.map(([, l, v]) => `<span><em>${l}</em> <b>${v}</b></span>`).join('') +
+        meta.map(([, l, v]) => `<span><em>${l}</em> <b translate="no">${v}</b></span>`).join('') +
         '</p>';
     h += kpis(f);
   }
@@ -179,7 +192,13 @@ export function businessHTML(list: Project[]): string {
       '<p class="rp-nt">Chênh lệch với trung bình tính bằng điểm phần trăm.</p>';
   const pr = progress(list, f.many);
   if (pr) h += '<h2>Tiến độ theo quy trình</h2><div class="rp-pg">' + pr + '</div>';
-  if (chems.length) h += '<h2>Hóa chất sử dụng</h2>' + chemTable(chems);
+  if (f.rows.length) h += '<h2>Thời gian thực hiện</h2>' + timelineHTML(list);
+  const how = procedureHTML(list),
+    used = materialsHTML(list, cap, fig),
+    meas = measuresHTML(list, fig);
+  if (how) h += '<h2>Quy trình</h2>' + how;
+  if (used) h += '<h2>Nguyên liệu và thiết bị</h2>' + used;
+  if (meas) h += '<h2>Kết quả phép đo</h2>' + meas;
   const cs = XO.charts ? projectCharts(list) : [];
   if (cs.length)
     h +=

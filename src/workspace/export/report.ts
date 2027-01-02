@@ -20,6 +20,8 @@ import { styled, styleHTML, tplHTML } from './report-style';
 import { articleHTML } from './report-article';
 import { businessHTML } from './report-business';
 import { group, headFields, infoFields } from './report-fields';
+import { loadSpectra, measures } from './report-measures';
+import { equipmentOf, materialsOf, projectFields } from './report-project';
 import { XO, xList, pickHTML, xPick, xSyncPick, xLoad, xSave } from './report-state';
 import { isPresent } from '../../lib/trial-progress';
 import type { Project, TrialStep } from '../../lib/workspace-types';
@@ -242,7 +244,11 @@ function emptySections() {
   if (XO.yield && !samples.some((s) => finalYield(s) != null)) a.push('Hiệu suất theo mẫu');
   if (XO.charts && !charts().some((c) => ids.indexOf(c.project) > -1)) a.push('Biểu đồ');
   if (!(XO.concl || '').trim()) a.push('Nhận xét và kết luận');
-  if (XO.tpl === 'art' && !(XO.refs || '').trim()) a.push('Tài liệu tham khảo');
+  if (XO.tpl !== 'std') {
+    if (!equipmentOf(list).length) a.push('Thiết bị');
+    if (!materialsOf(list).length) a.push('Nguyên liệu');
+    if (XO.meas && !measures(list).length) a.push('Kết quả phép đo');
+  }
   return a;
 }
 function emptyHTML() {
@@ -256,6 +262,12 @@ function emptyHTML() {
 function xPaint() {
   $('paper').innerHTML = reportHTML();
   $('xempty').innerHTML = emptyHTML();
+  void spectraReady();
+}
+/** Spectra are drawn once their files are read. Resolves when the preview shows them all. */
+async function spectraReady() {
+  if (XO.tpl !== 'std' && (await loadSpectra(xList())) && document.getElementById('paper'))
+    xPaint();
 }
 /** Read the lab's header again and redraw what shows it (TECH.md T3). */
 function xHead() {
@@ -462,9 +474,15 @@ function vExport() {
         cb('table', 'Bảng thí nghiệm') +
         cb('img', 'Hình ảnh') +
         cb('charts', 'Biểu đồ đã gắn') +
+        '<div class="xrep">' +
+        cb('meas', 'Kết quả phép đo') +
+        '</div>' +
         cb('sign', 'Chữ ký'),
       true,
     ) +
+    '<div class="xrep">' +
+    group('proj', 'Thông tin đề tài', projectFields()) +
+    '</div>' +
     group(
       'look',
       'Trình bày',
@@ -532,6 +550,7 @@ export {
   xList,
   reportHTML,
   xPaint,
+  spectraReady,
   xHead,
   pickHTML,
   xPick,

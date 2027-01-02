@@ -1,11 +1,14 @@
-/* Report template "Bài báo khoa học": title, authors, abstract, then introduction, experimental, results and
-   discussion, conclusion, references. Tables are captioned above, figures below, both numbered as they come. */
+/* Report template "Bài báo khoa học", in the order the lab asked for: title, team, manager, start, keywords, abstract,
+   procedure, materials and equipment, results and discussion, timeline. Tables and figures are numbered as they come. */
 import { codeOf } from '../core/tree';
 import { esc, fdate, fmt, today } from '../core/util';
-import { chemRows, chemTable, nl, periodOf } from './report';
+import { nl, periodOf } from './report';
 import { head } from './report-header';
-import { stepAppendix } from './report-steps';
+import { measuresHTML } from './report-measures';
+import { bossOf, keywordsOf, startOf, teamOf } from './report-project';
 import { mainTable } from './report-results';
+import { materialsHTML, procedureHTML, timelineHTML } from './report-sections';
+import { stepAppendix, stepPhotos } from './report-steps';
 import {
   facts,
   goalOf,
@@ -19,40 +22,13 @@ import {
 import { XO } from './report-state';
 import type { Project } from '../../lib/workspace-types';
 
-/** Steps of the procedures that the chosen samples follow. */
-function procedures(list: Project[]): string {
-  return list
-    .flatMap((p) => p.processes.filter((pr) => p.samples.some((s) => s.processId === pr.id)))
-    .map((pr) => {
-      const steps = pr.steps.filter((st) => st.title.trim() || (st.detail || '').trim());
-      if (!steps.length) return '';
-      return (
-        '<p><i>' +
-        esc(pr.name) +
-        '</i></p><ol>' +
-        steps
-          .map((st) => {
-            const title = st.title.trim(),
-              detail = (st.detail || '').trim();
-            return (
-              '<li>' +
-              (title ? '<b>' + esc(title) + '</b>' : '') +
-              (title && detail ? '. ' : '') +
-              nl(detail) +
-              '</li>'
-            );
-          })
-          .join('') +
-        '</ol>'
-      );
-    })
-    .join('');
-}
-
 /** What the writer typed, or two sentences made from the numbers. */
 function abstract(list: Project[], f: ReturnType<typeof facts>): string {
-  const typed = (XO.abs || '').trim();
-  if (typed) return nl(typed);
+  const typed = (XO.abs || '').trim(),
+    // The purpose kept in the project is not added to a text the writer finished.
+    goal = typed ? (XO.goal || '').trim() : goalOf(list);
+  const before = goal ? nl(goal) + '</p><p>' : '';
+  if (typed) return before + nl(typed);
   const out: string[] = [];
   const period = periodOf(list);
   if (shown('count') && f.rows.length)
@@ -68,26 +44,27 @@ function abstract(list: Project[], f: ReturnType<typeof facts>): string {
         `Hiệu suất cao nhất là ${fmt(f.ranked[0].y, 1)} % ở mẫu ${esc(f.ranked[0].s.code)}.`,
       );
   }
-  return out.map((t) => '<span>' + t + '</span>').join(' ');
+  if (!out.length) return goal ? nl(goal) : '';
+  return before + out.map((t) => '<span>' + t + '</span>').join(' ');
 }
 
 export function articleHTML(list: Project[]): string {
   const root = list[0],
     lab = head(),
-    f = facts(list),
-    goal = goalOf(list),
-    chems = XO.chem ? chemRows(list) : [],
-    steps = procedures(list);
+    f = facts(list);
   let section = 0,
     table = 0,
     figure = 0;
   const h2 = (title: string) => `<h2><em>${++section}.</em> <span>${title}</span></h2>`;
+  const part = (title: string, body: string) => (body ? h2(title) + body : '');
   const tab = (title: string, body: string) =>
     `<div class="rp-ft"><p class="rp-cap"><b><span>Bảng</span> ${++table}.</b> <span>${title}</span></p>${body}</div>`;
-  const fig = (title: string, svg: string) =>
-    `<figure class="rp-fg">${svg}<figcaption class="rp-cap"><b><span>Hình</span> ${++figure}.</b> ${title}</figcaption></figure>`;
+  const fig = (title: string, body: string, kind = 'rp-fg') =>
+    `<figure class="${kind}">${body}<figcaption class="rp-cap"><b><span>Hình</span> ${++figure}.</b> ${title}</figcaption></figure>`;
+  // A table of photos may run over a page, so it is not kept in one piece as a figure is.
+  const pics = (title: string, body: string) =>
+    `<div class="rp-ft"><p class="rp-cap"><b><span>Hình</span> ${++figure}.</b> ${title}</p>${body}</div>`;
 
-  const author = shown('author') ? XO.author.trim() : '';
   const place = shown('lab')
     ? [lab.name, lab.parent, lab.address].map((t) => t.trim()).filter(Boolean)
     : [];
@@ -99,48 +76,70 @@ export function articleHTML(list: Project[]): string {
     '</div><h1>' +
     esc(root.name) +
     '</h1>';
-  if (XO.info && author) h += '<p class="rp-au">' + esc(author) + '</p>';
+  if (XO.info && shown('author')) {
+    const group = XO.group.trim();
+    if (group) h += '<p class="rp-au" translate="no">' + esc(group) + '</p>';
+    h += `<p class="rp-au${group ? ' rp-mb' : ''}" translate="no">${teamOf(list).map(esc).join(', ')}</p>`;
+  }
   if (place.length) h += '<p class="rp-af" translate="no">' + place.map(esc).join(', ') + '</p>';
-
-  const abs = XO.info ? abstract(list, f) : '';
-  if (abs) {
-    h += '<div class="rp-ab"><b>Tóm tắt</b><p>' + abs + '</p>';
-    const words = chems.slice(0, 5).map((c) => esc(c.name));
-    if (words.length) h += '<p><b>Từ khóa:</b> <span>' + words.join('; ') + '</span></p>';
-    h += '</div>';
+  if (XO.info) {
+    const start = startOf(list);
+    const meta = [
+      ['Người quản lý', esc(bossOf(list))],
+      ['Ngày bắt đầu dự án', start ? fdate(start) : ''],
+    ].filter(([, v]) => v);
+    if (meta.length)
+      h +=
+        '<p class="rp-me">' +
+        meta.map(([k, v]) => `<span><em>${k}</em>: <b translate="no">${v}</b></span>`).join('') +
+        '</p>';
+    const words = keywordsOf(list).map(esc),
+      abs = abstract(list, f);
+    if (words.length || abs)
+      h +=
+        '<div class="rp-ab">' +
+        (words.length
+          ? '<p><b>Từ khóa:</b> <span translate="no">' + words.join('; ') + '</span></p>'
+          : '') +
+        (abs ? '<b>Tóm tắt nghiên cứu</b><p>' + abs + '</p>' : '') +
+        '</div>';
   }
 
-  const intro = goal ? h2('Giới thiệu') + '<p>' + nl(goal) + '</p>' : '';
-  const method = chems.length || steps ? h2('Thực nghiệm') : '';
-  // Steps go in columns with the introduction; without them the heading stays on top of its table.
-  if (intro || steps) h += '<div class="rp-2c">' + intro + (steps ? method + steps : '') + '</div>';
-  if (chems.length) h += (steps ? '' : method) + tab('Hóa chất sử dụng', chemTable(chems));
-  if (f.rows.length) {
-    h += h2('Kết quả và thảo luận');
-    h += tab('Điều kiện và hiệu suất của từng mẫu', mainTable(list, f.many, setup(f.rows)));
-    const st = statsTable(list);
-    if (st)
-      h += tab(
-        'Thống kê kết quả trên các mẫu',
-        st +
-          '<p class="rp-nt">SD: độ lệch chuẩn mẫu (n − 1). RSD: độ lệch chuẩn tương đối. Mỗi mẫu tính một lần, theo giá trị ghi sau cùng.</p>',
-      );
-    if (XO.yield && f.yields) h += fig('<span>Hiệu suất theo mẫu</span>', yieldFigure(f));
-  }
-  if (XO.charts) for (const c of projectCharts(list)) h += fig(esc(c.name), c.svg);
+  h += part('Quy trình', procedureHTML(list));
+  h += part('Nguyên liệu và thiết bị', materialsHTML(list, tab, fig));
 
-  const concl = (XO.concl || '').trim();
+  let results = '';
+  if (f.rows.length)
+    results +=
+      tab('Điều kiện và hiệu suất của từng mẫu', mainTable(list, f.many, setup(f.rows))) +
+      stepPhotos(list, pics);
+  results += measuresHTML(list, fig);
+  if (XO.charts) for (const c of projectCharts(list)) results += fig(esc(c.name), c.svg, 'rp-ms');
+  if (XO.yield && f.yields) results += fig('<span>Hiệu suất theo mẫu</span>', yieldFigure(f));
+  const st = statsTable(list);
+  if (st)
+    results += tab(
+      'Thống kê kết quả trên các mẫu',
+      st +
+        '<p class="rp-nt">SD: độ lệch chuẩn mẫu (n − 1). RSD: độ lệch chuẩn tương đối. Mỗi mẫu tính một lần, theo giá trị ghi sau cùng.</p>',
+    );
+  h += part('Kết quả và thảo luận', results && results + discussion());
+  h += part('Tiến độ', f.rows.length ? tab('Thời gian thực hiện', timelineHTML(list)) : '');
+
   const refs = (XO.refs || '')
     .split('\n')
     .map((t: string) => t.trim().replace(/^(\[\d+\]|\(\d+\)|\d+[.)])\s+/, ''))
     .filter(Boolean);
-  if (concl || refs.length) h += '<div class="rp-2c">';
-  if (concl) h += h2('Kết luận') + '<p>' + nl(concl) + '</p>';
   if (refs.length)
     h +=
       '<h2>Tài liệu tham khảo</h2><ol class="rp-rf" translate="no">' +
       refs.map((t: string) => '<li>' + esc(t) + '</li>').join('') +
       '</ol>';
-  if (concl || refs.length) h += '</div>';
-  return h + stepAppendix(list);
+  return h + stepAppendix(list, false);
+}
+
+/** What the writer concludes, as the last part of the results. */
+function discussion(): string {
+  const text = (XO.concl || '').trim();
+  return text ? '<h4>Nhận xét và kết luận</h4><p>' + nl(text) + '</p>' : '';
 }

@@ -8,6 +8,10 @@ export async function printReport(paper: HTMLElement, name: string): Promise<voi
   root.id = 'rpPrint';
   const copy = paper.cloneNode(true) as HTMLElement;
   copy.removeAttribute('id');
+  // The preview is hidden while printing, and an arrowhead found in a hidden element is not drawn.
+  copy.querySelectorAll('.rp-fl').forEach((el) => {
+    el.innerHTML = el.innerHTML.replace(/(id="|#)flow-arrow/g, '$1print-arrow');
+  });
   const style = document.createElement('style');
   style.textContent = PRINT_CSS;
   root.append(style, copy);

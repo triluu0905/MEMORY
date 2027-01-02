@@ -4,6 +4,8 @@ import { $, esc, fdate } from '../core/util';
 import { S } from '../core/state';
 import type { Project } from '../../lib/workspace-types';
 
+/** Boxes of the "Thông tin đề tài" group (report-project.ts). */
+const TEXTS = ['group', 'team', 'boss', 'start', 'keys', 'equip', 'mats'];
 var XO: any = {
   pid: null,
   sub: true,
@@ -12,6 +14,7 @@ var XO: any = {
   table: true,
   img: true,
   charts: true,
+  meas: true,
   yield: true,
   sign: true,
   fmt: 'pdf',
@@ -21,6 +24,8 @@ var XO: any = {
   refs: '',
   tpl: 'std',
   author: '',
+  ...Object.fromEntries(TEXTS.map((k) => [k, ''])),
+  matimg: [] as string[],
   excluded: [] as string[],
   hide: [] as string[],
   font: 'app',
@@ -122,6 +127,8 @@ function xLoad() {
   XO.concl = o.concl || '';
   XO.abs = o.abs || '';
   XO.refs = o.refs || '';
+  TEXTS.forEach((k) => (XO[k] = typeof o[k] === 'string' ? o[k] : ''));
+  XO.matimg = Array.isArray(o.matimg) ? o.matimg : [];
   XO.tpl = o.tpl || 'std';
   XO.author = typeof o.author === 'string' ? o.author : S.user.name;
   XO.excluded = Array.isArray(o.excluded) ? o.excluded : [];
@@ -139,6 +146,8 @@ function xSave() {
         concl: XO.concl,
         abs: XO.abs,
         refs: XO.refs,
+        ...Object.fromEntries(TEXTS.map((k) => [k, XO[k]])),
+        matimg: XO.matimg,
         tpl: XO.tpl,
         author: XO.author,
         excluded: XO.excluded,
@@ -149,4 +158,4 @@ function xSave() {
     );
   } catch (e) {}
 }
-export { XO, xList, pickHTML, xPick, xSyncPick, xLoad, xSave };
+export { XO, xAll, xList, pickHTML, xPick, xSyncPick, xLoad, xSave };

@@ -258,7 +258,8 @@ export function plotSvg(series: Series[], o: PlotOptions): string {
   if (x1 === x0) x1 = x0 + 1;
   const pad = (y1 - y0 || 1) * 0.06;
   y0 = o.normalize ? 0 : Math.min(y0, 0) === 0 ? 0 : y0 - pad;
-  y1 += pad;
+  // Room for the number above the highest peak.
+  y1 += o.peaks.length && !o.normalize ? pad * 2 : pad;
   const px = (v: number) =>
     o.reverseX
       ? L + ((x1 - v) / (x1 - x0)) * (W - L - R)

@@ -6,7 +6,7 @@ import { render } from '../core/render';
 import { route } from '../core/route';
 import { chartEvents } from '../calc/chart';
 import { xEvents } from '../export/export-io';
-import { all, findP, findStep, pathOf, touch, walk } from '../core/tree';
+import { all, findP, findStep, pathOf, setStatus, touch, walk } from '../core/tree';
 import { $, esc, setPath, today, uid } from '../core/util';
 import { sugY } from '../dialogs/dialogs';
 import { autoYield } from '../../lib/yield';
@@ -249,7 +249,7 @@ document.addEventListener('change', function (e) {
   if (t.id === 'pstatus') {
     var p = findP(route.id);
     if (!p) return;
-    p.status = t.value;
+    setStatus(p, t.value);
     touch(p);
     logA(
       (t.value === 'done' ? 'Đánh dấu hoàn thành ' : 'Mở lại ') + '<b>' + esc(p.name) + '</b>',

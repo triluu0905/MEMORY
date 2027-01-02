@@ -1,5 +1,5 @@
 import { codeOf, findP } from '../core/tree';
-import { RP_CSS, XO } from './report';
+import { RP_CSS, XO, spectraReady } from './report';
 import { $ } from '../core/util';
 import { toast } from '../core/feedback';
 import { exportXlsx } from './zip-xlsx';
@@ -120,6 +120,7 @@ async function doExport() {
     if (m) toast(m);
   };
   await headerReady();
+  await spectraReady();
   if (XO.fmt === 'xlsx') {
     exportXlsx().then(
       function () {

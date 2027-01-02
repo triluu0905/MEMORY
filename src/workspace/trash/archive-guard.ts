@@ -5,7 +5,7 @@ import { toast } from '../core/feedback';
 import { render } from '../core/render';
 import { go, route } from '../core/route';
 import { S, STORE, logA, save } from '../core/state';
-import { touch, findP, pathOf } from '../core/tree';
+import { touch, findP, pathOf, setStatus } from '../core/tree';
 import { esc } from '../core/util';
 
 /** Actions that change a project. Reading, exporting and navigation stay free in an archived project. */
@@ -17,7 +17,7 @@ export function unarchiveProject(id: string, stay = false): void {
   const project = findP(id);
   if (!project || !project.archived) return;
   delete project.archived;
-  project.status = 'running';
+  setStatus(project, 'running');
   touch(project);
   logA('Khôi phục <b>' + esc(project.name) + '</b> từ lưu trữ', project.id);
   save();

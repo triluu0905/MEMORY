@@ -23,6 +23,10 @@ html .xo input{margin-top:1.6px}
 /* An article has no signatures; only an article has an abstract and references. */
 .xside:has([data-xy="tpl"] option[value="art"]:checked) .xo:has([data-xo="sign"]){display:none}
 .xside:not(:has([data-xy="tpl"] option[value="art"]:checked)) .xart{display:none}
+.xside:has([data-xy="tpl"] option[value="std"]:checked) .xrep{display:none}
+.xgrp+.xrep,.xrep+.xgrp{border-top:1px solid var(--line)}
+.xside:has([data-xy="tpl"] option[value="art"]:checked) .xfi [data-xt="author"]{display:none}
+.xtx small{font:var(--t-caption);color:var(--soft)}.xtx .xo span{margin:0}.xtx .xo b{overflow-wrap:anywhere}
 .xact{display:flex;align-items:center;gap:8px}
 .xbar .xact .seg button{height:28.4px;font:var(--t-body);font-weight:600}
 .xwrap .ch h3{font:var(--t-strong)}
