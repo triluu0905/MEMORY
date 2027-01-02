@@ -33,6 +33,19 @@ html{scroll-behavior:smooth}
 .cta:active{transform:scale(.97);box-shadow:none;transition-duration:.05s}
 .hero figure{margin-top:clamp(44px,5vw,72px);overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px var(--line),var(--sh2)}
 
+/* touch-action: a finger still scrolls the page up and down; sideways turns the molecule. */
+.molecule{display:grid;justify-items:center;margin-top:32px}
+.molecule button{width:min(100%,520px);padding:0;border:0;border-radius:24px;background:none;cursor:grab;touch-action:pan-y}
+.molecule button:active{cursor:grabbing}
+.molecule button:focus-visible{outline:3px solid var(--cyan)}
+.molecule canvas{display:block;width:100%;aspect-ratio:1}
+.landing .molecule [data-lang]{text-align:center;color:var(--g200)}
+@media (min-width:1000px){
+ .hero{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:3vw;align-items:center}
+ .hero figure{grid-column:1/-1}
+ .molecule{grid-column:2;margin-top:-40px}
+}
+
 .note{display:grid;padding:clamp(56px,7vw,96px) var(--gut)}
 .note [data-lang]{display:grid;grid-template-columns:2fr 3fr;gap:16px 6vw}
 .landing .note p{margin:0}
@@ -66,9 +79,9 @@ html{scroll-behavior:smooth}
 
 /* Opening of the page. The figures further down rise as they scroll into view (pages/index.ts). */
 @keyframes land-rise{from{opacity:0;transform:translateY(28px)}}
-.hero h1,.hero p,.hero .cta,.hero figure{animation:land-rise .7s cubic-bezier(.2,.7,.2,1) backwards}
+.hero h1,.hero p,.hero .cta,.hero figure,.molecule{animation:land-rise .7s cubic-bezier(.2,.7,.2,1) backwards}
 .hero p{animation-delay:.08s}
-.hero .cta{animation-delay:.16s}
+.hero .cta,.molecule{animation-delay:.16s}
 .hero figure{animation-delay:.24s;animation-duration:.9s}
 .landing figure{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
 @media (hover:hover){.landing figure:hover{transform:translateY(-8px)}}
