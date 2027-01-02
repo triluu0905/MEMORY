@@ -12,3 +12,18 @@ void auth
     });
   })
   .catch(() => {});
+
+// Each screenshot rises once, as it scrolls into view. It is never hidden first, so it shows even if this does not run.
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const seen = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      seen.unobserve(target);
+      target.animate([{ opacity: 0, transform: 'translateY(56px)' }, {}], {
+        duration: 800,
+        easing: 'cubic-bezier(.2,.7,.2,1)',
+      });
+    }
+  });
+  document.querySelectorAll('section:not(.hero) figure').forEach((figure) => seen.observe(figure));
+}

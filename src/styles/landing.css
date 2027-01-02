@@ -14,7 +14,9 @@ html[lang=en] .landing [data-lang=vi],html:not([lang=en]) .landing [data-lang=en
 
 /* The language button (lib/auth-language.ts) is fixed in the top right corner: the header leaves it room. */
 .landing header{display:flex;align-items:center;gap:24px;padding:12px 84px 12px var(--gut);background:var(--g900);color:#fff}
-.landing .brand{display:flex;align-items:center;gap:12px;font-weight:600;letter-spacing:.06em;text-decoration:none}
+.landing .brand{display:flex;align-items:center;gap:12px;font-weight:500;line-height:1.3;letter-spacing:.08em;text-decoration:none}
+.landing .brand img{border-radius:7px}
+.landing .brand small{display:block;font:var(--t-caption);letter-spacing:.04em;white-space:nowrap;color:var(--g200)}
 .landing header [data-lang]{flex:1;display:flex;align-items:center;justify-content:space-between;gap:24px;font-size:15px}
 .landing nav{display:flex;gap:28px;margin-left:24px}
 .landing nav a,.landing .signin{padding:10px 0;text-decoration:none;white-space:nowrap}
@@ -25,9 +27,10 @@ html[lang=en] .landing [data-lang=vi],html:not([lang=en]) .landing [data-lang=en
 .hero{padding:clamp(48px,7vw,104px) var(--gut) 0;background:linear-gradient(var(--g900) calc(100% - 16vw),var(--card) 0);color:#fff}
 .hero h1{max-width:17ch}
 .landing .hero p{max-width:54ch;color:var(--g200)}
-.cta{display:inline-block;margin-top:30px;padding:13px 26px;border-radius:10px;background:var(--g200);font-weight:600;text-decoration:none;transition:background .15s}
+.cta{display:inline-block;margin-top:30px;padding:13px 26px;border-radius:10px;background:var(--g200);font-weight:600;text-decoration:none;transition:background .2s,transform .2s,box-shadow .2s}
 .landing .cta{color:var(--g950)}
-.cta:hover{background:#fff}
+.cta:hover{background:#fff;transform:translateY(-3px);box-shadow:0 12px 24px -8px rgba(0,0,0,.5)}
+.cta:active{transform:scale(.97);box-shadow:none;transition-duration:.05s}
 .hero figure{margin-top:clamp(44px,5vw,72px);overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 30px 60px -20px rgba(11,36,34,.4)}
 
 .note{display:grid;padding:clamp(56px,7vw,96px) var(--gut)}
@@ -45,7 +48,8 @@ html[lang=en] .landing [data-lang=vi],html:not([lang=en]) .landing [data-lang=en
 .landing .plot p:not(.list){margin-top:0}
 
 /* The preview runs off the bottom of the band, like a page still being printed. */
-.report{align-items:end;padding-bottom:0}
+.report{align-items:end;padding-bottom:0;overflow:hidden}
+.report figure{margin-bottom:-12px}
 .report [data-lang]:not(figure *){align-self:center;padding-bottom:56px}
 .report img{border-radius:8px 8px 0 0;box-shadow:0 0 50px rgba(11,36,34,.14)}
 
@@ -59,6 +63,15 @@ html[lang=en] .landing [data-lang=vi],html:not([lang=en]) .landing [data-lang=en
 .landing .start h2{color:#fff}
 .landing footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 32px;padding:20px var(--gut) 28px;background:var(--g900);color:var(--g200);font-size:15px}
 .landing footer a{display:inline-block;padding:8px 0;margin-right:24px;text-decoration:none}
+
+/* Opening of the page. The figures further down rise as they scroll into view (pages/index.ts). */
+@keyframes land-rise{from{opacity:0;transform:translateY(28px)}}
+.hero h1,.hero p,.hero .cta,.hero figure{animation:land-rise .7s cubic-bezier(.2,.7,.2,1) backwards}
+.hero p{animation-delay:.08s}
+.hero .cta{animation-delay:.16s}
+.hero figure{animation-delay:.24s;animation-duration:.9s}
+.landing figure{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+@media (hover:hover){.landing figure:hover{transform:translateY(-8px)}}
 
 @media (max-width:860px){
  .landing nav{display:none}
@@ -75,4 +88,4 @@ html[lang=en] .landing [data-lang=vi],html:not([lang=en]) .landing [data-lang=en
  .hero figure{aspect-ratio:840/740}
  .hero figure img{width:297%;max-width:none;transform:translate(-65.4%,-29.7%)}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cta{transition:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.landing *{animation:none!important;transition:none!important}.cta:hover,.cta:active,.landing figure:hover{transform:none}}
