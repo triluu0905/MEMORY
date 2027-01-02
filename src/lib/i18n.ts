@@ -291,6 +291,7 @@ const patternPairs: Array<[string, string]> = [
     'Take {0} mL of stock solution and add solvent to {1} mL (add ≈ {2} mL).',
   ],
   ['{0} thành viên, {1} admin · {2}', '{0} members, {1} admins · {2}'],
+  ['{0} thành viên', '{0} members'],
   ['MEMORY – {t0}', 'MEMORY – {t0}'],
   ['MEMORY · {t0}', 'MEMORY · {t0}'],
   ['{t0} | MEMORY', '{t0} | MEMORY'],
