@@ -39,7 +39,7 @@ export async function workspaceIdFromLocation(): Promise<{
     location.replace(`/${enc(moved.redirectTo)}/${enc(second)}`);
     return { id: null, redirected: true };
   }
-  throw new Error('Không tìm thấy workspace');
+  throw new Error('Không tìm thấy team');
 }
 
 /** The workspace address in the current path, without the view: /me, /w/<id> or /<business>/<workspace>. */

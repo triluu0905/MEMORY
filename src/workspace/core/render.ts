@@ -69,8 +69,12 @@ function render() {
     (v as HTMLElement)
       .querySelectorAll('input,textarea,select,button[data-act],button[data-step]')
       .forEach(function (el) {
-        // data-tlay arranges the person's own view and changes no data (specs/table-layout, Q4).
-        if (!el.matches('[data-go],[data-goP],[data-tlay]'))
+        // These only move or filter the person's own view and change no data (data-tlay: specs/table-layout, Q4).
+        if (
+          !el.matches(
+            '[data-go],[data-goP],[data-tlay],[data-act="archOpen"],[data-act="trashKind"],[data-archq],[data-trashq],[data-trashproj]',
+          )
+        )
           (el as HTMLInputElement).disabled = true;
       });
   }

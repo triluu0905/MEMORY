@@ -1,26 +1,59 @@
 import { iconSvg } from '../ui/icon';
-import { visibleIds, flatten, type Model } from '../access/project-access-pure';
+import { notice } from '../ui/dialog';
+import { signedOut } from './logout';
+import { canEdit, visibleIds, flatten, type Model } from '../access/project-access-pure';
 import { request, type Workspace } from '../lib/api';
 import { auth } from '../lib/auth';
 import { allTrash } from '../lib/trash';
 import { translateText } from '../lib/i18n';
 import { esc } from '../lib/text';
 import { workspaceIdFromLocation } from '../lib/urls';
-import { SIDEBAR_ACTION } from './sidebar-html';
+import { SIDEBAR_ACTION, type SidebarAction } from './sidebar-html';
+import { bindTree, showTreeMenu, type TreeHost } from './project-tree';
+import { treeRows, type TreeProject } from './tree-rows';
 
 /** The shared sidebar on a page without the workspace screen: same rows, each one opens the workspace. Read only. */
 
-type Item = { id: string; name: string; status?: string; archived?: unknown; children?: Item[] };
-
 const $ = (id: string) => document.getElementById(id)!;
 const base = () => document.querySelector<HTMLElement>('.nav')?.dataset.base || '/me';
-const open = (path = '') => {
+export const openWorkspace = (path = '') => {
   location.href = base() + path;
 };
-const openWith = (action: string) => {
-  sessionStorage.setItem(SIDEBAR_ACTION, action);
-  open();
+const projectPath = (id: string) => '/projects/' + encodeURIComponent(id);
+/** Changing projects is done on the workspace screen, which owns saving: open it and run the action there. */
+const openWith = (action: SidebarAction) => {
+  sessionStorage.setItem(SIDEBAR_ACTION, JSON.stringify(action));
+  openWorkspace(action.pid ? projectPath(action.pid) : '');
 };
+
+let projects: TreeProject[] = [];
+let mayEdit: (id: string) => boolean = () => false;
+let opening: ReturnType<typeof setTimeout> | undefined;
+const treeHost: TreeHost = {
+  projects: () => projects,
+  canEdit: (id) => mayEdit(id),
+  // Wait out a possible double-click, which renames instead of opening.
+  open(id) {
+    clearTimeout(opening);
+    opening = setTimeout(() => openWorkspace(projectPath(id)), mayEdit(id) ? 250 : 0);
+  },
+  rename(pid) {
+    clearTimeout(opening);
+    openWith({ act: 'renameTree', pid });
+  },
+};
+
+/** Leave for the sign-in page only when the session is really over; otherwise say so and stay. */
+async function logout(): Promise<void> {
+  if (await signedOut(() => auth.logout())) {
+    location.href = '/login.html?out=1';
+    return;
+  }
+  // On a phone the open sidebar would cover the message.
+  for (const id of ['upop', 'side', 'sidescrim']) $(id).classList.remove('on');
+  notice($('view'), translateText('Không đăng xuất được. Hãy thử lại.'), true);
+  window.scrollTo(0, 0);
+}
 
 export function showUser(name: string, lab?: string): void {
   $('upName').textContent = name;
@@ -29,39 +62,50 @@ export function showUser(name: string, lab?: string): void {
 }
 
 /** Archived roots; their sub-projects are not counted again. Same rule as the workspace screen. */
-const archivedCount = (list: Item[]): number =>
+const archivedCount = (list: TreeProject[]): number =>
   list.reduce((n, p) => n + (p.archived ? 1 : archivedCount(p.children ?? [])), 0);
 
-function tree(list: Item[], shown: (id: string) => boolean): string {
-  return list
-    .filter((p) => !p.archived && shown(p.id))
-    .map((p) => {
-      // Names the app gave keep translating; typed names show as written.
-      const own = /^Dự án( mới( \d+)?)?$/.test(p.name) ? '' : ' translate="no"';
-      const children = tree(p.children ?? [], shown);
-      return (
-        `<div class="tn" data-pid="${esc(p.id)}" tabindex="0" role="link"><i class="dot${p.status === 'done' ? ' done' : ''}"></i>` +
-        `<span class="nm"${own}>${esc(own ? p.name : translateText(p.name))}</span></div>` +
-        (children ? `<div class="tree">${children}</div>` : '')
-      );
-    })
-    .join('');
-}
-
-async function loadProjects(): Promise<void> {
-  const located = await workspaceIdFromLocation();
-  if (located.redirected) return;
-  const query = located.id ? `?workspace=${encodeURIComponent(located.id)}` : '';
-  const loaded = await request<{
-    data: (Workspace & { open?: { tree?: boolean } }) | null;
-    role: Model['wsRole'];
-  }>('/workspace' + query);
-  const projects = (loaded.data?.projects ?? []) as unknown as Item[];
+function drawTree(visible: (id: string) => boolean): void {
   $('tree').innerHTML =
-    tree(projects, () => true) +
+    treeRows(projects, {
+      visible,
+      canEdit: mayEdit,
+      t: translateText,
+      name: (p) => {
+        // Names the app gave keep translating; typed names show as written.
+        const own = /^Dự án( mới( \d+)?)?$/.test(p.name) ? '' : ' translate="no"';
+        return `<span class="nm"${own}>${esc(own ? p.name : translateText(p.name))}</span>`;
+      },
+    }) +
     '<button class="addp" data-act="addRoot">' +
     iconSvg('plus', { style: 'width:11.2px;height:11.2px' }) +
     `${translateText('Dự án mới')}</button>`;
+}
+
+type Loaded = {
+  data: (Workspace & { open?: { tree?: boolean } }) | null;
+  role: Model['wsRole'];
+  workspaceId: string;
+};
+let pending: Promise<(Loaded & { query: string }) | null> | null = null;
+
+/** The workspace this page belongs to, read once for the sidebar and the top bar. Null while redirecting. */
+export function readWorkspace(): Promise<(Loaded & { query: string }) | null> {
+  pending ??= workspaceIdFromLocation().then(async (located) => {
+    if (located.redirected) return null;
+    const query = located.id ? `?workspace=${encodeURIComponent(located.id)}` : '';
+    return { ...(await request<Loaded>('/workspace' + query)), query };
+  });
+  return pending;
+}
+
+async function loadProjects(): Promise<void> {
+  const loaded = await readWorkspace();
+  if (!loaded) return;
+  const { query } = loaded;
+  projects = (loaded.data?.projects ?? []) as unknown as TreeProject[];
+  // Everything is listed read only until the permissions arrive.
+  drawTree(() => true);
   const expanded = loaded.data?.open?.tree !== false;
   $('tree').classList.toggle('open', expanded);
   $('nvProject').classList.toggle('open', expanded);
@@ -70,7 +114,7 @@ async function loadProjects(): Promise<void> {
   // Narrow the list to my projects and followed ones, and drop "Workspace" for a lone user, as the workspace screen does.
   const [me, access, follows, people] = await Promise.all([
     auth.restore(),
-    request<{ members: Model['members'] }>('/projects/access' + query),
+    request<{ members: Model['members']; canManage: boolean }>('/projects/access' + query),
     request<{ projectIds: string[] }>('/project-follows' + query),
     request<{ people: unknown[] }>('/workspace-people' + query),
   ]);
@@ -79,44 +123,40 @@ async function loadProjects(): Promise<void> {
   const model: Model = {
     me: me.id,
     wsRole: loaded.role,
-    privileged: false,
+    privileged: access.canManage,
     members: access.members,
     follows: follows.projectIds,
     requested: [],
   };
-  const visible = visibleIds(model, flatten(projects));
-  const add = $('tree').querySelector('.addp')!.outerHTML;
-  $('tree').innerHTML = tree(projects, (id) => visible.has(id)) + add;
+  const nodes = flatten(projects);
+  const visible = visibleIds(model, nodes);
+  mayEdit = (id) => canEdit(model, nodes, id);
+  drawTree((id) => visible.has(id));
 }
 
 export async function bindPageSidebar(): Promise<void> {
   const side = $('side');
   if (/\/members(\.html)?$/.test(location.pathname)) $('membersLink').classList.add('on');
+  bindTree($('tree'), treeHost);
+  // The menu sits outside the sidebar; its items carry the action and the project.
+  document.addEventListener('click', (event) => {
+    const item = (event.target as HTMLElement).closest<HTMLElement>('.ctxmenu [data-act]');
+    if (item) openWith({ act: item.dataset.act!, pid: item.dataset.pid });
+  });
   side.addEventListener('click', (event) => {
-    const hit = (event.target as HTMLElement).closest<HTMLElement>(
-      '[data-go],[data-act],.tn,#avBtn',
-    );
+    const hit = (event.target as HTMLElement).closest<HTMLElement>('[data-go],[data-act],#avBtn');
     if (!hit) return;
     const act = hit.dataset.act;
     if (hit.id === 'avBtn') $('upop').classList.toggle('on');
-    else if (hit.dataset.go) open(hit.dataset.go === 'menu' ? '' : '/' + hit.dataset.go);
-    else if (hit.dataset.pid) open('/projects/' + encodeURIComponent(hit.dataset.pid));
-    else if (act === 'toggleTree') {
+    else if (hit.dataset.go) openWorkspace(hit.dataset.go === 'menu' ? '' : '/' + hit.dataset.go);
+    else if (act === 'treeMenu') {
+      const box = hit.getBoundingClientRect();
+      showTreeMenu(treeHost, hit.closest<HTMLElement>('.tn')!, box.left, box.bottom + 4, hit);
+    } else if (act === 'toggleTree') {
       $('tree').classList.toggle('open', hit.classList.toggle('open'));
     } else if (act === 'settings' || act === 'profile') location.href = '/me/settings';
-    else if (act === 'help' || act === 'addRoot') openWith(act);
-    else if (act === 'logout') {
-      void auth
-        .logout()
-        .catch(() => undefined)
-        .finally(() => {
-          location.href = '/login.html?out=1';
-        });
-    }
-  });
-  side.addEventListener('keydown', (event) => {
-    const row = (event.target as HTMLElement).closest<HTMLElement>('.tn');
-    if (row && event.key === 'Enter') row.click();
+    else if (act === 'help' || act === 'addRoot') openWith({ act });
+    else if (act === 'logout') void logout();
   });
   document.addEventListener('click', (event) => {
     if (!(event.target as HTMLElement).closest('#upop,#avBtn')) $('upop').classList.remove('on');
@@ -134,7 +174,7 @@ export async function bindPageSidebar(): Promise<void> {
     const view = ({ m: '', c: '/calc', h: '/chart', e: '/export' } as Record<string, string>)[
       event.key
     ];
-    if (view !== undefined && Date.now() - g < 900) open(view);
+    if (view !== undefined && Date.now() - g < 900) openWorkspace(view);
     g = 0;
   });
   try {

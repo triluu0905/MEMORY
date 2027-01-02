@@ -169,6 +169,19 @@ CREATE TABLE IF NOT EXISTS organization_invitations (
 CREATE INDEX IF NOT EXISTS organization_invitations_org_idx ON organization_invitations(organization_id);
 CREATE INDEX IF NOT EXISTS organization_invitations_email_idx ON organization_invitations(email);
 
+-- D-92: one open share link per business, same rule as D-56. Only the hash is stored.
+CREATE TABLE IF NOT EXISTS organization_share_links (
+  id uuid PRIMARY KEY,
+  organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('admin', 'member')),
+  token_hash text NOT NULL UNIQUE,
+  created_by uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS organization_share_links_open_idx ON organization_share_links(organization_id) WHERE revoked_at IS NULL;
+
 CREATE TABLE IF NOT EXISTS organization_activities (
   id uuid PRIMARY KEY,
   organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,

@@ -16,7 +16,8 @@ import { renderTree } from '../shell/sidebar';
 import { crumb } from '../shell/topbar';
 import { calcEvents } from '../calc/calc';
 import { toast } from '../core/feedback';
-import { taskCount } from '../project/task-ui';
+import { taskCount, taskDlg } from '../project/task-ui';
+import { assignAll, assignStep } from '../project/task-assign';
 import '../project/chem-picker';
 import { installPasteGrid } from '../samples/paste-grid-ui';
 /* ---------- events ---------- */
@@ -52,11 +53,14 @@ document.addEventListener('input', function (e) {
 });
 document.addEventListener('input', function (e) {
   var t = e.target as HTMLInputElement;
-  if (t.dataset && t.dataset.archq !== undefined) {
-    S.open.archQ = t.value;
+  const listQ =
+    t.dataset?.archq !== undefined ? 'archq' : t.dataset?.trashq !== undefined ? 'trashq' : '';
+  if (listQ) {
+    if (listQ === 'archq') S.open.archQ = t.value;
+    else S.open.trashQ = t.value;
     var pos = t.selectionStart;
     render();
-    var n = document.querySelector<HTMLInputElement>('[data-archq]');
+    var n = document.querySelector<HTMLInputElement>('[data-' + listQ + ']');
     if (n) {
       n.focus();
       n.setSelectionRange(pos, pos);
@@ -218,6 +222,17 @@ document.addEventListener('change', function (e) {
     return;
   }
 
+  if (t.dataset.tkall || t.dataset.tkstepwho) {
+    const ap = findP(route.id);
+    if (ap && t.dataset.tkall) void assignAll(ap, t.dataset.tkall, t.value);
+    else if (ap && t.value === '+') {
+      // The list goes back to who holds the step until the dialog is saved.
+      const { proc = '', tkstepwho = '' } = t.dataset;
+      render();
+      taskDlg(ap, proc, tkstepwho);
+    } else if (ap) assignStep(ap, t.dataset.proc || '', t.dataset.tkstepwho || '', t.value);
+    return;
+  }
   if (t.dataset.impmode && IMP) {
     IMP.mode = t.dataset.impmode;
     return;

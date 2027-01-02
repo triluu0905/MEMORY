@@ -4,10 +4,12 @@ import { btnClass, xClass } from '../../ui/button';
 import { stepFieldsButton } from '../dialogs/step-fields-button';
 import type { Project, TrialStep } from '../../lib/workspace-types';
 import { S } from '../core/state';
-import { soloP, taskCell } from './task-ui';
+import { taskCell } from './task-ui';
+import { procWho, soloP } from './task-assign';
 import { PEOPLE, procAsk, procSamples, procSel, stStyle, stepHasData } from './process';
 import { detailLines } from './cells';
 import { esc } from '../core/util';
+import { paOwns } from '../../access/project-access-ui';
 import { presentTrials, trialProgress } from '../../lib/trial-progress';
 import { flowBox, procView } from './flows';
 import { crumb } from '../shell/topbar';
@@ -143,6 +145,7 @@ function vProcess(p: Project) {
     '" data-pname="' +
     pid +
     '" aria-label="Tên quy trình">' +
+    procWho(p, pr) +
     '<button type="button" ' +
     btnClass(['dg']) +
     ' data-act="procDel" data-proc="' +
@@ -154,8 +157,13 @@ function vProcess(p: Project) {
     '</button></div>' +
     '<p class="phint">' +
     (soloP(p)
-      ? 'Thêm, xóa và đổi thứ tự bước ở đây. Bảng Thí nghiệm tự cập nhật theo. Đặt hạn chót ở thẻ Tổng quan.'
-      : 'Thêm, xóa và đổi thứ tự bước ở đây. Bảng Thí nghiệm tự cập nhật theo. Giao bước và đặt hạn ở thẻ Tổng quan.') +
+      ? 'Thêm, xóa và đổi thứ tự bước ở đây. Bảng Thí nghiệm tự cập nhật theo. Đặt hạn chót ở thẻ Tổng quan.' +
+        (PEOPLE.people.length > 1
+          ? ' <span>Muốn giao việc cho người khác, cấp quyền sửa dự án cho họ trước.</span>'
+          : '')
+      : paOwns(p.id)
+        ? 'Chọn một người cho cả quy trình, hoặc chọn riêng ở từng bước. Đặt hạn ở thẻ Tổng quan.'
+        : 'Chủ dự án giao người phụ trách. Bảng Thí nghiệm tự cập nhật theo các bước ở đây.') +
     '</p>' +
     '<div class="pchips" role="tablist" aria-label="Kiểu xem"><button type="button" role="tab" aria-selected="' +
     (pv !== 'flow') +
@@ -321,7 +329,7 @@ function vProcess(p: Project) {
   return h;
 }
 function vWorkspaceCrumb() {
-  crumb(['Workspace']);
+  crumb(['Team']);
 }
 
 export { wsDock, procPanel, vProcess, vWorkspaceCrumb };

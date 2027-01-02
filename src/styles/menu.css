@@ -70,9 +70,11 @@
 .rrow .rd{font:var(--t-caption);color:var(--soft)}
 .rrow svg.i{width:12.8px;height:12.8px;color:var(--soft)}
 /* Archive list: full width like Trash. The table itself is `.rowtbl` in project-tools.css. */
-.arch .ptools>.ipt{width:240px}.ovt td.agh{background:var(--g50);color:var(--muted);font-size:max(9.6px,10px*var(--fs));font-weight:700}
+.rowpage .ptools>.ipt{width:240px}.ovt td.agh{background:var(--g50);color:var(--muted);font-size:max(9.6px,10px*var(--fs));font-weight:700}
 @media(max-width:640px){.rrow{grid-template-columns:auto minmax(0,1fr) 14.4px}.rrow .rs,.rrow .rd{display:none}}
-@media(max-width:640px){.arch .ptools,.arch .ptools>.ipt{width:100%}}
+/* Both pages: note above the controls, whatever the note length, so title and controls sit at the same height. */
+@media(min-width:641px){.rowpage .phside{flex-direction:column;align-items:flex-end;gap:8px}}
+@media(max-width:640px){.rowpage .ptools,.rowpage .ptools>.ipt{width:100%}.rowpage .ptools>:not(.ipt,select){flex:1;justify-content:center}}
 .mm.one{grid-template-columns:minmax(0,1fr)}
 .mmtasks{display:grid;grid-template-columns:1fr 1fr;gap:14.4px}
 .mmtasks.one{grid-template-columns:minmax(0,1fr)}

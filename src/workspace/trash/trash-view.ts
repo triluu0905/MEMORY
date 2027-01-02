@@ -1,9 +1,9 @@
 import { todayLocal } from '../../lib/task-status';
 import { iconSvg } from '../../ui/icon';
-import { iptClass } from '../../ui/field';
+import { iptClass, selClass } from '../../ui/field';
 import { btnClass } from '../../ui/button';
 import { pageHead } from '../../ui/page-head';
-import { crumb } from '../shell/topbar';
+import { crumb, spaceName } from '../shell/topbar';
 import { S } from '../core/state';
 import { all, pathOf } from '../core/tree';
 import { emptyBlock, esc, fdate } from '../core/util';
@@ -30,9 +30,10 @@ export const blockedText = (reason: string) => BLOCKED[reason] || BLOCKED.missin
 
 export function trashRows(): TrashRow[] {
   const pid = S.open.trashProj || '',
-    kind = S.open.trashKind || '';
+    kind = S.open.trashKind || '',
+    q = (S.open.trashQ || '').toLowerCase();
   return allTrash(S.projects, (p: any) => !pid || p.id === pid).filter(
-    (r) => !kind || r.entry.kind === kind,
+    (r) => (!kind || r.entry.kind === kind) && r.entry.label.toLowerCase().includes(q),
   );
 }
 
@@ -48,12 +49,11 @@ function row(r: TrashRow): string {
     .join(' › ');
   const lbl = '“' + esc(e.label) + '”';
   return (
-    '<tr><td data-label="Loại"><span class="chp">' +
-    KIND_LABEL[e.kind] +
-    '</span></td>' +
-    '<td data-label="Tên"><b>' +
+    '<tr><td data-label="Tên"><b>' +
     esc(e.label) +
     '</b><div class="sub">' +
+    KIND_LABEL[e.kind] +
+    ' · ' +
     path +
     '</div></td>' +
     '<td data-label="Xóa lúc">' +
@@ -75,7 +75,7 @@ function row(r: TrashRow): string {
         '" aria-label="Khôi phục ' +
         lbl +
         '">' +
-        iconSvg('out') +
+        iconSvg('unarchive') +
         'Khôi phục</button>'
       : '') +
     (own
@@ -96,14 +96,14 @@ function row(r: TrashRow): string {
 }
 
 export function vTrash(): string {
-  crumb(['Không gian làm việc', 'Thùng rác']);
+  crumb([spaceName(), 'Thùng rác']);
   loadPeople();
   const every = allTrash(S.projects),
     rows = trashRows();
   const projects = all().filter((p: any) => Array.isArray(p.trash) && p.trash.length);
   const sel =
     '<select data-menu="1" ' +
-    iptClass() +
+    selClass() +
     ' id="trashProj" data-trashproj aria-label="Lọc theo dự án"><option value="">Mọi dự án</option>' +
     projects
       .map(
@@ -133,15 +133,22 @@ export function vTrash(): string {
     )
     .join('');
   const canEmpty = rows.length && rows.every((r) => paOwns((r.project as any).id));
+  const search =
+    '<input ' +
+    iptClass() +
+    ' type="search" data-trashq placeholder="Tìm trong thùng rác" value="' +
+    esc(S.open.trashQ || '') +
+    '" aria-label="Tìm trong thùng rác">';
   const head = pageHead(
     'Thùng rác',
     'Mục đã xóa được giữ 30 ngày, sau đó bị xóa vĩnh viễn. Hóa chất trong danh mục chung không nằm ở đây.',
     every.length
       ? '<div class="ptools">' +
+          search +
           sel +
           (canEmpty
             ? '<button ' +
-              btnClass(['sm']) +
+              btnClass() +
               ' data-act="trashEmpty">' +
               iconSvg('trash') +
               'Dọn sạch (' +
@@ -153,14 +160,14 @@ export function vTrash(): string {
   );
   const body = !every.length
     ? emptyBlock(
-        'archive',
+        'trash',
         'Thùng rác trống',
         'Mẫu, quy trình, sơ đồ hoặc bước đã xóa sẽ nằm ở đây 30 ngày.',
         '',
       )
     : !rows.length
-      ? emptyBlock('search', 'Không có mục khớp', 'Thử đổi bộ lọc dự án hoặc loại.', '')
-      : '<div class="ovtw"><table class="ovt rowtbl"><thead><tr><th>Loại</th><th>Tên</th><th>Xóa lúc</th><th>Còn lại</th><th aria-label="Thao tác"></th></tr></thead><tbody>' +
+      ? emptyBlock('search', 'Không có mục khớp', 'Thử đổi từ khóa hoặc bộ lọc.', '')
+      : '<div class="ovtw"><table class="ovt rowtbl"><thead><tr><th>Tên</th><th>Xóa lúc</th><th>Còn lại</th><th aria-label="Thao tác"></th></tr></thead><tbody>' +
         rows.map(row).join('') +
         '</tbody></table></div>';
   const full = every.some((r) => ((r.project as any).trash || []).length >= TRASH_MAX)
@@ -169,7 +176,7 @@ export function vTrash(): string {
       ' mục). Xóa vĩnh viễn bớt mục cũ.</div>'
     : '';
   return (
-    '<div class="view lst">' +
+    '<div class="view rowpage lst">' +
     head +
     (every.length
       ? '<div class="chips" role="group" aria-label="Lọc theo loại">' + chips + '</div>'

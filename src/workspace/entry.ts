@@ -40,6 +40,7 @@ import './events/events-misc';
 import './export/export-io';
 import './core/boot';
 import '../ui/select-menu';
+import '../ui/date-input';
 import { startHistory } from './core/feedback';
 installArchiveGuard();
 startHistory();

@@ -9,7 +9,7 @@ void auth
       .forEach((link) => {
         link.href = '/me';
         if (link.textContent?.trim() === 'Đăng nhập' || link.textContent?.trim() === 'Đăng ký')
-          link.textContent = 'Vào workspace';
+          link.textContent = 'Vào sổ tay';
       });
   })
   .catch(() => {});

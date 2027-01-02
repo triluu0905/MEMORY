@@ -117,7 +117,7 @@ test('small-screen rules exist in shared CSS, dialog and app.html (N25 to N29)',
   assert.equal(/input[^{]*\{[^}]*min-width:\s*\d+px/.test(shared), false, 'no fixed min-width on inputs');
   assert.match(shared, /min-width:min\(192px,100%\)/);
   assert.match(shared, /li\{[^}]*flex-wrap:wrap/);
-  assert.match(shared, /@media \(max-width:860px\)\{\s*:is\(\.pg,\.mbr\) input,:is\(\.pg,\.mbr\) select,:is\(\.pg,\.mbr\) textarea\{font-size:16px\}\s*\}/);
+  assert.match(shared, /@media \(max-width:860px\)\{\s*:is\(\.pg,\.mbr\) input,:is\(\.pg,\.mbr\) select,:is\(\.pg,\.mbr\) textarea[^{}]*\{font-size:16px\}\s*\}/);
   assert.match(shared, /@media \(pointer:coarse\)[\s\S]*min-height:44px/);
   for (const page of ['business', 'admin', 'create-business', 'members', 'error']) {
     const html = await read(`${page}.html`);

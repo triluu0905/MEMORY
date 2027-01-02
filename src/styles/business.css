@@ -1,4 +1,24 @@
 /* Lab page only (business.html), loaded after pages.css. */
+@import './tabs.css';
+main.pg > .ptabrow {
+  max-width: 1600px;
+  margin-bottom: 12.8px;
+}
+main.pg > section[hidden] {
+  display: none;
+}
+/* The tab already names the card, so its title stays for screen readers only. */
+:root body main.pg > section[data-pane] > h2:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
 body main.pg > section:not(.phead) {
   max-width: 1600px;
 }
@@ -68,3 +88,4 @@ main.pg .lab-empty {
   border-radius: 8px;
   text-align: center;
 }
+#share-warn{margin-top:8px}

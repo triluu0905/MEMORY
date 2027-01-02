@@ -9,6 +9,8 @@ import { TPL } from '../calc/chart-engine';
 import { installProjectAccess } from '../../access/project-access-ui';
 import { toast } from './feedback';
 import { closeDlg, openDlg } from '../dialogs/dialogs';
+import { OPEN_SAMPLE } from '../../shell/topbar';
+import { openSample } from '../project/open-sample';
 addEventListener('routechange', function () {
   closeHistory();
   parse();
@@ -73,5 +75,13 @@ installProjectAccess({
     return STORE.people();
   },
 });
+
+// A sample picked in the search or bell of another page.
+const picked = sessionStorage.getItem(OPEN_SAMPLE);
+if (picked) {
+  sessionStorage.removeItem(OPEN_SAMPLE);
+  const { p, sid } = JSON.parse(picked) as { p: string; sid: string };
+  openSample(p, sid);
+}
 
 export {};

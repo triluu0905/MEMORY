@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { assigneesOf, namesLabel, taskStatus, todayLocal } from '../dist-server/src/lib/task-status.js';
+import { assigneesOf, dropsStepAssignees, namesLabel, sharedAssignees, taskStatus, todayLocal } from '../dist-server/src/lib/task-status.js';
 import { ownerChangeProblem, taskFieldsChanged } from '../dist-server/server/step-owners.js';
 import { validateWorkspace } from '../dist-server/server/workspace-validate.js';
 
@@ -81,4 +81,17 @@ test('AC-40..43 validation', () => {
   assert.equal(ok({ assigneeIds: ['../x'] }), false);
   assert.equal(ok({ assigneeIds: ['a'.repeat(65)] }), false);
   assert.equal(ok({ assigneeIds: 'u1' }), false);
+});
+
+test('whole procedure: one shared choice, mixed steps, and when a warning is due', () => {
+  const s = (...ids) => ({ assigneeIds: ids });
+  assert.deepEqual(sharedAssignees([]), []);
+  assert.deepEqual(sharedAssignees([s(), s()]), []);
+  assert.deepEqual(sharedAssignees([s('an'), { ownerId: 'an' }]), ['an']);
+  assert.deepEqual(sharedAssignees([s('an', 'binh'), s('binh', 'an')]), ['an', 'binh']);
+  assert.equal(sharedAssignees([s('an'), s()]), null);
+  assert.equal(dropsStepAssignees([s('an'), s('an')], ['binh']), false, 'one person everywhere: a plain change');
+  assert.equal(dropsStepAssignees([s('an'), s()], ['an']), false, 'only fills the gaps');
+  assert.equal(dropsStepAssignees([s('an'), s('binh')], ['an']), true);
+  assert.equal(dropsStepAssignees([s('an'), s()], []), true);
 });

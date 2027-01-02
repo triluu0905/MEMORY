@@ -59,7 +59,7 @@ body:has(.tn.tdrag),body:has(.tn.tdrag) .tn{cursor:grabbing;user-select:none}
 .tn.ctx .ac{display:flex}
 .lab tr.ctx.ctx[data-sid] td{background-image:linear-gradient(rgba(var(--edge),.06),rgba(var(--edge),.06))}
 .lab tr.ctx td.no .na,.lab tr.ctx td.no .x{opacity:1}
-.ctxmenu{position:fixed;z-index:60;min-width:166.4px;max-width:calc(100vw - 12.8px);padding:4.8px;border-radius:9.6px;background:var(--card);color:var(--ink);box-shadow:var(--sh2);animation:fade .12s}
+.ctxmenu{position:fixed;z-index:60;min-width:166.4px;max-width:calc(100vw - 12.8px);max-height:calc(100vh - 25.6px);max-height:calc(100dvh - 25.6px);overflow-y:auto;padding:4.8px;border-radius:9.6px;background:var(--card);color:var(--ink);box-shadow:var(--sh2);animation:fade .12s}
 .ctxmenu .ctx-item{font:var(--t-body);display:flex;align-items:center;gap:8px;width:100%;height:28.8px;padding:0 8px;border:0;border-radius:6.4px;background:none;text-align:left;color:inherit;cursor:pointer}
 .ctxmenu .ctx-item .i{width:12px;height:12px;flex:none}
 .ctxmenu .ctx-item:hover,.ctxmenu .ctx-item:focus-visible,.ctxmenu .ctx-item[aria-selected="true"]{background:var(--g100);outline:0}
@@ -124,6 +124,9 @@ body:has(.tn.tdrag),body:has(.tn.tdrag) .tn{cursor:grabbing;user-select:none}
 .npop button.pa-note{border-top-width:1px}
 .uname{font:var(--t-body);display:flex;align-items:center;gap:6.4px;font-weight:600;white-space:nowrap}
 .uname svg{width:16px;height:16px;fill:var(--ink);stroke:none}
+@media (max-width:1100px){.srch{width:192px}}
+@media (max-width:860px){.srch{flex:1;width:auto}.srch kbd{display:none}.srch input{padding-right:11.2px}.sres{position:fixed;top:54px;left:11.2px;right:11.2px}.bell{width:30.4px;height:30.4px}}
+@media (max-width:480px){.npop{position:fixed;left:9.6px;right:9.6px;top:56px;width:auto}}
 
 .sidescrim{display:none}
 @media (max-width:860px){

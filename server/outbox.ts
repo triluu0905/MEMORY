@@ -29,8 +29,8 @@ const templates: Record<string, Record<'vi' | 'en', (p: Record<string, string>) 
     en: p => ({ subject: `The address of ${p.org} is changing`, body: `The new address of "${p.org}" is ${p.link}, effective ${p.applyAt}. You do not need to do anything. The old address keeps redirecting for ${p.redirectDays} days.` })
   },
   workspace_invitation: {
-    vi: p => ({ subject: `${p.by} mời bạn vào workspace của ${p.owner}`, body: `${p.by} mời bạn vào workspace của "${p.owner}" trên MEMORY với quyền ${p.role}.${p.message ? `\n\nLời nhắn: ${p.message}` : ''}\n\nMở liên kết (hết hạn sau 7 ngày): ${p.link}` }),
-    en: p => ({ subject: `${p.by} invited you to the workspace of ${p.owner}`, body: `${p.by} invited you to the workspace of "${p.owner}" on MEMORY as ${p.role}.${p.message ? `\n\nMessage: ${p.message}` : ''}\n\nOpen this link (expires in 7 days): ${p.link}` })
+    vi: p => ({ subject: `${p.by} mời bạn cùng làm các dự án cá nhân của ${p.owner}`, body: `${p.by} mời bạn cùng làm các dự án cá nhân của "${p.owner}" trên MEMORY với quyền ${p.role}.${p.message ? `\n\nLời nhắn: ${p.message}` : ''}\n\nMở liên kết (hết hạn sau 7 ngày): ${p.link}` }),
+    en: p => ({ subject: `${p.by} invited you to work on the personal projects of ${p.owner}`, body: `${p.by} invited you to work on the personal projects of "${p.owner}" on MEMORY as ${p.role}.${p.message ? `\n\nMessage: ${p.message}` : ''}\n\nOpen this link (expires in 7 days): ${p.link}` })
   },
   email_verification: {
     vi: p => ({ subject: 'Xác minh email MEMORY', body: `Xác minh email để dùng đầy đủ MEMORY. Mở liên kết trong vòng 24 giờ: ${p.link}\n\nNếu bạn không đăng ký, hãy bỏ qua email này.` }),
