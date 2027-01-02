@@ -36,6 +36,9 @@ a.nv{text-decoration:none}
 .tn .ac button:hover{background:rgba(255,255,255,.12);color:#fff}
 .tn .ac svg{width:11.7px;height:11.7px}
 .tree .tree{display:block;margin-left:10.8px}
+.tn{user-select:none}.tn.tdrag{opacity:.55}.tn.tdrop-up,.tn.tdrop-down,.tree.tdrop-down{box-shadow:inset 0 2.4px 0 var(--cyan)}.tn.tdrop-down,.tree.tdrop-down{box-shadow:inset 0 -2.4px 0 var(--cyan)}
+.tn.tdrop-up,.tn.tdrop-down{border-radius:0}
+body:has(.tn.tdrag),body:has(.tn.tdrag) .tn{cursor:grabbing;user-select:none}
 .addp{font:var(--t-body);display:flex;align-items:center;gap:7.2px;min-height:33.1px;margin-top:3.6px;padding:0 8.3px;border:0;border-radius:8.3px;background:transparent;color:#8FB8AE;}
 .addp:hover{background:rgba(255,255,255,.06);color:#fff}
 .sfoot{display:flex;align-items:center;gap:9px;padding:12.6px 14.4px 16.2px;border-top:1px solid rgba(255,255,255,.08)}

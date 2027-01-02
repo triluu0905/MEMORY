@@ -6,6 +6,7 @@ import './core/feedback';
 import './core/tree';
 import './core/route';
 import './project/step-drag';
+import './shell/tree-drag';
 import './shell/sidebar';
 import './shell/topbar';
 import './shell/menu';
