@@ -261,7 +261,7 @@ export function grantDialogHtml(
       ? 'Chưa có ai khác trong lab.'
       : 'Người chỉ được xem không có trong danh sách.';
   const invite = canInvite
-    ? '<button type="button" class="pa-link" data-pa="members">Mời người ở trang Thành viên</button>'
+    ? '<button type="button" class="lnk" data-pa="members">Mời người ở trang Thành viên</button>'
     : '<span>Nhờ chủ lab mời thêm người.</span>';
   const roleSelect = (userId: string, role: Role) =>
     `<select ${selClass()} data-menu="1" data-pa-role="${esc(userId)}" aria-label="Quyền"><option value="owner"${role === 'owner' ? ' selected' : ''}>${ROLE_LABEL.owner}</option><option value="editor"${role === 'editor' ? ' selected' : ''}>${ROLE_LABEL.editor}</option><option value="none">Thu hồi</option></select>`;

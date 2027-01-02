@@ -154,7 +154,7 @@ test('HTTP API persists and isolates user data', async () => {
     assert.equal(peopleA.status, 200);
     assert.equal(peopleA.data.canAssign, true);
     assert.equal(peopleA.data.people.length, 2);
-    assert.ok(peopleA.data.people.every(person => Object.keys(person).sort().join() === 'id,name'), 'people list must not expose emails');
+    assert.ok(peopleA.data.people.every(person => Object.keys(person).sort().join() === 'id,name,viewOnly'), 'people list must not expose emails');
     const peopleB = await call(`/api/workspace-people?workspace=${workspaceId}`, 'GET', undefined, b.cookie);
     assert.equal(peopleB.status, 200);
     assert.equal(peopleB.data.canAssign, false);
