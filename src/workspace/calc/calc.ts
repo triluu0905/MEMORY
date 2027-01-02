@@ -6,7 +6,7 @@ import { pageHead } from '../../ui/page-head';
 import { CALCS } from './calc-catalog';
 import type { CalcDef, Vals } from './calc-catalog';
 import { S, save } from '../core/state';
-import { crumb, spaceName } from '../shell/topbar';
+import { crumb } from '../shell/topbar';
 import { href, route } from '../core/route';
 import { $, esc, fmt, num } from '../core/util';
 import { DIM, frB, parseF, sci, sciT, toB } from './calc-math';
@@ -67,7 +67,7 @@ function ctarget(c: CalcDef): string {
   return cst().t[c.id] || c.t;
 }
 function vCalc() {
-  crumb([spaceName(), 'Tính toán']);
+  crumb(['Tính toán']);
   var cur = C_(route.id),
     grp: string[] = [];
   CALCS.forEach(function (c) {

@@ -3,7 +3,7 @@ import { iconSvg } from '../../ui/icon';
 import { iptClass, selClass } from '../../ui/field';
 import { btnClass } from '../../ui/button';
 import { pageHead } from '../../ui/page-head';
-import { crumb, spaceName } from '../shell/topbar';
+import { crumb } from '../shell/topbar';
 import { S } from '../core/state';
 import { all, pathOf } from '../core/tree';
 import { emptyBlock, esc, fdate } from '../core/util';
@@ -96,7 +96,7 @@ function row(r: TrashRow): string {
 }
 
 export function vTrash(): string {
-  crumb([spaceName(), 'Thùng rác']);
+  crumb(['Thùng rác']);
   loadPeople();
   const every = allTrash(S.projects),
     rows = trashRows();

@@ -10,7 +10,7 @@ import { all, codeOf, finalYield, findP, pathOf } from '../core/tree';
 import { $, esc, fdate, fmt, num, today } from '../core/util';
 import { S } from '../core/state';
 import { chartSVG, charts } from '../calc/chart-plot';
-import { crumb, spaceName } from '../shell/topbar';
+import { crumb } from '../shell/topbar';
 import RP_CSS from '../../styles/report.css?raw';
 import { reportHeadBlock } from '../../lib/lab-catalog';
 import { head, headerNote, loadHeader } from './report-header';
@@ -359,7 +359,7 @@ function reportHTML() {
   return styled(h, XO.font, XO.size);
 }
 function vExport() {
-  crumb([spaceName(), 'Xuất dữ liệu']);
+  crumb(['Xuất dữ liệu']);
   var ps = all();
   if (!XO.pid || !findP(XO.pid)) XO.pid = S.lastP && findP(S.lastP) ? S.lastP : ps[0] && ps[0].id;
   if (XO.loaded !== XO.pid) xLoad();

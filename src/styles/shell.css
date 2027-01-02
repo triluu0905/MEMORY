@@ -89,6 +89,7 @@ body:has(.tn.tdrag),body:has(.tn.tdrag) .tn{cursor:grabbing;user-select:none}
 .crumb{font:var(--t-body);display:flex;align-items:center;gap:6.4px;min-width:0;color:var(--soft)}
 .crumb b{color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crumb svg{width:10.4px;height:10.4px}
+.crumb .place{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .sp{flex:1}
 .saved{font:var(--t-caption);display:flex;align-items:center;gap:6.4px;min-width:0;max-width:min(288px,32vw);font-family:var(--sans);color:var(--muted);white-space:nowrap}
 .saved span{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -137,7 +138,8 @@ body:has(.tn.tdrag),body:has(.tn.tdrag) .tn{cursor:grabbing;user-select:none}
  .sidescrim.on{opacity:1;pointer-events:auto}
  .burger{display:grid}
  .top{padding:0 11.2px;gap:8px;height:51.2px}
- .crumb,.uname span{display:none}
+ /* A phone has room for the place only; a crumb without one is hidden. */
+ .crumb:not(:has(.place)),.crumb>:not(.place),.uname span{display:none}
  .saved{max-width:46vw}
 }
 @media (max-width:860px){.side:not(.on){box-shadow:none}}
