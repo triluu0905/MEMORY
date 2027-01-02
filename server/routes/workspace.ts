@@ -3,12 +3,31 @@ import { addedAssignees } from '../assignee-check.js';
 import { checkProjectWrite } from '../project-access.js';
 import { heldHashes, mergeWorkspace, sameHashes, workspaceHashes, type Hashes } from '../project-merge.js';
 import { workspaceProblems } from '../project-rows.js';
+import { sidebarTree } from '../sidebar-projects.js';
 import { validateWorkspace } from '../workspace-validate.js';
 import { route, type AccountCtx, type Route } from './route.js';
 
 async function list({ res, deps, account }: AccountCtx): Promise<void> {
   const [workspaces, businessWorkspaces] = await Promise.all([deps.repos.workspaces.listPersonal(account.id), deps.repos.workspaces.listBusiness(account.id)]);
   return send(res, 200, { workspaces, businessWorkspaces });
+}
+
+/** Project names of every place the account belongs to, for the sidebar. */
+async function sidebar({ res, deps, account }: AccountCtx): Promise<void> {
+  await deps.repos.workspaces.ensurePersonal(account.id);
+  const [personal, business] = await Promise.all([deps.repos.workspaces.listPersonal(account.id), deps.repos.workspaces.listBusiness(account.id)]);
+  const places = [
+    ...(personal as { id: string; name: string }[]).map((w) => ({ id: w.id, kind: w.id === account.id ? 'me' : 'shared', name: w.name })),
+    ...(business as { id: string; name: string; slug: string | null; org_slug: string; org_name: string }[]).map((w) => ({ id: w.id, kind: 'lab', name: w.name, slug: w.slug, org_slug: w.org_slug, org_name: w.org_name }))
+  ];
+  const { rows, mine, followed } = await deps.repos.workspaces.sidebarRows(places.map((p) => p.id), account.id);
+  const rights = await Promise.all(places.map(async (place) => {
+    const row = await deps.repos.workspaces.accessRow(place.id, account.id);
+    return { viewer: !row || row.workspace_role === 'viewer' && row.org_role !== 'admin', privileged: row?.kind === 'personal' ? row.workspace_role === 'owner' : row?.org_role === 'admin' };
+  }));
+  return send(res, 200, {
+    places: places.map((place, i) => ({ ...place, projects: sidebarTree(rows.filter((r) => r.workspaceId === place.id), mine.get(place.id) ?? new Set(), followed.get(place.id) ?? new Set(), rights[i]!) }))
+  });
 }
 
 async function get({ res, url, deps, account }: AccountCtx): Promise<void> {
@@ -110,6 +129,7 @@ async function put({ req, res, url, deps, account }: AccountCtx): Promise<void> 
 
 export const workspaceRoutes: Route<AccountCtx>[] = [
   route('GET', '/api/workspaces', list),
+  route('GET', '/api/sidebar-projects', sidebar),
   route('GET', '/api/workspace', get),
   route('GET', '/api/sample-history', sampleHistory),
   route('GET', '/api/workspace-people', people),

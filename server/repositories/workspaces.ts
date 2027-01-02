@@ -7,6 +7,7 @@ import { readWorkspace, writeWorkspace } from './workspace-rows.js';
 import type { Role } from '../http.js';
 import type { ProjectRole, ProjectSync } from '../project-access.js';
 
+import type { SidebarRow } from '../sidebar-projects.js';
 export type AccessRow = { date_format?: string | null; kind: 'personal' | 'business'; organization_id: string | null; organization_status: 'active' | 'suspended' | null; org_role: string | null; workspace_role: Role | null };
 export type SaveResult = { conflict: true } | { conflict: false; revision: string };
 
@@ -17,6 +18,8 @@ export interface WorkspaceRepository {
   listPersonal(userId: string): Promise<unknown[]>;
   listBusiness(userId: string): Promise<unknown[]>;
   load(ownerId: string): Promise<{ data: unknown; revision: string } | null>;
+  /** Names, my direct rights and my follows in these workspaces. The caller passes only workspaces the user belongs to. */
+  sidebarRows(workspaceIds: string[], userId: string): Promise<{ rows: (SidebarRow & { workspaceId: string })[]; mine: Map<string, Set<string>>; followed: Map<string, Set<string>> }>;
   sampleHistory(ownerId: string, sampleId: string): Promise<unknown[]>;
   /** Names only (no email): who can be picked as a step owner. Workspace members plus the business admins. */
   people(workspaceId: string, organizationId: string | null): Promise<{ id: string; name: string; viewOnly: boolean }[]>;
@@ -65,6 +68,21 @@ export class PgWorkspaceRepository implements WorkspaceRepository {
       LEFT JOIN workspace_members wm ON wm.workspace_owner_id=r.id AND wm.user_id=om.user_id
       WHERE om.user_id=$1 AND (om.role='admin' OR wm.user_id IS NOT NULL)
       ORDER BY o.name,r.created_at`, [userId])).rows;
+  }
+  async sidebarRows(workspaceIds: string[], userId: string) {
+    const [projects, members, follows] = await Promise.all([
+      this.pool.query<SidebarRow & { workspaceId: string }>(`SELECT workspace_id AS "workspaceId",id,parent_id AS "parentId",position,
+          COALESCE(data->>'name','') AS name,data->>'status' AS status,COALESCE(data->>'archived','') NOT IN ('','false','0','null') AS archived
+        FROM projects WHERE workspace_id=ANY($1)`, [workspaceIds]),
+      this.pool.query<{ w: string; p: string }>('SELECT workspace_id AS w,project_id AS p FROM project_members WHERE workspace_id=ANY($1) AND user_id=$2', [workspaceIds, userId]),
+      this.pool.query<{ w: string; p: string }>('SELECT workspace_id AS w,project_id AS p FROM project_follows WHERE workspace_id=ANY($1) AND user_id=$2', [workspaceIds, userId])
+    ]);
+    const byWorkspace = (list: { w: string; p: string }[]) => {
+      const out = new Map<string, Set<string>>();
+      for (const { w, p } of list) out.set(w, (out.get(w) ?? new Set()).add(p));
+      return out;
+    };
+    return { rows: projects.rows, mine: byWorkspace(members.rows), followed: byWorkspace(follows.rows) };
   }
   async load(ownerId: string): Promise<{ data: unknown; revision: string } | null> {
     const saved = await readWorkspace(this.pool, ownerId);
