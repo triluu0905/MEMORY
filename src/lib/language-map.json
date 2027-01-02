@@ -1646,5 +1646,9 @@
   "Điền tên lab thì báo cáo xuất từ lab này ghi ba dòng dưới. Để trống thì dùng mã phòng lab của người xuất.": "With a lab name filled in, reports exported from this lab show the three lines below. Left empty, they use the exporter’s lab name.",
   "Chỉ admin lab sửa được. Báo cáo xuất từ lab này ghi các dòng dưới.": "Only lab admins can edit. Reports exported from this lab show the lines below.",
   "Chưa tải được đầu báo cáo của lab, đang dùng mã phòng lab trong hồ sơ.": "The lab’s report header did not load, so the lab name from your profile is used.",
-  "Dự án làm dở xếp đầu": "Unfinished work first"
+  "Dự án làm dở xếp đầu": "Unfinished work first",
+  "Chưa có ai khác trong lab.": "No one else is in your lab yet.",
+  "Người chỉ được xem không có trong danh sách.": "View-only members are not listed.",
+  "Mời người ở trang Thành viên": "Invite people on Members",
+  "Nhờ chủ lab mời thêm người.": "Ask the lab owner to invite people."
 }

@@ -83,3 +83,14 @@ test('an empty or unknown note kind renders nothing and bad input does not throw
   assert.deepEqual(flatten(null), []);
   assert.deepEqual(flatten([{ name: 'no id' }, null]), []);
 });
+
+test('grant dialog leaves view-only people out and offers an invite route', () => {
+  const me = row('b', 'me', 'Me', 'owner');
+  const alone = grantDialogHtml('P', 'b', [me], [{ id: 'me', name: 'Me' }], true);
+  assert.equal(alone.includes('Chưa có ai khác trong lab.'), true);
+  assert.equal(alone.includes('data-pa="members"'), true);
+  const full = grantDialogHtml('P', 'b', [me], [{ id: 'me', name: 'Me' }, { id: 'x', name: 'Xin' }, { id: 'v', name: 'Vera', viewOnly: true }]);
+  assert.equal(full.includes('value="x"'), true);
+  assert.equal(full.includes('Vera'), false);
+  assert.equal(full.includes('data-pa="members"'), false, 'only people who can invite get the link');
+});

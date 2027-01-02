@@ -30,9 +30,10 @@ export interface Host {
   go(view: string, id?: string | null): void;
   toast(message: string): void;
   openDlg(html: string): void;
+  closeDlg(): void;
   rerender(): void;
   locale(): string;
-  people(): Promise<{ people: { id: string; name: string }[] }>;
+  people(): Promise<{ people: { id: string; name: string; viewOnly?: boolean }[] }>;
 }
 
 let host: Host | null = null;
@@ -180,7 +181,8 @@ async function openGrant(id: string): Promise<void> {
       host!.people(),
     ]);
     const name = nodes().find((n) => n.id === id)?.name ?? '';
-    host!.openDlg(grantDialogHtml(name, id, access.members, people.people));
+    const canInvite = host!.wsRole() === 'owner' || Boolean(model?.privileged);
+    host!.openDlg(grantDialogHtml(name, id, access.members, people.people, canInvite));
   } catch (error) {
     say(error);
   }
@@ -251,6 +253,11 @@ async function onClick(event: Event): Promise<void> {
         say(error);
         await loadAccess();
       }
+      break;
+    case 'members':
+      // The sidebar link already knows the right page: inside the shell for a personal lab, the business page otherwise.
+      host.closeDlg();
+      document.getElementById('membersLink')?.click();
       break;
     case 'addeditor': {
       const who = document.getElementById('paWho') as HTMLSelectElement | null;

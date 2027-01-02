@@ -249,12 +249,20 @@ export function grantDialogHtml(
   projectName: string,
   projectId: string,
   members: Member[],
-  people: { id: string; name: string }[],
+  people: { id: string; name: string; viewOnly?: boolean }[],
+  canInvite = false,
 ): string {
   const direct = members.filter((member) => !member.inherited),
     inherited = members.filter((member) => member.inherited);
   const have = new Set(members.map((member) => member.userId));
-  const candidates = people.filter((person) => !have.has(person.id));
+  const candidates = people.filter((person) => !have.has(person.id) && !person.viewOnly);
+  const why =
+    people.length < 2
+      ? 'Chưa có ai khác trong lab.'
+      : 'Người chỉ được xem không có trong danh sách.';
+  const invite = canInvite
+    ? '<button type="button" class="pa-link" data-pa="members">Mời người ở trang Thành viên</button>'
+    : '<span>Nhờ chủ lab mời thêm người.</span>';
   const roleSelect = (userId: string, role: Role) =>
     `<select ${selClass()} data-menu="1" data-pa-role="${esc(userId)}" aria-label="Quyền"><option value="owner"${role === 'owner' ? ' selected' : ''}>${ROLE_LABEL.owner}</option><option value="editor"${role === 'editor' ? ' selected' : ''}>${ROLE_LABEL.editor}</option><option value="none">Thu hồi</option></select>`;
   return (
@@ -271,6 +279,7 @@ export function grantDialogHtml(
     (candidates.length
       ? `<div class="pa-add"><select data-menu="1" ${selClass()} id="paWho" aria-label="Thêm người">${candidates.map((person) => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('')}</select><button ${btnClass(['sm', 'pri'])} data-pa="addeditor">Cho phép sửa</button></div>`
       : '') +
+    `<p class="pa-hint pa-invite">${why}<br>${invite}</p>` +
     '<div class="pa-err" id="paErr" role="alert"></div></div><div class="df"><button ' +
     btnClass(['pri']) +
     ' data-act="close">Xong</button></div>'
