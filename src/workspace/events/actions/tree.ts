@@ -3,7 +3,7 @@ import { btnClass } from '../../../ui/button';
 import { register } from '.';
 import { paAdopt } from '../../../access/project-access-ui';
 import { go, route } from '../../core/route';
-import { findP, parentOf, touch } from '../../core/tree';
+import { findP, parentOf, setStatus, touch } from '../../core/tree';
 import { renderTree, showTreeMenu, siblingsOf, startRename } from '../../shell/sidebar';
 import { pushUndo, toast } from '../../core/feedback';
 import { chooseProjectPlace } from '../../../shell/new-project';
@@ -29,7 +29,7 @@ register('archive', (ctx) => {
     if (!p || p.archived) return;
 
     p.archived = Date.now();
-    p.status = 'done';
+    setStatus(p, 'done');
     touch(p);
     logA('Lưu trữ <b>' + esc(p.name) + '</b>', p.id);
     save();
@@ -53,7 +53,7 @@ register('archOpen', (ctx) => {
 register('toggleDone', (ctx) => {
   const { b, a, sid, f, p, e } = ctx;
   if (!p) return;
-  p.status = p.status === 'done' ? 'running' : 'done';
+  setStatus(p, p.status === 'done' ? 'running' : 'done');
   touch(p);
   logA(
     (p.status === 'done' ? 'Đánh dấu hoàn thành ' : 'Mở lại ') + '<b>' + esc(p.name) + '</b>',

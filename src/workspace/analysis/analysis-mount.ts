@@ -4,51 +4,25 @@ import { iconSvg } from '../../ui/icon';
 import { btnClass } from '../../ui/button';
 import { route } from '../core/route';
 import { esc } from '../core/util';
-import { entries, findAnalysis, fileUrl, typeLabel } from './analysis';
+import { entries, findAnalysis, typeLabel } from './analysis';
+import { LABELS, load } from './analysis-load';
 import { AS } from './analysis-view';
 import { fillTypes, loadTypes } from './analysis-types';
 import {
-  MAX_SPECTRUM_BYTES,
   SERIES_COLORS,
   SPECTRUM_FILE,
   findPeaks,
-  parseSpectrum,
   peaksCsv,
   plotSvg,
   type Peak,
   type Series,
-  type Spec,
 } from './analysis-spectrum';
 import { svgPng } from '../calc/chart';
 import { dl } from '../export/export-io';
 
-const cache = new Map<string, Spec>();
 let ticket = 0;
 let last: { svg: string; peaks: Peak[]; xLabel: string; yLabel: string; name: string } | null =
   null;
-
-const LABELS: Record<string, [string, string, boolean]> = {
-  XRD: ['2θ (°)', 'Cường độ (counts)', false],
-  FTIR: ['Số sóng (cm⁻¹)', 'Cường độ', true],
-  Raman: ['Raman shift (cm⁻¹)', 'Cường độ', false],
-  'UV-Vis': ['Bước sóng (nm)', 'Độ hấp thụ', false],
-  TGA: ['Nhiệt độ (°C)', 'Khối lượng (%)', false],
-};
-
-async function load(fileId: string, name: string): Promise<Spec> {
-  const hit = cache.get(fileId);
-  if (hit) return hit;
-  const res = await fetch(fileUrl(fileId), { credentials: 'same-origin' });
-  if (!res.ok) throw new Error('Không tải được tệp');
-  const size = Number(res.headers.get('content-length') || 0);
-  if (size > MAX_SPECTRUM_BYTES) throw new Error('Tệp quá lớn để vẽ phổ. Vẫn có thể tải xuống.');
-  const text = await res.text();
-  if (text.length > MAX_SPECTRUM_BYTES)
-    throw new Error('Tệp quá lớn để vẽ phổ. Vẫn có thể tải xuống.');
-  const spec = parseSpectrum(name, text);
-  cache.set(fileId, spec);
-  return spec;
-}
 
 /** Files of other results with the same type, offered for comparison. */
 function candidates(

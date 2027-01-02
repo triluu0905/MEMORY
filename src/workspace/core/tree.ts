@@ -138,12 +138,19 @@ function condVal(s: Sample, k: string): number | null {
   }
   return null;
 }
+/** Mark a project done or running, with the day it was finished. */
+function setStatus(p: Project, status: string): void {
+  if (status !== 'done') delete p.finished;
+  else if (p.status !== 'done') p.finished = Date.now();
+  p.status = status;
+}
 function touch(p: Project): void {
   p.updated = today(0);
 }
 
 export {
   findSample,
+  setStatus,
   walk,
   all,
   active,

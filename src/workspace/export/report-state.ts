@@ -4,6 +4,8 @@ import { $, esc, fdate } from '../core/util';
 import { S } from '../core/state';
 import type { Project } from '../../lib/workspace-types';
 
+/** Boxes of the "Thông tin đề tài" group (report-project.ts). */
+const TEXTS = ['group', 'team', 'boss', 'start', 'keys', 'equip', 'mats'];
 var XO: any = {
   pid: null,
   sub: true,
@@ -12,12 +14,18 @@ var XO: any = {
   table: true,
   img: true,
   charts: true,
+  meas: true,
   yield: true,
   sign: true,
   fmt: 'pdf',
   goal: '',
   concl: '',
+  abs: '',
+  refs: '',
+  tpl: 'std',
   author: '',
+  ...Object.fromEntries(TEXTS.map((k) => [k, ''])),
+  matimg: [] as string[],
   excluded: [] as string[],
   hide: [] as string[],
   font: 'app',
@@ -117,6 +125,11 @@ function xLoad() {
   }
   XO.goal = o.goal || '';
   XO.concl = o.concl || '';
+  XO.abs = o.abs || '';
+  XO.refs = o.refs || '';
+  TEXTS.forEach((k) => (XO[k] = typeof o[k] === 'string' ? o[k] : ''));
+  XO.matimg = Array.isArray(o.matimg) ? o.matimg : [];
+  XO.tpl = o.tpl === 'art' ? 'art' : 'std';
   XO.author = typeof o.author === 'string' ? o.author : S.user.name;
   XO.excluded = Array.isArray(o.excluded) ? o.excluded : [];
   XO.hide = Array.isArray(o.hide) ? o.hide : [];
@@ -131,6 +144,11 @@ function xSave() {
       JSON.stringify({
         goal: XO.goal,
         concl: XO.concl,
+        abs: XO.abs,
+        refs: XO.refs,
+        ...Object.fromEntries(TEXTS.map((k) => [k, XO[k]])),
+        matimg: XO.matimg,
+        tpl: XO.tpl,
         author: XO.author,
         excluded: XO.excluded,
         hide: XO.hide,
@@ -140,4 +158,4 @@ function xSave() {
     );
   } catch (e) {}
 }
-export { XO, xList, pickHTML, xPick, xSyncPick, xLoad, xSave };
+export { XO, xAll, xList, pickHTML, xPick, xSyncPick, xLoad, xSave };

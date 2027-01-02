@@ -2,6 +2,7 @@ import { dl } from '../../lib/download';
 import { resultText } from '../../lib/result-fields';
 import { csvText, fieldExport, trialStepOf } from '../../lib/field-export';
 import { COND } from '../core/constants';
+import { hintOf, matPickHTML } from './report-project';
 import { XO, concTxt, pickHTML, xList, xLoad, xPaint, xPick, xSave, xSyncPick } from './report';
 import { $, fdate } from '../core/util';
 import { isPresent } from '../../lib/trial-progress';
@@ -85,6 +86,12 @@ var xTimer: any = 0;
 function repick() {
   $('xpick').innerHTML = pickHTML();
   xSyncPick();
+  $('xmat').innerHTML = matPickHTML();
+  // An empty box shows what the project has, so the hint follows the project.
+  document.querySelectorAll<HTMLTextAreaElement>('.xrep [data-xt]').forEach((a) => {
+    const hint = hintOf(a.dataset.xt as string);
+    if (hint) a.placeholder = hint;
+  });
 }
 function xEvents(e: Event) {
   var t = e.target as HTMLInputElement;
@@ -106,6 +113,13 @@ function xEvents(e: Event) {
   if (t.dataset.xh) {
     XO.hide = XO.hide.filter((k: string) => k !== t.dataset.xh);
     if (!t.checked) XO.hide.push(t.dataset.xh);
+    xSave();
+    xPaint();
+    return true;
+  }
+  if (t.dataset.xm) {
+    XO.matimg = XO.matimg.filter((k: string) => k !== t.dataset.xm);
+    if (t.checked) XO.matimg.push(t.dataset.xm);
     xSave();
     xPaint();
     return true;

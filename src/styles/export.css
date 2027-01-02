@@ -18,6 +18,15 @@ html .xo input{margin-top:1.6px}
 .xfl{margin-bottom:4px}.xfl .xo{padding:3.2px 8px;flex-wrap:wrap;column-gap:8px;row-gap:0}.xfl .xo b{white-space:nowrap}
 .xfi{margin-left:21.6px}.xfi .ipt{width:100%;margin:2px 0 4px}.xo:has(input[data-xo="info"]:not(:checked))+.xfi .xo{display:none}
 .xtx{display:flex;flex-direction:column;gap:8px;margin-top:8px}.xtx span{display:block;margin-bottom:3px;font:var(--t-body);font-weight:600}.xtx .ta{min-height:64px}
+.xtpl{margin-bottom:6.4px}
+.xtpl .sm-btn{width:100%;justify-content:space-between}
+/* An article has no signatures; only an article has an abstract and references. */
+.xside:has([data-xy="tpl"] option[value="art"]:checked) .xo:has([data-xo="sign"]){display:none}
+.xside:not(:has([data-xy="tpl"] option[value="art"]:checked)) .xart{display:none}
+.xside:has([data-xy="tpl"] option[value="std"]:checked) .xrep{display:none}
+.xgrp+.xrep,.xrep+.xgrp{border-top:1px solid var(--line)}
+.xside:has([data-xy="tpl"] option[value="art"]:checked) .xfi [data-xt="author"]{display:none}
+.xtx small{font:var(--t-caption);color:var(--soft)}.xtx .xo span{margin:0}.xtx .xo b{overflow-wrap:anywhere}
 .xact{display:flex;align-items:center;gap:8px}
 .xbar .xact .seg button{height:28.4px;font:var(--t-body);font-weight:600}
 .xwrap .ch h3{font:var(--t-strong)}
