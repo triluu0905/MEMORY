@@ -2,7 +2,7 @@
    procedure, materials and equipment, results and discussion, timeline. Tables and figures are numbered as they come. */
 import { codeOf } from '../core/tree';
 import { esc, fdate, fmt, today } from '../core/util';
-import { nl, periodOf } from './report';
+import { nl, periodOf } from './report-common';
 import { head } from './report-header';
 import { measuresHTML } from './report-measures';
 import { bossOf, keywordsOf, startOf, teamOf } from './report-project';

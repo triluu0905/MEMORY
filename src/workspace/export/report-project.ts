@@ -6,10 +6,10 @@ import { range } from '../../lib/report-timeline';
 import { typeLabel } from '../analysis/analysis';
 import { S } from '../core/state';
 import { esc } from '../core/util';
-import { chemRows } from './report';
+import { chemRows, isMaterial, isPhoto, photoKey, type Photo } from './report-common';
 import { measures } from './report-measures';
 import { XO, xAll } from './report-state';
-import { groups, isPhoto } from './report-steps';
+import { groups } from './report-steps';
 import type { Project } from '../../lib/workspace-types';
 
 const split = (text: unknown, by: RegExp): string[] => [
@@ -83,9 +83,6 @@ export function equipmentOf(list: Project[]): { name: string; use: string }[] {
 }
 
 /* ---------- photos of the materials: the writer ticks them among the photos of the trials ---------- */
-type Photo = { id?: string; src: string; name: string };
-export const photoKey = (im: Photo): string => im.id || im.src;
-export const isMaterial = (im: Photo): boolean => XO.matimg.includes(photoKey(im));
 const photosIn = (list: Project[]) =>
   groups(list).flatMap((g) =>
     g.entries.flatMap(({ s, st }) =>

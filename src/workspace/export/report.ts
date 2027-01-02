@@ -3,11 +3,9 @@ import { iconSvg } from '../../ui/icon';
 import { selClass, taClass } from '../../ui/field';
 import { btnClass } from '../../ui/button';
 import { pageHead } from '../../ui/page-head';
-import { resultText } from '../../lib/result-fields';
 import { fieldLinesHtml, trialStepOf } from '../../lib/field-export';
-import { COND } from '../core/constants';
 import { all, codeOf, finalYield, findP, pathOf } from '../core/tree';
-import { $, esc, fdate, fmt, num, today } from '../core/util';
+import { $, esc, fdate, fmt, today } from '../core/util';
 import { S } from '../core/state';
 import { chartSVG, charts } from '../calc/chart-plot';
 import { loadPeople } from '../project/process';
@@ -20,6 +18,16 @@ import { mainTable } from './report-results';
 import { styled, styleHTML, tplHTML } from './report-style';
 import { articleHTML } from './report-article';
 import { group, headFields, infoFields } from './report-fields';
+import {
+  chemCell,
+  chemRows,
+  chemTable,
+  concTxt,
+  condTxt,
+  nl,
+  periodOf,
+  resTxt,
+} from './report-common';
 import { loadSpectra, measures } from './report-measures';
 import { equipmentOf, materialsOf, projectFields } from './report-project';
 import { XO, xList, pickHTML, xPick, xSyncPick, xLoad, xSave } from './report-state';
@@ -27,99 +35,6 @@ import { isPresent } from '../../lib/trial-progress';
 import type { Project, TrialStep } from '../../lib/workspace-types';
 /* ---------- EXPORT ---------- */
 const RP_CSS = BASE_CSS + TPL_CSS;
-function condTxt(st: TrialStep) {
-  var c = st.cond || {},
-    a: string[] = [];
-  COND.forEach(function (k) {
-    var v = k[0] === 'pH' ? c.pH : c[k[0]] && c[k[0]].v;
-    if (v !== undefined && v !== '' && v != null)
-      a.push(
-        k[1] +
-          ': ' +
-          v +
-          (k[0] === 'pH' ? '' : ' ' + (k[2] === '%' || k[2] === 'rpm' ? k[2] : c[k[0]].u)),
-      );
-  });
-  return a;
-}
-function concTxt(st: TrialStep) {
-  var c = st.cond || {},
-    a: string[] = [];
-  st.chems.forEach(function (ch) {
-    var x = c.conc && c.conc[ch.id];
-    if (x && x.v) a.push((ch.name || '?') + ': ' + x.v + ' ' + x.u);
-  });
-  return a;
-}
-function resTxt(st: TrialStep) {
-  return resultText(st.res);
-}
-function nl(s: unknown) {
-  return esc(s).replace(/\n/g, '<br>');
-}
-function chemRows(list: Project[]) {
-  var m: any = {},
-    order: string[] = [];
-  list.forEach(function (p) {
-    p.samples.forEach(function (s) {
-      s.steps.forEach(function (st) {
-        if (!isPresent(st)) return;
-        st.chems.forEach(function (c) {
-          if (!c.name) return;
-          var k = c.name.trim().toLowerCase(),
-            e = m[k];
-          if (!e) {
-            e = m[k] = { name: c.name.trim(), tot: {}, n: 0 };
-            order.push(k);
-          }
-          e.n++;
-          var a = num(c.amount);
-          if (a != null) {
-            var u = c.unit || '';
-            e.tot[u] = (e.tot[u] || 0) + a;
-          }
-        });
-      });
-    });
-  });
-  return order.map(function (k) {
-    return m[k];
-  });
-}
-function chemTable(cr: ReturnType<typeof chemRows>) {
-  return (
-    '<table class="rp-tb rp-cm"><thead><tr><th>Hóa chất</th><th>Tổng định lượng</th><th>Số bước dùng</th></tr></thead><tbody>' +
-    cr
-      .map(function (e) {
-        var t = Object.keys(e.tot)
-          .map(function (u) {
-            return fmt(e.tot[u], 2) + (u ? ' ' + esc(u) : '');
-          })
-          .join(' + ');
-        return (
-          '<tr><td>' +
-          esc(e.name) +
-          '</td><td>' +
-          (t || '—') +
-          '</td><td class="c">' +
-          e.n +
-          '</td></tr>'
-        );
-      })
-      .join('') +
-    '</tbody></table>'
-  );
-}
-/** First to last sample date. */
-function periodOf(list: Project[]) {
-  var dates = list.flatMap((p) => p.samples.map((s) => s.date)).filter(Boolean);
-  dates.sort();
-  return dates.length
-    ? dates[0] === dates[dates.length - 1]
-      ? fdate(dates[0])
-      : fdate(dates[0]) + ' – ' + fdate(dates[dates.length - 1])
-    : '—';
-}
 function signature() {
   if (!XO.sign) return '';
   return (
@@ -166,17 +81,7 @@ function appendix(list: Project[]) {
             esc(st.procText) +
             (st.procFile ? '<div class="f">📎 ' + esc(st.procFile.name) + '</div>' : '') +
             '</td><td>' +
-            st.chems
-              .filter(function (c) {
-                return c.name;
-              })
-              .map(function (c) {
-                return (
-                  esc(c.name) +
-                  (c.amount ? ' · <b>' + esc(c.amount) + ' ' + esc(c.unit) + '</b>' : '')
-                );
-              })
-              .join('<br>') +
+            chemCell(st) +
             '</td><td>' +
             concTxt(st).map(esc).join('<br>') +
             '</td><td>' +
@@ -545,9 +450,6 @@ export {
   XO,
   xLoad,
   xSave,
-  condTxt,
-  concTxt,
-  resTxt,
   xList,
   reportHTML,
   xPaint,
@@ -558,8 +460,4 @@ export {
   xSyncPick,
   RP_CSS,
   vExport,
-  chemRows,
-  chemTable,
-  nl,
-  periodOf,
 };

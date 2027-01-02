@@ -6,7 +6,7 @@ import { dayOf, range, resultDates, stepDates } from '../../lib/report-timeline'
 import { assigneesOf } from '../../lib/task-status';
 import { esc, fdate } from '../core/util';
 import { ownerName } from '../project/process';
-import { chemRows, chemTable, nl } from './report';
+import { chemRows, chemTable, nl } from './report-common';
 import { measures } from './report-measures';
 import { equipmentOf, materialPhotos, materialsOf, usedProcesses } from './report-project';
 import { XO } from './report-state';

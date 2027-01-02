@@ -6,7 +6,7 @@ import { LABELS, load, loaded } from '../analysis/analysis-load';
 import { SERIES_COLORS, SPECTRUM_FILE, findPeaks, plotSvg } from '../analysis/analysis-spectrum';
 import { esc, fdate } from '../core/util';
 import { typeAttr } from '../../lib/lab-catalog';
-import { nl } from './report';
+import { nl } from './report-common';
 import { XO } from './report-state';
 import type { Project } from '../../lib/workspace-types';
 
