@@ -1,7 +1,7 @@
+import { loadPlace, placeHtml } from '../../shell/place';
 import { iconSvg } from '../../ui/icon';
 import { $, esc } from '../core/util';
 import { S, STORE } from '../core/state';
-import { workspaceBase } from '../../lib/urls';
 import { bindTopbar } from '../../shell/topbar';
 import { go } from '../core/route';
 import { openSample } from '../project/open-sample';
@@ -16,21 +16,20 @@ const { renderBell } = bindTopbar({
   open: openSample,
 });
 /* ---------- topbar ---------- */
-/** First breadcrumb: my personal page, another person's projects shared with me (/w/<id>), or a lab team. */
-function spaceName() {
-  const base = workspaceBase();
-  return base === '/me' ? 'Cá nhân' : base.startsWith('/w/') ? 'Được chia sẻ' : 'Team';
-}
+/** Every breadcrumb starts with the place the data belongs to, so callers pass only what follows it. */
 function crumb(parts: string[]) {
-  $('crumb').innerHTML = parts
-    .map(function (p: string, i: number) {
-      return (
-        (i ? iconSvg('right') : '') +
-        (i === parts.length - 1 ? '<b>' + esc(p) + '</b>' : '<span>' + esc(p) + '</span>')
-      );
-    })
-    .join('');
+  $('crumb').innerHTML =
+    placeHtml() +
+    parts
+      .map(function (p: string, i: number) {
+        return (
+          iconSvg('right') +
+          (i === parts.length - 1 ? '<b>' + esc(p) + '</b>' : '<span>' + esc(p) + '</span>')
+        );
+      })
+      .join('');
 }
+void loadPlace();
 function renderUser() {
   var n = S.user.name || 'Người dùng';
   $('topName').textContent = n;
@@ -131,4 +130,4 @@ $('burger').onclick = function () {
 wide.addEventListener('change', syncBurger);
 $('sidescrim').onclick = closeSide;
 
-export { crumb, spaceName, renderUser, renderBell, closeSide };
+export { crumb, renderUser, renderBell, closeSide };

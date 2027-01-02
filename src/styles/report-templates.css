@@ -1,0 +1,66 @@
+/* ============ REPORT TEMPLATES (joined to report.css, so also in the PNG and PDF) ============ */
+.rp-fg{margin:12px 0;break-inside:avoid}
+.rp-fg svg{display:block;width:100%;height:auto}
+.rp-fg>svg text{font:var(--t-caption);fill:#111}
+.rp-fg>svg .rp-vl{fill:#13292A;stroke:#fff;stroke-width:3px;paint-order:stroke}
+.rp-fg>svg rect{fill:#5A5F60}
+.rp-ax{stroke:#E3E8E6;stroke-width:1}
+.rp-nt{margin:5px 0 0;font:var(--t-caption);color:#55706A}
+.rp-nm :is(th,td):nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.rp-art .rp-cm :is(th,td):nth-child(2){text-align:left}
+/* Appendix by step: the record first, then the photos, all in boxes of one size. */
+.paper h4{margin:16px 0 6px;font:var(--t-strong);break-after:avoid}
+.rp-pr{margin:12px 0 0;font-style:italic;break-after:avoid}
+.rp-ph{margin-top:8px}
+.rp-ph :is(th,td):first-child{width:76px}
+.rp-im{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.rp-im figure{margin:0;width:auto;min-width:0}
+.rp-im figure img{display:block;width:100%;height:112px;object-fit:contain;border-radius:0;background:#F4F6F5}
+.rp-im figcaption{font:var(--t-caption);margin-top:3px;white-space:normal;overflow-wrap:anywhere;color:#3B5550}
+/* Measurements: fixed-colour plots, and facts in a two-column table. */
+.rp-ms{margin:10px 0;text-align:center;break-inside:avoid}
+.rp-ms>:is(svg,img){display:block;width:100%;height:auto;margin:0 auto}
+.rp-ms>img{width:auto;max-width:100%;max-height:300px}
+.rp-ms .rp-cap{margin:6px 0 0}
+.rp-mk{break-inside:avoid;break-after:avoid}
+.rp-mk th{width:150px}
+.paper :is(.rp-mk,.rp-ms1) th{font:inherit;font-weight:600;text-align:left;text-transform:none;letter-spacing:0;color:inherit;background:#F1F4F3}
+/* The procedure at a glance: a flowchart, or steps in a row. */
+.rp-fl{margin:6px 0 10px;text-align:center;break-inside:avoid}
+.rp-fl svg{display:block;width:100%;height:auto;max-height:520px;margin:0 auto}
+.rp-ov{display:flex;flex-wrap:wrap;gap:8px 26px;margin:6px 0 10px;padding:0;list-style:none;counter-reset:ov;break-inside:avoid}
+.rp-ov li{position:relative;padding:6px 10px;border:1px solid #9A9FA0;counter-increment:ov}
+.rp-ov li::before{content:counter(ov) ". "}
+.rp-ov li:not(:last-child)::after{content:"→";position:absolute;right:-20px;top:6px}
+.rp-dt{margin:0 0 8px;padding-left:18px}
+.rp-dt li{margin-bottom:4px}
+/* Article */
+.rp-art{color:#111}
+.rp-jr{display:flex;gap:14px;padding-bottom:6px;border-bottom:2px solid #111;font:var(--t-caption)}
+.rp-jr b{margin-right:auto}
+.rp-art h1{margin:22px 0 10px;font:var(--t-display);text-align:center;overflow-wrap:anywhere}
+.rp-au{margin:0;font:var(--t-strong);text-align:center}
+.rp-af{margin:3px 0 0;font:var(--t-caption);font-style:italic;text-align:center}
+.rp-ab{margin:18px 36px;padding:10px 0;border:solid #111;border-width:1px 0;text-align:justify}
+.rp-mb{font:var(--t-body)}
+.rp-me{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 24px;margin:8px 0 0}
+.rp-me em{font-style:normal}
+.rp-ab p{margin:4px 0 0}
+.paper .rp-art h2{margin:18px 0 6px;padding:0;border:0;font:var(--t-strong);color:#111;break-after:avoid}
+.paper .rp-art h2 em{margin:0;font:inherit;color:inherit}
+.rp-ft{margin:14px 0}
+.rp-cap{margin:0 0 5px;font:var(--t-caption);break-after:avoid}
+.rp-fg .rp-cap{margin:6px 0 0;text-align:center}
+.rp-hl{margin:0;padding-left:18px}
+.rp-hl li{margin-bottom:3px}
+.rp-rf{margin:0;padding-left:20px;font:var(--t-caption);overflow-wrap:anywhere}
+.rp-rf li{margin-bottom:3px}
+.rp-art .rp-tb{border:solid #111;border-width:1.5px 0}
+.rp-art .rp-tb th{background:none;color:#111;border-bottom:1px solid #111}
+.rp-art .rp-tb td{border:0;padding:4px 6px;background:none;color:#111}
+/* The appendix is dense, so its cells get lines. The numbered tables keep three lines. */
+.rp-art .rp-tb.rp-st{border:0}
+.rp-art .rp-tb.rp-st :is(th,td){border:1px solid #9A9FA0}
+.rp-art .rp-tb.rp-st th{background:#F1F2F2}
+.paper .rp-art :is(.rp-mk,.rp-ms1) th{border:0;padding:4px 6px;background:none}
+.paper .rp-art .rp-nt,.paper .rp-art h3.rp-p{color:#111}

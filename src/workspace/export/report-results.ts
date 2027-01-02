@@ -21,14 +21,22 @@ function sampleCond(s: Project['samples'][number]) {
   );
 }
 /** Main results. A column in which no sample has a value is left out. */
-function mainTable(list: Project[], many: boolean) {
+function mainTable(
+  list: Project[],
+  many: boolean,
+  cond = sampleCond,
+  results?: (p: Project, s: Project['samples'][number]) => string,
+) {
   var rows = list.flatMap((p) => p.samples.map((s) => ({ p: p, s: s, y: finalYield(s) })));
   var cols: { head: string; cls: string; cell: (r: (typeof rows)[number]) => string }[] = [
     { head: 'Mã mẫu', cls: 'c', cell: (r) => '<b>' + esc(r.s.code) + '</b>' },
     ...(many ? [{ head: 'Dự án', cls: 'c', cell: (r: (typeof rows)[number]) => codeOf(r.p) }] : []),
     { head: 'Ngày', cls: 'c', cell: (r) => fdate(r.s.date) },
     { head: 'Số bước', cls: 'c', cell: (r) => String(trialProgress([r.s]).total) },
-    { head: 'Điều kiện', cls: '', cell: (r) => sampleCond(r.s) },
+    { head: 'Điều kiện', cls: '', cell: (r) => cond(r.s) },
+    ...(results
+      ? [{ head: 'Kết quả', cls: '', cell: (r: (typeof rows)[number]) => results(r.p, r.s) }]
+      : []),
     { head: 'Hiệu suất', cls: 'c', cell: (r) => (r.y != null ? fmt(r.y, 1) + ' %' : '—') },
   ];
   var shown = cols.filter((c) => rows.some((r) => !['', '—'].includes(c.cell(r))));
@@ -50,4 +58,4 @@ function mainTable(list: Project[], many: boolean) {
   );
 }
 
-export { mainTable };
+export { mainTable, sampleCond };

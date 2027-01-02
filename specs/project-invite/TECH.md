@@ -1,6 +1,6 @@
 # Kế hoạch kỹ thuật: mời người vào từng dự án
 
-Trạng thái: duyệt 2027-01-02. Đợt 1 đã viết ở nhánh `feature/project-invite` (chưa lưu vào lịch sử mã, chưa ai gọi tới); đợt 2–5 chưa làm. Theo [PRODUCT.md](PRODUCT.md), [ACCEPTANCE.md](ACCEPTANCE.md), D-95. Rủi ro R1.
+Trạng thái: duyệt 2027-01-02. Đợt 1, 2 và 3 đã viết ở nhánh `feature/project-invite` (chưa lưu vào lịch sử mã, chưa chạy trên dữ liệu thật); đợt 4–5 chưa làm. Khác bản thiết kế ở một điểm: thêm cột `project_members.invited`, chỉ dòng có `invited` mới mở được chỗ của người khác (dòng quyền cũ còn sót không mở được gì). Đợt 3 đã đặt cột này; đợt 5 cũng phải đặt. Đợt 3 thêm hai bảng `project_invitations`, `project_share_links` (chỉ thêm); chúng không nối khóa tới bảng dự án, lần lưu xóa dự án sẽ thu hồi chúng. Theo [PRODUCT.md](PRODUCT.md), [ACCEPTANCE.md](ACCEPTANCE.md), D-95. Rủi ro R1.
 
 ## Ý chính
 

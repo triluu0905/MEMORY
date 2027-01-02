@@ -1,3 +1,5 @@
+import { iconSvg } from '../ui/icon';
+import { loadPlace, placeHtml } from './place';
 import { ICON_SPRITE } from './icons';
 import { auth } from '../lib/auth';
 import { SIDEBAR } from './sidebar-html';
@@ -64,7 +66,15 @@ export function mountPageShell(): HTMLElement {
   document.body.insertAdjacentHTML('afterbegin', ICON_SPRITE + PAGE_SHELL);
   document.body.classList.add('shelled');
   const crumb = document.getElementById('crumb')!;
-  crumb.textContent = document.title.replace(/^MEMORY\s*·\s*/, '');
+  const title = document.title.replace(/^MEMORY\s*·\s*/, '');
+  // The members page belongs to one place; account and business pages do not.
+  if (location.pathname.endsWith('/members')) {
+    const name = document.createElement('b');
+    name.textContent = title;
+    crumb.innerHTML = placeHtml() + iconSvg('right');
+    crumb.append(name);
+    void loadPlace();
+  } else crumb.textContent = title;
   // Another person's workspace (/w/<id>/members) keeps its own address; every other page points at /me.
   if (location.pathname.startsWith('/w/')) pointViews(workspaceBase());
   bindSidebarToggle();

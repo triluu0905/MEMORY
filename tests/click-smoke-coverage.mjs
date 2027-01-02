@@ -37,6 +37,7 @@ const KNOWN = {
   flowNew: NO_SCREEN,
   flowPick: NO_SCREEN,
   flowDel: NO_SCREEN,
+  createRoot: 'Runs only after another place is chosen, which loads another page (specs/project-create-place P7)',
   tlayOpen: FLAG_OFF,
   tlayDone: FLAG_OFF,
   tlayCancel: FLAG_OFF,

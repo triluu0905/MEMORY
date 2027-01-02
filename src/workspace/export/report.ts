@@ -10,17 +10,23 @@ import { all, codeOf, finalYield, findP, pathOf } from '../core/tree';
 import { $, esc, fdate, fmt, num, today } from '../core/util';
 import { S } from '../core/state';
 import { chartSVG, charts } from '../calc/chart-plot';
-import { crumb, spaceName } from '../shell/topbar';
-import RP_CSS from '../../styles/report.css?raw';
+import { loadPeople } from '../project/process';
+import { crumb } from '../shell/topbar';
+import BASE_CSS from '../../styles/report.css?raw';
+import TPL_CSS from '../../styles/report-templates.css?raw';
 import { reportHeadBlock } from '../../lib/lab-catalog';
 import { head, headerNote, loadHeader } from './report-header';
 import { mainTable } from './report-results';
-import { styled, styleHTML } from './report-style';
+import { styled, styleHTML, tplHTML } from './report-style';
+import { articleHTML } from './report-article';
 import { group, headFields, infoFields } from './report-fields';
+import { loadSpectra, measures } from './report-measures';
+import { equipmentOf, materialsOf, projectFields } from './report-project';
 import { XO, xList, pickHTML, xPick, xSyncPick, xLoad, xSave } from './report-state';
 import { isPresent } from '../../lib/trial-progress';
 import type { Project, TrialStep } from '../../lib/workspace-types';
 /* ---------- EXPORT ---------- */
+const RP_CSS = BASE_CSS + TPL_CSS;
 function condTxt(st: TrialStep) {
   var c = st.cond || {},
     a: string[] = [];
@@ -80,193 +86,52 @@ function chemRows(list: Project[]) {
     return m[k];
   });
 }
-/** Ticked sections that have nothing to print. Shown above the preview, never in the exported file. */
-function emptySections() {
-  var list = xList(),
-    ids = list.map(function (p) {
-      return p.id;
-    }),
-    samples = list.flatMap(function (p) {
-      return p.samples;
-    }),
-    a: string[] = [];
-  if (!list.length) return a;
-  if (!(XO.goal || '').trim()) a.push('Mục tiêu');
-  if (XO.chem && !chemRows(list).length) a.push('Hóa chất sử dụng');
-  if (!samples.length) a.push('Kết quả chính');
-  if (XO.yield && !samples.some((s) => finalYield(s) != null)) a.push('Hiệu suất theo mẫu');
-  if (XO.charts && !charts().some((c) => ids.indexOf(c.project) > -1)) a.push('Biểu đồ');
-  if (!(XO.concl || '').trim()) a.push('Nhận xét và kết luận');
-  return a;
+function chemTable(cr: ReturnType<typeof chemRows>) {
+  return (
+    '<table class="rp-tb rp-cm"><thead><tr><th>Hóa chất</th><th>Tổng định lượng</th><th>Số bước dùng</th></tr></thead><tbody>' +
+    cr
+      .map(function (e) {
+        var t = Object.keys(e.tot)
+          .map(function (u) {
+            return fmt(e.tot[u], 2) + (u ? ' ' + esc(u) : '');
+          })
+          .join(' + ');
+        return (
+          '<tr><td>' +
+          esc(e.name) +
+          '</td><td>' +
+          (t || '—') +
+          '</td><td class="c">' +
+          e.n +
+          '</td></tr>'
+        );
+      })
+      .join('') +
+    '</tbody></table>'
+  );
 }
-function emptyHTML() {
-  var a = emptySections();
-  return a.length
-    ? '<b>Chưa có dữ liệu, không đưa vào báo cáo:</b> ' +
-        a.map((n) => '<span>' + n + '</span>').join(' · ')
-    : '';
-}
-/** Redraw the preview and the empty-section notice together. */
-function xPaint() {
-  $('paper').innerHTML = reportHTML();
-  $('xempty').innerHTML = emptyHTML();
-}
-/** Read the lab's header again and redraw what shows it (TECH.md T3). */
-function xHead() {
-  void loadHeader().then(function () {
-    var note = document.getElementById('xhead');
-    if (!note) return;
-    note.textContent = headerNote();
-    var box = document.querySelector('[data-xh="lab"]')!.closest('label')!;
-    box.querySelector('small')?.remove();
-    if (!head().name.trim())
-      box.insertAdjacentHTML('beforeend', '<small>Chưa có trong hồ sơ</small>');
-    xPaint();
-  });
-}
-function reportHTML() {
-  var list = xList();
-  if (!list.length) return '<p>Chưa chọn dự án.</p>';
-  var root = list[0];
-  var ns = 0,
-    yl: number[] = [],
-    dates: string[] = [];
-  list.forEach(function (p) {
-    ns += p.samples.length;
-    p.samples.forEach(function (s) {
-      if (s.date) dates.push(s.date);
-      var y = finalYield(s);
-      if (y != null) yl.push(y);
-    });
-  });
+/** First to last sample date. */
+function periodOf(list: Project[]) {
+  var dates = list.flatMap((p) => p.samples.map((s) => s.date)).filter(Boolean);
   dates.sort();
-  var period = dates.length
+  return dates.length
     ? dates[0] === dates[dates.length - 1]
       ? fdate(dates[0])
       : fdate(dates[0]) + ' – ' + fdate(dates[dates.length - 1])
     : '—';
-  // The header names the lab and the report, never the app.
-  var shown = (k: string) => !XO.hide.includes(k);
-  var top = head();
-  var h =
-    '<div class="rp-h"><div>' +
-    reportHeadBlock(top, shown('lab')) +
-    '</div>' +
-    (shown('date') ? '<div class="rp-d"><span>Ngày lập</span> ' + fdate(today()) + '</div>' : '') +
-    '</div>';
-  h += '<div class="rp-t"><span>' + codeOf(root) + '</span><h1>' + esc(root.name) + '</h1></div>';
-  if (XO.info) {
-    var avg = yl.length
-      ? fmt(
-          yl.reduce(function (a, b) {
-            return a + b;
-          }, 0) / yl.length,
-          1,
-        ) + ' %'
-      : '—';
-    var rows = [
-      ['author', 'Người thực hiện', esc(XO.author.trim()) || '—'],
-      ['period', 'Thời gian thí nghiệm', period],
-      ['count', 'Số mẫu', String(ns)],
-      ['avg', 'Hiệu suất trung bình', avg],
-    ].filter((r) => shown(r[0]));
-    if (rows.length)
-      h +=
-        '<table class="rp-k"><tbody>' +
-        rows
-          .map(function (r) {
-            return '<tr><th scope="row">' + r[1] + '</th><td>' + r[2] + '</td></tr>';
-          })
-          .join('') +
-        '</tbody></table>';
-  }
-  if ((XO.goal || '').trim()) h += '<h2>Mục tiêu</h2><div>' + nl(XO.goal.trim()) + '</div>';
-  if (XO.chem) {
-    var cr = chemRows(list);
-    if (cr.length)
-      h +=
-        '<h2>Hóa chất sử dụng</h2><table class="rp-tb rp-cm"><thead><tr><th>Hóa chất</th><th>Tổng định lượng</th><th>Số bước dùng</th></tr></thead><tbody>' +
-        cr
-          .map(function (e) {
-            var t = Object.keys(e.tot)
-              .map(function (u) {
-                return fmt(e.tot[u], 2) + (u ? ' ' + esc(u) : '');
-              })
-              .join(' + ');
-            return (
-              '<tr><td>' +
-              esc(e.name) +
-              '</td><td>' +
-              (t || '—') +
-              '</td><td class="c">' +
-              e.n +
-              '</td></tr>'
-            );
-          })
-          .join('') +
-        '</tbody></table>';
-  }
-  // A project column or label says nothing when every sample comes from one project.
-  var many = list.filter((p) => p.samples.length).length > 1;
-  if (ns) h += '<h2>Kết quả chính</h2>' + mainTable(list, many);
-  if (XO.yield) {
-    var bars: { c: string; y: number; p: string }[] = [];
-    list.forEach(function (p) {
-      p.samples.forEach(function (s) {
-        var y = finalYield(s);
-        if (y != null) bars.push({ c: s.code, y: y, p: codeOf(p) });
-      });
-    });
-    if (bars.length) {
-      var m = Math.max.apply(
-        null,
-        bars.map(function (b) {
-          return b.y;
-        }),
-      );
-      h +=
-        '<h2>Hiệu suất theo mẫu</h2><div class="rp-bars">' +
-        bars
-          .map(function (b) {
-            return (
-              '<div><span>' +
-              esc(b.c) +
-              (many ? ' <em>' + b.p + '</em>' : '') +
-              '</span><i><b style="width:' +
-              (b.y / m) * 100 +
-              '%"></b></i><strong>' +
-              fmt(b.y, 1) +
-              ' %</strong></div>'
-            );
-          })
-          .join('') +
-        '</div>';
-    }
-  }
-  if (XO.charts) {
-    var ids = list.map(function (p) {
-        return p.id;
-      }),
-      cs = charts().filter(function (c) {
-        return ids.indexOf(c.project) > -1;
-      });
-    if (cs.length) {
-      h += '<h2>Biểu đồ</h2>';
-      cs.forEach(function (c) {
-        var r = chartSVG(c, 760, 440);
-        h +=
-          '<div class="rp-c">' + r.svg + '<div class="rp-cr">' + (r.o.res || '') + '</div></div>';
-      });
-    }
-  }
-  if ((XO.concl || '').trim())
-    h += '<h2>Nhận xét và kết luận</h2><div>' + nl(XO.concl.trim()) + '</div>';
-  if (XO.sign)
-    h +=
-      '<div class="rp-sg"><div><b>Người thực hiện</b><span>(Ký, ghi rõ họ tên)</span><em>' +
-      esc(XO.author.trim()) +
-      '</em></div><div><b>Người hướng dẫn</b><span>(Ký, ghi rõ họ tên)</span><em></em></div></div>';
-  if (XO.table && ns) {
+}
+function signature() {
+  if (!XO.sign) return '';
+  return (
+    '<div class="rp-sg"><div><b>Người thực hiện</b><span>(Ký, ghi rõ họ tên)</span><em>' +
+    esc(XO.author.trim()) +
+    '</em></div><div><b>Người hướng dẫn</b><span>(Ký, ghi rõ họ tên)</span><em></em></div></div>'
+  );
+}
+/** Every trial of the chosen samples, step by step. */
+function appendix(list: Project[]) {
+  var h = '';
+  if (XO.table && list.some((p) => p.samples.length)) {
     h += '<h2 class="rp-ap">Phụ lục · Bảng thí nghiệm chi tiết</h2>';
     list.forEach(function (p) {
       if (!p.samples.length) return;
@@ -352,14 +217,188 @@ function reportHTML() {
       h += '</tbody></table>';
     });
   }
-  h +=
+  return h;
+}
+function footer() {
+  return (
     '<div class="rp-f">Xuất từ MEMORY · Dữ liệu thuộc ' +
-    esc(top.name || 'phòng thí nghiệm') +
+    esc(head().name || 'phòng thí nghiệm') +
+    '</div>'
+  );
+}
+/** Ticked sections that have nothing to print. Shown above the preview, never in the exported file. */
+function emptySections() {
+  var list = xList(),
+    ids = list.map(function (p) {
+      return p.id;
+    }),
+    samples = list.flatMap(function (p) {
+      return p.samples;
+    }),
+    a: string[] = [];
+  if (!list.length) return a;
+  var purpose = XO.tpl === 'std' ? '' : list[0].purpose;
+  if (!(XO.goal || purpose || '').trim()) a.push('Mục tiêu');
+  if (XO.chem && !chemRows(list).length) a.push('Hóa chất sử dụng');
+  if (!samples.length) a.push('Kết quả chính');
+  if (XO.yield && !samples.some((s) => finalYield(s) != null)) a.push('Hiệu suất theo mẫu');
+  if (XO.charts && !charts().some((c) => ids.indexOf(c.project) > -1)) a.push('Biểu đồ');
+  if (!(XO.concl || '').trim()) a.push('Nhận xét và kết luận');
+  if (XO.tpl !== 'std') {
+    if (!equipmentOf(list).length) a.push('Thiết bị');
+    if (!materialsOf(list).length) a.push('Nguyên liệu');
+    if (XO.meas && !measures(list).length) a.push('Kết quả phép đo');
+  }
+  return a;
+}
+function emptyHTML() {
+  var a = emptySections();
+  return a.length
+    ? '<b>Chưa có dữ liệu, không đưa vào báo cáo:</b> ' +
+        a.map((n) => '<span>' + n + '</span>').join(' · ')
+    : '';
+}
+/** Redraw the preview and the empty-section notice together. */
+function xPaint() {
+  $('paper').innerHTML = reportHTML();
+  $('xempty').innerHTML = emptyHTML();
+  void spectraReady();
+}
+/** Spectra are drawn once their files are read. Resolves when the preview shows them all. */
+async function spectraReady() {
+  if (XO.tpl !== 'std' && (await loadSpectra(xList())) && document.getElementById('paper'))
+    xPaint();
+}
+/** Read the lab's header again and redraw what shows it (TECH.md T3). */
+function xHead() {
+  void loadHeader().then(function () {
+    var note = document.getElementById('xhead');
+    if (!note) return;
+    note.textContent = headerNote();
+    var box = document.querySelector('[data-xh="lab"]')!.closest('label')!;
+    box.querySelector('small')?.remove();
+    if (!head().name.trim())
+      box.insertAdjacentHTML('beforeend', '<small>Chưa có trong hồ sơ</small>');
+    xPaint();
+  });
+}
+function reportHTML() {
+  var list = xList();
+  if (!list.length) return '<p>Chưa chọn dự án.</p>';
+  if (XO.tpl === 'art') return styled(articleHTML(list) + footer(), XO.font, XO.size, 'art');
+  var root = list[0];
+  var ns = 0,
+    yl: number[] = [];
+  list.forEach(function (p) {
+    ns += p.samples.length;
+    p.samples.forEach(function (s) {
+      var y = finalYield(s);
+      if (y != null) yl.push(y);
+    });
+  });
+  var period = periodOf(list);
+  // The header names the lab and the report, never the app.
+  var shown = (k: string) => !XO.hide.includes(k);
+  var top = head();
+  var h =
+    '<div class="rp-h"><div>' +
+    reportHeadBlock(top, shown('lab')) +
+    '</div>' +
+    (shown('date') ? '<div class="rp-d"><span>Ngày lập</span> ' + fdate(today()) + '</div>' : '') +
     '</div>';
-  return styled(h, XO.font, XO.size);
+  h += '<div class="rp-t"><span>' + codeOf(root) + '</span><h1>' + esc(root.name) + '</h1></div>';
+  if (XO.info) {
+    var avg = yl.length
+      ? fmt(
+          yl.reduce(function (a, b) {
+            return a + b;
+          }, 0) / yl.length,
+          1,
+        ) + ' %'
+      : '—';
+    var rows = [
+      ['author', 'Người thực hiện', esc(XO.author.trim()) || '—'],
+      ['period', 'Thời gian thí nghiệm', period],
+      ['count', 'Số mẫu', String(ns)],
+      ['avg', 'Hiệu suất trung bình', avg],
+    ].filter((r) => shown(r[0]));
+    if (rows.length)
+      h +=
+        '<table class="rp-k"><tbody>' +
+        rows
+          .map(function (r) {
+            return '<tr><th scope="row">' + r[1] + '</th><td>' + r[2] + '</td></tr>';
+          })
+          .join('') +
+        '</tbody></table>';
+  }
+  if ((XO.goal || '').trim()) h += '<h2>Mục tiêu</h2><div>' + nl(XO.goal.trim()) + '</div>';
+  if (XO.chem) {
+    var cr = chemRows(list);
+    if (cr.length) h += '<h2>Hóa chất sử dụng</h2>' + chemTable(cr);
+  }
+  // A project column or label says nothing when every sample comes from one project.
+  var many = list.filter((p) => p.samples.length).length > 1;
+  if (ns) h += '<h2>Kết quả chính</h2>' + mainTable(list, many);
+  if (XO.yield) {
+    var bars: { c: string; y: number; p: string }[] = [];
+    list.forEach(function (p) {
+      p.samples.forEach(function (s) {
+        var y = finalYield(s);
+        if (y != null) bars.push({ c: s.code, y: y, p: codeOf(p) });
+      });
+    });
+    if (bars.length) {
+      var m = Math.max.apply(
+        null,
+        bars.map(function (b) {
+          return b.y;
+        }),
+      );
+      h +=
+        '<h2>Hiệu suất theo mẫu</h2><div class="rp-bars">' +
+        bars
+          .map(function (b) {
+            return (
+              '<div><span>' +
+              esc(b.c) +
+              (many ? ' <em>' + b.p + '</em>' : '') +
+              '</span><i><b style="width:' +
+              (b.y / m) * 100 +
+              '%"></b></i><strong>' +
+              fmt(b.y, 1) +
+              ' %</strong></div>'
+            );
+          })
+          .join('') +
+        '</div>';
+    }
+  }
+  if (XO.charts) {
+    var ids = list.map(function (p) {
+        return p.id;
+      }),
+      cs = charts().filter(function (c) {
+        return ids.indexOf(c.project) > -1;
+      });
+    if (cs.length) {
+      h += '<h2>Biểu đồ</h2>';
+      cs.forEach(function (c) {
+        var r = chartSVG(c, 760, 440);
+        h +=
+          '<div class="rp-c">' + r.svg + '<div class="rp-cr">' + (r.o.res || '') + '</div></div>';
+      });
+    }
+  }
+  if ((XO.concl || '').trim())
+    h += '<h2>Nhận xét và kết luận</h2><div>' + nl(XO.concl.trim()) + '</div>';
+  h += signature() + appendix(list);
+  return styled(h + footer(), XO.font, XO.size);
 }
 function vExport() {
-  crumb([spaceName(), 'Xuất dữ liệu']);
+  crumb(['Xuất dữ liệu']);
+  // Names of the people in charge of the steps.
+  loadPeople();
   var ps = all();
   if (!XO.pid || !findP(XO.pid)) XO.pid = S.lastP && findP(S.lastP) ? S.lastP : ps[0] && ps[0].id;
   if (XO.loaded !== XO.pid) xLoad();
@@ -417,7 +456,9 @@ function vExport() {
       .join('') +
     '</select>' +
     cb('sub', 'Bao gồm dự án con') +
-    '<div id="xpick">' +
+    '<div class="xtx xtpl">' +
+    tplHTML(XO.tpl) +
+    '</div><div id="xpick">' +
     pickHTML() +
     '</div>' +
     '</div></div>' +
@@ -434,9 +475,15 @@ function vExport() {
         cb('table', 'Bảng thí nghiệm') +
         cb('img', 'Hình ảnh') +
         cb('charts', 'Biểu đồ đã gắn') +
+        '<div class="xrep">' +
+        cb('meas', 'Kết quả phép đo') +
+        '</div>' +
         cb('sign', 'Chữ ký'),
       true,
     ) +
+    '<div class="xrep">' +
+    group('proj', 'Thông tin đề tài', projectFields()) +
+    '</div>' +
     group(
       'look',
       'Trình bày',
@@ -451,6 +498,10 @@ function vExport() {
       '<div class="xtx">' +
         area('goal', 'Mục tiêu', 'Nhập mục tiêu thí nghiệm') +
         area('concl', 'Kết luận', 'Nhập nhận xét và kết luận') +
+        '<div class="xtx xart">' +
+        area('abs', 'Tóm tắt', 'Để trống thì tự viết từ số liệu') +
+        area('refs', 'Tài liệu tham khảo', 'Mỗi dòng một tài liệu') +
+        '</div>' +
         '</div>',
     ) +
     '</div></aside>' +
@@ -500,10 +551,15 @@ export {
   xList,
   reportHTML,
   xPaint,
+  spectraReady,
   xHead,
   pickHTML,
   xPick,
   xSyncPick,
   RP_CSS,
   vExport,
+  chemRows,
+  chemTable,
+  nl,
+  periodOf,
 };

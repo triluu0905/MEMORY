@@ -9,6 +9,7 @@ import { translateText } from '../lib/i18n';
 import { esc } from '../lib/text';
 import { workspaceIdFromLocation } from '../lib/urls';
 import { SIDEBAR_ACTION, type SidebarAction } from './sidebar-html';
+import { chooseProjectPlace } from './new-project';
 import { bindTree, showTreeMenu, type TreeHost } from './project-tree';
 import { treeRows, type TreeProject } from './tree-rows';
 
@@ -155,7 +156,15 @@ export async function bindPageSidebar(): Promise<void> {
     } else if (act === 'toggleTree') {
       $('tree').classList.toggle('open', hit.classList.toggle('open'));
     } else if (act === 'settings' || act === 'profile') location.href = '/me/settings';
-    else if (act === 'help' || act === 'addRoot') openWith({ act });
+    else if (act === 'help') openWith({ act });
+    else if (act === 'addRoot')
+      void chooseProjectPlace({
+        opener: hit,
+        current: base(),
+        create: () => openWith({ act: 'createRoot' }),
+        fail: (message) =>
+          notice(document.querySelector('main') ?? document.body, translateText(message), true),
+      });
     else if (act === 'logout') void logout();
   });
   document.addEventListener('click', (event) => {

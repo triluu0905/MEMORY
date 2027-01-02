@@ -165,6 +165,7 @@ test('every app screen uses the shared page header', async () => {
     'src/workspace/project/output.ts': { phead: 0, h1: 0, header: 1 },
     'src/workspace/project/project.ts': { phead: 1, h1: 1, header: 0 },
     'src/workspace/export/report.ts': { phead: 0, h1: 1, header: 0 },
+    'src/workspace/export/report-article.ts': { phead: 0, h1: 1, header: 0 },
   };
   const found = {};
   const files = (await readdir(new URL('src/', root), { recursive: true }))
@@ -451,7 +452,7 @@ const RAW_FONT_SIZE_DEBT = {
 // Settings offers four text sizes (tokens.css, --fs). A size without the factor would stay behind when the rest grows.
 test('every text size on screen follows the text size setting', async () => {
   // Pages without the setting, and the report, which keeps its size.
-  const fixed = new Set(['auth-card.css', 'landing.css', 'policy.css', 'report.css', 'report-print.css']);
+  const fixed = new Set(['auth-card.css', 'landing.css', 'policy.css', 'report.css', 'report-templates.css', 'report-print.css']);
   for (const file of (await readdir(new URL('src/styles/', root))).filter(
     (f) => f.endsWith('.css') && !fixed.has(f),
   )) {

@@ -93,6 +93,9 @@ window.__smoke = (async () => {
     const before = $$('.tn').length;
     await act('addRoot');
     await wait(300);
+    // With several places the app asks first; create in the open one.
+    document.querySelector('.ctxmenu [aria-checked="true"]')?.click();
+    await wait(100);
     pid = projectId();
     record('tree', 'addRoot', !!pid && $$('.tn').length === before + 1, `project ${pid}, nodes ${before} -> ${$$('.tn').length}`);
     if (!pid) throw new Error('no project created, cannot continue');
