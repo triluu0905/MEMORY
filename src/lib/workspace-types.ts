@@ -131,6 +131,7 @@ export interface OpenState {
   archQ?: string;
   trashKind?: string;
   trashProj?: string;
+  trashQ?: string;
 }
 
 export interface LogEntry {

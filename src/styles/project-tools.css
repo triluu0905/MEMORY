@@ -27,14 +27,14 @@
 .wtray .seg button{height:24px;padding:0 9.6px;font-size:var(--fs-ctl);font-weight:600;line-height:1}
 
 /* Trash page (specs/trash) */
-/* Row lists with actions (Trash, Archive): second column is the name, last cell `.ra` holds the buttons; stacks into blocks on narrow screens. */
+/* Row lists with actions (Trash, Archive): first column is the name, last cell `.ra` holds the buttons; stacks into blocks on narrow screens. */
 /* A table that starts its card must follow the card corners, or the header background covers them. */
 .card>.ovtw:first-child{border-radius:calc(var(--r) - 1px)}
-.rowtbl td{vertical-align:middle;white-space:nowrap}.rowtbl td:nth-child(2){width:100%;white-space:normal}
+.rowtbl td{vertical-align:middle;white-space:nowrap}.rowtbl td:first-child:not(.agh){width:100%;white-space:normal}
 .rowtbl th{white-space:nowrap}.rowtbl td.ra{width:1%}.rowtbl .ract{display:flex;gap:6px;justify-content:flex-end}.rowtbl .sub{color:var(--gt2);font-size:calc(9.6px*var(--fs-sm));margin-top:2px}
 .view>.notice.err{padding:8px 11.2px;margin-bottom:9.6px;border:1px solid var(--rose);border-radius:8px;background:var(--rose2);color:var(--rose-t,var(--rose));font-size:max(9.6px,10.4px*var(--fs))}
 .view .ptools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.view>.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
-@media(max-width:860px){.rowtbl thead{display:none}.rowtbl,.rowtbl tbody,.rowtbl tr,.rowtbl td{display:block}.rowtbl tr{padding:10px 12px;border-bottom:1px solid var(--g200)}.rowtbl td{padding:2px 0;border:0;white-space:normal}.rowtbl td:empty{display:none}.ovt.rowtbl td:first-child:not(.agh){padding-left:0}.rowtbl td[data-label]::before{content:attr(data-label)": ";color:var(--gt2);font-size:calc(11px*var(--fs))}.rowtbl td:first-child::before,.rowtbl td:nth-child(2)::before{content:none}.rowtbl .ract{justify-content:flex-start;margin-top:6px}}
+@media(max-width:860px){.rowtbl thead{display:none}.rowtbl,.rowtbl tbody,.rowtbl tr,.rowtbl td{display:block}.rowtbl tr{padding:10px 12px;border-bottom:1px solid var(--g200)}.rowtbl td{padding:2px 0;border:0;white-space:normal}.rowtbl td:empty{display:none}.ovt.rowtbl td:first-child:not(.agh){padding-left:0}.rowtbl td[data-label]::before{content:attr(data-label)": ";color:var(--gt2);font-size:calc(11px*var(--fs))}.rowtbl td:first-child::before{content:none}.rowtbl .ract{justify-content:flex-start;margin-top:6px}}
 .wtray .tcols{min-width:0}
 .wtray .tcols .chips{display:grid;grid-template-columns:repeat(2,max-content);gap:6px 24px;justify-content:start}
 .wtray .tg{gap:8px;width:100%;padding-top:9.6px;border-top:1px solid var(--line)}.wtray .tg .wtl{min-width:128px}
