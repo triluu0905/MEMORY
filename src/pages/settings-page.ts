@@ -61,7 +61,7 @@ ${panel(
   <p class="set-msg" id="accountMsg" role="status"></p>
   <button ${btnClass(['pri'])} type="submit">Lưu</button>
  </form>
- <div class="set-row"><span class="set-label">Dự án trong không gian cá nhân của bạn</span><button ${btnClass()} type="button" id="setExport">Xuất dữ liệu cá nhân (JSON)</button></div>
+ <div class="set-row"><span class="set-label">Dự án cá nhân của bạn</span><button ${btnClass()} type="button" id="setExport">Xuất dữ liệu cá nhân (JSON)</button></div>
  <p class="err" id="exportErr" role="alert"></p>`,
 )}
 ${panel(

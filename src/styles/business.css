@@ -1,9 +1,43 @@
 /* Lab page only (business.html), loaded after pages.css. */
+@import './tabs.css';
+main.pg > .ptabrow {
+  max-width: 1600px;
+  margin-bottom: 12.8px;
+}
+main.pg > section[hidden] {
+  display: none;
+}
+/* The tab already names the card, so its title stays for screen readers only. */
+:root body main.pg > section[data-pane] > h2:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
 body main.pg > section:not(.phead) {
   max-width: 1600px;
 }
-main.pg #invite {
-  max-width: 640px;
+main.pg :is(#invite, #share) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+main.pg #invite input {
+  flex: 1 1 15rem;
+  max-width: 340px;
+  min-width: 0;
+}
+main.pg #share {
+  margin-top: 12px;
+}
+main.pg #share b {
+  min-width: 9rem;
 }
 /* Short rows sit side by side, so each button stays close to the name it belongs to. */
 main.pg > section ul {
@@ -16,7 +50,7 @@ main.pg > section ul > li:last-child {
   border-bottom: 1px solid var(--line2);
 }
 /* A member row holds a name, an email and two buttons: it needs a wider column. */
-main.pg > section ul:has([data-toggle], [data-revoke]) {
+main.pg > section ul:has([data-revoke]) {
   grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr));
 }
 /* Add forms: a name above every box, and boxes wide enough for their hint. */
@@ -50,12 +84,12 @@ main.pg > section h2 + h3 {
   border-top: 0;
 }
 /* Adding is a side action on this page: a plain button, so the page is not a column of filled ones. */
-body main.pg :is(#ws, #chem-add, #field-add, #type-add) button {
+body main.pg :is(#ws, #chem-add, #field-add, #type-add, #invite, #share) button {
   background: var(--card);
   border-color: var(--line);
   color: var(--gt);
 }
-body main.pg :is(#ws, #chem-add, #field-add, #type-add) button:hover {
+body main.pg :is(#ws, #chem-add, #field-add, #type-add, #invite, #share) button:hover {
   background: var(--g100);
 }
 body main.pg form button {
@@ -67,4 +101,141 @@ main.pg .lab-empty {
   border: 1px dashed var(--line);
   border-radius: 8px;
   text-align: center;
+}
+#share-warn {
+  margin-top: 8px;
+}
+/* One person per line, so names, roles and remove buttons each form a column. */
+main.pg > section ul.mems {
+  display: block;
+  max-width: 820px;
+}
+main.pg > section ul.mems > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 9.6px;
+}
+.mems .who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+}
+.mems .who b {
+  min-width: 8rem;
+}
+/* Same width for every role box and a remove button as tall as it, so both stay in one column. */
+.mems li > .sm-btn {
+  width: 8.5rem;
+  justify-content: space-between;
+}
+main.pg .mems li > .btn.icon {
+  width: 32px;
+  height: 32px;
+}
+@media (max-width: 480px) {
+  .mems li > .sm-btn {
+    width: 7.5rem;
+  }
+  main.pg #share b {
+    flex-basis: 100%;
+  }
+}
+/* One team per line; opening a team lists its people under it. */
+main.pg > section ul.team-list {
+  display: block;
+  max-width: 820px;
+}
+main.pg .team-list > li.team {
+  display: block;
+  padding: 0;
+}
+main.pg .team-head {
+  display: flex;
+  align-items: center;
+  gap: 9.6px;
+  min-height: 48px;
+}
+main.pg .team-head > a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+main.pg .team-head:has(.team-toggle) {
+  cursor: pointer;
+}
+.team-count {
+  flex: 1;
+  font: var(--t-caption);
+  color: var(--gt2);
+}
+main.pg .team-toggle {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  flex: none;
+  border-color: transparent;
+  background: none;
+}
+.team-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+main.pg .team-head > .btn.icon {
+  width: 32px;
+  height: 32px;
+}
+.team-people {
+  padding: 0 0 9.6px 41.6px;
+}
+main.pg > section .team-people ul {
+  display: block;
+  margin: 0;
+}
+main.pg > section .team-people li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9.6px;
+  border-top: 1px solid var(--line2);
+  border-bottom: 0;
+}
+.team-people .who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+}
+.team-people .who b {
+  min-width: 8rem;
+}
+.team-people li > .sm-btn {
+  width: 11rem;
+  justify-content: space-between;
+}
+@media (max-width: 480px) {
+  .team-people {
+    padding-left: 0;
+  }
+  .team-people li > .sm-btn {
+    width: 10rem;
+  }
+}
+/* Import and export sit above the list, as plain side actions. */
+main.pg .chem-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+main.pg .chem-report {
+  margin-bottom: 10px;
+}
+/* Import errors read as one list, top to bottom, not as the two columns of the lists above. */
+main.pg > section .chem-report ul {
+  display: block;
+  margin: 4px 0 0;
+}
+main.pg > section .chem-report li {
+  display: list-item;
+  list-style: disc inside;
+  padding: 2px 0;
+  border: 0;
 }

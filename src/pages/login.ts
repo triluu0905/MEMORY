@@ -1,8 +1,10 @@
 import '../lib/auth-language';
-import { safeNext } from '../lib/next';
+import { keepNext, safeNext } from '../lib/next';
 import { auth } from '../lib/auth';
 import { initPasswordToggle } from '../lib/pw-toggle';
 import { ApiError } from '../lib/api';
+
+keepNext(document.querySelectorAll<HTMLAnchorElement>('a[href="signup.html"]'));
 
 const field = (id: string) => document.getElementById(id) as HTMLInputElement;
 const message = (value: string) => {

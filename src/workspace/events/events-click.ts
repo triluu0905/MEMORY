@@ -1,5 +1,6 @@
 import { go, ptab, route } from '../core/route';
-import { closeSide, pickHit } from '../shell/topbar';
+import { closeSide } from '../shell/topbar';
+import { openSample } from '../project/open-sample';
 import { findP, findStep } from '../core/tree';
 import { step } from '../core/state';
 import { dispatch } from './actions';
@@ -19,7 +20,7 @@ document.addEventListener('click', function (e) {
   }
   var gs = (e.target as HTMLInputElement).closest<HTMLElement>('[data-gosample]');
   if (gs) {
-    pickHit({ p: gs.dataset.pp as string, sid: gs.dataset.gosample });
+    openSample(gs.dataset.pp as string, gs.dataset.gosample);
     return;
   }
   var gt = (e.target as HTMLInputElement).closest<HTMLElement>('[data-gotab]');

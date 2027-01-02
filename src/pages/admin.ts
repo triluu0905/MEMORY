@@ -71,7 +71,7 @@ async function load(): Promise<void> {
   ]);
   const head = pageHead(
     t('Quản trị hệ thống'),
-    t('Chỉ quản lý business. Không xem hay sửa nội dung workspace.'),
+    t('Chỉ quản lý business. Không xem hay sửa nội dung team.'),
   );
   main.innerHTML = `${head}
     <section><h2>${t('Yêu cầu đổi slug')}</h2><ul>${requests.requests.map((r) => `<li><span><b>${esc(r.organization_name)}</b>: /${esc(r.old_slug)} → /${esc(r.new_slug)}<small>${esc(r.requested_by)} · ${date(r.created_at)}</small></span><span><button ${btnClass()} data-approve="${r.id}">${t('Duyệt')}</button> <button ${btnClass()} data-reject="${r.id}">${t('Từ chối')}</button></span></li>`).join('') || `<li>${t('Không có yêu cầu nào.')}</li>`}</ul></section>

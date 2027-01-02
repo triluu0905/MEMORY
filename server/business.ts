@@ -11,6 +11,7 @@ import type { FileStore } from './file-store.js';
 import { EMAIL_RE, UUID_SOURCE } from './patterns.js';
 import type { AdminRepository } from './repositories/admin.js';
 import type { OrganizationRepository } from './repositories/organizations.js';
+import { SHARE_LINK_DAYS } from './repositories/members.js';
 import type { ChemicalRepository } from './repositories/chemicals.js';
 import { handleLabChemicals } from './routes/chemicals.js';
 import type { LabCatalogRepository } from './repositories/lab-catalog.js';
@@ -39,7 +40,7 @@ const hashToken = (value: string) => createHash('sha256').update(value).digest('
 export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
   const { orgs, account, url, method, send, res } = ctx;
   const path = url.pathname;
-  if (!path.startsWith('/api/orgs') && path !== '/api/slug-check' && path !== '/api/org-invitations/accept') return false;
+  if (!path.startsWith('/api/orgs') && path !== '/api/slug-check' && path !== '/api/org-invitations/accept' && !path.startsWith('/api/org-share-links/')) return false;
   const notFound = () => send(res, 404, { error: 'Không tìm thấy hoặc bạn không có quyền', code: 'not_found' });
   const forbidden = (code = 'forbidden') => send(res, 403, { error: 'Bạn không có quyền thực hiện thao tác này', code });
   const suspended = () => send(res, 403, { error: 'Business đang bị tạm khóa. Hãy liên hệ hỗ trợ.', code: 'suspended' });
@@ -59,6 +60,21 @@ export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
     if (outcome.status === 403) return send(res, 403, { error: 'Hãy đăng nhập bằng đúng email được mời', code: 'wrong_email' }), true;
     if (outcome.status === 423) return suspended(), true;
     if (outcome.status === 409) return send(res, 409, { error: 'Tài khoản này đã là admin của business khác', code: 'admin_elsewhere' }), true;
+    return send(res, 200, { slug: outcome.slug }), true;
+  }
+
+  if ((path === '/api/org-share-links/preview' || path === '/api/org-share-links/accept') && method === 'POST') {
+    const token = String((await ctx.jsonBody(ctx.req)).token || '');
+    const invalid = () => send(res, 404, { error: 'Lời mời không hợp lệ hoặc đã hết hạn', code: 'invalid_invitation' });
+    if (!token || token.length > 200) return invalid(), true;
+    if (path.endsWith('/preview')) {
+      const preview = await orgs.previewShareLink(hashToken(token));
+      return preview ? send(res, 200, preview) : invalid(), true;
+    }
+    const outcome = await orgs.acceptShareLink(hashToken(token), account.id);
+    if (outcome.status === 423) return suspended(), true;
+    if (outcome.status === 409) return send(res, 409, { error: 'Tài khoản này đã là admin của business khác', code: 'admin_elsewhere' }), true;
+    if (outcome.status !== 200) return invalid(), true;
     return send(res, 200, { slug: outcome.slug }), true;
   }
 
@@ -107,9 +123,17 @@ export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
     const workspaces = await orgs.workspacesFor(org.id, { id: account.id, isAdmin });
     const warning = planWarning(planState, now);
     return send(res, 200, {
-      id: org.id, name: org.name, slug: org.current_slug, status: org.status, role, workspaces,
+      id: org.id, name: org.name, slug: org.current_slug, status: org.status, role, workspaces, dateFormat: org.date_format,
       plan: { code: org.plan_code, expiresAt: org.plan_expires_at, active: isPlanActive(planState, now), warning: isAdmin ? warning : 'none', features: featureMap(planState, PAID_FEATURES, now) }
     }), true;
+  }
+
+  if (rest === '' && method === 'PATCH') {
+    if (!isAdmin) return forbidden(), true;
+    const dateFormat = String((await ctx.jsonBody(ctx.req)).dateFormat || '');
+    if (!['dd/mm/yyyy', 'mm/dd/yyyy', 'yyyy-mm-dd'].includes(dateFormat)) return send(res, 400, { error: 'Định dạng ngày không hợp lệ' }), true;
+    await orgs.setDateFormat(org.id, dateFormat);
+    return send(res, 200, { dateFormat }), true;
   }
 
   if (rest === '/members' && method === 'GET') {
@@ -137,6 +161,24 @@ export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
     } catch (error) {
       if (isUnique(error)) return send(res, 409, { error: 'Người này đã là admin của business khác', code: 'admin_elsewhere' }), true;
       throw error;
+    }
+  }
+
+  if (rest === '/share-link') {
+    if (!isAdmin) return forbidden(), true;
+    if (method === 'GET') return send(res, 200, { link: await orgs.shareLink(org.id) }), true;
+    if (method === 'DELETE') {
+      await orgs.revokeShareLink(org.id);
+      return send(res, 200, { ok: true }), true;
+    }
+    if (method === 'POST') {
+      const blocked = unverifiedEmail(account);
+      if (blocked) return send(res, 403, blocked), true;
+      const linkRole = String((await ctx.jsonBody(ctx.req)).role || '');
+      if (linkRole !== 'admin' && linkRole !== 'member') return send(res, 400, { error: 'Vai trò không hợp lệ' }), true;
+      const token = randomBytes(32).toString('base64url');
+      await orgs.createShareLink(org.id, linkRole, hashToken(token), account.id, SHARE_LINK_DAYS);
+      return send(res, 201, { role: linkRole, expiresInDays: SHARE_LINK_DAYS, link: `${ctx.appOrigin}/${org.current_slug}?join=${encodeURIComponent(token)}` }), true;
     }
   }
 
@@ -168,7 +210,7 @@ export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
   if (rest === '/workspaces' && method === 'POST') {
     if (!isAdmin) return forbidden(), true;
     const name = String((await ctx.jsonBody(ctx.req)).name || '').trim();
-    if (!name || name.length > 120) return send(res, 400, { error: 'Tên workspace là bắt buộc' }), true;
+    if (!name || name.length > 120) return send(res, 400, { error: 'Tên team là bắt buộc' }), true;
     const id = await orgs.createWorkspace(org.id, account.id, name);
     return send(res, 201, { id, name }), true;
   }
@@ -180,13 +222,13 @@ export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
     if (!isAdmin) return forbidden(), true;
     if (!membersPart && method === 'PATCH') {
       const name = String((await ctx.jsonBody(ctx.req)).name || '').trim();
-      if (!name || name.length > 120) return send(res, 400, { error: 'Tên workspace là bắt buộc' }), true;
+      if (!name || name.length > 120) return send(res, 400, { error: 'Tên team là bắt buộc' }), true;
       await orgs.renameWorkspace(workspaceId, name);
       return send(res, 200, { id: workspaceId, name }), true;
     }
     if (!membersPart && method === 'DELETE') {
       // Deleting cannot be undone, so the caller must type the exact workspace name.
-      if (String((await ctx.jsonBody(ctx.req)).confirmName || '') !== target.name) return send(res, 400, { error: 'Nhập đúng tên workspace để xác nhận', code: 'confirm_name' }), true;
+      if (String((await ctx.jsonBody(ctx.req)).confirmName || '') !== target.name) return send(res, 400, { error: 'Nhập đúng tên team để xác nhận', code: 'confirm_name' }), true;
       const stored = await orgs.deleteWorkspace(org.id, account.id, target);
       await Promise.all(stored.map(name => ctx.files.remove(name)));
       return send(res, 200, { ok: true }), true;

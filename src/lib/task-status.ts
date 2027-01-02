@@ -45,6 +45,26 @@ export function assigneesOf(step: { assigneeIds?: unknown; ownerId?: unknown }):
   return [...new Set(ids)];
 }
 
+/** Assignees held by every step alike (order ignored); null when steps differ. No step or nobody assigned: []. */
+export function sharedAssignees(
+  steps: { assigneeIds?: unknown; ownerId?: unknown }[],
+): string[] | null {
+  const key = (ids: string[]) => JSON.stringify([...ids].sort());
+  const first = steps.length ? assigneesOf(steps[0]) : [];
+  return steps.every((s) => key(assigneesOf(s)) === key(first)) ? first : null;
+}
+
+/** True when giving the whole procedure to `ids` would drop a person chosen for single steps. */
+export function dropsStepAssignees(
+  steps: { assigneeIds?: unknown; ownerId?: unknown }[],
+  ids: string[],
+): boolean {
+  return (
+    sharedAssignees(steps) === null &&
+    steps.some((s) => assigneesOf(s).some((id) => !ids.includes(id)))
+  );
+}
+
 /** Up to three names, then "+n". */
 export function namesLabel(names: string[]): string {
   if (!names.length) return 'Chưa giao';

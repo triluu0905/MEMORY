@@ -1,9 +1,11 @@
 import '../lib/auth-language';
 import { language } from '../lib/i18n';
-import { safeNext } from '../lib/next';
+import { keepNext, safeNext } from '../lib/next';
 import { auth } from '../lib/auth';
 import { initPasswordToggle } from '../lib/pw-toggle';
 import { ApiError } from '../lib/api';
+
+keepNext(document.querySelectorAll<HTMLAnchorElement>('a[href="login.html"]'));
 
 const field = (id: string) => document.getElementById(id) as HTMLInputElement;
 const message = (value: string) => {

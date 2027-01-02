@@ -27,7 +27,7 @@ async function start(): Promise<void> {
   const head = pageHead(
     t('Tạo business'),
     t(
-      'Business là một phòng lab có nhiều thành viên và nhiều workspace. Workspace cá nhân của bạn giữ nguyên.',
+      'Business là một phòng lab có nhiều thành viên và một hoặc nhiều team. Dự án cá nhân của bạn giữ nguyên.',
     ),
     `<a href="/me">${t('← Quay lại')}</a>`,
   );
