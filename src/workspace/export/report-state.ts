@@ -129,7 +129,7 @@ function xLoad() {
   XO.refs = o.refs || '';
   TEXTS.forEach((k) => (XO[k] = typeof o[k] === 'string' ? o[k] : ''));
   XO.matimg = Array.isArray(o.matimg) ? o.matimg : [];
-  XO.tpl = o.tpl || 'std';
+  XO.tpl = o.tpl === 'art' ? 'art' : 'std';
   XO.author = typeof o.author === 'string' ? o.author : S.user.name;
   XO.excluded = Array.isArray(o.excluded) ? o.excluded : [];
   XO.hide = Array.isArray(o.hide) ? o.hide : [];

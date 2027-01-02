@@ -38,7 +38,7 @@ function withUserText<T>(run: () => T): T {
 const patternPairs: Array<[string, string]> = [
   // Before the history lines below, which would otherwise match these.
   ['Lưu trữ ngày {0}', 'Archived on {0}'],
-  // Sentences of the report templates (workspace/export/report-article.ts, report-business.ts).
+  // Sentences of the article template (workspace/export/report-article.ts).
   [
     'Khảo sát gồm {0} mẫu, thực hiện trong thời gian {1}.',
     'The study covers {0} samples, run over {1}.',
@@ -46,10 +46,6 @@ const patternPairs: Array<[string, string]> = [
   ['Khảo sát gồm {0} mẫu.', 'The study covers {0} samples.'],
   ['Hiệu suất trung bình đạt {0} (n = {1}).', 'The average yield was {0} (n = {1}).'],
   ['Hiệu suất cao nhất là {0} % ở mẫu {1}.', 'The highest yield was {0} %, from sample {1}.'],
-  ['Hiệu suất thấp nhất là {0} % ở mẫu {1}.', 'The lowest yield was {0} %, from sample {1}.'],
-  ['Số mẫu chưa có hiệu suất: {0}.', 'Samples without a yield: {0}.'],
-  ['Số bước chưa hoàn thành: {0}.', 'Steps not done yet: {0}.'],
-  ['TB {0}', 'Avg {0}'],
   ['Đem mẫu đã có ở bước khác vào bước {#0}', 'Bring a sample from another step to step {#0}'],
   // History lines and server messages, whole sentences. Above the general patterns, which would translate only a part.
   ['Nhân bản quy trình {t0}', 'Duplicated procedure {t0}'],

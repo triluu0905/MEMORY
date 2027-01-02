@@ -145,7 +145,7 @@ export function articleHTML(list: Project[]): string {
       '<h2>Tài liệu tham khảo</h2><ol class="rp-rf" translate="no">' +
       refs.map((t: string) => '<li>' + esc(t) + '</li>').join('') +
       '</ol>';
-  return h + stepAppendix(list, false);
+  return h + stepAppendix(list);
 }
 
 /** What the writer concludes, as the last part of the results. */

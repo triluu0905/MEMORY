@@ -167,7 +167,6 @@ test('every app screen uses the shared page header', async () => {
     'src/workspace/project/project.ts': { phead: 1, h1: 1, header: 0 },
     'src/workspace/export/report.ts': { phead: 0, h1: 1, header: 0 },
     'src/workspace/export/report-article.ts': { phead: 0, h1: 1, header: 0 },
-    'src/workspace/export/report-business.ts': { phead: 0, h1: 1, header: 0 },
   };
   const found = {};
   const files = (await readdir(new URL('src/', root), { recursive: true }))

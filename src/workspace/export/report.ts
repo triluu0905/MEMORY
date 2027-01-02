@@ -19,7 +19,6 @@ import { head, headerNote, loadHeader } from './report-header';
 import { mainTable } from './report-results';
 import { styled, styleHTML, tplHTML } from './report-style';
 import { articleHTML } from './report-article';
-import { businessHTML } from './report-business';
 import { group, headFields, infoFields } from './report-fields';
 import { loadSpectra, measures } from './report-measures';
 import { equipmentOf, materialsOf, projectFields } from './report-project';
@@ -287,7 +286,6 @@ function reportHTML() {
   var list = xList();
   if (!list.length) return '<p>Chưa chọn dự án.</p>';
   if (XO.tpl === 'art') return styled(articleHTML(list) + footer(), XO.font, XO.size, 'art');
-  if (XO.tpl === 'biz') return styled(businessHTML(list) + footer(), XO.font, XO.size, 'biz');
   var root = list[0];
   var ns = 0,
     yl: number[] = [];
@@ -564,5 +562,4 @@ export {
   chemTable,
   nl,
   periodOf,
-  signature,
 };

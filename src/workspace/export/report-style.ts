@@ -8,7 +8,6 @@ const FONTS: [string, string][] = [
 const TEMPLATES: [string, string][] = [
   ['std', 'Tiêu chuẩn'],
   ['art', 'Bài báo khoa học'],
-  ['biz', 'Thống kê số liệu'],
 ];
 const SIZES: [string, string][] = [
   ['s', 'Nhỏ'],

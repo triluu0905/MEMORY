@@ -1,11 +1,11 @@
-/* Pieces the two report templates share: the facts of the chosen samples, the yield figure, the statistics table. */
+/* Pieces of the article template: the facts of the chosen samples, the yield figure, the statistics table. */
 import { codeOf, finalYield } from '../core/tree';
 import { esc, fmt } from '../core/util';
 import { coord, fixed } from '../../ui/number';
 import { sampleCond } from './report-results';
 import { resultStats, stats, trialResults } from '../../lib/report-stats';
 import { trialStepOf } from '../../lib/field-export';
-import { isPresent, trialProgress } from '../../lib/trial-progress';
+import { isPresent } from '../../lib/trial-progress';
 import { chartSVG, charts } from '../calc/chart-plot';
 import { nl } from './report';
 import { XO } from './report-state';
@@ -19,7 +19,6 @@ export const goalOf = (list: Project[]): string =>
     .filter((p) => p.purpose.trim())
     .map((p, i) => (i || p !== list[0] ? p.name + ': ' : '') + p.purpose.trim())
     .join('\n');
-export const pct = (n: number | null): string => (n == null ? '—' : fmt(n, 1) + ' %');
 export const meanSd = (s: { mean: number; sd: number | null }): string =>
   fmt(s.mean, 1) + (s.sd == null ? '' : ' ± ' + fmt(s.sd, 1)) + ' %';
 
@@ -33,7 +32,6 @@ export function facts(list: Project[]) {
     measured,
     ranked,
     yields: stats(measured.map((r) => r.y)),
-    steps: trialProgress(rows.map((r) => r.s)),
     // A project label says nothing when every sample comes from one project.
     many: list.filter((p) => p.samples.length).length > 1,
   };
@@ -90,14 +88,14 @@ export function pinnedNotes(list: Project[]): string {
   return rows.length ? '<h4>Ghi chú đã ghim</h4><ul class="rp-hl">' + rows.join('') + '</ul>' : '';
 }
 
-/** Columns from zero, with the average as a dashed line when `average` is on. Colors come from the template's CSS class on the figure. */
-export function yieldFigure(f: ReturnType<typeof facts>, average = false): string {
+/** Columns from zero. */
+export function yieldFigure(f: ReturnType<typeof facts>): string {
   const W = 700,
     H = 220,
     L = 40,
     B = 34,
     T = 14,
-    R = average ? 56 : 8;
+    R = 8;
   const top = Math.max(...f.measured.map((r) => r.y), 0) * 1.08 || 1;
   const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((s) => top / s <= 6) ?? top;
   const max = Math.ceil(top / step) * step;
@@ -122,13 +120,8 @@ export function yieldFigure(f: ReturnType<typeof facts>, average = false): strin
     if (i % every === 0)
       svg += `<text x="${coord(x)}" y="${H - B + 15}" text-anchor="middle">${esc(label(codes[i]))}</text>`;
   });
-  const mean = y(f.yields!.mean);
   return (
     `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hiệu suất theo mẫu">${svg}` +
-    (average
-      ? `<path class="rp-mean" d="M${L} ${coord(mean)}H${W - R}"/>` +
-        `<text x="${W - R + 5}" y="${coord(mean + 3.5)}">TB ${fmt(f.yields!.mean, 1)}</text>`
-      : '') +
     values +
     `<text x="${(L + W - R) / 2}" y="${H - 3}" text-anchor="middle">Mẫu</text>` +
     `<text transform="translate(9 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Hiệu suất (%)</text></svg>`
@@ -136,7 +129,7 @@ export function yieldFigure(f: ReturnType<typeof facts>, average = false): strin
 }
 
 /** A column of numbers keeps its decimals, so the digits line up. */
-export const dec = (n: number | null, d = 2): string => (n == null ? '—' : fixed(n, d));
+const dec = (n: number | null, d = 2): string => (n == null ? '—' : fixed(n, d));
 
 /** n, mean, SD, RSD and range of every kind of result. Empty when no result is a number. */
 export function statsTable(list: Project[]): string {

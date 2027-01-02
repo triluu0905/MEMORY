@@ -1,5 +1,4 @@
-/* Appendix of the two report templates, grouped by procedure step. Each step has one table with what was recorded
-   and, when there are photos, a second one with the photos of each sample. */
+/* Samples of the article template by procedure step: photos for its results, and the appendix with what was recorded. */
 import { codeOf } from '../core/tree';
 import { esc, fdate } from '../core/util';
 import { fieldLinesHtml, trialStepOf } from '../../lib/field-export';
@@ -134,8 +133,8 @@ export const stepPhotos = (
         .join('')
     : '';
 
-/** `photos` is off when the report shows them in its results. */
-export function stepAppendix(list: Project[], photos = true): string {
+/** What was recorded, one table for each step. The photos are in the results. */
+export function stepAppendix(list: Project[]): string {
   const all = groups(list);
   if (!XO.table || !all.length) return '';
   let h = '<h2 class="rp-ap">Phụ lục · Bảng thí nghiệm chi tiết</h2>';
@@ -145,10 +144,7 @@ export function stepAppendix(list: Project[], photos = true): string {
     const many = all.some((x) => x.p === g.p && x.process !== g.process);
     if (many && g.process && (before?.p !== g.p || before.process !== g.process))
       h += `<p class="rp-pr">${esc(g.process.name)}</p>`;
-    h +=
-      `<h4>${stepName(g)}</h4>` +
-      infoTable(g.p, g.index, g.title, g.entries) +
-      (photos && XO.img ? photoTable(g.entries) : '');
+    h += `<h4>${stepName(g)}</h4>` + infoTable(g.p, g.index, g.title, g.entries);
   });
   return h;
 }
