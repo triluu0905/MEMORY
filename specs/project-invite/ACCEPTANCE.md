@@ -1,6 +1,6 @@
 # Cách kiểm thử: mời người vào từng dự án
 
-Trạng thái: viết trước khi code (cổng 3), 2027-01-02, **chủ sản phẩm duyệt 2027-01-02** (người mời kiểu cũ chưa được cấp sửa thì thành chỉ xem). Chưa có code, chưa chạy ca nào. Bản mô tả: [PRODUCT.md](PRODUCT.md). Quyết định: D-95.
+Trạng thái: viết trước khi code (cổng 3), 2027-01-02, **chủ sản phẩm duyệt 2027-01-02** (người mời kiểu cũ chưa được cấp sửa thì thành chỉ xem). Đợt 2 (máy chủ) chạy ngày 2027-01-02: `tests/project-invite.mjs` ở nhánh `feature/project-invite`, cơ sở dữ liệu thử, chưa bấm tay trên trình duyệt. Đợt 3 (lời mời, link, gỡ, rời) chạy cùng ngày, cùng tệp kiểm, ca M1–M9. Các ca khác chưa chạy. Bản mô tả: [PRODUCT.md](PRODUCT.md). Quyết định: D-95.
 
 Cột `Đã chạy`: `[chưa]`, `Đạt` (ghi cách kiểm), `Hỏng`.
 
@@ -33,45 +33,45 @@ Cột `Đã chạy`: `[chưa]`, `Đạt` (ghi cách kiểm), `Hỏng`.
 
 | Ca | Làm | Kết quả đúng | Đã chạy |
 |---|---|---|---|
-| A1 | Bình, Chi tải dữ liệu | chỉ có `A`, `A1` và biểu đồ của chúng; không có `B`, biểu đồ rời, nhật ký, máy tính của An | [chưa] |
-| A2 | Bình gọi thẳng tệp của `B` | "không tìm thấy" | [chưa] |
-| A3 | Bình gọi lịch sử một mẫu của `B` | "không tìm thấy" hoặc rỗng, giống mã không tồn tại | [chưa] |
-| A4 | Bình xem danh sách người, thông báo, yêu cầu quyền | không có tên người hay tên dự án ngoài `A` | [chưa] |
-| A5 | Bình xuất dữ liệu | chỉ có phần được thấy | [chưa] |
-| A6 | Dũng, Em gọi `A` bằng địa chỉ và bằng giao diện máy chủ | "không tìm thấy" | [chưa] |
-| A7 | An chuyển `A1` ra khỏi `A` | lần tải sau Bình không còn thấy `A1`, tệp của nó cũng bị từ chối | [chưa] |
+| A1 | Bình, Chi tải dữ liệu | chỉ có `A`, `A1` và biểu đồ của chúng; không có `B`, biểu đồ rời, nhật ký, máy tính của An | Đạt (tự động) |
+| A2 | Bình gọi thẳng tệp của `B` | "không tìm thấy" | Đạt (tự động) |
+| A3 | Bình gọi lịch sử một mẫu của `B` | "không tìm thấy" hoặc rỗng, giống mã không tồn tại | Đạt (tự động): rỗng, giống mã không tồn tại |
+| A4 | Bình xem danh sách người, thông báo, yêu cầu quyền | không có tên người hay tên dự án ngoài `A` | Đạt (tự động): người, quyền, yêu cầu, thông báo |
+| A5 | Bình xuất dữ liệu | chỉ có phần được thấy | [chưa]: xuất chạy trên trình duyệt từ dữ liệu đã tải (A1 đạt) |
+| A6 | Dũng, Em gọi `A` bằng địa chỉ và bằng giao diện máy chủ | "không tìm thấy" | Đạt (tự động) ở máy chủ: trả "bị từ chối" (403), giống khi không tồn tại; địa chỉ trang chưa thử |
+| A7 | An chuyển `A1` ra khỏi `A` | lần tải sau Bình không còn thấy `A1`, tệp của nó cũng bị từ chối | Đạt (tự động) |
 
 ## Lưu (R1)
 
 | Ca | Làm | Kết quả đúng | Đã chạy |
 |---|---|---|---|
-| S1 | Bình sửa một mẫu trong `A` rồi lưu | lưu được; `B`, biểu đồ rời, nhật ký, máy tính của An giống hệt trước | [chưa] |
-| S2 | Bình gửi dữ liệu rỗng hoặc thiếu `A1` | dự án ngoài phạm vi không đổi; thiếu dự án con chỉ được xóa nếu Bình có quyền xóa nó | [chưa] |
-| S3 | Bình gửi kèm dự án `B` đã sửa, hoặc dùng mã của `B` cho dự án mới | cả lần lưu bị từ chối | [chưa] |
-| S4 | Bình xóa hoặc chuyển `A`, đổi mục đích, đổi người phụ trách | bị từ chối | [chưa] |
-| S5 | Chi (chỉ xem) lưu, tải tệp lên, xóa tệp | bị từ chối | [chưa] |
-| S6 | An sửa `B` và Bình sửa `A` cùng lúc; rồi cả hai cùng sửa `A` | lần đầu cả hai lưu được; lần sau người lưu sau nhận báo xung đột | [chưa] |
-| S7 | Bình tạo dự án con trong `A` | lưu được, Bình là chủ dự án con, An thấy và sửa được, Chi thấy | [chưa] |
-| S8 | Bình tải tệp lên trong `A` | tính vào dung lượng của An; đầy thì báo rõ | [chưa] |
+| S1 | Bình sửa một mẫu trong `A` rồi lưu | lưu được; `B`, biểu đồ rời, nhật ký, máy tính của An giống hệt trước | Đạt (tự động) |
+| S2 | Bình gửi dữ liệu rỗng hoặc thiếu `A1` | dự án ngoài phạm vi không đổi; thiếu dự án con chỉ được xóa nếu Bình có quyền xóa nó | Đạt (tự động): người sửa không xóa được dự án con của chủ |
+| S3 | Bình gửi kèm dự án `B` đã sửa, hoặc dùng mã của `B` cho dự án mới | cả lần lưu bị từ chối | Đạt (tự động) |
+| S4 | Bình xóa hoặc chuyển `A`, đổi mục đích, đổi người phụ trách | bị từ chối | Đạt (tự động) |
+| S5 | Chi (chỉ xem) lưu, tải tệp lên, xóa tệp | bị từ chối | Đạt (tự động) |
+| S6 | An sửa `B` và Bình sửa `A` cùng lúc; rồi cả hai cùng sửa `A` | lần đầu cả hai lưu được; lần sau người lưu sau nhận báo xung đột | Đạt (tự động) |
+| S7 | Bình tạo dự án con trong `A` | lưu được, Bình là chủ dự án con, An thấy và sửa được, Chi thấy | Đạt (tự động) |
+| S8 | Bình tải tệp lên trong `A` | tính vào dung lượng của An; đầy thì báo rõ | Đạt (tự động) |
 
-| S9 | Bình ghi mã tệp của `B`, hoặc mã mẫu của `B` (kể cả mẫu đã xóa), vào `A` rồi lưu | cả lần lưu bị từ chối; sau đó tệp và lịch sử của `B` vẫn không đọc được | [chưa] |
-| S10 | Bình tạo mẫu trùng mã với mẫu trong `B` | báo "mã đã dùng", không lưu | [chưa] |
+| S9 | Bình ghi mã tệp của `B`, hoặc mã mẫu của `B` (kể cả mẫu đã xóa), vào `A` rồi lưu | cả lần lưu bị từ chối; sau đó tệp và lịch sử của `B` vẫn không đọc được | Đạt (tự động) |
+| S10 | Bình tạo mẫu trùng mã với mẫu trong `B` | báo "mã đã dùng", không lưu | Đạt (tự động) |
 
-S9, S10 thêm sau khi duyệt (khi lập [TECH.md](TECH.md)), chờ duyệt cùng kế hoạch.
+S9, S10 thêm sau khi duyệt (khi lập [TECH.md](TECH.md)), duyệt cùng kế hoạch (`Làm đợt 1`).
 
 ## Mời, nhận, gỡ (R1)
 
 | Ca | Làm | Kết quả đúng | Đã chạy |
 |---|---|---|---|
-| M1 | An mời Bình bằng email, mức sửa; Chi bằng link, mức xem | vào đúng dự án, đúng mức | [chưa] |
-| M2 | Người khác email mở lời mời qua email | bị từ chối | [chưa] |
-| M3 | Mở lời mời, link quá 7 ngày, đã thu hồi, hoặc đã bị link mới thay | "hết hạn hoặc không hợp lệ" | [chưa] |
-| M4 | Người đang có mức sửa mở link mức xem, và ngược lại | mức đang có không đổi | [chưa] |
-| M5 | Bình gửi lời mời cho `A`, cho dự án con do Bình tạo | bị từ chối | [chưa] |
-| M6 | Mời theo dự án vào dự án của phòng lab | bị từ chối, giao diện không có nút | [chưa] |
-| M7 | An gỡ Bình khi Bình đang mở trang | lần tải, lưu, tải tệp kế tiếp bị từ chối; Bình rời phụ trách bước; dữ liệu đã nhập còn | [chưa] |
-| M8 | Chi bấm `Rời dự án` | như M7; An mời lại được | [chưa] |
-| M9 | An xóa `A` | lời mời, link, quyền mất hiệu lực | [chưa] |
+| M1 | An mời Bình bằng email, mức sửa; Chi bằng link, mức xem | vào đúng dự án, đúng mức | Đạt (tự động): thư vào hàng chờ gửi, chưa gửi thật |
+| M2 | Người khác email mở lời mời qua email | bị từ chối | Đạt (tự động) |
+| M3 | Mở lời mời, link quá 7 ngày, đã thu hồi, hoặc đã bị link mới thay | "hết hạn hoặc không hợp lệ" | Đạt (tự động): thêm cả gửi lại (liên kết cũ hết dùng) |
+| M4 | Người đang có mức sửa mở link mức xem, và ngược lại | mức đang có không đổi | Đạt (tự động) |
+| M5 | Bình gửi lời mời cho `A`, cho dự án con do Bình tạo | bị từ chối | Đạt (tự động) |
+| M6 | Mời theo dự án vào dự án của phòng lab | bị từ chối, giao diện không có nút | Đạt (tự động) ở máy chủ; phần "không có nút" chờ đợt 4 |
+| M7 | An gỡ Bình khi Bình đang mở trang | lần tải, lưu, tải tệp kế tiếp bị từ chối; Bình rời phụ trách bước; dữ liệu đã nhập còn | Đạt (tự động) ở máy chủ; thêm: lời mời đang chờ của người đó bị thu hồi; link chung còn mở thì họ vào lại được |
+| M8 | Chi bấm `Rời dự án` | như M7; An mời lại được | Đạt (tự động) ở máy chủ; nút `Rời dự án` chờ đợt 4 |
+| M9 | An xóa `A` | lời mời, link, quyền mất hiệu lực | Đạt (tự động): hoàn tác xóa dự án không làm lời mời, link sống lại |
 | M10 | Mời vào phòng lab sau khi tách khung mời | `tests/business-share-link.mjs` và `tests/business-access.mjs` vẫn đạt | [chưa] |
 
 ## Chuyển quyền người được mời kiểu cũ (R1)
