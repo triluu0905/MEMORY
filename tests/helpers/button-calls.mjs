@@ -1,14 +1,19 @@
 // Screens write button and field classes as calls into src/ui/button.ts and field.ts. The tests that read source code need the
 // markup, so put the class attribute back where each call is.
-const CALL = String.raw`(btnClass|xClass|iptClass|selClass|taClass)\(((?:[^()]|\([^()]*\))*)\)`;
+const CALL = String.raw`(btnClass|xClass|iptClass|selClass|taClass|noteClass)\(((?:[^()]|\([^()]*\))*)\)`;
 
 function attribute(name, args) {
   const words = args.includes('?')
     ? ''
     : (args.match(/'[\w -]*'/g) ?? []).map((w) => w.slice(1, -1)).join(' ');
-  const base = { btnClass: 'btn', xClass: 'x', iptClass: 'ipt', selClass: 'sel', taClass: 'ta' }[
-    name
-  ];
+  const base = {
+    btnClass: 'btn',
+    xClass: 'x',
+    iptClass: 'ipt',
+    selClass: 'sel',
+    taClass: 'ta',
+    noteClass: 'ta grow',
+  }[name];
   return `class="${[base, words].filter(Boolean).join(' ')}"`;
 }
 

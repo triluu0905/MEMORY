@@ -8,3 +8,6 @@ export const selClass = (hook = '') => 'class="' + join('sel', hook) + '"';
 /** For element.className. */
 export const taNames = (hook = '') => join('ta', hook);
 export const taClass = (hook = '') => 'class="' + taNames(hook) + '"';
+/** An optional note: one line while empty, grows with its text. Keep the placeholder short and put
+    the long guidance in title. Not for paste or code boxes, which keep a fixed height. */
+export const noteClass = (hook = '') => taClass(join('grow', hook));
