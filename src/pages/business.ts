@@ -137,7 +137,7 @@ async function load(): Promise<void> {
   }
   setDateFormat(org.dateFormat);
   const admin = org.role === 'admin';
-  const [members, invitations, slugRequests, shared] = admin
+  const [members, invitations, slugRequests, shared, me] = admin
     ? await Promise.all([
         request<{ members: Member[] }>(`/orgs/${slug}/members`),
         request<{
@@ -147,8 +147,9 @@ async function load(): Promise<void> {
           requests: Array<{ id: string; new_slug: string; status: string; reason: string | null }>;
         }>(`/orgs/${slug}/slug-change`),
         request<{ link: { role: string; expires_at: string } | null }>(`/orgs/${slug}/share-link`),
+        request<{ user: { id: string } }>('/me'),
       ])
-    : [null, null, null, null];
+    : [null, null, null, null, null];
   const teams = admin ? await labTeams(slug, org.workspaces, members!.members) : null;
   const openRequest = slugRequests?.requests.find(
     (item) => item.status === 'pending' || item.status === 'approved',
@@ -206,7 +207,7 @@ async function load(): Promise<void> {
             )
             .map(
               (m) =>
-                `<li><span class="who"><b>${esc(m.name)}</b><span>${esc(m.email)}</span>${teams!.teamless(m) ? `<span class="tag">${t('Chưa vào team nào')}</span>` : ''}</span><select ${selClass()} data-member="${m.user_id}" data-menu="1" aria-label="${t('Quyền')}">${roleOptions(m.role)}</select><button type="button" ${btnClass(['sm', 'icon', 'dg'])} data-remove="${m.user_id}" data-name="${esc(m.name)} · ${esc(m.email)}" aria-label="${t('Xóa thành viên')}" title="${t('Xóa thành viên')}">${iconSvg('trash', { hidden: true })}</button></li>`,
+                `<li><span class="who"><b>${esc(m.name)}</b><span>${esc(m.email)}</span>${teams!.teamless(m) ? `<span class="tag">${t('Chưa vào team nào')}</span>` : ''}</span><select ${selClass()} data-member="${m.user_id}" data-name="${esc(m.name)} · ${esc(m.email)}" data-was="${m.role}" data-menu="1" aria-label="${t('Quyền')}">${roleOptions(m.role)}</select><button type="button" ${btnClass(['sm', 'icon', 'dg'])} data-remove="${m.user_id}" data-name="${esc(m.name)} · ${esc(m.email)}" aria-label="${t('Xóa thành viên')}" title="${t('Xóa thành viên')}">${iconSvg('trash', { hidden: true })}</button></li>`,
             )
             .join('')}</ul>
       <h3>${t('Mời')}</h3><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" aria-label="Email" required><select ${selClass()} name="role" data-menu="1" aria-label="${t('Quyền')}">${roleOptions('member')}</select><button ${btnClass()}>${iconSvg('plus', { hidden: true })}${t('Tạo lời mời')}</button></form><p id="invite-result"></p>
@@ -343,6 +344,22 @@ async function load(): Promise<void> {
   });
   main.querySelectorAll<HTMLSelectElement>('[data-member]').forEach((select) =>
     select.addEventListener('change', async () => {
+      const self = select.dataset.member === me!.user.id;
+      const toAdmin = select.value === 'admin';
+      const effect = toAdmin
+        ? t('Người này sẽ thành admin: xóa được team và thành viên.')
+        : self
+          ? t('Bạn sẽ không còn quản lý được lab này.')
+          : t('Người này sẽ không còn quản lý được lab.');
+      const yes = await confirmAction({
+        title: t('Đổi quyền thành viên'),
+        message: `${select.dataset.name}. ${effect}`,
+        submit: t('Đổi quyền'),
+        cancel: t('Hủy'),
+        danger: toAdmin || self,
+      });
+      // Saying no reloads too, which puts the old role back in the box.
+      if (!yes) return void (await load().catch(fail));
       try {
         await request(
           `/orgs/${slug}/members/${select.dataset.member}`,
@@ -356,17 +373,24 @@ async function load(): Promise<void> {
     }),
   );
   act('[data-remove]', async (el) => {
+    const self = el.dataset.remove === me!.user.id;
     if (
       !(await confirmAction({
-        title: t('Xóa thành viên'),
-        message: `${t('Người sẽ bị xóa khỏi lab')}: ${el.dataset.name}`,
-        submit: t('Xóa'),
+        title: self ? t('Rời lab') : t('Xóa thành viên'),
+        message: self
+          ? t('Bạn đang xóa chính mình. Muốn vào lại lab thì cần lời mời mới.')
+          : `${t('Người sẽ bị xóa khỏi lab')}: ${el.dataset.name}`,
+        submit: self ? t('Rời lab') : t('Xóa'),
         cancel: t('Hủy'),
         danger: true,
       }))
     )
       return false;
     await request(`/orgs/${slug}/members/${el.dataset.remove}`, del());
+    if (!self) return;
+    // This page is closed to someone who has left, so go to their own page.
+    location.assign('/me');
+    return false;
   });
   act('[data-revoke]', (el) => request(`/orgs/${slug}/invitations/${el.dataset.revoke}`, del()));
   act('[data-cancel]', (el) => request(`/orgs/${slug}/slug-change/${el.dataset.cancel}`, del()));

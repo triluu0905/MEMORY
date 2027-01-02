@@ -5,7 +5,7 @@ import { btnClass, xClass } from '../../ui/button';
 import { pageHead } from '../../ui/page-head';
 import { go, href, route } from '../core/route';
 import { E, chartSVG, charts, findC } from './chart-plot';
-import { crumb, spaceName } from '../shell/topbar';
+import { crumb } from '../shell/topbar';
 import { PAL, TPL } from './chart-engine';
 import type { Chart } from './chart-types';
 import { all, codeOf, findP } from '../core/tree';
@@ -21,7 +21,7 @@ function vChart() {
   return ch ? vChartEd(ch) : vChartLib();
 }
 function vChartLib() {
-  crumb([spaceName(), 'Biểu đồ']);
+  crumb(['Biểu đồ']);
   var grp: string[] = [];
   Object.keys(TPL).forEach(function (k) {
     if (grp.indexOf(TPL[k].grp) < 0) grp.push(TPL[k].grp);

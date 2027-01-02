@@ -6,7 +6,7 @@ import { iptClass } from '../../ui/field';
 import { btnClass } from '../../ui/button';
 import { paCanEdit } from '../../access/project-access-ui';
 import { pageHead } from '../../ui/page-head';
-import { crumb, spaceName } from './topbar';
+import { crumb } from './topbar';
 import { S } from '../core/state';
 import { active, archived, codeOf, pathOf, walk } from '../core/tree';
 import { $, emptyBlock, esc, fdate } from '../core/util';
@@ -18,7 +18,7 @@ import type { Project } from '../../lib/workspace-types';
 var MOL =
   '<svg class="mol" viewBox="0 0 420 240" fill="none" stroke="#fff" stroke-width="1.5"><g><polygon points="250,40 285,60 285,100 250,120 215,100 215,60"/><polygon points="285,100 320,120 320,160 285,180 250,160 250,120"/><line x1="222" y1="64" x2="222" y2="96"/><line x1="292" y1="124" x2="313" y2="136"/><line x1="285" y1="60" x2="320" y2="40"/><line x1="320" y1="40" x2="355" y2="60"/><line x1="320" y1="40" x2="320" y2="6"/><line x1="326" y1="40" x2="326" y2="8"/><line x1="320" y1="160" x2="355" y2="180"/><line x1="355" y1="180" x2="390" y2="160"/><circle cx="355" cy="60" r="4" fill="#fff"/><circle cx="390" cy="160" r="4" fill="#fff"/><circle cx="215" cy="60" r="3"/></g><text x="355" y="76" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">OH</text><text x="395" y="176" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">CH₃</text></svg>';
 function vArchive() {
-  crumb([spaceName(), 'Lưu trữ']);
+  crumb(['Lưu trữ']);
   var q = (S.open.archQ || '').toLowerCase(),
     ar = archived();
   var list = ar.filter(function (p) {
@@ -220,7 +220,7 @@ function taskCard(title: string, sub: string, rows: any[], showWho: boolean, emp
   );
 }
 function vMenu() {
-  crumb([spaceName(), 'Tổng quan']);
+  crumb(['Tổng quan']);
   var ps = active();
   /* 80/20: the one thing a user does here is continue the latest unfinished trial. */
   var running = ps
