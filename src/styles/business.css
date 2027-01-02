@@ -68,3 +68,24 @@ main.pg .lab-empty {
   border-radius: 8px;
   text-align: center;
 }
+/* Import and export sit above the list, as plain side actions. */
+main.pg .chem-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+main.pg .chem-report {
+  margin-bottom: 10px;
+}
+/* Import errors read as one list, top to bottom, not as the two columns of the lists above. */
+main.pg > section .chem-report ul {
+  display: block;
+  margin: 4px 0 0;
+}
+main.pg > section .chem-report li {
+  display: list-item;
+  list-style: disc inside;
+  padding: 2px 0;
+  border: 0;
+}

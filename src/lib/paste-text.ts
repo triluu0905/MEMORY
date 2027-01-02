@@ -1,7 +1,8 @@
 // Clipboard text from Excel or Google Sheets as rows and cells (specs/paste-grid). Pure.
 
-/** Split clipboard text into rows and cells. Handles CRLF, quoted cells with tabs or line breaks, and a trailing line break. */
-export function parseGrid(text: string): string[][] {
+/** Split clipboard or CSV text into rows and cells. Handles CRLF, quoted cells with delimiters or line breaks, and a
+ *  trailing line break. */
+export function parseGrid(text: string, delimiter = '\t'): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
@@ -17,7 +18,7 @@ export function parseGrid(text: string): string[][] {
         } else quoted = false;
       } else cell += ch;
     } else if (ch === '"' && cell === '') quoted = true;
-    else if (ch === '\t') {
+    else if (ch === delimiter) {
       row.push(cell);
       cell = '';
     } else if (ch === '\n') {
