@@ -141,7 +141,7 @@ export const paVisible = (id: string) =>
 export const paWorkspaceHtml = () =>
   model
     ? workspacePageHtml(model, nodes(), filter)
-    : '<div class="view"><div class="empty"><h3>Đang tải workspace…</h3></div></div>';
+    : '<div class="view"><div class="empty"><h3>Đang tải team…</h3></div></div>';
 export const paBanner = (id: string) => (model ? readOnlyBannerHtml(model, nodes(), id) : '');
 export const paManageButton = (id: string) =>
   paManages(id)

@@ -48,13 +48,8 @@ html .xo input{margin-top:1.6px}
 @media (max-width:860px){.cset .sbody{grid-template-columns:1fr}.xscroll{padding:9.6px;max-height:none}.paper{padding:17.6px 14.4px!important}}
 
 @media (max-width:1280px){.mm{grid-template-columns:1fr}.mmR{display:grid;grid-template-columns:1fr 1fr}.tiles>div:last-child{margin-top:0}}
-@media (max-width:1100px){.charts,.cgrid,.cgrid2{grid-template-columns:1fr}.srch{width:192px}}
+@media (max-width:1100px){.charts,.cgrid,.cgrid2{grid-template-columns:1fr}}
 @media (max-width:860px){
- .srch{flex:1;width:auto}
- .srch kbd{display:none}
- .srch input{padding-right:11.2px}
- .sres{position:fixed;top:54px;left:11.2px;right:11.2px}
- .bell{width:30.4px;height:30.4px}
  .view{padding:12.8px;gap:12.8px}
  .hello{flex-direction:column;align-items:flex-start;padding:17.6px}
  .hello .meta{text-align:left}
@@ -71,7 +66,7 @@ html .xo input{margin-top:1.6px}
  .ptitle{font-size:calc(16.8px*var(--fs))}
  .hb .r{grid-template-columns:72px 1fr 36.8px}
 }
-@media (max-width:480px){.stats{grid-template-columns:1fr}.calc .row3{grid-template-columns:1fr}.npop{position:fixed;left:9.6px;right:9.6px;top:56px;width:auto}}
+@media (max-width:480px){.stats{grid-template-columns:1fr}.calc .row3{grid-template-columns:1fr}}
 .nv .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:860px) and (pointer:coarse){input,select,textarea,.srch input,.ipt,.qr input,.grid td input,.grid th .hdr{font-size:16px!important}}
 .xtx .ipt{width:100%}

@@ -25,7 +25,7 @@ Dự án ghi mục đích ở tab Tổng quan và có một hoặc nhiều chủ
 
 Trong phạm vi: mục đích dự án, nhiều chủ dự án, task = một bước được giao, hạn chót, ghi chú, trạng thái tự tính, khối Task ở Tổng quan.
 
-Ngoài phạm vi: task gom nhiều bước hoặc cả quy trình, nhắc việc và thông báo, trang "Việc của tôi" xuyên dự án, lịch sử sửa mục đích, task cấp thêm quyền.
+Ngoài phạm vi: task gom nhiều bước (giao cả quy trình từ D-94 chỉ ghi cùng người nhận vào từng bước, không tạo task gom), nhắc việc và thông báo, trang "Việc của tôi" xuyên dự án, lịch sử sửa mục đích, task cấp thêm quyền.
 
 ## Thay đổi dữ liệu
 
@@ -85,6 +85,14 @@ Trống: ▌3 Ly tâm       Chưa giao  Chưa có hạn Chưa bắt đầu 0/0  
 Lỗi:   ô sửa, ghi chú 1001/1000 ký tự → không lưu, bộ đếm đỏ, giữ nguyên chữ
 ```
 
+Từ D-94, chủ dự án chọn người ngay ở tab Quy trình; hạn và ghi chú sửa ở Tổng quan. Người khác chỉ đọc tên.
+
+```
+Quy trình A      Người phụ trách: [ Nhiều người ▾ ]
+  1 Nghiền ướt   [ An ▾ ]
+  2 Chỉnh pH     [ Bình ▾ ]
+```
+
 Tab Tổng quan, từ trên xuống: Mục đích, chủ dự án, khối Task, các khối cũ.
 
 ```
@@ -118,7 +126,7 @@ Dự án "Tách oleosome từ hạt điều", quy trình có 3 bước: Nghiền
 |---|---|---|
 | R1 | Mỗi bước của quy trình | Có đúng một task. Tạo bước thì có task chưa giao, xóa bước thì xóa task, đổi tên hoặc thứ tự bước không đổi task |
 | R2 | Task được giao | Người nhận gồm không hoặc nhiều người, không trùng nhau, mỗi người phải sửa được dự án |
-| R3 | Chọn người nhận | Danh sách chỉ hiện người sửa được dự án. Muốn giao cho người khác thì cấp quyền sửa trước |
+| R3 | Chọn người nhận | Chỉ chọn được người sửa được dự án. Người khác trong lab vẫn hiện tên nhưng không chọn được, kèm "cần cấp quyền sửa trước" (D-94) |
 | R4 | Nâng một người đã sửa được dự án lên chủ | Chủ mới có quyền ngang chủ cũ |
 | R5 | Hạ hoặc gỡ chủ cuối cùng | Từ chối, nêu lý do. Dự án luôn còn một chủ |
 | R6 | Chủ rời workspace, còn chủ khác | Dự án giữ nguyên. Hết chủ thì admin business tiếp quản (FR-PA-07) |
@@ -128,6 +136,7 @@ Dự án "Tách oleosome từ hạt điều", quy trình có 3 bước: Nghiền
 | R10 | Người bị thu quyền sửa dự án | Tự bị gỡ khỏi mọi task của dự án. Ghi vào Hoạt động |
 | R11 | Nhân bản quy trình | Tạo task mới cho mỗi bước theo Q3 |
 | R12 | Admin business | Có quyền như chủ dự án trên mọi dự án của business (theo Q1) |
+| R13 | Chọn người phụ trách cả quy trình (D-94) | Mọi bước nhận người đó, hạn và ghi chú giữ nguyên. Các bước đang khác nhau thì ô ghi "Nhiều người" và hỏi lại trước khi đổi. Bước mới nhận người chung nếu mọi bước giống nhau |
 
 ## Phụ lục: ca biên
 

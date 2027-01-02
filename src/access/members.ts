@@ -2,6 +2,7 @@ import { showDate } from '../ui/date';
 import { iconSvg } from '../ui/icon';
 import { selClass } from '../ui/field';
 import { btnClass } from '../ui/button';
+import { bindCopy, copyButton } from '../ui/copy-button';
 import { pageHead } from '../ui/page-head';
 import { ApiError, json, request } from '../lib/api';
 import { auth } from '../lib/auth';
@@ -66,7 +67,7 @@ export async function mountMembers(host: HTMLElement, id: string, user: string):
 async function load(): Promise<void> {
   workspaces = (await request<{ workspaces: Workspace[] }>('/workspaces')).workspaces;
   workspaceId = workspaceId || workspaces[0]?.id || null;
-  if (!workspaceId) throw new Error(t('Không tìm thấy workspace'));
+  if (!workspaceId) throw new Error(t('Không tìm thấy team'));
   const [membersResult, activitiesResult, invitationsResult, shareResult] = await Promise.all([
     request<{ members: Member[]; role: string }>(`/workspaces/${workspaceId}/members`),
     request<{
@@ -101,13 +102,14 @@ async function load(): Promise<void> {
   const canManage = membersResult.role === 'owner';
   const solo = membersResult.members.length < 2 && !invitationsResult.invitations.length;
   const head = pageHead(
-    t('Thành viên'),
+    t('Thành viên không gian cá nhân'),
     `${esc(current.name)} · ${t('Quyền của bạn')}: <b>${roleLabel(current.role)}</b>`,
     embedded ? '' : `<a href="${appUrl(workspaceId)}">${t('← Quay lại')}</a>`,
   );
   main.innerHTML = `${embedded ? '<div class="mbr">' : ''}${head}
-    ${workspaces.length > 1 ? `<section><h2>${t('Không gian làm việc')}</h2><select id="workspace" ${selClass()} data-menu="1" aria-label="${t('Không gian làm việc')}">${workspaces.map((item) => `<option value="${item.id}" ${item.id === workspaceId ? 'selected' : ''}>${esc(item.name)} (${roleLabel(item.role)})</option>`).join('')}</select></section>` : ''}
-    ${canManage ? `<section><h2>${t('Mời thành viên')}</h2><p class="hint">${solo ? t('Bạn đang làm một mình. Nhập email đồng nghiệp để mời cùng làm việc. Họ phải đồng ý trước khi vào workspace.') : t('Nhập email người bạn muốn thêm. Họ sẽ nhận thư mời và phải đồng ý trước khi vào workspace.')}</p><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" required aria-label="Email"><select name="role" data-menu="1" aria-label="${t('Quyền')}"><option value="editor">${t('Có thể sửa')}</option><option value="viewer">${t('Chỉ xem')}</option></select><label class="chk"><input name="notify" type="checkbox" checked><span>${t('Gửi thư thông báo')}</span></label><textarea name="message" maxlength="500" rows="2" placeholder="${t('Lời nhắn (tùy chọn)')}" aria-label="${t('Lời nhắn')}"></textarea><button ${btnClass(['pri'])}>${t('Gửi lời mời')}</button></form><p id="invite-result" role="status"></p></section>` : ''}
+    <p class="hint">${t('Người ở đây vào không gian cá nhân, không vào phòng lab. Muốn thêm vào lab, mở trang lab rồi chọn Thành viên.')}</p>
+    ${workspaces.length > 1 ? `<section><h2>${t('Nơi làm việc')}</h2><select id="workspace" ${selClass()} data-menu="1" aria-label="${t('Nơi làm việc')}">${workspaces.map((item) => `<option value="${item.id}" ${item.id === workspaceId ? 'selected' : ''}>${esc(item.name)} (${roleLabel(item.role)})</option>`).join('')}</select></section>` : ''}
+    ${canManage ? `<section><h2>${t('Mời thành viên')}</h2><p class="hint">${solo ? t('Bạn đang làm một mình. Nhập email đồng nghiệp để mời cùng làm việc. Họ phải đồng ý trước khi tham gia.') : t('Nhập email người bạn muốn thêm. Họ sẽ nhận thư mời và phải đồng ý trước khi tham gia.')}</p><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" required aria-label="Email"><select name="role" data-menu="1" aria-label="${t('Quyền')}"><option value="editor">${t('Có thể sửa')}</option><option value="viewer">${t('Chỉ xem')}</option></select><label class="chk"><input name="notify" type="checkbox" checked><span>${t('Gửi thư thông báo')}</span></label><textarea name="message" maxlength="500" rows="2" placeholder="${t('Lời nhắn (tùy chọn)')}" aria-label="${t('Lời nhắn')}"></textarea><button ${btnClass(['pri'])}>${t('Gửi lời mời')}</button></form><p id="invite-result" role="status"></p></section>` : ''}
     ${canManage ? `<section><h2>${t('Link mời chung')}</h2><p class="hint">${t('Ai có link và đã đăng nhập đều vào được, không cần email. Link hết hạn sau 7 ngày. Tạo link mới sẽ vô hiệu link cũ.')}</p><form id="share"><select name="role" data-menu="1" aria-label="${t('Quyền')}"><option value="viewer" ${shareResult.link?.role !== 'editor' ? 'selected' : ''}>${t('Chỉ xem')}</option><option value="editor" ${shareResult.link?.role === 'editor' ? 'selected' : ''}>${t('Có thể sửa')}</option></select><button ${btnClass(['pri'])}>${shareResult.link ? t('Tạo link mới') : t('Tạo link')}</button>${shareResult.link ? `<button ${btnClass(['pri'])} type="button" id="share-revoke">${t('Thu hồi')}</button>` : ''}</form><p id="share-result" role="status">${shareResult.link ? `${t('Đang có link, quyền')} ${roleLabel(shareResult.link.role)}, ${t('hết hạn')} ${showDate(shareResult.link.expires_at)}. ${t('Link chỉ hiện lúc tạo, hãy tạo link mới nếu cần sao chép lại.')}` : ''}</p></section>` : ''}
     ${solo ? '' : `<section><h2>${t('Đã tham gia')}</h2><ul>${membersResult.members.map((member) => `<li><span class="who"><i class="av">${esc(initials(member.name || member.email))}</i><span><b>${esc(member.name)}</b> · ${esc(member.email)}<small>${t('Tham gia')} ${showDate(member.joined_at)}</small></span></span><span class="row-actions"><span class="tag">${roleLabel(member.role)}</span>${canManage && member.role !== 'owner' ? `<button ${btnClass(['sm', 'icon'])} data-remove="${member.user_id}" title="${t('Xóa thành viên')}" aria-label="${t('Xóa thành viên')}">${iconSvg('trash', { hidden: true })}</button>` : ''}</span></li>`).join('')}</ul></section>`}
     ${canManage && invitationsResult.invitations.length ? `<section><h2>${t('Đang chờ')}</h2><ul>${invitationsResult.invitations.map((invite) => `<li><span class="who"><i class="av">${esc(initials(invite.email))}</i><span>${esc(invite.email)}<small>${invite.last_mail_at ? `${t('Đã gửi thư')} ${showDate(invite.last_mail_at)} · ` : ''}${t('Hết hạn')} ${showDate(invite.expires_at)}</small></span></span><span class="row-actions"><span class="tag">${roleLabel(invite.role)}</span><button ${btnClass()} data-resend="${esc(invite.id)}">${t('Gửi lại')}</button><button ${btnClass()} data-revoke="${esc(invite.id)}">${t('Thu hồi')}</button></span></li>`).join('')}</ul></section>` : ''}
@@ -124,11 +126,8 @@ async function load(): Promise<void> {
   ) => {
     const link = `${location.origin}/me?invite=${encodeURIComponent(result.token)}`;
     const output = main.querySelector<HTMLElement>('#invite-result')!;
-    output.innerHTML = `${result.mailed ? `${t('Đã gửi thư mời tới')} ${esc(email)}.` : `${t('Chưa gửi thư.')}`} ${t('Liên kết mời, hết hạn sau')} ${result.expiresInDays} ${t('ngày')}: <button ${btnClass()} id="copy">${t('Sao chép')}</button>`;
-    main.querySelector<HTMLButtonElement>('#copy')!.onclick = async () => {
-      await navigator.clipboard.writeText(link);
-      main.querySelector<HTMLButtonElement>('#copy')!.textContent = t('Đã sao chép');
-    };
+    output.innerHTML = `${result.mailed ? `${t('Đã gửi thư mời tới')} ${esc(email)}.` : `${t('Chưa gửi thư.')}`} ${t('Liên kết mời, hết hạn sau')} ${result.expiresInDays} ${t('ngày')}: ${copyButton('copy')}`;
+    bindCopy(main.querySelector<HTMLButtonElement>('#copy')!, link);
   };
   main.querySelector<HTMLFormElement>('#invite')?.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -160,12 +159,8 @@ async function load(): Promise<void> {
       );
       await load();
       const output = main.querySelector<HTMLElement>('#share-result')!;
-      output.innerHTML = `${t('Link mời, hết hạn sau')} ${result.expiresInDays} ${t('ngày')}: <button ${btnClass()} id="share-copy">${t('Sao chép')}</button>`;
-      const copy = main.querySelector<HTMLButtonElement>('#share-copy')!;
-      copy.onclick = async () => {
-        await navigator.clipboard.writeText(result.link);
-        copy.textContent = t('Đã sao chép');
-      };
+      output.innerHTML = `${t('Link mời, hết hạn sau')} ${result.expiresInDays} ${t('ngày')}: ${copyButton('share-copy')}`;
+      bindCopy(main.querySelector<HTMLButtonElement>('#share-copy')!, result.link);
     } catch (error) {
       notice(main, error instanceof ApiError ? error.message : String(error), true);
     }
@@ -231,7 +226,7 @@ async function load(): Promise<void> {
         if (
           !(await confirmAction({
             title: translateText('Xóa thành viên'),
-            message: translateText('Xóa thành viên này khỏi workspace?'),
+            message: translateText('Người này sẽ không xem được các dự án ở đây nữa.'),
             submit: translateText('Xóa'),
             cancel: translateText('Hủy'),
             danger: true,

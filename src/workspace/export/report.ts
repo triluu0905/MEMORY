@@ -11,7 +11,7 @@ import { $, esc, fdate, fmt, num, today } from '../core/util';
 import { S } from '../core/state';
 import { chartSVG, charts } from '../calc/chart-plot';
 import { loadPeople } from '../project/process';
-import { crumb } from '../shell/topbar';
+import { crumb, spaceName } from '../shell/topbar';
 import BASE_CSS from '../../styles/report.css?raw';
 import TPL_CSS from '../../styles/report-templates.css?raw';
 import { reportHeadBlock } from '../../lib/lab-catalog';
@@ -396,7 +396,7 @@ function reportHTML() {
   return styled(h + footer(), XO.font, XO.size);
 }
 function vExport() {
-  crumb(['Không gian làm việc', 'Xuất dữ liệu']);
+  crumb([spaceName(), 'Xuất dữ liệu']);
   // Names of the people in charge of the steps.
   loadPeople();
   var ps = all();

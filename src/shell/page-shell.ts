@@ -1,8 +1,12 @@
-import { iconSvg } from '../ui/icon';
 import { ICON_SPRITE } from './icons';
 import { auth } from '../lib/auth';
 import { SIDEBAR } from './sidebar-html';
-import { bindPageSidebar, showUser } from './page-sidebar';
+import { bindPageSidebar, openWorkspace, readWorkspace, showUser } from './page-sidebar';
+import { bindTopbar, OPEN_SAMPLE, topbarHtml } from './topbar';
+import { installProjectAccess } from '../access/project-access-ui';
+import { request } from '../lib/api';
+import { locale } from '../lib/i18n';
+import type { Project } from '../lib/workspace-types';
 import { workspaceBase } from '../lib/urls';
 import { pointViews, renderBusinessNav } from './business-nav';
 import { bindSidebarToggle } from './sidebar-toggle';
@@ -16,16 +20,43 @@ import { mountVerifyBanner } from './verify-banner';
 const PAGE_SHELL = `<div class="app">
 ${SIDEBAR} <div class="sidescrim" id="sidescrim"></div>
  <div class="main">
-  <header class="top">
-   <button class="burger" id="burger" aria-label="Ẩn/hiện menu" aria-expanded="true">${iconSvg('menu')}</button>
-   <div class="crumb" id="crumb"></div>
-   <span class="sp"></span>
-   <button class="bell" id="themeBtn" type="button" aria-label="Chuyển sang giao diện tối" title="Chuyển sang giao diện tối" aria-pressed="false">${iconSvg('moon')}</button>
-   <div class="uname"><svg viewBox="0 0 24 24"><use href="#i-user"/></svg><span id="topName"></span></div>
-  </header>
+  ${topbarHtml()}
   <main id="view" class="pg">Đang tải…</main>
  </div>
 </div>`;
+
+/** Search and bell of the shared top bar, fed with the same workspace the sidebar lists. */
+async function bindPageTopbar(): Promise<void> {
+  const [user, loaded] = await Promise.all([auth.restore(), readWorkspace()]);
+  if (!user || !loaded) return;
+  const projects = () => (loaded.data?.projects ?? []) as unknown as Project[];
+  const project = (id: string) => openWorkspace('/projects/' + encodeURIComponent(id));
+  const bar = bindTopbar({
+    projects,
+    workspaceId: () => loaded.workspaceId,
+    open: (id, sampleId) => {
+      if (sampleId) sessionStorage.setItem(OPEN_SAMPLE, JSON.stringify({ p: id, sid: sampleId }));
+      project(id);
+    },
+  });
+  bar.renderBell();
+  installProjectAccess({
+    projects,
+    workspaceId: () => loaded.workspaceId,
+    wsRole: () => loaded.role,
+    me: () => user.id,
+    go: (_view, id) => {
+      if (id) project(id);
+    },
+    toast: bar.say,
+    // The bell opens no dialog; dialogs belong to the workspace screen.
+    openDlg: () => undefined,
+    closeDlg: () => undefined,
+    rerender: bar.renderBell,
+    locale,
+    people: () => request('/workspace-people' + loaded.query),
+  });
+}
 
 /** Mount the shell and return the content area. Page scripts keep finding it with `querySelector('main')`. */
 export function mountPageShell(): HTMLElement {
@@ -41,6 +72,10 @@ export function mountPageShell(): HTMLElement {
   applyBackground();
   applyCardStyle();
   void bindPageSidebar();
+  void bindPageTopbar().catch(() => undefined);
+  document.getElementById('avBtn')!.addEventListener('click', () => {
+    document.getElementById('npop')!.classList.remove('on');
+  });
   void auth
     .restore()
     .then((user) => {

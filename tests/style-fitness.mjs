@@ -262,7 +262,7 @@ const BARE_FIELDS = {
   'src/pages/business.ts': 4,
   'src/pages/create-business.ts': 2,
   'src/pages/settings-page.ts': 4,
-  'src/shell/app-shell.ts': 1,
+  'src/shell/topbar.ts': 1,
   'src/shell/background-panel.ts': 2,
   'src/ui/select-menu.ts': 1,
   'src/workspace/calc/calc-panels.ts': 12,
@@ -359,6 +359,7 @@ test('card headers come from src/ui/card-head.ts', async () => {
 // a new button names its class, so a bare one cannot appear with the browser's or a page's default look.
 const BARE_BUTTONS = {
   'src/shell/sidebar-html.ts': 2,
+  'src/shell/tree-rows.ts': 1,
   'src/workspace/analysis/analysis-view.ts': 1,
   'src/workspace/calc/calc-panels.ts': 1,
   'src/workspace/project/cells.ts': 2,
@@ -366,7 +367,6 @@ const BARE_BUTTONS = {
   'src/workspace/project/process-view.ts': 1,
   'src/workspace/project/project.ts': 1,
   'src/workspace/project/sample-view.ts': 1,
-  'src/workspace/shell/sidebar.ts': 1,
 };
 test('every new button names its look', async () => {
   const files = (await readdir(new URL('src/', root), { recursive: true }))
@@ -400,6 +400,10 @@ test('the sidebar is written once, and both shells use it', async () => {
     const copies = (await read(file)).match(/<aside\b[^>]*\bclass="(?:[^"]*\s)?side(?:\s[^"]*)?"/g);
     for (const _ of copies ?? []) found.push(file);
   }
+  const bars = [];
+  for (const file of files.sort())
+    if (/<header class="top">/.test(await read(file))) bars.push(file);
+  assert.deepEqual(bars, ['src/shell/topbar.ts'], 'a second top bar: use topbarHtml()');
   assert.deepEqual(
     found,
     ['src/shell/sidebar-html.ts'],
@@ -410,6 +414,11 @@ test('the sidebar is written once, and both shells use it', async () => {
       await read(`src/shell/${shell}.ts`),
       /\$\{SIDEBAR\}/,
       `${shell}.ts must use SIDEBAR`,
+    );
+    assert.match(
+      await read(`src/shell/${shell}.ts`),
+      /\$\{topbarHtml\(/,
+      `${shell}.ts must use the shared top bar (src/shell/topbar.ts)`,
     );
   }
 });
@@ -443,11 +452,19 @@ const RAW_FONT_SIZE_DEBT = {
 test('every text size on screen follows the text size setting', async () => {
   // Pages without the setting, and the report, which keeps its size.
   const fixed = new Set(['auth-card.css', 'policy.css', 'report.css', 'report-templates.css', 'report-print.css']);
-  for (const file of (await readdir(new URL('src/styles/', root))).filter((f) => f.endsWith('.css') && !fixed.has(f))) {
-    for (const [size] of (await read(`src/styles/${file}`)).matchAll(/(?:font-size|font|--tb-\w+|--t-\w+|--fs-ctl):[^;}]*?\dpx[^;}]*/g)) {
+  for (const file of (await readdir(new URL('src/styles/', root))).filter(
+    (f) => f.endsWith('.css') && !fixed.has(f),
+  )) {
+    for (const [size] of (await read(`src/styles/${file}`)).matchAll(
+      /(?:font-size|font|--tb-\w+|--t-\w+|--fs-ctl):[^;}]*?\dpx[^;}]*/g,
+    )) {
       // Touch screens need 16px fields to stop the phone from zooming in; the bare page has one display heading.
       if (/^font-size:(16px|clamp\(32px)/.test(size)) continue;
-      assert.match(size, /var\(--fs/, `${file}: "${size}" must be multiplied by var(--fs), or var(--fs-sm) up to 9.6px`);
+      assert.match(
+        size,
+        /var\(--fs/,
+        `${file}: "${size}" must be multiplied by var(--fs), or var(--fs-sm) up to 9.6px`,
+      );
     }
   }
 });

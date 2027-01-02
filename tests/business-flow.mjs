@@ -93,7 +93,7 @@ test('business flow', async () => {
     assert.equal((await call('/api/org-invitations/accept', 'POST', { token: inviteBob.data.token }, bob.cookie)).status, 404);
     const bobView = await call(`/api/orgs/${one}`, 'GET', undefined, bob.cookie);
     assert.equal(bobView.data.role, 'member');
-    assert.equal(bobView.data.workspaces.length, 0);
+    assert.deepEqual(bobView.data.workspaces.map(w => w.role), ['editor']); // D-93: the lab's only team
     assert.equal((await call(`/api/orgs/${one}/members`, 'GET', undefined, bob.cookie)).status, 403);
     assert.equal((await call(`/api/orgs/${one}/slug-change`, 'POST', { slug: uno }, bob.cookie)).status, 403);
 

@@ -12,7 +12,7 @@ import {
 } from '../lib/urls';
 import { mountAppShell } from '../shell/app-shell';
 import { renderBusinessNav } from '../shell/business-nav';
-import { SIDEBAR_ACTION } from '../shell/sidebar-html';
+import { SIDEBAR_ACTION, type SidebarAction } from '../shell/sidebar-html';
 
 declare global {
   interface Window {
@@ -54,8 +54,8 @@ function showInviteCard(info: InviteInfo | null): Promise<'join' | 'declined' | 
     };
     if (!info) {
       p(t('Lời mời không dùng được'), true);
-      p(t('Lời mời đã hết hạn, bị thu hồi hoặc đã được dùng. Hãy nhờ chủ workspace gửi lại.'));
-      button(t('Về workspace của tôi'), () => location.replace('/me'));
+      p(t('Lời mời đã hết hạn, bị thu hồi hoặc đã được dùng. Hãy nhờ người mời gửi lại.'));
+      button(t('Về trang của tôi'), () => location.replace('/me'));
       resolve('stay');
     } else if (!info.emailMatches) {
       p(t('Sai tài khoản'), true);
@@ -71,12 +71,12 @@ function showInviteCard(info: InviteInfo | null): Promise<'join' | 'declined' | 
             ),
           );
       });
-      button(t('Về workspace của tôi'), () => location.replace('/me'));
+      button(t('Về trang của tôi'), () => location.replace('/me'));
       resolve('stay');
     } else {
-      p(t('Lời mời tham gia workspace'), true);
+      p(t('Lời mời cùng làm việc'), true);
       p(
-        `${info.inviterName || info.ownerName} ${t('mời bạn vào workspace của')} ${info.ownerName} ${t('với quyền')} ${t(info.role === 'editor' ? 'Có thể sửa' : 'Chỉ xem')}.`,
+        `${info.inviterName || info.ownerName} ${t('mời bạn cùng làm các dự án cá nhân của')} ${info.ownerName} ${t('với quyền')} ${t(info.role === 'editor' ? 'Có thể sửa' : 'Chỉ xem')}.`,
       );
       button(t('Tham gia'), () => {
         card.remove();
@@ -174,14 +174,30 @@ async function boot(): Promise<void> {
     const loadUi = import.meta.glob('../workspace/entry.ts')['../workspace/entry.ts'];
     if (!loadUi) throw new Error('Workspace renderer missing');
     await loadUi();
-    // "Dự án mới" and "Trợ giúp" clicked on another page's sidebar finish here.
-    const action = sessionStorage.getItem(SIDEBAR_ACTION);
-    if (action) {
+    // Actions picked in another page's sidebar finish here.
+    const picked = sessionStorage.getItem(SIDEBAR_ACTION);
+    if (picked) {
       sessionStorage.removeItem(SIDEBAR_ACTION);
-      document.querySelector<HTMLElement>(`#side [data-act="${action}"]`)?.click();
+      runSidebarAction(JSON.parse(picked) as SidebarAction);
     }
   } catch (error) {
     fail(error);
   }
+}
+/** A project action has no button of its own here, so one stands in for the menu item that was picked. */
+function runSidebarAction({ act, pid }: SidebarAction): void {
+  if (!pid) {
+    document.querySelector<HTMLElement>(`#side [data-act="${CSS.escape(act)}"]`)?.click();
+    return;
+  }
+  // The name field is in the sidebar, which starts closed on a phone.
+  if (act === 'renameTree' && matchMedia('(max-width: 860px)').matches)
+    for (const id of ['side', 'sidescrim']) document.getElementById(id)?.classList.add('on');
+  const button = document.createElement('button');
+  button.dataset.act = act;
+  button.dataset.pid = pid;
+  document.body.append(button);
+  button.click();
+  button.remove();
 }
 void boot();

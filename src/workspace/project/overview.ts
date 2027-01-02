@@ -1,4 +1,5 @@
 import { cardHead } from '../../ui/card-head';
+import { tabsBar } from '../../ui/tabs';
 import { showDate } from '../../ui/date';
 import { feedList } from '../../ui/activity-feed';
 import { iconSvg } from '../../ui/icon';
@@ -109,37 +110,25 @@ function ovBtn() {
   );
 }
 function ptabsBar(p: Project, tab: string) {
+  var counts: Record<string, number> = {
+    process: p.processes.length,
+    output: outRows(p).length,
+  };
   return (
-    '<div class="ptabrow"><nav class="ptabs" role="tablist" aria-label="Các phần của dự án">' +
-    PTABS.map(function (t) {
-      var on = t[0] === tab;
-      return (
-        '<a role="tab" aria-selected="' +
-        on +
-        '" class="ptab' +
-        (on ? ' on' : '') +
-        '" title="' +
-        t[3] +
-        '" href="' +
-        esc(href('project', p.id, t[0])) +
-        '">' +
-        iconSvg(t[2]) +
-        '<span class="pl"><b>' +
-        t[1] +
-        '</b><small>' +
-        t[3] +
-        '</small></span>' +
-        (t[0] === 'process'
-          ? '<span class="cnt">' + p.processes.length + '</span>'
-          : t[0] === 'flows'
-            ? '<span class="cnt">' + p.flows.length + '</span>'
-            : t[0] === 'output'
-              ? '<span class="cnt">' + outRows(p).length + '</span>'
-              : '') +
-        '</a>'
-      );
-    }).join('') +
-    '</nav>' +
+    '<div class="ptabrow">' +
+    tabsBar(
+      'Các phần của dự án',
+      PTABS.map(function (t) {
+        return {
+          href: esc(href('project', p.id, t[0])),
+          icon: t[2],
+          text: t[1],
+          hint: t[3],
+          on: t[0] === tab,
+          count: counts[t[0]],
+        };
+      }),
+    ) +
     (tab === 'overview' ? ovBtn() : '') +
     '</div>'
   );
