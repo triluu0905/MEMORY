@@ -505,10 +505,11 @@ export function storedLanguage(): Language {
   return (stored ?? document.documentElement.lang) === 'en' ? 'en' : 'vi';
 }
 
-export function setLanguage(language: Language): void {
+/** `remember: false` shows a language without making it this browser's choice. */
+export function setLanguage(language: Language, remember = true): void {
   currentLanguage = language === 'en' ? 'en' : 'vi';
   try {
-    localStorage.setItem(STORAGE_KEY, currentLanguage);
+    if (remember) localStorage.setItem(STORAGE_KEY, currentLanguage);
   } catch {
     /* storage may be blocked */
   }

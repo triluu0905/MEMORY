@@ -1,6 +1,12 @@
 import '../styles/landing.css';
 import '../lib/auth-language';
 import { auth } from '../lib/auth';
+import { language, setLanguage } from '../lib/i18n';
+
+// Going on to sign up or sign in keeps the language being read: those pages are written in Vietnamese.
+document
+  .querySelectorAll('a[href="login.html"],a[href="signup.html"]')
+  .forEach((link) => link.addEventListener('click', () => setLanguage(language())));
 void auth
   .restore()
   .then((user) => {
