@@ -38,12 +38,14 @@ async function register({ req, res, deps }: PublicCtx): Promise<void> {
   // The display name is the username. Without a username (older clients) the sent name is kept.
   const name = username ?? String(input.name || '').trim();
   if (!EMAIL_RE.test(email) || !name || pass.length < 12 || pass.length > 256) return send(res, 400, { error: 'Name, email and password of at least 12 characters required' });
+  // The language the sign-up page was shown in; older clients do not send it.
+  const language = input.language === 'en' ? 'en' : 'vi';
   const id = randomUUID(), stored = await hashPassword(pass);
-  const created = await deps.repos.users.create({ id, email, username, name, salt: stored.salt, hash: stored.hash, algo: stored.algo });
+  const created = await deps.repos.users.create({ id, email, username, name, language, salt: stored.salt, hash: stored.hash, algo: stored.algo });
   if (created === 'duplicate') return send(res, 409, { error: 'Email already registered' });
   if (created === 'duplicate_username') return send(res, 409, { error: 'Tên đăng nhập đã được sử dụng.' });
   await issueAndSendVerification(deps, id, 0);
-  return startSession(req, res, deps, { id, email, name, lab: '', language: 'vi', emailVerified: false }, true);
+  return startSession(req, res, deps, { id, email, name, lab: '', language, emailVerified: false }, true);
 }
 
 async function login({ req, res, deps }: PublicCtx): Promise<void> {

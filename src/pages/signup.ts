@@ -1,4 +1,5 @@
 import '../lib/auth-language';
+import { language } from '../lib/i18n';
 import { safeNext } from '../lib/next';
 import { auth } from '../lib/auth';
 import { initPasswordToggle } from '../lib/pw-toggle';
@@ -113,7 +114,7 @@ document.getElementById('f')!.addEventListener('submit', async (event) => {
   const button = document.querySelector<HTMLButtonElement>('#f button[type="submit"]');
   if (button) button.disabled = true;
   try {
-    await auth.register({ name: username, email, username, pass });
+    await auth.register({ name: username, email, username, pass, language: language() });
     location.href = safeNext(new URLSearchParams(location.search).get('next'));
   } catch (error) {
     message(error instanceof ApiError ? error.message : 'Đăng ký thất bại.');

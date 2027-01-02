@@ -10,7 +10,7 @@ function withVerified(row: UserRow | undefined): UserRow | null { return row ? {
 
 export type UserRow = Account & { password_salt: string; password_hash: string; password_algo: string };
 
-type NewUser = { id: string; email: string; username: string | null; name: string; salt: string; hash: string; algo: string };
+type NewUser = { id: string; email: string; username: string | null; name: string; language: 'vi' | 'en'; salt: string; hash: string; algo: string };
 export type VerificationIssue = 'created' | 'too_soon' | 'already_verified';
 
 /** One signed-in device. `createdAt` and `lastSeenAt` are null for a session from before they were recorded. */
@@ -60,7 +60,7 @@ export class PgUserRepository implements UserRepository {
   }
   async create(user: NewUser): Promise<'created' | 'duplicate' | 'duplicate_username'> {
     try {
-      await this.pool.query('INSERT INTO users(id,email,username,name,password_salt,password_hash,password_algo) VALUES($1,$2,$3,$4,$5,$6,$7)', [user.id, user.email, user.username, user.name, user.salt, user.hash, user.algo]);
+      await this.pool.query('INSERT INTO users(id,email,username,name,language,password_salt,password_hash,password_algo) VALUES($1,$2,$3,$4,$5,$6,$7,$8)', [user.id, user.email, user.username, user.name, user.language, user.salt, user.hash, user.algo]);
       return 'created';
     } catch (error) {
       if (isUnique(error)) return (error as { constraint?: string }).constraint === 'users_username_lower_idx' ? 'duplicate_username' : 'duplicate';

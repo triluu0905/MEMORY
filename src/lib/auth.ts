@@ -31,6 +31,7 @@ export const auth = {
     email: string;
     username?: string;
     pass: string;
+    language: 'vi' | 'en';
   }): Promise<Account> {
     const result = await request<{ user: Account }>(
       '/register',
@@ -39,6 +40,7 @@ export const auth = {
         email: input.email,
         username: input.username || undefined,
         password: input.pass,
+        language: input.language,
       }),
     );
     current = result.user;
