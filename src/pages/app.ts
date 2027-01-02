@@ -186,8 +186,11 @@ async function boot(): Promise<void> {
 }
 /** A project action has no button of its own here, so one stands in for the menu item that was picked. */
 function runSidebarAction({ act, pid }: SidebarAction): void {
-  if (!pid) {
-    document.querySelector<HTMLElement>(`#side [data-act="${CSS.escape(act)}"]`)?.click();
+  const own = pid
+    ? null
+    : document.querySelector<HTMLElement>(`#side [data-act="${CSS.escape(act)}"]`);
+  if (own) {
+    own.click();
     return;
   }
   // The name field is in the sidebar, which starts closed on a phone.
@@ -195,7 +198,7 @@ function runSidebarAction({ act, pid }: SidebarAction): void {
     for (const id of ['side', 'sidescrim']) document.getElementById(id)?.classList.add('on');
   const button = document.createElement('button');
   button.dataset.act = act;
-  button.dataset.pid = pid;
+  if (pid) button.dataset.pid = pid;
   document.body.append(button);
   button.click();
   button.remove();
