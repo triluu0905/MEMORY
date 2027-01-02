@@ -133,6 +133,9 @@ CREATE TABLE IF NOT EXISTS organizations (
   created_by uuid REFERENCES users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+-- How this lab writes dates on screen. Stored days stay YYYY-MM-DD.
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS date_format text NOT NULL DEFAULT 'dd/mm/yyyy'
+  CHECK (date_format IN ('dd/mm/yyyy', 'mm/dd/yyyy', 'yyyy-mm-dd'));
 
 -- One row per slug ever used. The primary key makes slugs globally unique, including reserved and redirect ones.
 CREATE TABLE IF NOT EXISTS organization_slugs (

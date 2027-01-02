@@ -7,7 +7,7 @@ import { readWorkspace, writeWorkspace } from './workspace-rows.js';
 import type { Role } from '../http.js';
 import type { ProjectRole, ProjectSync } from '../project-access.js';
 
-export type AccessRow = { kind: 'personal' | 'business'; organization_id: string | null; organization_status: 'active' | 'suspended' | null; org_role: string | null; workspace_role: Role | null };
+export type AccessRow = { date_format?: string | null; kind: 'personal' | 'business'; organization_id: string | null; organization_status: 'active' | 'suspended' | null; org_role: string | null; workspace_role: Role | null };
 export type SaveResult = { conflict: true } | { conflict: false; revision: string };
 
 /** Workspace data, listings and per-sample history. */
@@ -41,7 +41,7 @@ export class PgWorkspaceRepository implements WorkspaceRepository {
     await this.pool.query("INSERT INTO workspace_members(workspace_owner_id,user_id,role) VALUES($1,$1,'owner') ON CONFLICT (workspace_owner_id,user_id) DO NOTHING", [userId]);
   }
   async accessRow(workspaceId: string, userId: string): Promise<AccessRow | null> {
-    const { rows } = await this.pool.query<AccessRow>(`SELECT r.kind, r.organization_id, o.status AS organization_status,
+    const { rows } = await this.pool.query<AccessRow>(`SELECT r.kind, r.organization_id, o.status AS organization_status, o.date_format,
         om.role AS org_role, wm.role AS workspace_role
       FROM workspace_registry r
       LEFT JOIN organizations o ON o.id=r.organization_id

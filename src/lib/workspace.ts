@@ -1,3 +1,4 @@
+import { setDateFormat } from './date-format';
 import { ApiError, json, request, type Workspace } from './api';
 
 export interface FileRecord {
@@ -44,6 +45,7 @@ class WorkspaceStore {
       role: 'owner' | 'editor' | 'viewer';
       hashes?: Record<string, string>;
       serverNow?: number;
+      dateFormat?: string | null;
     }>(this.path('/workspace'));
     this.serverOffset = typeof result.serverNow === 'number' ? result.serverNow - Date.now() : null;
     this.hashes = result.hashes ?? {};
@@ -51,6 +53,7 @@ class WorkspaceStore {
     this.revision = result.revision;
     this.workspaceId = result.workspaceId;
     this.role = result.role;
+    setDateFormat(result.dateFormat);
     return this.initial;
   }
 

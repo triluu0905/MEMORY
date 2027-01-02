@@ -10,7 +10,7 @@ import { enqueueMail } from '../outbox.js';
 
 type Db = Pick<pg.Pool, 'query'>;
 export type OrgRole = 'admin' | 'member';
-export type OrgRow = { id: string; name: string; status: 'active' | 'suspended'; plan_code: string | null; plan_expires_at: Date | null; slug_kind: 'current' | 'redirect'; current_slug: string };
+export type OrgRow = { date_format: string; id: string; name: string; status: 'active' | 'suspended'; plan_code: string | null; plan_expires_at: Date | null; slug_kind: 'current' | 'redirect'; current_slug: string };
 export type AcceptOutcome = { status: 200; slug: string } | { status: 403 } | { status: 404 } | { status: 409 } | { status: 423 };
 export type MemberChange = { type: 'role'; role: OrgRole } | { type: 'remove'; self: boolean };
 export type MemberOutcome = 'ok' | 'missing' | 'last_admin';
@@ -19,6 +19,7 @@ export interface OrganizationRepository {
   slugIsTaken(slug: string): Promise<boolean>;
   resolveSlug(slug: string): Promise<OrgRow | null>;
   roleOf(orgId: string, userId: string): Promise<OrgRole | null>;
+  setDateFormat(orgId: string, format: string): Promise<void>;
   listForUser(userId: string): Promise<unknown[]>;
   create(input: { name: string; slug: string; ownerId: string; workspaceName: string }): Promise<{ id: string; workspaceId: string }>;
   acceptInvitation(tokenHash: string, account: { id: string; email: string }): Promise<AcceptOutcome>;
@@ -85,7 +86,7 @@ export class PgOrganizationRepository implements OrganizationRepository {
   }
 
   async resolveSlug(slug: string): Promise<OrgRow | null> {
-    const { rows } = await this.pool.query(`SELECT o.id,o.name,o.status,o.plan_code,o.plan_expires_at,s.kind AS slug_kind,cur.slug AS current_slug
+    const { rows } = await this.pool.query(`SELECT o.id,o.name,o.status,o.plan_code,o.plan_expires_at,o.date_format,s.kind AS slug_kind,cur.slug AS current_slug
       FROM organization_slugs s JOIN organizations o ON o.id=s.organization_id
       JOIN organization_slugs cur ON cur.organization_id=o.id AND cur.kind='current'
       WHERE s.slug=$1 AND s.kind IN ('current','redirect') AND (s.expires_at IS NULL OR s.expires_at>now())`, [slug]);
@@ -95,6 +96,10 @@ export class PgOrganizationRepository implements OrganizationRepository {
   async roleOf(orgId: string, userId: string): Promise<OrgRole | null> {
     const { rows } = await this.pool.query('SELECT role FROM organization_members WHERE organization_id=$1 AND user_id=$2', [orgId, userId]);
     return rows[0]?.role || null;
+  }
+
+  async setDateFormat(orgId: string, format: string): Promise<void> {
+    await this.pool.query('UPDATE organizations SET date_format=$2 WHERE id=$1', [orgId, format]);
   }
 
   async listForUser(userId: string): Promise<unknown[]> {

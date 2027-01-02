@@ -36,12 +36,6 @@
 :is(.pg,.mbr) .who>span{min-width:0}
 :is(.pg,.mbr) .av{display:grid;place-items:center;flex:none;width:28.8px;height:28.8px;border-radius:50%;background:var(--g100);color:var(--gt);font:var(--t-caption);font-weight:600;text-transform:uppercase}
 :is(.pg,.mbr) .row-actions{display:flex;align-items:center;gap:6.4px}
-:is(.pg,.mbr) li:has(>.team-people){align-content:flex-start}
-:is(.pg,.mbr) .team-people{flex:1 0 100%}
-:is(.pg,.mbr) .team-people summary{cursor:pointer;color:var(--gt2);font-weight:500}
-:is(.pg,.mbr) .team-people>*+*{margin-top:6.4px}
-:is(.pg,.mbr) .team-people ul{padding-left:12.8px}
-:is(.pg,.mbr) .team-people li:last-child{border-bottom:0}
 :is(.pg,.mbr) .hint{margin:0 0 9.6px;font:var(--t-caption)}
 :is(.pg,.mbr) button[data-remove],:is(.pg,.mbr) button[data-delete],:is(.pg,.mbr) button[data-reject],:is(.pg,.mbr) button[data-revoke],:is(.pg,.mbr) button[data-cancel],:is(.pg,.mbr) button[data-suspend],:is(.pg,.mbr) button[data-field-remove],:is(.pg,.mbr) button[data-type-remove]{color:var(--rose);border-color:#EED3CB}
 :is(.pg,.mbr) button[data-remove]:hover,:is(.pg,.mbr) button[data-delete]:hover,:is(.pg,.mbr) button[data-reject]:hover,:is(.pg,.mbr) button[data-revoke]:hover,:is(.pg,.mbr) button[data-cancel]:hover,:is(.pg,.mbr) button[data-suspend]:hover,:is(.pg,.mbr) button[data-field-remove]:hover,:is(.pg,.mbr) button[data-type-remove]:hover{background:var(--rose2)}

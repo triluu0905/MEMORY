@@ -1,5 +1,5 @@
 import { bindCopy, copyButton } from '../ui/copy-button';
-import { showDate } from '../ui/date';
+import { DATE_FORMATS, dateFormat, setDateFormat, showDate } from '../ui/date';
 import { iconSvg } from '../ui/icon';
 import { btnClass } from '../ui/button';
 import { pageHead } from '../ui/page-head';
@@ -25,6 +25,7 @@ type Overview = {
   slug: string;
   status: string;
   role: 'admin' | 'member';
+  dateFormat: string;
   workspaces: Workspace[];
   plan: { code: string | null; expiresAt: string | null; active: boolean; warning: string };
 };
@@ -36,13 +37,18 @@ const roleName = (role: string) =>
     (
       {
         admin: 'Admin',
-        member: 'Thành viên',
+        // A non-breaking space: the same words in Vietnamese, but one person ("Member"), not the list ("Members").
+        member: 'Thành viên',
         owner: 'Chủ sở hữu',
         editor: 'Có thể sửa',
         viewer: 'Chỉ xem',
       } as Record<string, string>
     )[role] || role,
   );
+const roleOptions = (chosen: string) =>
+  ['member', 'admin']
+    .map((r) => `<option value="${r}"${r === chosen ? ' selected' : ''}>${roleName(r)}</option>`)
+    .join('');
 let flash: { text: string; failed: boolean } | null = null;
 const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : String(error));
 const slug = location.pathname.replace(/^\/|\/$/g, '');
@@ -129,6 +135,7 @@ async function load(): Promise<void> {
     location.replace(`/${(org as unknown as { redirectTo: string }).redirectTo}`);
     return;
   }
+  setDateFormat(org.dateFormat);
   const admin = org.role === 'admin';
   const [members, invitations, slugRequests, shared] = admin
     ? await Promise.all([
@@ -168,21 +175,44 @@ async function load(): Promise<void> {
     ...(admin ? [tab('members', 'i-user', 'Thành viên', members!.members.length)] : []),
     tab('chemicals', 'i-flask', 'Hóa chất'),
     tab('catalog', 'i-rows', 'Danh mục'),
-    ...(admin ? [tab('address', 'i-gear', 'Địa chỉ')] : []),
+    ...(admin ? [tab('address', 'i-gear', 'Cài đặt')] : []),
   ]);
   const pane = (id: string, html: string) => html.replace('<section', `<section data-pane="${id}"`);
   main.innerHTML = `${head}<div class="ptabrow">${tabs}</div>
-    <section data-pane="team"><h2>${t('Team')}</h2><ul>${org.workspaces.map((w) => `<li><span><a href="${businessWorkspacePath({ ...w, org_slug: slug })}">${esc(w.name)}</a> <span class="tag">${roleName(w.role)}</span></span>${admin ? `<span><button ${btnClass()} data-rename="${w.id}">${iconSvg('edit', { hidden: true })}${t('Đổi tên')}</button> <button ${btnClass()} data-delete="${w.id}" data-name="${esc(w.name)}" aria-label="${t('Xóa team')}">${iconSvg('trash', { hidden: true })}${t('Xóa')}</button></span>${teams!.rows(w)}` : ''}</li>`).join('') || `<li class="lab-empty">${t('Chưa có team nào bạn được truy cập.')}</li>`}</ul>
-      ${admin ? `<form id="ws"><input name="name" placeholder="${t('Tên team mới')}" required><button ${btnClass(['pri'])}>${iconSvg('plus', { hidden: true })}${t('Thêm team')}</button></form>` : ''}</section>
+    <section data-pane="team"><h2>${t('Team')}</h2><ul class="team-list">${
+      org.workspaces
+        .map((w) => {
+          const row = teams?.row(w);
+          const link = `<a href="${businessWorkspacePath({ ...w, org_slug: slug })}">${esc(w.name)}</a>`;
+          // A lab admin can edit every team, so the access tag only tells a plain member something.
+          if (!row)
+            return `<li class="team"><div class="team-head">${link}<span class="tag">${roleName(w.role)}</span></div></li>`;
+          return `<li class="team"><div class="team-head">${row.toggle}${link}${row.count}<button type="button" ${btnClass(['sm', 'icon'])} data-rename="${w.id}" aria-label="${t('Đổi tên team')}" title="${t('Đổi tên team')}">${iconSvg('edit', { hidden: true })}</button><button type="button" ${btnClass(['sm', 'icon', 'dg'])} data-delete="${w.id}" data-name="${esc(w.name)}" aria-label="${t('Xóa team')}" title="${t('Xóa team')}">${iconSvg('trash', { hidden: true })}</button></div>${row.panel}</li>`;
+        })
+        .join('') || `<li class="lab-empty">${t('Chưa có team nào bạn được truy cập.')}</li>`
+    }</ul>
+      ${admin ? `<form id="ws"><input name="name" placeholder="${t('Tên team mới')}" aria-label="${t('Tên team mới')}" required><button ${btnClass(['pri'])}>${iconSvg('plus', { hidden: true })}${t('Thêm team')}</button></form><p class="hint">${t('Admin lab vào được mọi team nên không có trong danh sách này.')}</p>` : ''}</section>
     ${pane('chemicals', chem.html)}
     ${pane('catalog', catalog.html)}
     ${
       admin
-        ? `<section data-pane="members"><h2>${t('Thành viên')}</h2><ul>${members!.members.map((m) => `<li><span><b>${esc(m.name)}</b> · ${esc(m.email)} <span class="tag">${roleName(m.role)}</span>${teams!.teamless(m) ? ` <span class="tag">${t('Chưa vào team nào')}</span>` : ''}</span><span><button ${btnClass()} data-toggle="${m.user_id}" data-role="${m.role}">${m.role === 'admin' ? iconSvg('arrow-down', { hidden: true }) + t('Hạ xuống thành viên') : iconSvg('up', { hidden: true }) + t('Nâng lên admin')}</button> <button ${btnClass()} data-remove="${m.user_id}" aria-label="${t('Xóa thành viên')}">${iconSvg('trash', { hidden: true })}${t('Xóa')}</button></span></li>`).join('')}</ul>
-      <h3>${t('Link mời chung')}</h3><p class="hint">${t('Ai có link và đã đăng nhập đều vào được, không cần email. Link hết hạn sau 7 ngày. Tạo link mới sẽ vô hiệu link cũ.')}</p><form id="share"><select ${selClass()} name="role" data-menu="1" aria-label="${t('Quyền')}"><option value="member">${t('Thành viên')}</option><option value="admin" ${shared!.link?.role === 'admin' ? 'selected' : ''}>${t('Admin')}</option></select><button ${btnClass(['pri'])}>${iconSvg('plus', { hidden: true })}${shared!.link ? t('Tạo link mới') : t('Tạo link')}</button>${shared!.link ? `<button ${btnClass()} type="button" id="share-revoke">${iconSvg('x', { hidden: true })}${t('Thu hồi')}</button>` : ''}</form><p class="hint" id="share-warn" ${shared!.link?.role === 'admin' ? '' : 'hidden'}>${t('Ai có link này đều thành admin: xóa được team và thành viên.')}</p><p id="share-result" role="status">${shared!.link ? `${t('Đang có link, quyền')} ${roleName(shared!.link.role)}, ${t('hết hạn')} ${date(shared!.link.expires_at)}. ${t('Link chỉ hiện lúc tạo, hãy tạo link mới nếu cần sao chép lại.')}` : ''}</p>
-      <h3>${t('Mời qua email')}</h3><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" required><select name="role" data-menu="1" aria-label="${t('Quyền')}"><option value="member">${t('Thành viên')}</option><option value="admin">${t('Admin')}</option></select><button ${btnClass(['pri'])}>${iconSvg('plus', { hidden: true })}${t('Tạo lời mời')}</button></form><p id="invite-result"></p>
+        ? `<section data-pane="members"><h2>${t('Thành viên')}</h2><ul class="mems">${[
+            ...members!.members,
+          ]
+            .sort(
+              (a, b) =>
+                Number(b.role === 'admin') - Number(a.role === 'admin') ||
+                a.name.localeCompare(b.name),
+            )
+            .map(
+              (m) =>
+                `<li><span class="who"><b>${esc(m.name)}</b><span>${esc(m.email)}</span>${teams!.teamless(m) ? `<span class="tag">${t('Chưa vào team nào')}</span>` : ''}</span><select ${selClass()} data-member="${m.user_id}" data-menu="1" aria-label="${t('Quyền')}">${roleOptions(m.role)}</select><button type="button" ${btnClass(['sm', 'icon', 'dg'])} data-remove="${m.user_id}" data-name="${esc(m.name)} · ${esc(m.email)}" aria-label="${t('Xóa thành viên')}" title="${t('Xóa thành viên')}">${iconSvg('trash', { hidden: true })}</button></li>`,
+            )
+            .join('')}</ul>
+      <h3>${t('Mời')}</h3><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" aria-label="Email" required><select ${selClass()} name="role" data-menu="1" aria-label="${t('Quyền')}">${roleOptions('member')}</select><button ${btnClass()}>${iconSvg('plus', { hidden: true })}${t('Tạo lời mời')}</button></form><p id="invite-result"></p>
+      <form id="share"><b>${t('Link mời chung')}</b><select ${selClass()} name="role" data-menu="1" aria-label="${t('Quyền')}">${roleOptions('member')}</select><button ${btnClass()}>${iconSvg('plus', { hidden: true })}${shared!.link ? t('Tạo link mới') : t('Tạo link')}</button>${shared!.link ? `<button ${btnClass()} type="button" id="share-revoke">${iconSvg('x', { hidden: true })}${t('Thu hồi')}</button>` : ''}</form><p class="hint" id="share-warn" hidden>${t('Ai có link này đều thành admin: xóa được team và thành viên.')}</p><p class="hint" id="share-result" role="status">${shared!.link ? `${t('Đang có link, quyền')} ${roleName(shared!.link.role)}, ${t('hết hạn')} ${date(shared!.link.expires_at)}. ${t('Muốn sao chép lại thì tạo link mới.')}` : t('Ai có link đều vào được. Link hết hạn sau 7 ngày.')}</p>
       <ul>${invitations!.invitations.map((i) => `<li><span>${esc(i.email)} <span class="tag">${roleName(i.role)}</span> <small>${t('Hết hạn')} ${date(i.expires_at)}</small></span><button ${btnClass()} data-revoke="${i.id}">${iconSvg('x', { hidden: true })}${t('Thu hồi')}</button></li>`).join('')}</ul></section>
-      <section data-pane="address"><h2>${t('Đổi địa chỉ (slug)')}</h2>${openRequest ? `<p>${t('Yêu cầu đang xử lý')}: /${esc(openRequest.new_slug)} (${esc(openRequest.status)})</p>${openRequest.status === 'pending' ? `<button ${btnClass()} data-cancel="${openRequest.id}">${iconSvg('x', { hidden: true })}${t('Hủy yêu cầu')}</button>` : ''}` : `<form id="slug"><input name="slug" placeholder="slug-moi" required><button ${btnClass(['pri'])}>${iconSvg('check', { hidden: true })}${t('Gửi yêu cầu')}</button></form><p id="slug-msg"></p>`}
+      <section data-pane="address"><h2>${t('Cài đặt')}</h2><h3>${t('Định dạng ngày')}</h3><p class="hint">${t('Áp dụng cho mọi thành viên khi mở lab này.')}</p><form id="datefmt"><select ${selClass()} name="dateFormat" data-menu="1" aria-label="${t('Định dạng ngày')}">${DATE_FORMATS.map((f) => `<option value="${f}"${f === dateFormat() ? ' selected' : ''}>${f.toUpperCase()}</option>`).join('')}</select><button ${btnClass(['pri'])}>${iconSvg('check', { hidden: true })}${t('Lưu')}</button></form><h3>${t('Đổi địa chỉ (slug)')}</h3>${openRequest ? `<p>${t('Yêu cầu đang xử lý')}: /${esc(openRequest.new_slug)} (${esc(openRequest.status)})</p>${openRequest.status === 'pending' ? `<button ${btnClass()} data-cancel="${openRequest.id}">${iconSvg('x', { hidden: true })}${t('Hủy yêu cầu')}</button>` : ''}` : `<form id="slug"><input name="slug" placeholder="slug-moi" required><button ${btnClass(['pri'])}>${iconSvg('check', { hidden: true })}${t('Gửi yêu cầu')}</button></form><p id="slug-msg"></p>`}
       <small>${t('Quản trị hệ thống duyệt, sau đó địa chỉ mới áp dụng trong khoảng 1 giờ. Địa chỉ cũ chuyển hướng 30 ngày.')}</small></section>`
         : ''
     }`;
@@ -275,6 +305,11 @@ async function load(): Promise<void> {
       return false;
     await request(`/orgs/${slug}/share-link`, { method: 'DELETE' });
   });
+  form('#datefmt', async (d) => {
+    await request(`/orgs/${slug}`, json('PATCH', { dateFormat: d.get('dateFormat') }));
+    await load();
+    notice(main, t('Đã lưu định dạng ngày.'), false);
+  });
   form('#slug', async (d) => {
     await request(`/orgs/${slug}/slug-change`, json('POST', { slug: d.get('slug') }));
     await load();
@@ -306,17 +341,25 @@ async function load(): Promise<void> {
     if (!answer) return false;
     await request(`/orgs/${slug}/workspaces/${el.dataset.delete}`, del(name));
   });
-  act('[data-toggle]', (el) =>
-    request(
-      `/orgs/${slug}/members/${el.dataset.toggle}`,
-      json('PATCH', { role: el.dataset.role === 'admin' ? 'member' : 'admin' }),
-    ),
+  main.querySelectorAll<HTMLSelectElement>('[data-member]').forEach((select) =>
+    select.addEventListener('change', async () => {
+      try {
+        await request(
+          `/orgs/${slug}/members/${select.dataset.member}`,
+          json('PATCH', { role: select.value }),
+        );
+      } catch (error) {
+        flash = { text: messageOf(error), failed: true };
+      }
+      // Reload either way, so the box never shows a role the server refused.
+      await load().catch(fail);
+    }),
   );
   act('[data-remove]', async (el) => {
     if (
       !(await confirmAction({
         title: t('Xóa thành viên'),
-        message: t('Xóa thành viên này khỏi business?'),
+        message: `${t('Người sẽ bị xóa khỏi lab')}: ${el.dataset.name}`,
         submit: t('Xóa'),
         cancel: t('Hủy'),
         danger: true,

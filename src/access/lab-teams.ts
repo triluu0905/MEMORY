@@ -3,7 +3,7 @@
 import { json, request } from '../lib/api';
 import { translateText as t } from '../lib/i18n';
 import { esc } from '../lib/text';
-import { btnClass } from '../ui/button';
+import { btnClass, xClass } from '../ui/button';
 import { confirmAction } from '../ui/dialog';
 import { selClass } from '../ui/field';
 import { iconSvg } from '../ui/icon';
@@ -19,8 +19,8 @@ export async function labTeams(
   teams: Team[],
   labMembers: LabMember[],
 ): Promise<{
-  /** The list of people under one team. */
-  rows: (team: Team) => string;
+  /** The parts of one team row: the button that opens it, its head count and the people under it. */
+  row: (team: Team) => { toggle: string; count: string; panel: string };
   /** True for a plain member who is in no team. */
   teamless: (member: LabMember) => boolean;
   bind: (root: HTMLElement, reload: () => Promise<void>, fail: (error: unknown) => void) => void;
@@ -37,24 +37,39 @@ export async function labTeams(
   );
   const roleIn = (team: Team, userId: string) => roles.get(team.id)?.get(userId) ?? '';
 
-  const rows = (team: Team) => {
+  const row = (team: Team) => {
     const inside = people.filter((member) => roleIn(team, member.user_id)).length;
     const list = people.map((member) => {
       const role = roleIn(team, member.user_id);
       const option = (value: string, label: string) =>
         `<option value="${value}"${value === role ? ' selected' : ''}>${t(label)}</option>`;
-      return `<li><span><b translate="no">${esc(member.name)}</b> · <span translate="no">${esc(member.email)}</span></span><select ${selClass()} data-menu="1" data-team="${team.id}" data-user="${member.user_id}" data-was="${role}" aria-label="${t('Quyền trong team')}: ${esc(member.name)}">${option('', 'Không ở team này')}${option('editor', 'Có thể sửa')}${option('viewer', 'Chỉ xem')}</select></li>`;
+      return `<li><span class="who"><b translate="no">${esc(member.name)}</b><span translate="no">${esc(member.email)}</span></span><select ${selClass()} data-menu="1" data-team="${team.id}" data-user="${member.user_id}" data-was="${role}" aria-label="${t('Quyền trong team')}: ${esc(member.name)}">${option('', 'Không ở team này')}${option('editor', 'Có thể sửa')}${option('viewer', 'Chỉ xem')}</select></li>`;
     });
-    return `<details class="team-people" data-people="${team.id}"${open.has(team.id) ? ' open' : ''}><summary>${t('Thành viên')} (${inside})</summary><p class="hint">${t('Admin lab vào được mọi team nên không có trong danh sách này.')}</p>${list.length ? `<ul>${list.join('')}</ul>` : `<p class="lab-empty">${t('Lab chưa có thành viên nào ngoài admin.')}</p><button type="button" ${btnClass()} data-invite-lab>${iconSvg('plus', { hidden: true })}${t('Mời vào lab')}</button>`}</details>`;
+    const shown = open.has(team.id);
+    const total = inside ? t(`${inside} thành viên`) : t('Chưa có thành viên');
+    return {
+      toggle: `<button type="button" ${xClass('team-toggle')} data-toggle-team="${team.id}" aria-expanded="${shown}" aria-controls="people-${team.id}" aria-label="${t('Thành viên')}: ${esc(team.name)}">${iconSvg('right', { hidden: true })}</button>`,
+      count: `<span class="team-count">${total}</span>`,
+      panel: `<div class="team-people" id="people-${team.id}"${shown ? '' : ' hidden'}>${list.length ? `<ul>${list.join('')}</ul>` : `<p class="lab-empty">${t('Lab chưa có thành viên nào ngoài admin.')}</p><button type="button" ${btnClass()} data-invite-lab>${iconSvg('plus', { hidden: true })}${t('Mời vào lab')}</button>`}</div>`,
+    };
   };
 
   const bind = (root: HTMLElement, reload: () => Promise<void>, fail: (error: unknown) => void) => {
-    root.querySelectorAll<HTMLDetailsElement>('[data-people]').forEach((el) =>
-      el.addEventListener('toggle', () => {
-        if (el.open) open.add(el.dataset.people!);
-        else open.delete(el.dataset.people!);
-      }),
-    );
+    /* The whole head row opens the team; its link and its other buttons keep their own job. */
+    root.querySelectorAll<HTMLElement>('.team-head').forEach((head) => {
+      const toggle = head.querySelector<HTMLButtonElement>('[data-toggle-team]');
+      if (!toggle) return;
+      head.addEventListener('click', (event) => {
+        const hit = (event.target as Element).closest('a, button');
+        if (hit && hit !== toggle) return;
+        const id = toggle.dataset.toggleTeam!;
+        const show = !open.has(id);
+        if (show) open.add(id);
+        else open.delete(id);
+        toggle.setAttribute('aria-expanded', String(show));
+        head.parentElement!.querySelector<HTMLElement>('.team-people')!.hidden = !show;
+      });
+    });
     /* The Members tab of the lab page holds the invite link and the email invitation. */
     root
       .querySelectorAll<HTMLButtonElement>('[data-invite-lab]')
@@ -92,7 +107,7 @@ export async function labTeams(
     );
   };
   return {
-    rows,
+    row,
     teamless: (member) =>
       member.role !== 'admin' && !teams.some((team) => roleIn(team, member.user_id)),
     bind,
