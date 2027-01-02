@@ -1,0 +1,2 @@
+/* A page written in both languages shows one: every text block carries data-lang. Doubled attribute: wins over page layout rules. */
+html[lang=en] [data-lang][data-lang=vi],html:not([lang=en]) [data-lang][data-lang=en]{display:none}

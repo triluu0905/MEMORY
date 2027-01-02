@@ -11,7 +11,6 @@ const lines = (text) => text.split('\n').length;
 // Known debt, listed so the check fails on any new offender and on any exception that is no longer needed.
 const INLINE_STYLE_DEBT = [
   'forgot-password.html',
-  'index.html',
   'login.html',
   'reset-password.html',
   'signup.html',
@@ -434,6 +433,8 @@ const RAW_FONT_SIZE_DEBT = {
   'src/styles/components.css': 9,
   'src/styles/dialog.css': 1,
   'src/styles/export.css': 5,
+  // The public landing page: marketing sizes, without the text size setting.
+  'src/styles/landing.css': 4,
   'src/styles/menu.css': 13,
   'src/styles/page.css': 2,
   'src/styles/policy.css': 4,
@@ -451,7 +452,7 @@ const RAW_FONT_SIZE_DEBT = {
 // Settings offers four text sizes (tokens.css, --fs). A size without the factor would stay behind when the rest grows.
 test('every text size on screen follows the text size setting', async () => {
   // Pages without the setting, and the report, which keeps its size.
-  const fixed = new Set(['auth-card.css', 'policy.css', 'report.css', 'report-templates.css', 'report-print.css']);
+  const fixed = new Set(['auth-card.css', 'landing.css', 'policy.css', 'report.css', 'report-templates.css', 'report-print.css']);
   for (const file of (await readdir(new URL('src/styles/', root))).filter(
     (f) => f.endsWith('.css') && !fixed.has(f),
   )) {
@@ -496,4 +497,11 @@ test('the shared dialog uses the app frame, fields and buttons', async () => {
   ])
     assert.ok(code.includes(part), `src/ui/dialog.ts must use ${part}`);
   assert.deepEqual(code.match(/#[0-9a-f]{3,8}\b/gi), null, 'take colors from tokens.css');
+});
+
+// The rule that shows one of the two languages of a page lives in lang.css only.
+test('one rule hides the other language', async () => {
+  for (const file of (await readdir(new URL('src/styles/', root))).filter((f) => f.endsWith('.css') && f !== 'lang.css')) {
+    assert.doesNotMatch(await read(`src/styles/${file}`), /\[data-lang=(vi|en)\]/, `${file}: import lang.css instead`);
+  }
 });

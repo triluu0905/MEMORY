@@ -61,6 +61,17 @@ test('account settings on the server', async (t) => {
     });
     const notices = async (who) => (await pool.query('SELECT recipient, subject, body FROM email_outbox WHERE dedupe_key LIKE $1', [`pwchanged:${who.id}:%`])).rows;
 
+    await t.test('a new account keeps the language of the sign-up page, Vietnamese when none or unknown', async () => {
+      for (const [sent, saved] of [['en', 'en'], ['vi', 'vi'], [undefined, 'vi'], ['fr', 'vi']]) {
+        const ip = `10.0.1.${(accounts += 1)}`;
+        const made = await call({ ip }, '/api/register', 'POST', { name: 'lang', email: `zz-set-lang-${sent}-${suffix}@example.test`, password: OLD, language: sent });
+        assert.equal(made.status, 200);
+        userIds.push(made.data.user.id);
+        assert.equal(made.data.user.language, saved, `answer for ${sent}`);
+        assert.equal((await call({ ip, cookie: made.cookie }, '/api/me')).data.user.language, saved, `stored for ${sent}`);
+      }
+    });
+
     await t.test('A1 to A4, A9: a correct change', async () => {
       const a = await register('a', 'en');
       const other = await register('other');

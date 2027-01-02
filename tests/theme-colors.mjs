@@ -35,7 +35,7 @@ const ALLOW = {
 };
 
 // Stylesheets for paper and for pages that have no dark theme.
-const SKIP = new Set(['report.css', 'report-templates.css', 'report-print.css', 'auth-card.css', 'policy.css']);
+const SKIP = new Set(['report.css', 'report-templates.css', 'report-print.css', 'auth-card.css', 'landing.css', 'policy.css']);
 
 const block = (css, selector) => {
   const at = css.indexOf(selector + '{');
