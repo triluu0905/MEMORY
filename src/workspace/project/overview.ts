@@ -23,7 +23,7 @@ var OVBLOCKS: string[][] = [
   ['subs', 'Danh sách Dự án con'],
   ['feed', 'Hoạt động gần đây'],
   ['purpose', 'Mục đích dự án'],
-  ['owners', 'Chủ dự án'],
+  ['owners', 'Thành viên dự án'],
   ['tasks', 'Phụ trách bước'],
 ];
 function ovHidden(): string[] {
