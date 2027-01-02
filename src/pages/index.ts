@@ -2,6 +2,9 @@ import '../styles/landing.css';
 import '../lib/auth-language';
 import { auth } from '../lib/auth';
 import { language, setLanguage } from '../lib/i18n';
+import { mountMolecule } from './molecule';
+
+mountMolecule(document.querySelector<HTMLButtonElement>('.molecule button')!);
 
 // Going on to sign up or sign in keeps the language being read: those pages are written in Vietnamese.
 document
