@@ -164,7 +164,7 @@ export function businessHTML(list: Project[]): string {
   h += highlights(f);
   if (goal) h += '<h2>Mục tiêu</h2><div>' + nl(goal) + '</div>';
   if (XO.yield && f.yields)
-    h += '<h2>Hiệu suất theo mẫu</h2><figure class="rp-fg">' + yieldFigure(f) + '</figure>';
+    h += '<h2>Hiệu suất theo mẫu</h2><figure class="rp-fg">' + yieldFigure(f, true) + '</figure>';
   const st = statsTable(list);
   if (st)
     h +=

@@ -1689,7 +1689,6 @@
   "Điều kiện và hiệu suất của từng mẫu": "Conditions and yield of each sample",
   "Thống kê kết quả trên các mẫu": "Statistics of the results over the samples",
   "SD: độ lệch chuẩn mẫu (n − 1). RSD: độ lệch chuẩn tương đối. Mỗi mẫu tính một lần, theo giá trị ghi sau cùng.": "SD: sample standard deviation (n − 1). RSD: relative standard deviation. Each sample counts once, with its last recorded value.",
-  "Hiệu suất theo mẫu. Đường nét đứt là giá trị trung bình.": "Yield by sample. The dashed line is the average.",
   "Chỉ tiêu": "Measure",
   "Nhỏ nhất": "Min",
   "Lớn nhất": "Max",

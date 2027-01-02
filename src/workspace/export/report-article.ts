@@ -124,11 +124,7 @@ export function articleHTML(list: Project[]): string {
         st +
           '<p class="rp-nt">SD: độ lệch chuẩn mẫu (n − 1). RSD: độ lệch chuẩn tương đối. Mỗi mẫu tính một lần, theo giá trị ghi sau cùng.</p>',
       );
-    if (XO.yield && f.yields)
-      h += fig(
-        '<span>Hiệu suất theo mẫu. Đường nét đứt là giá trị trung bình.</span>',
-        yieldFigure(f),
-      );
+    if (XO.yield && f.yields) h += fig('<span>Hiệu suất theo mẫu</span>', yieldFigure(f));
   }
   if (XO.charts) for (const c of projectCharts(list)) h += fig(esc(c.name), c.svg);
 
