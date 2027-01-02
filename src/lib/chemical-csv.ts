@@ -19,6 +19,13 @@ const HEAD_NAMES: Record<keyof CsvChemical, string[]> = {
   synonyms: ['other names', 'synonyms'],
 };
 
+/** Synonyms typed or read as one text. Only `;` splits: a chemical name may hold a comma, such as 1,2-Dichloroethane. */
+export const splitSynonyms = (text: string): string[] =>
+  text
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
 /** The file starts with a BOM so Excel reads it as UTF-8. Synonyms share one cell, separated by `;`. */
 export function chemicalsCsv(
   list: Array<Omit<CsvChemical, 'cas'> & { cas?: string | null }>,
@@ -54,11 +61,7 @@ export function readChemicalCsv(source: string): CsvRead {
       formula: clean(cells[formula]),
       name_en: clean(cells[name]),
       cas: clean(cells[cas]),
-      // Only `;` splits here: a chemical name may hold a comma, such as 1,2-Dichloroethane.
-      synonyms: clean(cells[synonyms])
-        .split(';')
-        .map((s) => s.trim())
-        .filter(Boolean),
+      synonyms: splitSynonyms(clean(cells[synonyms])),
     });
   });
   if (!rows.length) return { ok: false, reason: 'empty' };

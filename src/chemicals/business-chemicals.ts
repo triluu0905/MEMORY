@@ -7,17 +7,11 @@ import { ask, confirmAction } from '../ui/dialog';
 import { formulaDisplay, type Chemical } from './chemicals';
 import { translateText } from '../lib/i18n';
 import { esc } from '../lib/text';
-import { chemicalsCsv, readChemicalCsv, type CsvRow } from '../lib/chemical-csv';
+import { chemicalsCsv, readChemicalCsv, splitSynonyms, type CsvRow } from '../lib/chemical-csv';
 import { dl } from '../lib/download';
 
 type LabChemical = Chemical & { hidden: boolean };
 const t = (value: string) => translateText(value);
-/** Synonyms are typed as one text with `;` or `,` between them. */
-const splitSynonyms = (text: string) =>
-  text
-    .split(/[;,]/)
-    .map((s) => s.trim())
-    .filter(Boolean);
 const patchBody = (v: Record<string, string>) => ({
   formula: v.formula,
   name_en: v.name_en,
