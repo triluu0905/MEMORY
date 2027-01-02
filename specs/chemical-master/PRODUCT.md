@@ -20,7 +20,6 @@ Non-goals (bản này):
 - Tên tiếng Việt cho chất, cảnh báo an toàn GHS, mã vạch kho, tồn kho.
 - Tự tải toàn bộ PubChem. Danh mục dùng chung chỉ khoảng 300 đến 500 chất phòng lab hay dùng.
 - Đổi tên trong URL, tên bảng, tên cột, tên hàm. Chỉ đổi chữ hiển thị (xem D-36).
-- Nhập hàng loạt từ file CSV (sau MVP).
 - Hóa chất trong workspace cá nhân tự thêm vào danh mục. Workspace cá nhân chỉ dùng danh mục chung.
 
 ## Behavior
@@ -60,6 +59,11 @@ Non-goals (bản này):
 
 20. Mọi chữ hiển thị "business" và "doanh nghiệp" đổi thành "lab" (tiếng Anh "lab", tiếng Việt "lab" hoặc "phòng lab", chọn một và dùng nhất quán). Gồm trang lab, tạo lab, trang admin, email mời, thông báo lỗi và `language-map.json`.
 21. URL `/<slug>`, tên bảng, tên cột, tên hàm, tên file và route API giữ nguyên. Đổi những thứ này là R1 (schema, đường dẫn đã gửi trong email) và nằm ngoài bản này.
+
+### Nhập và xuất CSV (chủ dự án yêu cầu 2027-01-02)
+
+22. Xuất CSV: ai xem được danh sách đều xuất được. File gồm các chất riêng của lab đang hiện (không gồm chất đã ẩn), cột `Formula`, `English name`, `CAS`, `Other names` (cách nhau bằng `;`), mã hóa UTF-8.
+23. Nhập CSV: chỉ admin, lab không bị khóa. Dấu ngăn `,`, `;` hoặc tab. Hỏi xác nhận trước khi thêm. Chất đã có trong lab bị bỏ qua, không ghi đè. Dòng lỗi được báo kèm số dòng, các dòng khác vẫn được thêm.
 
 ## Rủi ro và cấp
 
