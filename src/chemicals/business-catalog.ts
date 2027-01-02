@@ -2,6 +2,7 @@
 // types the lab shares; members see the lists read only. A suspended lab is read only for everyone. The server enforces all of it.
 import { btnClass } from '../ui/button';
 import { iptClass } from '../ui/field';
+import { iconSvg } from '../ui/icon';
 import { ApiError, json, request } from '../lib/api';
 import { translateText } from '../lib/i18n';
 import { esc } from '../lib/text';
@@ -25,7 +26,7 @@ function failText(error: unknown, taken = 'Trường này đã có'): string {
 
 function row(field: CatalogField, canEdit: boolean): string {
   const actions = canEdit
-    ? `<span class="row-actions"><button ${btnClass()} type="button" data-field-edit="${esc(field.id)}">${t('Sửa')}</button><button ${btnClass()} type="button" data-field-remove="${esc(field.id)}">${t('Xóa')}</button></span>`
+    ? `<span class="row-actions"><button ${btnClass()} type="button" data-field-edit="${esc(field.id)}">${iconSvg('edit', { hidden: true })}${t('Sửa')}</button><button ${btnClass()} type="button" data-field-remove="${esc(field.id)}">${iconSvg('trash', { hidden: true })}${t('Xóa')}</button></span>`
     : '';
   const unit = field.unit ? ` <span class="tag" translate="no">${esc(field.unit)}</span>` : '';
   return `<li><span><b translate="no">${esc(field.name)}</b>${unit}</span>${actions}</li>`;
@@ -37,14 +38,14 @@ function typeRows(catalog: TypeCatalog, canEdit: boolean): string {
     const hidden = catalog.hiddenBuiltIns.includes(name);
     const action =
       canEdit && name !== OTHER_TYPE
-        ? `<span class="row-actions"><button ${btnClass()} type="button" data-type-hide="${esc(name)}">${hidden ? t('Hiện') : t('Ẩn')}</button></span>`
+        ? `<span class="row-actions"><button ${btnClass()} type="button" data-type-hide="${esc(name)}">${hidden ? iconSvg('eye', { hidden: true }) + t('Hiện') : iconSvg('eye-off', { hidden: true }) + t('Ẩn')}</button></span>`
         : '';
     const tags = `<span class="tag">${t('có sẵn')}</span>${hidden ? ` <span class="tag">${t('đang ẩn')}</span>` : ''}`;
     return `<li><span><b>${t(name)}</b> ${tags}</span>${action}</li>`;
   });
   const own = catalog.types.map((type) => {
     const action = canEdit
-      ? `<span class="row-actions"><button ${btnClass()} type="button" data-type-remove="${esc(type.id)}">${t('Xóa')}</button></span>`
+      ? `<span class="row-actions"><button ${btnClass()} type="button" data-type-remove="${esc(type.id)}">${iconSvg('trash', { hidden: true })}${t('Xóa')}</button></span>`
       : '';
     return `<li><span><b translate="no">${esc(type.name)}</b></span>${action}</li>`;
   });
@@ -65,10 +66,10 @@ function headerPart(header: ReportHeader, admin: boolean, canEdit: boolean): str
       )
     : t('Chỉ admin lab sửa được. Báo cáo xuất từ lab này ghi các dòng dưới.');
   const body = canEdit
-    ? `<form id="head-form">${HEADER.map(([key, label, max]) => `<label>${t(label)}<input ${iptClass()} name="${key}" value="${esc(header[key])}" maxlength="${max}" translate="no"></label>`).join('')}<button ${btnClass(['pri'])}>${t('Lưu')}</button></form><p id="head-done" role="status"></p><p class="err" id="head-msg" role="alert"></p>`
+    ? `<form id="head-form">${HEADER.map(([key, label, max]) => `<label>${t(label)}<input ${iptClass()} name="${key}" value="${esc(header[key])}" maxlength="${max}" translate="no"></label>`).join('')}<button ${btnClass(['pri'])}>${iconSvg('save', { hidden: true })}${t('Lưu')}</button></form><p id="head-done" role="status"></p><p class="err" id="head-msg" role="alert"></p>`
     : header.name
       ? `<ul>${HEADER.map(([key, label]) => `<li><span>${t(label)}</span> <b translate="no">${esc(header[key])}</b></li>`).join('')}</ul>`
-      : `<p>${t('Chưa điền.')}</p>`;
+      : `<p class="lab-empty">${t('Chưa điền.')}</p>`;
   return `<h3>${t('Đầu báo cáo')}</h3><p>${hint}</p>${body}`;
 }
 
@@ -93,18 +94,18 @@ export async function labCatalogSection(
     : '';
   const hint = `<p>${admin ? t('Người trong lab chọn các trường này khi thêm trường cho bước. Sửa hoặc xóa ở đây không đổi dự án đang có.') : t('Chỉ admin lab thêm, sửa hoặc xóa được. Bạn chọn các trường này khi thêm trường cho bước.')}</p>`;
   const list = !fields
-    ? `<p class="err" role="alert">${t('Chưa tải được danh mục.')}</p><button ${btnClass()} type="button" data-catalog-retry>${t('Thử lại')}</button>`
+    ? `<p class="err" role="alert">${t('Chưa tải được danh mục.')}</p><button ${btnClass()} type="button" data-catalog-retry>${iconSvg('reset', { hidden: true })}${t('Thử lại')}</button>`
     : fields.length
       ? `<ul>${fields.map((f) => row(f, canEdit)).join('')}</ul>`
-      : `<p>${canEdit ? t('Chưa có trường nào. Thêm trường cả lab hay đo.') : t('Chưa có trường nào.')}</p>`;
+      : `<p class="lab-empty">${canEdit ? t('Chưa có trường nào. Thêm trường cả lab hay đo.') : t('Chưa có trường nào.')}</p>`;
   const form =
     canEdit && fields
-      ? `<form id="field-add"><input name="name" placeholder="${t('Tên trường')}" aria-label="${t('Tên trường')}" maxlength="${FIELD_NAME_MAX}" required><input name="unit" placeholder="${t('Đơn vị')}" aria-label="${t('Đơn vị')}" maxlength="${FIELD_UNIT_MAX}"><button ${btnClass(['pri'])}>${t('Thêm')}</button></form>`
+      ? `<form id="field-add"><label>${t('Tên trường')}<input name="name" maxlength="${FIELD_NAME_MAX}" required></label><label>${t('Đơn vị')}<input name="unit" maxlength="${FIELD_UNIT_MAX}"></label><button ${btnClass(['pri'])}>${iconSvg('plus', { hidden: true })}${t('Thêm')}</button></form>`
       : '';
   const typeHint = `<p>${admin ? t('Người trong lab chọn các loại này khi ghi kết quả phân tích. Ẩn hoặc xóa ở đây không đổi kết quả đã ghi.') : t('Chỉ admin lab thêm, ẩn hoặc xóa được. Bạn chọn các loại này khi ghi kết quả phân tích.')}</p>`;
   const typeForm =
     canEdit && catalog
-      ? `<form id="type-add"><input name="name" placeholder="${t('Tên loại phân tích')}" aria-label="${t('Tên loại phân tích')}" maxlength="${TYPE_NAME_MAX}" required><button ${btnClass(['pri'])}>${t('Thêm')}</button></form>`
+      ? `<form id="type-add"><label>${t('Tên loại phân tích')}<input name="name" maxlength="${TYPE_NAME_MAX}" required></label><button ${btnClass(['pri'])}>${iconSvg('plus', { hidden: true })}${t('Thêm')}</button></form>`
       : '';
   /* A failed load is already said, with its retry button, above. */
   const types = catalog
