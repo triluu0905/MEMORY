@@ -7,6 +7,7 @@ import { workspaceBase } from '../lib/urls';
 import { pointViews, renderBusinessNav } from './business-nav';
 import { bindSidebarToggle } from './sidebar-toggle';
 import { applyBackground } from './background';
+import { applyCardStyle } from './card-style';
 import { applyTextSize } from './text-size';
 import { bindThemeToggle } from './theme';
 import { mountVerifyBanner } from './verify-banner';
@@ -38,6 +39,7 @@ export function mountPageShell(): HTMLElement {
   bindSidebarToggle();
   bindThemeToggle();
   applyBackground();
+  applyCardStyle();
   void bindPageSidebar();
   void auth
     .restore()

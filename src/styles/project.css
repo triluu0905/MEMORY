@@ -190,7 +190,7 @@ body:has(.pdrag){cursor:grabbing;user-select:none}
 .ovt th{padding:8px 9.6px;background:var(--g50);border-bottom:1px solid var(--line);text-align:left;font:var(--t-caption);font-weight:600;color:var(--muted)}
 .ovt td{padding:8.8px 9.6px;border-bottom:1px solid var(--line2);vertical-align:middle}
 .ovt .c{text-align:center}
-.ovc .ch{padding-bottom:9.6px}.ovt .scode{font-size:inherit;font-weight:600;color:var(--gt)}.ovt .pnm{color:var(--muted)}.ovt td.full{color:var(--gt);font-weight:600}
+.ovt .scode{font-size:inherit;font-weight:600;color:var(--gt)}.ovt .pnm{color:var(--muted)}.ovt td.full{color:var(--gt);font-weight:600}
 .ovt tbody tr[data-gosample]{cursor:pointer}
 .ovt tbody tr[data-gosample]:hover td,.ovt tbody tr[data-gosample]:focus-visible td{background:var(--g50)}
 .ovt .chp{display:inline-flex;white-space:nowrap;gap:3.2px;margin-right:4.8px;padding:1.6px 5.6px;border-radius:4.8px;background:var(--g50);font:var(--t-caption)}

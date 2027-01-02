@@ -3,9 +3,17 @@
 @keyframes fade{from{opacity:0;transform:translateY(4.8px)}to{opacity:1;transform:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
 /* Title text, subtitle and card body share one left edge; the accent bar sits in the card padding. */
-.ch{display:flex;align-items:flex-start;justify-content:space-between;gap:9.6px;padding:14.4px 16px 0}
-.ch h3,.ch h2{position:relative;margin:0 0 0 -9.6px;padding-left:9.6px;font-family:var(--head);font-size:calc(13.6px*var(--fs));font-weight:700;letter-spacing:-.01em;color:var(--gt)}
-.ch h3::before,.ch h2::before{content:"";position:absolute;left:0;top:2.4px;bottom:2.4px;width:3.2px;border-radius:1.6px;background:linear-gradient(var(--cyan),var(--g700))}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:9.6px;min-height:46px;margin-bottom:9.6px;padding:7px 16px;background:var(--g50);border-bottom:1px solid var(--line);border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0}
+/* A table sits right under the band. */
+.ch:has(+:is(.ovtw,table,.tk-list)){margin-bottom:0}
+:root:not([data-card=bar],[data-card=caps]) .ch+.tk-list>:first-child .tk-it{border-top:0}
+.ch h3,.ch h2{margin:0;font-family:var(--head);font-size:calc(13.6px*var(--fs));font-weight:700;letter-spacing:-.01em;color:var(--tx-label)}
+/* The other two choices of Settings (shell/card-style.ts): no band. */
+:root:is([data-card=bar],[data-card=caps]) .ch{align-items:flex-start;min-height:0;margin-bottom:0;padding:14.4px 16px 0;background:none;border-bottom:0}
+:root:is([data-card=bar],[data-card=caps]) .ovc .ch{padding-bottom:9.6px}
+:root[data-card=bar] .ch :is(h2,h3){position:relative;margin-left:-9.6px;padding-left:9.6px;color:var(--gt)}
+:root[data-card=bar] .ch :is(h2,h3)::before{content:"";position:absolute;left:0;top:2.4px;bottom:2.4px;width:3.2px;border-radius:1.6px;background:linear-gradient(var(--cyan),var(--g700))}
+:root[data-card=caps] .ch :is(h2,h3){text-transform:uppercase;letter-spacing:.06em;color:var(--ink)}
 .ch p{margin:3.2px 0 0;font-size:max(9.6px,10px*var(--fs));color:var(--soft)}
 .tagm{font-family:var(--sans);font-size:calc(8.8px*var(--fs-sm));font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6.4px;height:30.4px;padding:0 11.2px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--gt);font-size:max(9.6px,10.4px*var(--fs));font-weight:600;white-space:nowrap;transition:background .15s,transform .15s,box-shadow .15s}

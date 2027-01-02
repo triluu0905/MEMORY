@@ -2,7 +2,7 @@
    Scoped to .pg and .mbr so nothing here reaches the shell or the workspace screens. Tokens come from tokens.css. */
 .pg,.mbr{font:var(--t-body)}
 .pg{width:100%;padding:22.4px 22.4px 32px;animation:pgfade .35s ease}
-.pg>:not(.phead,.set),.pg .set>:not(.phead){max-width:1100px}
+.pg>:not(.phead,.set){max-width:1100px}
 :is(.pg,.mbr) .phead{margin-bottom:17.6px}
 @keyframes pgfade{from{opacity:0;transform:translateY(4.8px)}to{opacity:1;transform:none}}
 :is(.pg,.mbr) section{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14.4px;box-shadow:var(--sh)}
@@ -10,6 +10,11 @@
 /* Section title: accent bar like .ch h3 in app.html. */
 :is(.pg,.mbr) h2{position:relative;margin-bottom:11.2px;padding-left:9.6px;font:var(--t-strong);letter-spacing:-.01em;color:var(--gt)}
 :is(.pg,.mbr) h2::before{content:"";position:absolute;left:0;top:2.4px;bottom:2.4px;width:3.2px;border-radius:1.6px;background:linear-gradient(var(--cyan),var(--g700))}
+/* The card header choice of Settings (shell/card-style.ts), as .ch follows it in components.css. */
+:root:not([data-card=bar],[data-card=caps]) :is(.pg,.mbr) section>h2:first-child{display:flex;align-items:center;min-height:46px;margin:-16px -16px 11.2px;padding:7px 16px;background:var(--g50);border-bottom:1px solid var(--line);border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0;color:var(--tx-label)}
+:root:not([data-card=bar],[data-card=caps]) :is(.pg,.mbr) section>h2:first-child::before{content:none}
+:root[data-card=caps] :is(.pg,.mbr) h2{padding-left:0;text-transform:uppercase;letter-spacing:.06em;color:var(--ink)}
+:root[data-card=caps] :is(.pg,.mbr) h2::before{content:none}
 :is(.pg,.mbr) h3{font:var(--t-body);font-weight:600;color:var(--gt);margin-top:12.8px}
 :is(.pg,.mbr) p,:is(.pg,.mbr) small{color:var(--soft)}
 :is(.pg,.mbr) ul{list-style:none;padding:0;margin:0}
@@ -64,15 +69,22 @@
 :is(.pg,.mbr) button.btn.sm.icon{width:27.2px;height:24px;padding:0;border-radius:6.4px}:is(.pg,.mbr) button.btn.sm.icon svg{width:12px;height:12px}
 @media (pointer:coarse){:is(.pg,.mbr) button.btn.sm.icon{width:44px;height:44px}}
 
-/* Settings page: as wide as the other pages, label above each box. */
+/* Settings page: as wide as its title, a section menu on the left, each setting as one row: name left, control right. */
+.pg .set-cols{display:grid;grid-template-columns:208px minmax(0,1fr);gap:16px;align-items:start}
+.pg .set-nav{display:flex;flex-direction:column;gap:6.4px}
+.pg .set-nav .pchip{height:auto;min-height:35.2px;justify-content:flex-start;padding:8px 11.2px;border-radius:9.6px;text-align:left}
+.pg .set-nav .pchip.on{background:var(--g50);border-color:var(--g700)}
+@media (max-width:860px){.pg .set-cols{grid-template-columns:minmax(0,1fr)}.pg .set-nav{flex-direction:row}.pg .set-nav .pchip{flex:1 1 0;min-width:0;justify-content:center;padding:8px 6.4px;text-align:center}}
+@media (pointer:coarse){.pg .set-nav .pchip{min-height:44px}}
 /* Buttons here are flex boxes, which would otherwise win over the hidden attribute. */
 .pg .set [hidden]{display:none!important}
-.pg .set form{flex-direction:column;align-items:flex-start;gap:9.6px}
+.pg .set form{flex-direction:column;align-items:flex-end;gap:11.2px}
 .pg #head-form{flex-direction:column;max-width:420px;gap:9.6px}
 .pg #head-form label{display:flex;flex-direction:column;gap:3.2px}
 .pg #head-form button{align-self:flex-start}
-.pg .set-f{width:100%;max-width:384px}
-.pg .set-f label,.pg .set-label{display:block;margin-bottom:4.8px;font:var(--t-body);font-weight:600;color:var(--gt)}
+.pg .set-f,.pg .set-theme{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,384px);gap:0 16px;align-items:center;width:100%;padding-bottom:11.2px;border-bottom:1px solid var(--line2)}
+.pg .set-f>:not(label){grid-column:2}
+.pg .set-f label,.pg .set-label{display:block;font:var(--t-body);font-weight:600;color:var(--gt)}
 .pg .set-f input,.pg .set-f select,.pg .set-f .sm-btn{width:100%;box-sizing:border-box}
 /* The dropdown button looks like a field, not like the form's submit button. */
 :is(.pg,.mbr) .sm-btn{justify-content:space-between;background:var(--card);border-color:var(--line);color:var(--ink);box-shadow:none;font-weight:400}
@@ -87,23 +99,34 @@
 .pg .set form button.set-sec:hover{background:var(--g100)}
 .pg .set-sec svg{width:14.4px;height:14.4px}
 .pg .set-mail,.pg .set-row{display:flex;flex-wrap:wrap;align-items:center;gap:9.6px;min-width:0}
-.pg .set-mail{margin-bottom:11.2px}
+.pg .set-mail{margin-bottom:11.2px;padding-bottom:11.2px;border-bottom:1px solid var(--line2)}
 .pg .set-mail>span:first-child{min-width:0;overflow-wrap:anywhere}
 .pg .set-row{justify-content:space-between;margin-top:14.4px;padding-top:11.2px;border-top:1px solid var(--line2)}
-.pg .set-theme{display:flex;flex-wrap:wrap;gap:4.8px 16px;margin:0;padding:0;border:0}
-.pg .set-theme legend{padding:0;margin-bottom:4.8px;font:var(--t-body);font-weight:600;color:var(--gt)}
+/* A floated legend takes part in the grid like any other child. */
+.pg .set-theme{margin:0 0 11.2px;padding:0 0 11.2px;border-width:0 0 1px}
+.pg .set-theme:last-child{margin:0;padding:0;border:0}
+.pg .set-opts{display:flex;flex-wrap:wrap;gap:4.8px 16px}
+.pg .set-theme legend{float:left;padding:0;font:var(--t-body);font-weight:600;color:var(--gt)}
 .pg .set-radio{display:inline-flex;align-items:center;gap:6.4px;min-height:30.4px;cursor:pointer}
 .pg .set-swatch{width:28px;height:20px;border:1px solid var(--line);border-radius:4px;background-color:var(--paper)}
 .pg .set-swatch[data-swatch=grid]{background-image:linear-gradient(rgba(var(--edge),.18) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--edge),.18) 1px,transparent 1px);background-size:6px 6px}
 .pg .set-swatch[data-swatch=dots]{background-image:radial-gradient(rgba(var(--edge),.45) 1px,transparent 1.5px);background-size:6px 6px}
 .pg .set-swatch[data-swatch=custom]{border-style:dashed}
-.pg .set-code{display:flex;flex-direction:column;gap:9.6px;margin-top:9.6px}
+.pg .set-swatch[data-card-swatch=band]{background:linear-gradient(var(--g200) 8px,var(--line) 8px 9px,var(--card) 9px)}
+.pg .set-swatch[data-card-swatch=bar]{background:linear-gradient(var(--cyan),var(--g700)) 3px 3px/3px 8px no-repeat var(--card)}
+.pg .set-swatch[data-card-swatch=caps]{background:linear-gradient(var(--ink),var(--ink)) 3px 5px/18px 3px no-repeat var(--card)}
+.pg .set-code{display:flex;flex-direction:column;gap:9.6px;margin-bottom:11.2px;padding-bottom:11.2px;border-bottom:1px solid var(--line2)}
+.pg .set-code form{align-items:flex-start}
+.pg .set-code .set-f{grid-template-columns:minmax(0,1fr);gap:4.8px;padding:0;border:0}
+.pg .set-code .set-f>*{grid-column:1}
+.pg .set-code .sm-btn{max-width:384px}
 .pg .set-code[hidden]{display:none}
 .pg .set-code textarea{width:100%;box-sizing:border-box;height:auto;min-height:112px;padding:8px 9.6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
 .pg .set-preview{align-self:stretch;box-sizing:border-box;height:96px;margin-bottom:9.6px;border:1px solid var(--line);border-radius:8px;background-color:var(--page-bg-color,var(--paper));background-image:var(--page-bg-image);overflow:hidden}
 .pg .set-code .err{margin:0;font:var(--t-caption);color:var(--rose-t)}
 .pg .set-code .err:empty,.pg .set-code .hint:empty{display:none}
 .pg .set-code-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:640px){.pg .set-f,.pg .set-theme{grid-template-columns:minmax(0,1fr);gap:4.8px}.pg .set-f>*{grid-column:1}.pg .set form{align-items:stretch}}
 @media (pointer:coarse){.pg .set-radio{min-height:44px}.pg .set form button.set-sec{width:44px}}
 /* error.html: one centred card, no shell. */
 .pg.pg-bare{min-height:100vh;min-height:100dvh;display:grid;place-content:center;grid-template-columns:minmax(0,560px);padding:16px}

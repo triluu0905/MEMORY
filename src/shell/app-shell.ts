@@ -1,6 +1,7 @@
 import { iconSvg } from '../ui/icon';
 import { ICON_SPRITE } from './icons';
 import { applyBackground } from './background';
+import { applyCardStyle } from './card-style';
 import { applyTextSize } from './text-size';
 import { bindThemeToggle } from './theme';
 import { SIDEBAR } from './sidebar-html';
@@ -37,4 +38,5 @@ export function mountAppShell(slot: HTMLElement): void {
   slot.outerHTML = ICON_SPRITE + APP_SHELL;
   bindThemeToggle();
   applyBackground();
+  applyCardStyle();
 }

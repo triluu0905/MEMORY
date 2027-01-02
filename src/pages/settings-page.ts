@@ -6,6 +6,7 @@ import { auth } from '../lib/auth';
 import { confirmAction, notice } from '../ui/dialog';
 import { installTranslations, setLanguage, translateText } from '../lib/i18n';
 import type { Background } from '../shell/background';
+import { cardStyleChoice, setCardStyle, type CardStyle } from '../shell/card-style';
 import { backgroundPanel, wireBackgroundPanel } from '../shell/background-panel';
 import { setTextSize, textSizeChoice, type TextSize } from '../shell/text-size';
 import { onThemeChange, setThemeChoice, themeChoice, type ThemeChoice } from '../shell/theme';
@@ -29,10 +30,27 @@ const sizeRadio = (value: TextSize, label: string) =>
   `<label class="set-radio"><input type="radio" name="textSize" value="${value}"><span>${label}</span></label>`;
 const swatch = (value: Background, label: string) =>
   `<label class="set-radio"><input type="radio" name="background" value="${value}"><i class="set-swatch" data-swatch="${value}" aria-hidden="true"></i><span>${label}</span></label>`;
+const cardSwatch = (value: CardStyle, label: string) =>
+  `<label class="set-radio"><input type="radio" name="cardStyle" value="${value}"><i class="set-swatch" data-card-swatch="${value}" aria-hidden="true"></i><span>${label}</span></label>`;
+
+/** One section shows at a time. The address keeps it (#security), so a reload opens the same one. */
+const SECTIONS = [
+  ['account', 'Tài khoản'],
+  ['security', 'Bảo mật'],
+  ['appearance', 'Giao diện'],
+] as const;
+const tab = ([id, label]: (typeof SECTIONS)[number]) =>
+  `<button type="button" role="tab" class="pchip" id="tab-${id}" aria-controls="set-${id}" data-section="${id}">${label}</button>`;
+const panel = ([id, label]: (typeof SECTIONS)[number], body: string) =>
+  `<section role="tabpanel" id="set-${id}" aria-labelledby="tab-${id}" hidden><h2>${label}</h2>${body}</section>`;
 
 const VIEW = `<div class="set">
 ${pageHead('Cài đặt', 'Tài khoản, bảo mật, giao diện và dữ liệu của bạn.')}
-<section><h2>Tài khoản</h2>
+<div class="set-cols">
+<div class="set-nav" role="tablist" aria-label="Các mục cài đặt">${SECTIONS.map(tab).join('')}</div>
+${panel(
+  SECTIONS[0],
+  `
  <div class="set-mail"><span><span class="set-label">Email</span><b id="setEmail" translate="no"></b></span><span class="tag" id="setVerified"></span><button ${btnClass()} type="button" id="setResend" hidden>Gửi lại email xác minh</button></div>
  <p class="hint" id="setResendNote" role="status"></p>
  <form id="accountForm" novalidate>
@@ -42,8 +60,12 @@ ${pageHead('Cài đặt', 'Tài khoản, bảo mật, giao diện và dữ liệ
   <p class="set-msg" id="accountMsg" role="status"></p>
   <button ${btnClass(['pri'])} type="submit">Lưu</button>
  </form>
-</section>
-<section><h2>Bảo mật</h2>
+ <div class="set-row"><span>Dự án trong không gian cá nhân của bạn</span><button ${btnClass()} type="button" id="setExport">Xuất dữ liệu cá nhân (JSON)</button></div>
+ <p class="err" id="exportErr" role="alert"></p>`,
+)}
+${panel(
+  SECTIONS[1],
+  `
  <form id="passwordForm" novalidate>
   ${password('curPw', 'Mật khẩu hiện tại', 'current-password')}
   ${password('newPw', 'Mật khẩu mới', 'new-password')}
@@ -52,15 +74,18 @@ ${pageHead('Cài đặt', 'Tài khoản, bảo mật, giao diện và dữ liệ
   <button ${btnClass(['pri'])} type="submit">Đổi mật khẩu</button>
  </form>
  <div class="set-row"><span>Phiên đăng nhập</span><button ${btnClass()} type="button" id="setLogoutAll">Đăng xuất mọi thiết bị</button></div>
-</section>
-<section><h2>Giao diện và dữ liệu</h2>
- <fieldset class="set-theme"><legend>Giao diện</legend>${radio('light', 'Sáng')}${radio('dark', 'Tối')}${radio('auto', 'Theo máy')}</fieldset>
- <fieldset class="set-theme"><legend>Cỡ chữ</legend>${sizeRadio('small', 'Nhỏ')}${sizeRadio('medium', 'Vừa')}${sizeRadio('large', 'Lớn')}${sizeRadio('xlarge', 'Rất lớn')}</fieldset>
- <fieldset class="set-theme"><legend>Nền trang</legend>${swatch('grid', 'Kẻ ô')}${swatch('dots', 'Chấm')}${swatch('plain', 'Trơn')}${swatch('custom', 'Tự đặt')}</fieldset>
+`,
+)}
+${panel(
+  SECTIONS[2],
+  `
+ <fieldset class="set-theme"><legend>Chế độ màu</legend><div class="set-opts">${radio('light', 'Sáng')}${radio('dark', 'Tối')}${radio('auto', 'Theo máy')}</div></fieldset>
+ <fieldset class="set-theme"><legend>Cỡ chữ</legend><div class="set-opts">${sizeRadio('small', 'Nhỏ')}${sizeRadio('medium', 'Vừa')}${sizeRadio('large', 'Lớn')}${sizeRadio('xlarge', 'Rất lớn')}</div></fieldset>
+ <fieldset class="set-theme"><legend>Nền trang</legend><div class="set-opts">${swatch('grid', 'Kẻ ô')}${swatch('dots', 'Chấm')}${swatch('plain', 'Trơn')}${swatch('custom', 'Tự đặt')}</div></fieldset>
  ${backgroundPanel}
- <div class="set-row"><span>Dự án trong không gian cá nhân của bạn</span><button ${btnClass()} type="button" id="setExport">Xuất dữ liệu cá nhân (JSON)</button></div>
- <p class="err" id="exportErr" role="alert"></p>
-</section>
+ <fieldset class="set-theme"><legend>Tiêu đề thẻ</legend><div class="set-opts">${cardSwatch('band', 'Dải nền')}${cardSwatch('bar', 'Vạch màu')}${cardSwatch('caps', 'Chữ in hoa')}</div></fieldset>`,
+)}
+</div>
 </div>`;
 
 const toLogin = () => location.replace(`/login.html?next=${encodeURIComponent(location.pathname)}`);
@@ -88,7 +113,49 @@ export async function startSettingsPage(): Promise<void> {
   installTranslations();
 }
 
+function wireSections(main: HTMLElement): void {
+  const tabs = Array.from(main.querySelectorAll<HTMLButtonElement>('[data-section]'));
+  const show = (id: string) => {
+    const chosen = tabs.find((button) => button.dataset.section === id) ?? tabs[0]!;
+    tabs.forEach((button) => {
+      const on = button === chosen;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-selected', String(on));
+      button.tabIndex = on ? 0 : -1;
+      // Hidden, not removed: what the person typed stays when they look at another section.
+      document.getElementById(`set-${button.dataset.section}`)!.hidden = !on;
+    });
+  };
+  const open = (button: HTMLButtonElement) => {
+    history.replaceState(history.state, '', `#${button.dataset.section}`);
+    show(button.dataset.section!);
+  };
+  tabs.forEach((button, index) => {
+    button.onclick = () => open(button);
+    button.onkeydown = (event) => {
+      const moves: Record<string, number> = {
+        ArrowDown: index + 1,
+        ArrowRight: index + 1,
+        ArrowUp: index - 1,
+        ArrowLeft: index - 1,
+        Home: 0,
+        End: -1,
+      };
+      const target = moves[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      const next = tabs.at(target % tabs.length)!;
+      next.focus();
+      open(next);
+    };
+  });
+  const fromAddress = () => show(location.hash.slice(1));
+  window.addEventListener('hashchange', fromAddress);
+  fromAddress();
+}
+
 function render(main: HTMLElement, account: Account): void {
+  wireSections(main);
   let user = account;
   let leaving = false;
   const el = <T extends HTMLElement = HTMLInputElement>(id: string) =>
@@ -272,6 +339,10 @@ function render(main: HTMLElement, account: Account): void {
   });
 
   wireBackgroundPanel(main);
+  main.querySelectorAll<HTMLInputElement>('input[name=cardStyle]').forEach((input) => {
+    input.checked = input.value === cardStyleChoice();
+    input.onchange = () => void setCardStyle(input.value as CardStyle);
+  });
 
   const exportButton = el<HTMLButtonElement>('setExport');
   exportButton.onclick = () => {
