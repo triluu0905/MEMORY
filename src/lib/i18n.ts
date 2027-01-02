@@ -486,12 +486,15 @@ function translateTree(root: Node): void {
 
 const STORAGE_KEY = 'memory.lang';
 
+/** The language chosen in this browser, else the one the page is written in (`<html lang>`). */
 export function storedLanguage(): Language {
+  let stored: string | null = null;
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'vi';
+    stored = localStorage.getItem(STORAGE_KEY);
   } catch {
-    return 'vi';
+    /* storage may be blocked */
   }
+  return (stored ?? document.documentElement.lang) === 'en' ? 'en' : 'vi';
 }
 
 export function setLanguage(language: Language): void {

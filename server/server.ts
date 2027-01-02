@@ -45,7 +45,7 @@ const files = new DiskFileStore(resolve(root, process.env.UPLOAD_DIR || 'uploads
 const repos = createRepositories(pool);
 const deps: Deps = { repos, access: new AccessPolicy(repos.workspaces), mailer, files, limiter: new RateLimiter(AUTH_LIMITS, 15 * 60_000, trustProxy), appOrigin, isProduction, kickMail: () => kickMail(pool, mailer) };
 const accountTable: Route<AccountCtx>[] = [...accountRoutes, ...verificationRoutes, ...workspaceRoutes, ...projectAccessRoutes, ...memberRoutes, ...chemicalRoutes, ...labCatalogRoutes, ...fileRoutes];
-const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon' };
 
 /** Browser pages get the error page; the status travels in a meta tag so the page can show the right message. */
 async function errorPage(res: ServerResponse, status: number): Promise<void> {

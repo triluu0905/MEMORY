@@ -17,7 +17,7 @@ App là Vite multi-page: thư mục này là `root` của Vite nên các file HT
 | `src/shell/`, `src/flowchart/`, `src/styles/` | Khung điều hướng, sơ đồ quy trình, CSS. Sidebar chỉ có một bản ở `shell/sidebar-html.ts`; màn hình làm việc gắn sự kiện ở `workspace/shell/`, các trang khác ở `shell/page-sidebar.ts`. Sơ đồ: `view.ts` và các tệp `view-*.ts` (màn hình, theo trách nhiệm), `layout.ts` (bố cục), `route.ts` (đường mũi tên), `model.ts` (dữ liệu). |
 | `server/` | API Node.js: `routes/`, `repositories/`, `schema.sql`. Hàm dùng chung: `db.ts` (giao dịch), `activity.ts` (nhật ký lab), `input.ts` (kiểm tra dữ liệu vào). Schema chạy lại khi server khởi động. |
 | `tests/`, `specs/` | Test chạy bằng `npm run test:*`; `specs/` là spec từng tính năng. `npm run check:density` chạy quy tắc độ gọn và ảnh đối chiếu cho bảng Thí nghiệm (cần máy chủ đang chạy; xem M14 trong Memory UI Checks). `npm run check:language` mở mọi màn hình ở tiếng Anh, bấm từng nút và liệt kê chữ tiếng Việt còn sót (tự bật máy chủ và cơ sở dữ liệu thử; xem M6). |
-| `assets/` | Logo và hình tĩnh (hiện chỉ `index.html` tham chiếu). |
+| `assets/` | Logo và hình tĩnh (hiện chỉ `index.html` tham chiếu). `landing/` là ảnh chụp app thật với dữ liệu mẫu, mỗi ảnh một bản `-en` và `-vi`. |
 | `ops/` | Script và systemd unit để sao lưu, xóa bản cũ, thử khôi phục trên server. |
 | `backups/`, `uploads/` | Dữ liệu cục bộ, bị gitignore. Không commit. |
 | `dist/`, `dist-server/` | Kết quả build, tự sinh, bị gitignore. Sửa ở `src/` và `server/`, không sửa ở đây. |
