@@ -3,16 +3,11 @@ import { codeOf } from '../core/tree';
 import { esc, fdate } from '../core/util';
 import { fieldLinesHtml, trialStepOf } from '../../lib/field-export';
 import { isPresent } from '../../lib/trial-progress';
-import { concTxt, condTxt, nl, resTxt } from './report';
-import { isMaterial } from './report-project';
+import { chemCell, concTxt, condTxt, isMaterial, isPhoto, nl, resTxt } from './report-common';
 import { XO } from './report-state';
 import type { Project, Sample, TrialStep } from '../../lib/workspace-types';
 
 type Entry = { s: Sample; st: TrialStep };
-/** An attached document has no picture to show; it is listed by name. */
-export const isPhoto = (im: { src?: string; name?: string }): boolean =>
-  !!im.src && !/\.(pdf|csv|xlsx?|docx?|txt)$/i.test(im.name || '');
-
 const table = (kind: string, heads: string[], rows: string[][]) =>
   `<table class="rp-tb ${kind}"><thead><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>` +
   rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('') +
@@ -34,14 +29,7 @@ function infoTable(p: Project, index: number, title: string, entries: Entry[]): 
           .filter(Boolean)
           .join('<br>'),
     ],
-    [
-      'Hóa chất · Định lượng',
-      ({ st }) =>
-        st.chems
-          .filter((c) => c.name)
-          .map((c) => esc(c.name) + (c.amount ? ` · <b>${esc(c.amount)} ${esc(c.unit)}</b>` : ''))
-          .join('<br>'),
-    ],
+    ['Hóa chất · Định lượng', ({ st }) => chemCell(st)],
     ['Nồng độ', ({ st }) => concTxt(st).map(esc).join('<br>')],
     ['Điều kiện', ({ st }) => condTxt(st).map(esc).join('<br>')],
     [

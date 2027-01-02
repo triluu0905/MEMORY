@@ -7,7 +7,7 @@ import { resultStats, stats, trialResults } from '../../lib/report-stats';
 import { trialStepOf } from '../../lib/field-export';
 import { isPresent } from '../../lib/trial-progress';
 import { chartSVG, charts } from '../calc/chart-plot';
-import { nl } from './report';
+import { nl } from './report-common';
 import { XO } from './report-state';
 import type { Project } from '../../lib/workspace-types';
 

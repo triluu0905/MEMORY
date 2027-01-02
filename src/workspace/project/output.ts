@@ -15,7 +15,7 @@ import {
   fieldLinesHtml,
   trialStepOf,
 } from '../../lib/field-export';
-import { condTxt, resTxt } from '../export/report';
+import { condTxt, resTxt } from '../export/report-common';
 import { S } from '../core/state';
 import { projTree } from './overview';
 import { codeOf, findP, findStep } from '../core/tree';

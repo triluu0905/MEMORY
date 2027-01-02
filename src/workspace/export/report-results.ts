@@ -1,6 +1,6 @@
 import { codeOf, finalYield } from '../core/tree';
 import { esc, fdate, fmt } from '../core/util';
-import { condTxt } from './report';
+import { condTxt } from './report-common';
 import { isPresent, trialProgress } from '../../lib/trial-progress';
 import type { Project } from '../../lib/workspace-types';
 
