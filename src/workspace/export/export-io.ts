@@ -1,3 +1,4 @@
+import { dl } from '../../lib/download';
 import { resultText } from '../../lib/result-fields';
 import { csvText, fieldExport, trialStepOf } from '../../lib/field-export';
 import { COND } from '../core/constants';
@@ -6,17 +7,6 @@ import { XO, concTxt, pickHTML, xList, xLoad, xPaint, xPick, xSave, xSyncPick } 
 import { $, fdate } from '../core/util';
 import { isPresent } from '../../lib/trial-progress';
 import type { Project } from '../../lib/workspace-types';
-function dl(name: string, data: BlobPart, type = 'application/octet-stream') {
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([data], { type: type }));
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(function () {
-    URL.revokeObjectURL(a.href);
-    a.remove();
-  }, 500);
-}
 function csv(p: Project) {
   var fields = fieldExport([p]);
   var rows = [
