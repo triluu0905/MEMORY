@@ -1,0 +1,70 @@
+/* Lab page only (business.html), loaded after pages.css. */
+body main.pg > section:not(.phead) {
+  max-width: 1600px;
+}
+main.pg #invite {
+  max-width: 640px;
+}
+/* Short rows sit side by side, so each button stays close to the name it belongs to. */
+main.pg > section ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  column-gap: 32px;
+  margin-bottom: 12px;
+}
+main.pg > section ul > li:last-child {
+  border-bottom: 1px solid var(--line2);
+}
+/* A member row holds a name, an email and two buttons: it needs a wider column. */
+main.pg > section ul:has([data-toggle], [data-revoke]) {
+  grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr));
+}
+/* Add forms: a name above every box, and boxes wide enough for their hint. */
+main.pg :is(#chem-add, #field-add, #type-add) {
+  align-items: flex-end;
+  gap: 9.6px;
+}
+main.pg :is(#chem-add, #field-add, #type-add) label {
+  display: flex;
+  flex-direction: column;
+  gap: 3.2px;
+  flex: 1 1 220px;
+  max-width: 320px;
+  min-width: 0;
+}
+main.pg :is(#chem-add, #field-add, #type-add) input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+/* Parts inside one card are separated by a line and a stronger title. */
+main.pg > section h3 {
+  margin: 24px 0 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font: var(--t-strong);
+}
+main.pg > section h2 + h3 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+/* Adding is a side action on this page: a plain button, so the page is not a column of filled ones. */
+body main.pg :is(#ws, #chem-add, #field-add, #type-add) button {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--gt);
+}
+body main.pg :is(#ws, #chem-add, #field-add, #type-add) button:hover {
+  background: var(--g100);
+}
+body main.pg form button {
+  box-shadow: none;
+}
+/* "Nothing here yet" is a dashed box, so it does not read as one more explanation. */
+main.pg .lab-empty {
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  text-align: center;
+}

@@ -118,7 +118,7 @@ test('every context menu action row has an icon', async () => {
 // Account pages have text-only form buttons by design of those screens: they had no "btn" class before
 // src/ui/button.ts and were never covered here. Drop a file from this list when its buttons get icons.
 const ACCOUNT_PAGES =
-  /^src\/(access\/members|chemicals\/business-(catalog|chemicals)|pages\/(admin|business|create-business|settings-page)|shell\/background-panel)\.ts$/;
+  /^src\/(access\/members|pages\/(admin|create-business|settings-page)|shell\/background-panel)\.ts$/;
 
 test('text buttons show an icon or are listed as text-only', async () => {
   const found = new Set();
