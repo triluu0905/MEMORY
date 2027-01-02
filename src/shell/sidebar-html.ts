@@ -3,6 +3,7 @@ import logo from './logo.png?inline';
 
 /** sessionStorage key: a sidebar action picked on a page, to run once the workspace screen is up. */
 export const SIDEBAR_ACTION = 'memory.sidebarAction';
+export type SidebarAction = { act: string; pid?: string };
 
 /** The one sidebar, shared by the workspace screen and every other page. workspace/ binds it there, page-sidebar.ts elsewhere. */
 export const SIDEBAR = ` <aside class="side" id="side">
@@ -10,7 +11,7 @@ export const SIDEBAR = ` <aside class="side" id="side">
   <a class="brand" href="/me"><img src="${logo}" alt=""><span><b>MEMORY</b><small>LAB NOTEBOOK</small></span></a>
   <nav class="nav" aria-label="Main">
    <button class="nv" data-go="menu">${iconSvg('home')}Tổng quan<span class="k">G M</span></button>
-   <button class="nv" data-go="workspace" id="nvWs">${iconSvg('user')}Workspace</button>
+   <button class="nv" data-go="workspace" id="nvWs">${iconSvg('user')}Team</button>
    <button class="nv" data-act="toggleTree" id="nvProject">${iconSvg('flask')}Dự án${iconSvg('right', { cls: 'chev' })}</button>
    <div class="tree" id="tree"></div>
    <div class="nvsep" role="separator"></div>

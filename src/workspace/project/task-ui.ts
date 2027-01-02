@@ -12,6 +12,7 @@ import {
   todayLocal,
 } from '../../lib/task-status';
 import { PEOPLE, procById, procSamples } from './process';
+import { findStepIn, mayAssign, nameOf, outsiders, soloP, whoSelect } from './task-assign';
 import { openDlg, closeDlg, dhead } from '../dialogs/dialogs';
 import { logA, save } from '../core/state';
 import { findP, touch } from '../core/tree';
@@ -26,27 +27,12 @@ import { $, esc, fdate } from '../core/util';
 /* ---------- project tasks: a task is one process step (specs/project-tasks) ---------- */
 var NOTE_MAX = 1000,
   PURPOSE_MAX = 2000;
-function nameOf(id: string) {
-  var q = PEOPLE.people.filter(function (x) {
-    return x.id === id;
-  })[0];
-  return q ? q.name : '(đã rời)';
-}
 function namesOfStep(st: any) {
   return assigneesOf(st).map(nameOf);
 }
 /* Working alone (nobody else can be given a task) and nothing assigned: show no assignee text and no pick list. */
 function solo(p: any, st: any) {
   return paEditors(p.id).length < 2 && !assigneesOf(st).length;
-}
-/* Whole project: nobody else can be given a task and no step has an assignee. The Overview block then shows deadlines and progress only. */
-function soloP(p: any) {
-  return (
-    paEditors(p.id).length < 2 &&
-    !tasksOf(p).some(function (t) {
-      return assigneesOf(t.st).length;
-    })
-  );
 }
 function who(p: any, st: any) {
   return solo(p, st) ? '' : esc(namesLabel(namesOfStep(st)));
@@ -71,7 +57,7 @@ function badge(s: any) {
 function dueText(due: string | null) {
   return due ? 'hạn ' + esc(fdate ? fdate(due) : due) : 'Chưa có hạn';
 }
-/* Quy trình tab: the task cell of one step row. View only: deadlines and owners are set from the Overview block. */
+/* Quy trình tab: the task cell of one step row. Owners pick the person here; the deadline is set from the Overview block. */
 function taskCell(p: any, pr: any, i: number) {
   var st = pr.steps[i],
     s = statusOf(p, pr, i),
@@ -84,11 +70,25 @@ function taskCell(p: any, pr: any, i: number) {
     '<td class="tkc">' +
     (one
       ? ''
-      : '<div class="tk-who' +
-        (has ? '' : ' tk-none') +
-        '">' +
-        (has ? who(p, st) : 'Chưa giao') +
-        '</div>') +
+      : mayAssign(p)
+        ? whoSelect(
+            p,
+            assigneesOf(st),
+            'id="tkw-' +
+              esc(st.id) +
+              '" data-tkstepwho="' +
+              esc(st.id) +
+              '" data-proc="' +
+              esc(pr.id) +
+              '"',
+            'Người phụ trách bước ' + (i + 1),
+            true,
+          )
+        : '<div class="tk-who' +
+          (has ? '' : ' tk-none') +
+          '">' +
+          (has ? who(p, st) : 'Chưa giao') +
+          '</div>') +
     '<div class="tk-row">' +
     due +
     (s.overdue ? '<span class="tk-st tk-late">Quá hạn</span>' : '') +
@@ -102,14 +102,6 @@ function groupTask(p: any, pr: any, i: number) {
   var st = pr.steps[i];
   if (!st) return '';
   return solo(p, st) ? '' : '<span class="gown">' + who(p, st) + '</span>';
-}
-function findStepIn(p: any, procId: string, stepId: string) {
-  var pr = procById(p, procId);
-  if (!pr) return null;
-  var i = pr.steps.findIndex(function (x: any) {
-    return x.id === stepId;
-  });
-  return i < 0 ? null : { pr: pr, i: i, st: pr.steps[i] };
 }
 function counter(len: number, max: number) {
   return (
@@ -154,6 +146,15 @@ function taskDlg(p: any, procId: string, stepId: string) {
             '><span>' +
             esc(q.name) +
             '</span></label>'
+          );
+        })
+        .join('') +
+      outsiders(p, cur)
+        .map(function (q) {
+          return (
+            '<label class="tk-opt tk-off"><input type="checkbox" disabled><span>' +
+            esc(q.name) +
+            ' (cần cấp quyền sửa trước)</span></label>'
           );
         })
         .join('')
@@ -467,7 +468,6 @@ function purposeSave(p: any) {
   purposeBack();
 }
 export {
-  soloP,
   taskCell,
   groupTask,
   taskDlg,

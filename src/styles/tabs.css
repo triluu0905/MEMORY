@@ -1,0 +1,18 @@
+/* The tab row under a screen title (ui/tabs.ts): project screen and lab page. */
+.ptabrow{display:flex;align-items:center;gap:9.6px;border-bottom:1px solid var(--line)}.ptabrow .ptabs{flex:1;min-width:0}.ptabrow .ovbtn{flex:none}.ovbtn small{color:var(--muted)}
+.ptabs{display:flex;gap:3.2px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow-x:auto}
+.ptabs .ptab{flex:none;display:flex;align-items:center;gap:6.4px;margin-bottom:-1px;padding:8px 11.2px;border-bottom:2.4px solid transparent;border-radius:6px 6px 0 0;color:var(--soft);text-decoration:none;transition:color .15s,border-color .15s,background .15s}
+.ptabs .ptab:hover{color:var(--gt)}
+.ptabs .ptab svg.i{width:12.8px;height:12.8px;color:var(--soft)}
+.ptabs .ptab .pl{display:flex;flex-direction:column;min-width:0}
+.ptabs .ptab .pl b{font:var(--t-strong);white-space:nowrap}
+.ptabs .ptab .pl small{display:none}
+.ptabs .ptab .cnt{min-width:calc(16px*max(1,var(--fs)));height:calc(16px*max(1,var(--fs)));padding:0 4.8px;border-radius:799.2px;background:var(--g100);color:var(--gt);font:var(--t-caption);display:grid;place-items:center}
+.ptabs .ptab.on{color:var(--gt);border-bottom-color:var(--g600);background:var(--g50)}
+.ptabs .ptab.on svg.i{color:var(--gt)}
+.ptabs .ptab.on .pl b{color:var(--gt);font-weight:700}
+.ptabs .ptab:not(.on) .cnt{background:transparent;color:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.ptabs .ptab .pl b{font-weight:400}
+.ptabs .ptab.on .pl b{font-weight:600}
+.ptabs .ptab .cnt{font-weight:600}
+@media (max-width:860px){.ptabs .ptab{min-width:120px}}

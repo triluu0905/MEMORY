@@ -51,8 +51,10 @@ Non-goals (bản này):
 
 ### Workspace trong business
 
+Giao diện gọi workspace của business là "Team" (D-93). Tài liệu này giữ tên kỹ thuật.
+
 17. Business có nhiều workspace. Admin tạo, đổi tên và xóa workspace. Xóa yêu cầu xác nhận bằng cách nhập tên workspace và không hoàn tác được.
-18. Mỗi workspace có danh sách thành viên với vai trò `editor` hoặc `viewer`. Admin của business quản lý danh sách này.
+18. Mỗi workspace có danh sách thành viên với vai trò `editor` hoặc `viewer`. Admin của business quản lý danh sách này ở trang lab. Khi business có đúng một workspace, người mới tham gia vào đó ngay với vai trò `editor`; có nhiều workspace thì admin xếp từng người.
 19. Admin của business truy cập được mọi workspace của chính business đó, và không truy cập được workspace của business khác. Thành viên thường chỉ thấy workspace được thêm vào.
     - Admin của business xem và sửa được nội dung mọi workspace của business đó (ví dụ giáo viên, trưởng phòng lab). Mọi thay đổi vẫn ghi vào lịch sử mẫu với tên người sửa.
     - Admin của cả hệ thống (người vận hành MEMORY) không xem và không sửa được nội dung workspace của business nào. Admin hệ thống chỉ quản lý ở mức business, xem mục 48 đến 55.

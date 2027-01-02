@@ -1,9 +1,9 @@
 import { todayLocal } from '../../lib/task-status';
 import { iconSvg } from '../../ui/icon';
-import { iptClass } from '../../ui/field';
+import { iptClass, selClass } from '../../ui/field';
 import { btnClass } from '../../ui/button';
 import { pageHead } from '../../ui/page-head';
-import { crumb } from '../shell/topbar';
+import { crumb, spaceName } from '../shell/topbar';
 import { S } from '../core/state';
 import { all, pathOf } from '../core/tree';
 import { emptyBlock, esc, fdate } from '../core/util';
@@ -96,14 +96,14 @@ function row(r: TrashRow): string {
 }
 
 export function vTrash(): string {
-  crumb(['Không gian làm việc', 'Thùng rác']);
+  crumb([spaceName(), 'Thùng rác']);
   loadPeople();
   const every = allTrash(S.projects),
     rows = trashRows();
   const projects = all().filter((p: any) => Array.isArray(p.trash) && p.trash.length);
   const sel =
     '<select data-menu="1" ' +
-    iptClass() +
+    selClass() +
     ' id="trashProj" data-trashproj aria-label="Lọc theo dự án"><option value="">Mọi dự án</option>' +
     projects
       .map(
@@ -148,7 +148,7 @@ export function vTrash(): string {
           sel +
           (canEmpty
             ? '<button ' +
-              btnClass(['sm']) +
+              btnClass() +
               ' data-act="trashEmpty">' +
               iconSvg('trash') +
               'Dọn sạch (' +

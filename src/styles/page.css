@@ -46,7 +46,7 @@
 :is(.pg,.mbr) .ok{color:var(--gt2)}
 :is(.pg,.mbr) .tag{display:inline-block;background:var(--g100);color:var(--gt);border-radius:4.8px;padding:1.6px 6.4px;font:var(--t-caption);font-weight:600}
 @media (max-width:860px){
-  :is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea{font-size:16px}
+  :is(.pg,.mbr) input,:is(.pg,.mbr) select,:is(.pg,.mbr) textarea,body.shelled .srch input{font-size:16px}
 }
 @media (max-width:860px){:is(.pg,.mbr) .sm-btn{font-size:16px}}
 @media (max-width:480px){

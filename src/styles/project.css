@@ -152,19 +152,6 @@ body:has(.pdrag){cursor:grabbing;user-select:none}
 .lab tr.grp.pr td{background:var(--card);border-top:1.6px solid var(--line)}.lab tr.grp.pr .gt{min-height:32px;display:flex;gap:9.6px;align-items:center;padding:6.4px 9.6px}
 .lab .gown{margin-left:8px;color:var(--gt);font-weight:500}.sr{position:absolute;left:-7999.2px}
 @media (pointer:coarse){.pstbl .x,.pchip{min-height:44px;min-width:44px}}
-.ptabrow{display:flex;align-items:center;gap:9.6px;border-bottom:1px solid var(--line)}.ptabrow .ptabs{flex:1;min-width:0}.ptabrow .ovbtn{flex:none}.ovbtn small{color:var(--muted)}
-.ptabs{display:flex;gap:3.2px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow-x:auto}
-.ptab{flex:none;display:flex;align-items:center;gap:6.4px;margin-bottom:-1px;padding:8px 11.2px;border-bottom:2.4px solid transparent;border-radius:6px 6px 0 0;color:var(--soft);text-decoration:none;transition:color .15s,border-color .15s,background .15s}
-.ptab:hover{color:var(--gt)}
-.ptab svg.i{width:12.8px;height:12.8px;color:var(--soft)}
-.ptab .pl{display:flex;flex-direction:column;min-width:0}
-.ptab .pl b{font:var(--t-strong);white-space:nowrap}
-.ptab .pl small{display:none}
-.ptab .cnt{min-width:calc(16px*max(1,var(--fs)));height:calc(16px*max(1,var(--fs)));padding:0 4.8px;border-radius:799.2px;background:var(--g100);color:var(--gt);font:var(--t-caption);display:grid;place-items:center}
-.ptab.on{color:var(--gt);border-bottom-color:var(--g600);background:var(--g50)}
-.ptab.on svg.i{color:var(--gt)}
-.ptab.on .pl b{color:var(--gt);font-weight:700}
-.ptab:not(.on) .cnt{background:transparent;color:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
 .ovgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12.8px}
 .ovk{position:relative;padding:12.8px 14.4px 11.2px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--sh)}
 .ovk[data-ptab]{cursor:pointer}
@@ -206,7 +193,7 @@ body:has(.pdrag){cursor:grabbing;user-select:none}
 .ovsub i{width:6.4px;height:6.4px;border-radius:50%;background:var(--amber);flex:none}.ovsub i.done{background:#3DBE8B}
 .ovsub .nm{flex:1;min-width:0;font:var(--t-body);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ovsub :is(.mt,.pcode){font:var(--t-caption)}.ovsub .mt{color:var(--soft);white-space:nowrap}
-@media (max-width:860px){.ovgrid{grid-template-columns:repeat(2,1fr)}.ovmain{grid-template-columns:1fr}.ptab{min-width:120px}.ptab .pl small{display:none}}
+@media (max-width:860px){.ovgrid{grid-template-columns:repeat(2,1fr)}.ovmain{grid-template-columns:1fr}}
 
 
 .lab tr.done td:not(.no){background:var(--st,var(--s1))}.lab tr.done td.lk .ta,.lab tr.done td.lk input{background:transparent}
@@ -368,9 +355,6 @@ body.has-clip .lab tr:hover td.no .pastb,body.has-clip .lab tr:focus-within td.n
 /* Same scale for what surrounds the table: project header, tabs and the Procedure panel. */
 .pjbar .tagm .code{font-weight:600}
 .pjbar .pact .btn,.pjbar .pact .sel{font:var(--t-body);font-weight:600}
-.ptab .pl b{font-weight:400}
-.ptab.on .pl b{font-weight:600}
-.ptab .cnt{font-weight:600}
 /* Process tab type roles: pills, fields and the step table under the tab's own card (the samples table also uses .pcard). */
 .wsp .btn.sm{font:var(--t-caption);font-weight:600}
 .card.pcard :is(.pchip,.btn){font:var(--t-body);font-weight:600}

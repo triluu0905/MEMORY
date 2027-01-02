@@ -30,7 +30,11 @@
 /* Row lists with actions (Trash, Archive): first column is the name, last cell `.ra` holds the buttons; stacks into blocks on narrow screens. */
 /* A table that starts its card must follow the card corners, or the header background covers them. */
 .card>.ovtw:first-child{border-radius:calc(var(--r) - 1px)}
-.rowtbl td{vertical-align:middle;white-space:nowrap}.rowtbl td:first-child:not(.agh){width:100%;white-space:normal}
+/* The card border already closes a table that ends its card: a last row line would double it. */
+.card>:is(.ovtw,.tblwrap,table):last-child tbody>tr:last-child>td{border-bottom:0}.card>.ovtw:last-child .rowtbl tr:last-child{border-bottom:0}
+.rowtbl td{vertical-align:middle;white-space:nowrap}.rowtbl td:first-child:not(.agh){white-space:normal}
+/* The name gets a share, not all the room: a 100% column leaves a blank band across wide screens. */
+@media(min-width:861px){.rowtbl td:first-child:not(.agh){width:40%}}
 .rowtbl th{white-space:nowrap}.rowtbl td.ra{width:1%}.rowtbl .ract{display:flex;gap:6px;justify-content:flex-end}.rowtbl .sub{color:var(--gt2);font-size:calc(9.6px*var(--fs-sm));margin-top:2px}
 .view>.notice.err{padding:8px 11.2px;margin-bottom:9.6px;border:1px solid var(--rose);border-radius:8px;background:var(--rose2);color:var(--rose-t,var(--rose));font-size:max(9.6px,10.4px*var(--fs))}
 .view .ptools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.view>.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}

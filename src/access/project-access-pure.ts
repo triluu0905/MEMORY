@@ -212,8 +212,8 @@ export function workspacePageHtml(model: Model, nodes: Node[], filter: Filter): 
   return (
     `<div class="view">` +
     pageHead(
-      'Workspace',
-      'Mọi người trong workspace đều xem được mọi dự án. Chỉ chủ dự án và người được cấp quyền mới sửa được.',
+      'Team',
+      'Mọi người trong team đều xem được mọi dự án. Chỉ chủ dự án và người được cấp quyền mới sửa được.',
     ) +
     `<div class="card pa-bar"><input class="pa-q" id="paQ" type="search" value="${esc(filter.q)}" placeholder="Tìm dự án hoặc chủ dự án" aria-label="Tìm dự án" autocomplete="off">` +
     `<select ${selClass()} id="paOwner" data-menu="1" aria-label="Lọc theo chủ"><option value="">Mọi chủ dự án</option>${owners.map((o) => `<option value="${esc(o.id)}"${o.id === filter.owner ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>` +
@@ -267,7 +267,7 @@ export function grantDialogHtml(
     `<select ${selClass()} data-menu="1" data-pa-role="${esc(userId)}" aria-label="Quyền"><option value="owner"${role === 'owner' ? ' selected' : ''}>${ROLE_LABEL.owner}</option><option value="editor"${role === 'editor' ? ' selected' : ''}>${ROLE_LABEL.editor}</option><option value="none">Thu hồi</option></select>`;
   return (
     `<div class="dh"><div><span class="tagm">Quyền sửa</span><h3>${esc(projectName)}</h3></div><button ${xClass()} data-act="close" aria-label="Đóng">${iconSvg('x')}</button></div><div class="db pa-grant" data-pid="${esc(projectId)}">` +
-    `<p class="pa-hint">Mọi người trong workspace luôn xem được. Chỉ người ở đây mới sửa được. Quyền áp xuống cả dự án con. Dự án có thể có nhiều chủ; chủ cuối cùng không hạ hoặc thu quyền được. Thu quyền sửa thì người đó cũng bị gỡ khỏi task của dự án.</p>` +
+    `<p class="pa-hint">Mọi người trong team luôn xem được. Chỉ người ở đây mới sửa được. Quyền áp xuống cả dự án con. Dự án có thể có nhiều chủ; chủ cuối cùng không hạ hoặc thu quyền được. Thu quyền sửa thì người đó cũng bị gỡ khỏi task của dự án.</p>` +
     `<div class="pa-members">${direct.map((member) => `<div class="pa-mrow"><span class="pa-name">${esc(member.name)}</span>${roleSelect(member.userId, member.role)}</div>`).join('') || '<div class="pa-hint">Chưa có ai.</div>'}` +
     inherited
       .map(

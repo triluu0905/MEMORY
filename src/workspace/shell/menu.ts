@@ -6,7 +6,7 @@ import { iptClass } from '../../ui/field';
 import { btnClass } from '../../ui/button';
 import { paCanEdit } from '../../access/project-access-ui';
 import { pageHead } from '../../ui/page-head';
-import { crumb } from './topbar';
+import { crumb, spaceName } from './topbar';
 import { S } from '../core/state';
 import { active, archived, codeOf, pathOf, walk } from '../core/tree';
 import { $, emptyBlock, esc, fdate } from '../core/util';
@@ -18,7 +18,7 @@ import type { Project } from '../../lib/workspace-types';
 var MOL =
   '<svg class="mol" viewBox="0 0 420 240" fill="none" stroke="#fff" stroke-width="1.5"><g><polygon points="250,40 285,60 285,100 250,120 215,100 215,60"/><polygon points="285,100 320,120 320,160 285,180 250,160 250,120"/><line x1="222" y1="64" x2="222" y2="96"/><line x1="292" y1="124" x2="313" y2="136"/><line x1="285" y1="60" x2="320" y2="40"/><line x1="320" y1="40" x2="355" y2="60"/><line x1="320" y1="40" x2="320" y2="6"/><line x1="326" y1="40" x2="326" y2="8"/><line x1="320" y1="160" x2="355" y2="180"/><line x1="355" y1="180" x2="390" y2="160"/><circle cx="355" cy="60" r="4" fill="#fff"/><circle cx="390" cy="160" r="4" fill="#fff"/><circle cx="215" cy="60" r="3"/></g><text x="355" y="76" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">OH</text><text x="395" y="176" font-family="Be Vietnam Pro" font-size="11" fill="#fff" stroke="none">CH₃</text></svg>';
 function vArchive() {
-  crumb(['Không gian làm việc', 'Lưu trữ']);
+  crumb([spaceName(), 'Lưu trữ']);
   var q = (S.open.archQ || '').toLowerCase(),
     ar = archived();
   var list = ar.filter(function (p) {
@@ -134,7 +134,7 @@ function openTasks(ps: any[]) {
     p.processes.forEach(function (pr: any) {
       pr.steps.forEach(function (st: any, i: number) {
         var s = taskStatus(p.samples, pr.id, i, st.due, today);
-        if (s.y < 1 || s.state === 'xong') return;
+        if (s.state === 'xong') return; // a step without samples is still work to do
         var days = st.due
           ? Math.round(
               (new Date(st.due + 'T00:00').getTime() - new Date(today + 'T00:00').getTime()) /
@@ -188,10 +188,8 @@ function taskRow(t: any, showWho: boolean) {
     esc(t.p.name) +
     (names ? ' · ' + esc(names) : '') +
     '</small></span><span class="rs">' +
-    t.x +
-    '/' +
-    t.y +
-    ' lần thử xong</span>' +
+    (t.y ? t.x + '/' + t.y + ' lần thử xong' : 'Chưa có mẫu') +
+    '</span>' +
     dueChip(t.days) +
     '</button>'
   );
@@ -222,7 +220,7 @@ function taskCard(title: string, sub: string, rows: any[], showWho: boolean, emp
   );
 }
 function vMenu() {
-  crumb(['Không gian làm việc', 'Tổng quan']);
+  crumb([spaceName(), 'Tổng quan']);
   var ps = active();
   /* 80/20: the one thing a user does here is continue the latest unfinished trial. */
   var running = ps

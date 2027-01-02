@@ -80,6 +80,9 @@ Trạng thái: đã chạy một phần 2026-12-06; ca "chưa chạy" vẫn mở
 | AC-56 | Bàn phím: Enter mở ô sửa; Tab đi hết ô; Space chọn người nhận; Esc bỏ thay đổi | H | qua một phần (tay 2026-12-06): Enter mở, Tab và Space chọn, Esc bỏ thay đổi; mũi tên không di chuyển (đã đổi spec) |
 | AC-57 | Người không phải chủ: ô sửa chỉ đọc, không nút Lưu, nhấn thử thấy lý do | H | qua (tay 2026-12-06, tài khoản An) |
 | AC-58 | Đổi màu bước vẫn hiện ở mọi nơi có bước; không tên lớp riêng của beta; `tests/style-fitness.mjs` qua | H, U | qua một phần: style-fitness qua; màu bước chưa nhìn |
+| AC-61 | Tab Quy trình: chọn một người cho cả quy trình thì mọi bước đổi theo; đổi một bước thì ô chung ghi "Nhiều người"; ghi đè thì hỏi, Hủy giữ nguyên, hoàn tác được; bước mới nhận người chung | H, U | qua (tay 2027-01-02, 1280 px; `tests/task-status.mjs`) |
+| AC-62 | Người không sửa được dự án hiện tên nhưng không chọn được; người không phải chủ chỉ đọc tên | H | qua (tay 2027-01-02) |
+| AC-63 | "Việc của tôi" hiện bước được giao kể cả khi chưa có mẫu, ghi "Chưa có mẫu" | H | qua (tay 2027-01-02, tài khoản An) |
 
 ## Cổng phát hành
 

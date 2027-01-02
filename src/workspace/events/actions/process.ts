@@ -24,6 +24,7 @@ import { S, STORE, chem, logA, save, saveT, step } from '../../core/state';
 import { $, esc, uid } from '../../core/util';
 import { render } from '../../core/render';
 import { wsDock } from '../../project/process-view';
+import { newStepWho } from '../../project/task-assign';
 import { assigneesOf } from '../../../lib/task-status';
 import { flowSelMem, hasFlow, procView } from '../../project/flows';
 import { flowFromSteps, stepsFromFlow } from '../../../flowchart/model';
@@ -354,7 +355,7 @@ register('pstepAdd', (ctx) => {
     pa.steps.push({
       id: uid(),
       title: '',
-      assigneeIds: [],
+      assigneeIds: newStepWho(p, pa),
       due: null,
       taskNote: '',
       ...(fields ? { fields } : {}),
