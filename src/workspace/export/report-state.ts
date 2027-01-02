@@ -17,6 +17,9 @@ var XO: any = {
   fmt: 'pdf',
   goal: '',
   concl: '',
+  abs: '',
+  refs: '',
+  tpl: 'std',
   author: '',
   excluded: [] as string[],
   hide: [] as string[],
@@ -117,6 +120,9 @@ function xLoad() {
   }
   XO.goal = o.goal || '';
   XO.concl = o.concl || '';
+  XO.abs = o.abs || '';
+  XO.refs = o.refs || '';
+  XO.tpl = o.tpl || 'std';
   XO.author = typeof o.author === 'string' ? o.author : S.user.name;
   XO.excluded = Array.isArray(o.excluded) ? o.excluded : [];
   XO.hide = Array.isArray(o.hide) ? o.hide : [];
@@ -131,6 +137,9 @@ function xSave() {
       JSON.stringify({
         goal: XO.goal,
         concl: XO.concl,
+        abs: XO.abs,
+        refs: XO.refs,
+        tpl: XO.tpl,
         author: XO.author,
         excluded: XO.excluded,
         hide: XO.hide,

@@ -31,6 +31,10 @@ Chạy `grep -rn "<chuỗi tiếng Việt đang hiện>" src/` rồi đọc đú
 
 Danh sách dòng có nút thao tác (Thùng rác, Lưu trữ): dùng `<table class="ovt rowtbl">` (`styles/project-tools.css`); cột 1 là tên (dòng phụ `.sub`), ô cuối `td.ra > .ract` chứa nút, màn hẹp tự xếp khối và lấy nhãn từ `data-label`.
 
+## Mẫu báo cáo
+
+Last verified: 2027-01-02 (chạy thử trên trình duyệt). Ô "Mẫu báo cáo" ở trang Xuất dữ liệu lưu `XO.tpl` theo dự án (`src/workspace/export/report-state.ts`): `std` vẽ trong `report.ts`, `art` (bài báo khoa học) ở `report-article.ts`, `biz` (thống kê số liệu) ở `report-business.ts`. Phần dùng chung ở `report-parts.ts`; số thống kê (n, trung bình, SD, RSD) ở `src/lib/report-stats.ts`, test `tests/report-stats.mjs`. Kiểu: `src/styles/report-templates.css`, được nối vào PNG nên không dùng biến màu của app.
+
 ## Hoàn tác và làm lại
 
 Last verified: 2026-12-24 (chạy thử trên trình duyệt). `core/state.ts` (`onBeforeSave`) → `core/feedback.ts` (ghi bước, khóa, phím tắt trong ô) → `src/lib/undo-history.ts` (so sánh và áp dụng). Phím tắt chung ở `shell/topbar.ts`; lưu đồ có lịch sử riêng. Màn hình không được ghi giá trị mặc định khi vẽ; thay đổi do app tự làm dùng `unrecorded`. Kiểm: `tests/undo-history.mjs`.

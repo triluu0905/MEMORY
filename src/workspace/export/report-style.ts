@@ -1,9 +1,14 @@
 import { selClass } from '../../ui/field';
-/* Font and text size of the report. Preview, PDF and PNG all copy the wrapper, so they match. */
+/* Template, font and text size of the report. Preview, PDF and PNG all copy the wrapper, so they match. */
 const FONTS: [string, string][] = [
   ['app', 'Mặc định'],
   ['times', 'Times New Roman'],
   ['arial', 'Arial'],
+];
+const TEMPLATES: [string, string][] = [
+  ['std', 'Tiêu chuẩn'],
+  ['art', 'Bài báo khoa học'],
+  ['biz', 'Thống kê số liệu'],
 ];
 const SIZES: [string, string][] = [
   ['s', 'Nhỏ'],
@@ -35,8 +40,15 @@ function styleHTML(font: string, size: string) {
   return select('font', 'Font chữ', FONTS, font) + select('size', 'Cỡ chữ', SIZES, size);
 }
 
-function styled(html: string, font: string, size: string) {
-  return '<div class="rp-z rp-f-' + font + ' rp-s-' + size + '">' + html + '</div>';
+/** The template picker. */
+function tplHTML(tpl: string) {
+  return select('tpl', 'Mẫu báo cáo', TEMPLATES, tpl);
 }
 
-export { styled, styleHTML };
+function styled(html: string, font: string, size: string, tpl = 'std') {
+  // An article is set in a serif face until the writer picks another.
+  var face = tpl === 'art' && font === 'app' ? 'times' : font;
+  return '<div class="rp-z rp-' + tpl + ' rp-f-' + face + ' rp-s-' + size + '">' + html + '</div>';
+}
+
+export { styled, styleHTML, tplHTML };
