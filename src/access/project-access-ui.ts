@@ -30,9 +30,10 @@ export interface Host {
   go(view: string, id?: string | null): void;
   toast(message: string): void;
   openDlg(html: string): void;
+  closeDlg(): void;
   rerender(): void;
   locale(): string;
-  people(): Promise<{ people: { id: string; name: string }[] }>;
+  people(): Promise<{ people: { id: string; name: string; viewOnly?: boolean }[] }>;
 }
 
 let host: Host | null = null;
@@ -120,16 +121,19 @@ export const paEditors = (id: string): { id: string; name: string }[] => {
       seen.set(row.userId, row.name);
   return [...seen].map(([uid, name]) => ({ id: uid, name }));
 };
-/** Names of the project's owners at the nearest level that has any (an admin without a row is not listed, Q1). */
-export const paOwners = (id: string): string[] => {
+/** Owners and editors of the project, its parents included, owners first. An admin without a row is not listed (Q1). */
+export const paMembers = (id: string): { name: string; role: 'owner' | 'editor' }[] => {
   if (!model) return [];
-  for (const at of chainOf(nodes(), id)) {
-    const names = model.members
-      .filter((row) => row.projectId === at && row.role === 'owner')
-      .map((row) => row.name);
-    if (names.length) return names;
-  }
-  return [];
+  const chain = chainOf(nodes(), id),
+    seen = new Map<string, { name: string; role: 'owner' | 'editor' }>();
+  for (const row of model.members)
+    if (
+      chain.includes(row.projectId) &&
+      (row.role === 'owner' || row.role === 'editor') &&
+      seen.get(row.userId)?.role !== 'owner'
+    )
+      seen.set(row.userId, { name: row.name, role: row.role });
+  return [...seen.values()].sort((a, b) => Number(b.role === 'owner') - Number(a.role === 'owner'));
 };
 export const paMine = (id: string) => !model || fresh.has(id) || isMine(model, nodes(), id);
 export const paVisible = (id: string) =>
@@ -177,7 +181,8 @@ async function openGrant(id: string): Promise<void> {
       host!.people(),
     ]);
     const name = nodes().find((n) => n.id === id)?.name ?? '';
-    host!.openDlg(grantDialogHtml(name, id, access.members, people.people));
+    const canInvite = host!.wsRole() === 'owner' || Boolean(model?.privileged);
+    host!.openDlg(grantDialogHtml(name, id, access.members, people.people, canInvite));
   } catch (error) {
     say(error);
   }
@@ -248,6 +253,11 @@ async function onClick(event: Event): Promise<void> {
         say(error);
         await loadAccess();
       }
+      break;
+    case 'members':
+      // The sidebar link already knows the right page: inside the shell for a personal lab, the business page otherwise.
+      host.closeDlg();
+      document.getElementById('membersLink')?.click();
       break;
     case 'addeditor': {
       const who = document.getElementById('paWho') as HTMLSelectElement | null;

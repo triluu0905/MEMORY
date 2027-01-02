@@ -19,7 +19,7 @@ export interface WorkspaceRepository {
   load(ownerId: string): Promise<{ data: unknown; revision: string } | null>;
   sampleHistory(ownerId: string, sampleId: string): Promise<unknown[]>;
   /** Names only (no email): who can be picked as a step owner. Workspace members plus the business admins. */
-  people(workspaceId: string, organizationId: string | null): Promise<{ id: string; name: string }[]>;
+  people(workspaceId: string, organizationId: string | null): Promise<{ id: string; name: string; viewOnly: boolean }[]>;
   /** Optimistic save: a stale revision or a concurrent first insert returns `conflict`. */
   save(ownerId: string, revision: number, data: unknown, actor: { id: string; name: string }, sync?: ProjectSync): Promise<SaveResult>;
   /** The user's own rows in project_members for one workspace. */
@@ -28,8 +28,11 @@ export interface WorkspaceRepository {
 
 export class PgWorkspaceRepository implements WorkspaceRepository {
   constructor(private readonly pool: pg.Pool) {}
-  async people(workspaceId: string, organizationId: string | null): Promise<{ id: string; name: string }[]> {
-    const { rows } = await this.pool.query<{ id: string; name: string }>(`SELECT u.id, u.name FROM users u WHERE u.id IN (
+  async people(workspaceId: string, organizationId: string | null): Promise<{ id: string; name: string; viewOnly: boolean }[]> {
+    const { rows } = await this.pool.query<{ id: string; name: string; viewOnly: boolean }>(`SELECT u.id, u.name,
+        EXISTS (SELECT 1 FROM workspace_members WHERE workspace_owner_id=$1 AND user_id=u.id AND role='viewer')
+        AND NOT EXISTS (SELECT 1 FROM organization_members WHERE organization_id=$2 AND user_id=u.id AND role='admin') AS "viewOnly"
+      FROM users u WHERE u.id IN (
         SELECT user_id FROM workspace_members WHERE workspace_owner_id=$1
         UNION SELECT user_id FROM organization_members WHERE organization_id=$2 AND role='admin') ORDER BY u.name, u.id`, [workspaceId, organizationId]);
     return rows;

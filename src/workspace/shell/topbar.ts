@@ -1,11 +1,13 @@
+import { locale } from '../../lib/i18n';
 import { showDate } from '../../ui/date';
 import { iconSvg } from '../../ui/icon';
-import { $, esc, showRow } from '../core/util';
+import { $, esc } from '../core/util';
 import { S, STORE } from '../core/state';
+import type { Project, Sample } from '../../lib/workspace-types';
 import { active, codeOf, finalYield, walk } from '../core/tree';
 import { paBellOpened, paNotesHtml, paUnread } from '../../access/project-access-ui';
 import { go } from '../core/route';
-import { grpExpandAll } from '../project/group-collapse';
+import { openSample } from '../project/open-sample';
 import { hideToast, historyKey, redoLast, typing, undoLast } from '../core/feedback';
 import { closeDlg } from '../dialogs/dialogs';
 import { editing } from '../project/table-layout-store';
@@ -32,7 +34,7 @@ function renderUser() {
 }
 function notifs() {
   var n = 0,
-    first: string | null = null;
+    first: { p: Project; s: Sample } | null = null;
   active().forEach(function (p) {
     p.samples.forEach(function (s) {
       if (
@@ -42,17 +44,32 @@ function notifs() {
         })
       ) {
         n++;
-        if (!first) first = p.id;
+        first ??= { p: p, s: s };
       }
     });
   });
-  return n
+  const hit = first as { p: Project; s: Sample } | null;
+  return hit
     ? [
         {
           c: 'var(--amber)',
-          h: '<b>' + n + '</b> mẫu chưa có kết quả',
-          s: 'Nhấn để mở mẫu đầu tiên',
-          p: first,
+          // The count sits in its own element, so the translator cannot tell one from many.
+          h:
+            '<b>' +
+            n +
+            '</b> ' +
+            (n === 1 && locale() === 'en-GB'
+              ? 'sample without a yield'
+              : 'mẫu thử chưa có hiệu suất'),
+          // The project name stays translatable: a default name such as "Dự án mới 2" follows the language.
+          s:
+            '<span translate="no">' +
+            esc(hit.s.code) +
+            ' · </span><span>' +
+            esc(hit.p.name) +
+            '</span>',
+          p: hit.p.id,
+          sid: hit.s.id,
         },
       ]
     : [];
@@ -77,21 +94,25 @@ function renderBell() {
   $('bn').textContent = cnt;
   $('bn').style.display = cnt ? '' : 'none';
   $('npop').innerHTML =
-    '<h4>Thông báo</h4>' +
     (a.length || srv ? '' : '<div><span>Không có thông báo mới</span></div>') +
     srv +
     a
       .map(function (n) {
+        // A row that leads somewhere is a button, so the keyboard reaches it.
+        var tag = n.p ? 'button' : 'div';
         return (
-          '<div' +
-          (n.p ? ' data-goP="' + esc(n.p) + '" style="cursor:pointer"' : '') +
+          '<' +
+          tag +
+          (n.p ? ' type="button" data-goP="' + esc(n.p) + '" data-goS="' + esc(n.sid) + '"' : '') +
           '><i style="background:' +
           n.c +
           '"></i><span>' +
           n.h +
           '<br><small>' +
           n.s +
-          '</small></span></div>'
+          '</small></span></' +
+          tag +
+          '>'
         );
       })
       .join('');
@@ -126,8 +147,8 @@ $('npop').addEventListener('click', function (e: MouseEvent) {
   if ((e.target as HTMLElement).closest('[data-pa]')) return;
   var d = (e.target as HTMLInputElement).closest('[data-goP]');
   if (d) {
-    go('project', d.getAttribute('data-goP'));
     $('npop').classList.remove('on');
+    openSample(d.getAttribute('data-goP')!, d.getAttribute('data-goS') || undefined);
   }
 });
 $('avBtn').onclick = function (e: MouseEvent) {
@@ -206,15 +227,9 @@ function drawHits() {
     : '<div class="none">Không tìm thấy kết quả.</div>';
 }
 function pickHit(h: { p: string; sid?: string }) {
-  grpExpandAll(h.p);
   $('sres').classList.remove('on');
   $('q').value = '';
-  go('project', h.p, h.sid ? 'work' : null);
-  const sid = h.sid;
-  if (sid)
-    setTimeout(function () {
-      showRow(sid);
-    }, 80);
+  openSample(h.p, h.sid);
 }
 $('sres').addEventListener('click', function (e: MouseEvent) {
   var b = (e.target as HTMLInputElement).closest('button');
@@ -240,6 +255,11 @@ $('q').addEventListener('keydown', function (this: HTMLInputElement, e: Keyboard
 });
 var gk = 0;
 addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && $('npop').classList.contains('on')) {
+    $('npop').classList.remove('on');
+    $('bell').focus();
+    return;
+  }
   if (
     e.key === 'Escape' &&
     $('toast').classList.contains('act') &&

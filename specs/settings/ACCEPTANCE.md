@@ -67,6 +67,7 @@ Mọi ca R1 phải đạt. Chỉ dùng cơ sở dữ liệu thử.
 | B19 | Cỡ chữ | Mức Vừa: vị trí và kích thước mọi phần tử giống bản cũ trên 15 màn hình, 1280 px và 375 px | đạt 2027-01-01 (so tự động) |
 | B20 | Cỡ chữ | Rất lớn: không có chữ bị cắt thêm, trang không rộng thêm, 1280 px và 375 px | đạt 2027-01-01 (đo tự động và xem ảnh) |
 | B21 | Cỡ chữ | Ảnh PNG của báo cáo giống từng byte ở bản cũ, mức Vừa và Rất lớn; cỡ chữ của bản xem trước không đổi ở mọi mức | đạt 2027-01-01; chưa mở hộp thoại in PDF |
+| B22 | Tiêu đề thẻ | Ba kiểu đổi tiêu đề thẻ ở Tổng quan, trang chính, Tính toán, Xuất báo cáo, Biểu đồ, Cài đặt; mặc định Dải nền; tiếng Anh đủ chữ; Dải nền ở 375 px và giao diện tối | đạt 2027-01-01 (bản chạy thử với người dùng giả, xem ảnh); chưa xem Vạch màu, Chữ in hoa ở điện thoại và giao diện tối |
 
 ## Chủ dự án kiểm tay
 

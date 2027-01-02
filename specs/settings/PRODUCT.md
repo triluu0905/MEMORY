@@ -29,6 +29,7 @@ Trong phạm vi:
 - Chọn sáng hoặc tối ngay trên trang. Nút trên thanh trên vẫn giữ.
 - Chọn nền trang: Kẻ ô (mặc định), Chấm hoặc Trơn (thêm 2026-12-28, chủ dự án yêu cầu trong chat). Lưu trong trình duyệt, áp dụng ngay, chỉ đổi vùng nội dung.
 - Nền tự đặt (chủ dự án yêu cầu trong chat 2026-12-28): lựa chọn thứ tư "Tự đặt" dùng mã nền. Xem mục "Mã nền" bên dưới.
+- Chọn kiểu tiêu đề thẻ (chủ dự án duyệt trong chat 2027-01-01): Dải nền (mặc định), Vạch màu, Chữ in hoa. Lưu trong trình duyệt, áp dụng ngay, cho mọi thẻ có tiêu đề. Không đổi nhãn nhóm trong hộp thoại, khung công thức ở Tính toán và báo cáo.
 - Chọn cỡ chữ (chủ dự án duyệt trong chat 2027-01-01): Nhỏ 90%, Vừa 100% (mặc định), Lớn 112%, Rất lớn 125%. Xem mục "Cỡ chữ" bên dưới.
 
 Ngoài phạm vi: xóa tài khoản, đổi thư điện tử, tùy chọn thông báo, danh sách thiết bị, ảnh đại diện, xác thực hai bước, thành viên và quyền, bố cục bảng, mẫu dán.
@@ -43,6 +44,7 @@ Không thêm, bớt hay đổi bảng và trường nào so với `Memory ERD`.
 | Lưu thông tin tài khoản | Tên đăng nhập, tên hiển thị, mã phòng lab, ngôn ngữ | Máy chủ |
 | Chọn sáng hoặc tối | Lựa chọn giao diện | Trình duyệt, không theo tài khoản |
 | Chọn nền trang | Lựa chọn nền và mã nền | Trình duyệt, không theo tài khoản |
+| Chọn kiểu tiêu đề thẻ | Một trong ba kiểu | Trình duyệt, không theo tài khoản |
 | Chọn cỡ chữ | Một trong bốn mức | Trình duyệt, không theo tài khoản |
 
 ## Cỡ chữ

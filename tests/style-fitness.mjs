@@ -206,7 +206,7 @@ test('button classes come from src/ui/button.ts', async () => {
 // Tabs, chips, cards, grips and menu rows are buttons with their own look. The list is closed: a new
 // screen reuses one of these or a helper above, and a new look is added here on purpose.
 const OWN_LOOK = new Set(
-  'an-card an-chip addc addp avbtn bell burger chip chipt cmu fbtn gdone gt history-close icn lnk nv out pbtn pchip pgrip pill pline rm rrow sdone set-sec setbtn sfgrip sidetog spc svr tcard tk-it tlh-n trow wsn wsnone zv'.split(
+  'an-card an-chip addc addp avbtn bell burger chip chipt cmu fbtn gdone gt history-close icn lnk nv out pa-note pbtn pchip pgrip pill pline rm rrow sdone set-sec setbtn sfgrip sidetog spc svr tcard tk-it tlh-n trow wsn wsnone zv'.split(
     ' ',
   ),
 );

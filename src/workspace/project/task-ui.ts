@@ -3,7 +3,7 @@ import { iconSvg } from '../../ui/icon';
 import { iptClass, taClass } from '../../ui/field';
 import { btnClass } from '../../ui/button';
 import { trialProgress } from '../../lib/trial-progress';
-import { paEditors, paOwners, paOwns } from '../../access/project-access-ui';
+import { paEditors, paMembers, paOwns } from '../../access/project-access-ui';
 import {
   STATE_LABEL,
   assigneesOf,
@@ -290,15 +290,26 @@ function purposeBlock(p: any) {
   );
 }
 function ownersBlock(p: any) {
-  var n = paOwners(p.id);
+  var n = paMembers(p.id);
   return (
     '<section class="card ovc tk-blk" aria-labelledby="ovh-owners">' +
-    cardHead({ title: 'Chủ dự án', tag: 'h2', id: 'ovh-owners' }) +
-    '<p class="tk-purpose' +
-    (n.length ? '' : ' mt') +
-    '">' +
-    (n.length ? esc(n.join(', ')) : 'Chưa có chủ') +
-    '</p></section>'
+    cardHead({ title: 'Thành viên dự án', tag: 'h2', id: 'ovh-owners' }) +
+    (n.length
+      ? '<ul class="tk-members">' +
+        n
+          .map(function (m) {
+            return (
+              '<li class="pa-mrow"><span class="pa-name" translate="no">' +
+              esc(m.name) +
+              '</span><small>' +
+              (m.role === 'owner' ? 'Chủ dự án' : 'Được sửa') +
+              '</small></li>'
+            );
+          })
+          .join('') +
+        '</ul>'
+      : '<p class="tk-purpose mt">Chưa có chủ</p>') +
+    '</section>'
   );
 }
 var taskFilterMine = false;

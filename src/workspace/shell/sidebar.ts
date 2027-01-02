@@ -22,7 +22,9 @@ function renderTree() {
       (on ? ' on' : '') +
       '" data-pid="' +
       esc(p.id) +
-      '" title="Nhấp đúp để đổi tên"><i class="dot' +
+      '"' +
+      (ed ? ' title="Nhấp đúp để đổi tên"' : '') +
+      '><i class="dot' +
       (p.status === 'done' ? ' done' : '') +
       '"></i><span class="nm">' +
       esc(p.name) +
@@ -98,13 +100,15 @@ $('tree').addEventListener('click', function (e: MouseEvent) {
   if (b) return;
   var n = (e.target as HTMLInputElement).closest('.tn');
   if (n && !(e.target as HTMLInputElement).closest('input')) {
-    go('project', n.dataset.pid);
+    // Opening the project already on screen would redraw the tree, and the double-click to rename
+    // would then land on a removed row.
+    if (!(route.v === 'project' && route.id === n.dataset.pid)) go('project', n.dataset.pid);
     closeSide();
   }
 });
 $('tree').addEventListener('dblclick', function (e: MouseEvent) {
   var n = (e.target as HTMLInputElement).closest('.tn');
-  if (n) startRename(n.dataset.pid, n);
+  if (n && paCanEdit(n.dataset.pid!)) startRename(n.dataset.pid, n);
 });
 
 /* ---------- project context menu (right-click, long-press, ⋯ button) ---------- */

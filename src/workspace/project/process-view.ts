@@ -1,5 +1,5 @@
 import { iconSvg } from '../../ui/icon';
-import { taClass } from '../../ui/field';
+import { noteClass } from '../../ui/field';
 import { btnClass, xClass } from '../../ui/button';
 import { stepFieldsButton } from '../dialogs/step-fields-button';
 import type { Project, TrialStep } from '../../lib/workspace-types';
@@ -99,10 +99,10 @@ function procPanel(p: Project) {
         iconSvg('sub') +
         'Mở tab Quy trình</button></div>') +
     '<div class="wsl">Ghi chú chung</div><textarea ' +
-    taClass('wsnote') +
+    noteClass('wsnote') +
     ' data-pnote="' +
     esc(pr.id) +
-    '" placeholder="Nguyên tắc chung, lưu ý an toàn, điều cần nhớ cho cả quy trình…" aria-label="Ghi chú chung của quy trình">' +
+    '" placeholder="Lưu ý an toàn, quy tắc…" title="Nguyên tắc chung, lưu ý an toàn, điều cần nhớ cho cả quy trình…" aria-label="Ghi chú chung của quy trình">' +
     esc(pr.note || '') +
     '</textarea>' +
     '<div class="wsrz" data-wsrz role="separator" aria-orientation="vertical" aria-label="Kéo để đổi độ rộng" tabindex="0"></div></aside>';

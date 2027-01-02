@@ -8,7 +8,7 @@ import { userText } from '../../lib/user-text';
 import { TPL } from '../calc/chart-engine';
 import { installProjectAccess } from '../../access/project-access-ui';
 import { toast } from './feedback';
-import { openDlg } from '../dialogs/dialogs';
+import { closeDlg, openDlg } from '../dialogs/dialogs';
 addEventListener('routechange', function () {
   closeHistory();
   parse();
@@ -61,6 +61,9 @@ installProjectAccess({
   toast: toast,
   openDlg: function (h) {
     openDlg(h);
+  },
+  closeDlg: function () {
+    closeDlg();
   },
   rerender: function () {
     render();
