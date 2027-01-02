@@ -1,7 +1,7 @@
 // CSV export and import of a lab's chemicals (specs/chemical-master R22, R23).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chemicalsCsv, readChemicalCsv, CSV_MAX_ROWS } from '../dist-server/src/lib/chemical-csv.js';
+import { chemicalsCsv, readChemicalCsv, splitSynonyms, CSV_MAX_ROWS } from '../dist-server/src/lib/chemical-csv.js';
 
 const head = 'Formula,English name,CAS,Other names';
 
@@ -27,4 +27,8 @@ test('a file that cannot be read says why', () => {
   assert.equal(readChemicalCsv('a,b\n1,2').reason, 'header');
   assert.equal(readChemicalCsv(head + '\nH2O,N\ufffdc').reason, 'encoding');
   assert.equal(readChemicalCsv(head + '\nH2O,Water'.repeat(CSV_MAX_ROWS + 1)).reason, 'too_many');
+});
+
+test('typed synonyms split on `;` only, so a name with a comma stays whole', () => {
+  assert.deepEqual(splitSynonyms(' 1,2-Dichloroethane ; EDC;; '), ['1,2-Dichloroethane', 'EDC']);
 });
