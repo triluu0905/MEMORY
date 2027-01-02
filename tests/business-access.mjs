@@ -99,6 +99,18 @@ test('workspace access rules', async () => {
     // Personal member and invitation endpoints do not apply to a business workspace.
     assert.equal((await call(`/api/workspaces/${lab.workspaceId}/members`, 'GET', undefined, admin.cookie)).status, 403);
 
+    // The sidebar list names projects of my own places only, and only those I made, own or follow.
+    await pool.query("INSERT INTO organization_slugs(slug,organization_id,kind) VALUES($1,$2,'current')", [`side-${lab.id.slice(0, 8)}`, lab.id]);
+    await pool.query(`INSERT INTO projects(workspace_id,id,parent_id,position,hash,data) VALUES($1,'seen',NULL,0,'h','{"name":"Seen"}'),($1,'unseen',NULL,1,'h','{"name":"Unseen"}')`, [lab.workspaceId]);
+    await pool.query("INSERT INTO project_follows(workspace_id,project_id,user_id) VALUES($1,'seen',$2)", [lab.workspaceId, viewer.id]);
+    const places = async (who) => (await call('/api/sidebar-projects', 'GET', undefined, who.cookie)).data.places;
+    const labOf = async (who) => (await places(who)).find((place) => place.id === lab.workspaceId);
+    assert.deepEqual((await labOf(viewer)).projects.map((p) => [p.name, p.edit]), [['Seen', false]]);
+    assert.deepEqual((await labOf(admin)).projects, []);
+    for (const who of [member, outsider, sysadmin, otherAdmin]) assert.equal(await labOf(who), undefined);
+    assert.equal((await call('/api/sidebar-projects')).status, 401);
+    await pool.query('DELETE FROM projects WHERE workspace_id=$1', [lab.workspaceId]);
+
     // A suspended business is read only, even for its admin.
     await pool.query("UPDATE organizations SET status='suspended' WHERE id=$1", [lab.id]);
     assert.equal((await call(url, 'GET', undefined, admin.cookie)).status, 200);

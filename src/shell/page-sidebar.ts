@@ -12,6 +12,8 @@ import { SIDEBAR_ACTION, type SidebarAction } from './sidebar-html';
 import { chooseProjectPlace } from './new-project';
 import { bindTree, showTreeMenu, type TreeHost } from './project-tree';
 import { treeRows, type TreeProject } from './tree-rows';
+import { loadPlaces, rememberFolds, withPlaces } from './place-groups';
+import { ownerSuffix, sharedOwner, type Place } from './place-groups-html';
 
 /** The shared sidebar on a page without the workspace screen: same rows, each one opens the workspace. Read only. */
 
@@ -28,6 +30,8 @@ const openWith = (action: SidebarAction) => {
 };
 
 let projects: TreeProject[] = [];
+let places: Place[] | null = null;
+let shown: (id: string) => boolean = () => true;
 let mayEdit: (id: string) => boolean = () => false;
 let opening: ReturnType<typeof setTimeout> | undefined;
 const treeHost: TreeHost = {
@@ -67,17 +71,23 @@ const archivedCount = (list: TreeProject[]): number =>
   list.reduce((n, p) => n + (p.archived ? 1 : archivedCount(p.children ?? [])), 0);
 
 function drawTree(visible: (id: string) => boolean): void {
+  shown = visible;
+  const owner = ownerSuffix(sharedOwner(places, base()));
   $('tree').innerHTML =
-    treeRows(projects, {
-      visible,
-      canEdit: mayEdit,
-      t: translateText,
-      name: (p) => {
-        // Names the app gave keep translating; typed names show as written.
-        const own = /^Dự án( mới( \d+)?)?$/.test(p.name) ? '' : ' translate="no"';
-        return `<span class="nm"${own}>${esc(own ? p.name : translateText(p.name))}</span>`;
-      },
-    }) +
+    withPlaces(
+      places,
+      base(),
+      treeRows(projects, {
+        visible,
+        canEdit: mayEdit,
+        t: translateText,
+        name: (p) => {
+          // Names the app gave keep translating; typed names show as written.
+          const own = /^Dự án( mới( \d+)?)?$/.test(p.name) ? '' : ' translate="no"';
+          return `<span class="nm"><span${own}>${esc(own ? p.name : translateText(p.name))}</span>${owner}</span>`;
+        },
+      }),
+    ) +
     '<button class="addp" data-act="addRoot">' +
     iconSvg('plus', { style: 'width:11.2px;height:11.2px' }) +
     `${translateText('Dự án mới')}</button>`;
@@ -139,6 +149,7 @@ export async function bindPageSidebar(): Promise<void> {
   const side = $('side');
   if (/\/members$/.test(location.pathname)) $('membersLink').classList.add('on');
   bindTree($('tree'), treeHost);
+  rememberFolds($('tree'));
   // The menu sits outside the sidebar; its items carry the action and the project.
   document.addEventListener('click', (event) => {
     const item = (event.target as HTMLElement).closest<HTMLElement>('.ctxmenu [data-act]');
@@ -188,6 +199,8 @@ export async function bindPageSidebar(): Promise<void> {
   });
   try {
     await loadProjects();
+    places = await loadPlaces();
+    drawTree(shown);
   } catch {
     /* the sidebar works without the project list */
   }
