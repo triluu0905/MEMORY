@@ -1706,5 +1706,9 @@
     "Chưa tham gia được": "Could not join",
     "Bạn đang là admin của lab khác, mà mỗi tài khoản chỉ làm admin một lab. Hãy xin link quyền Thành viên.": "You are already an admin of another lab, and an account can be admin of only one lab. Ask for a Member link.",
     "Đã sao chép link, hết hạn sau": "Link copied, expires in",
-  "Các phần của lab": "Lab sections"
+  "Các phần của lab": "Lab sections",
+  "Định dạng ngày": "Date format",
+  "Áp dụng cho mọi thành viên khi mở lab này.": "Applies to every member when they open this lab.",
+  "Đã lưu định dạng ngày.": "Date format saved.",
+  "Định dạng ngày không hợp lệ": "Invalid date format"
 }

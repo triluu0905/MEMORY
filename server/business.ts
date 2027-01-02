@@ -123,9 +123,17 @@ export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
     const workspaces = await orgs.workspacesFor(org.id, { id: account.id, isAdmin });
     const warning = planWarning(planState, now);
     return send(res, 200, {
-      id: org.id, name: org.name, slug: org.current_slug, status: org.status, role, workspaces,
+      id: org.id, name: org.name, slug: org.current_slug, status: org.status, role, workspaces, dateFormat: org.date_format,
       plan: { code: org.plan_code, expiresAt: org.plan_expires_at, active: isPlanActive(planState, now), warning: isAdmin ? warning : 'none', features: featureMap(planState, PAID_FEATURES, now) }
     }), true;
+  }
+
+  if (rest === '' && method === 'PATCH') {
+    if (!isAdmin) return forbidden(), true;
+    const dateFormat = String((await ctx.jsonBody(ctx.req)).dateFormat || '');
+    if (!['dd/mm/yyyy', 'mm/dd/yyyy', 'yyyy-mm-dd'].includes(dateFormat)) return send(res, 400, { error: 'Định dạng ngày không hợp lệ' }), true;
+    await orgs.setDateFormat(org.id, dateFormat);
+    return send(res, 200, { dateFormat }), true;
   }
 
   if (rest === '/members' && method === 'GET') {

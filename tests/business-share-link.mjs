@@ -75,6 +75,14 @@ test('business shared invite link flow', async () => {
     assert.equal((await pool.query('SELECT m.role FROM organization_members m WHERE m.user_id=$1', [owner.id])).rows[0].role, 'admin', 'existing role kept');
     assert.equal((await call(url, 'GET', undefined, guest.cookie)).status, 403, 'member cannot manage');
 
+    // Each lab chooses how its members see dates; only an admin changes it.
+    const org = `/api/orgs/${slug}`;
+    assert.equal((await call(org, 'GET', undefined, guest.cookie)).data.dateFormat, 'dd/mm/yyyy', 'default');
+    assert.equal((await call(org, 'PATCH', { dateFormat: 'mm/dd/yyyy' }, guest.cookie)).status, 403, 'member cannot change');
+    assert.equal((await call(org, 'PATCH', { dateFormat: 'd/m/y' }, owner.cookie)).status, 400);
+    assert.equal((await call(org, 'PATCH', { dateFormat: 'yyyy-mm-dd' }, owner.cookie)).status, 200);
+    assert.equal((await call(`/api/workspace?workspace=${only.id}`, 'GET', undefined, guest.cookie)).data.dateFormat, 'yyyy-mm-dd');
+
     // removing someone kills the link they may still hold
     assert.equal((await call(`/api/orgs/${slug}/members/${guest.id}`, 'DELETE', {}, owner.cookie)).status, 200);
     assert.equal((await accept(token, guest)).status, 404);

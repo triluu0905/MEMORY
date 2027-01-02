@@ -1,5 +1,5 @@
 import { bindCopy, copyButton } from '../ui/copy-button';
-import { showDate } from '../ui/date';
+import { DATE_FORMATS, dateFormat, setDateFormat, showDate } from '../ui/date';
 import { iconSvg } from '../ui/icon';
 import { btnClass } from '../ui/button';
 import { pageHead } from '../ui/page-head';
@@ -25,6 +25,7 @@ type Overview = {
   slug: string;
   status: string;
   role: 'admin' | 'member';
+  dateFormat: string;
   workspaces: Workspace[];
   plan: { code: string | null; expiresAt: string | null; active: boolean; warning: string };
 };
@@ -129,6 +130,7 @@ async function load(): Promise<void> {
     location.replace(`/${(org as unknown as { redirectTo: string }).redirectTo}`);
     return;
   }
+  setDateFormat(org.dateFormat);
   const admin = org.role === 'admin';
   const [members, invitations, slugRequests, shared] = admin
     ? await Promise.all([
@@ -168,7 +170,7 @@ async function load(): Promise<void> {
     ...(admin ? [tab('members', 'i-user', 'Thành viên', members!.members.length)] : []),
     tab('chemicals', 'i-flask', 'Hóa chất'),
     tab('catalog', 'i-rows', 'Danh mục'),
-    ...(admin ? [tab('address', 'i-gear', 'Địa chỉ')] : []),
+    ...(admin ? [tab('address', 'i-gear', 'Cài đặt')] : []),
   ]);
   const pane = (id: string, html: string) => html.replace('<section', `<section data-pane="${id}"`);
   main.innerHTML = `${head}<div class="ptabrow">${tabs}</div>
@@ -182,7 +184,7 @@ async function load(): Promise<void> {
       <h3>${t('Link mời chung')}</h3><p class="hint">${t('Ai có link và đã đăng nhập đều vào được, không cần email. Link hết hạn sau 7 ngày. Tạo link mới sẽ vô hiệu link cũ.')}</p><form id="share"><select ${selClass()} name="role" data-menu="1" aria-label="${t('Quyền')}"><option value="member">${t('Thành viên')}</option><option value="admin" ${shared!.link?.role === 'admin' ? 'selected' : ''}>${t('Admin')}</option></select><button ${btnClass(['pri'])}>${iconSvg('plus', { hidden: true })}${shared!.link ? t('Tạo link mới') : t('Tạo link')}</button>${shared!.link ? `<button ${btnClass()} type="button" id="share-revoke">${iconSvg('x', { hidden: true })}${t('Thu hồi')}</button>` : ''}</form><p class="hint" id="share-warn" ${shared!.link?.role === 'admin' ? '' : 'hidden'}>${t('Ai có link này đều thành admin: xóa được team và thành viên.')}</p><p id="share-result" role="status">${shared!.link ? `${t('Đang có link, quyền')} ${roleName(shared!.link.role)}, ${t('hết hạn')} ${date(shared!.link.expires_at)}. ${t('Link chỉ hiện lúc tạo, hãy tạo link mới nếu cần sao chép lại.')}` : ''}</p>
       <h3>${t('Mời qua email')}</h3><form id="invite"><input name="email" type="email" placeholder="email@lab.edu" required><select name="role" data-menu="1" aria-label="${t('Quyền')}"><option value="member">${t('Thành viên')}</option><option value="admin">${t('Admin')}</option></select><button ${btnClass(['pri'])}>${iconSvg('plus', { hidden: true })}${t('Tạo lời mời')}</button></form><p id="invite-result"></p>
       <ul>${invitations!.invitations.map((i) => `<li><span>${esc(i.email)} <span class="tag">${roleName(i.role)}</span> <small>${t('Hết hạn')} ${date(i.expires_at)}</small></span><button ${btnClass()} data-revoke="${i.id}">${iconSvg('x', { hidden: true })}${t('Thu hồi')}</button></li>`).join('')}</ul></section>
-      <section data-pane="address"><h2>${t('Đổi địa chỉ (slug)')}</h2>${openRequest ? `<p>${t('Yêu cầu đang xử lý')}: /${esc(openRequest.new_slug)} (${esc(openRequest.status)})</p>${openRequest.status === 'pending' ? `<button ${btnClass()} data-cancel="${openRequest.id}">${iconSvg('x', { hidden: true })}${t('Hủy yêu cầu')}</button>` : ''}` : `<form id="slug"><input name="slug" placeholder="slug-moi" required><button ${btnClass(['pri'])}>${iconSvg('check', { hidden: true })}${t('Gửi yêu cầu')}</button></form><p id="slug-msg"></p>`}
+      <section data-pane="address"><h2>${t('Cài đặt')}</h2><h3>${t('Định dạng ngày')}</h3><p class="hint">${t('Áp dụng cho mọi thành viên khi mở lab này.')}</p><form id="datefmt"><select ${selClass()} name="dateFormat" data-menu="1" aria-label="${t('Định dạng ngày')}">${DATE_FORMATS.map((f) => `<option value="${f}"${f === dateFormat() ? ' selected' : ''}>${f.toUpperCase()}</option>`).join('')}</select><button ${btnClass(['pri'])}>${iconSvg('check', { hidden: true })}${t('Lưu')}</button></form><h3>${t('Đổi địa chỉ (slug)')}</h3>${openRequest ? `<p>${t('Yêu cầu đang xử lý')}: /${esc(openRequest.new_slug)} (${esc(openRequest.status)})</p>${openRequest.status === 'pending' ? `<button ${btnClass()} data-cancel="${openRequest.id}">${iconSvg('x', { hidden: true })}${t('Hủy yêu cầu')}</button>` : ''}` : `<form id="slug"><input name="slug" placeholder="slug-moi" required><button ${btnClass(['pri'])}>${iconSvg('check', { hidden: true })}${t('Gửi yêu cầu')}</button></form><p id="slug-msg"></p>`}
       <small>${t('Quản trị hệ thống duyệt, sau đó địa chỉ mới áp dụng trong khoảng 1 giờ. Địa chỉ cũ chuyển hướng 30 ngày.')}</small></section>`
         : ''
     }`;
@@ -274,6 +276,11 @@ async function load(): Promise<void> {
     )
       return false;
     await request(`/orgs/${slug}/share-link`, { method: 'DELETE' });
+  });
+  form('#datefmt', async (d) => {
+    await request(`/orgs/${slug}`, json('PATCH', { dateFormat: d.get('dateFormat') }));
+    await load();
+    notice(main, t('Đã lưu định dạng ngày.'), false);
   });
   form('#slug', async (d) => {
     await request(`/orgs/${slug}/slug-change`, json('POST', { slug: d.get('slug') }));
