@@ -2,8 +2,9 @@
    discussion, conclusion, references. Tables are captioned above, figures below, both numbered as they come. */
 import { codeOf } from '../core/tree';
 import { esc, fdate, fmt, today } from '../core/util';
-import { appendix, chemRows, chemTable, nl, periodOf } from './report';
+import { chemRows, chemTable, nl, periodOf } from './report';
 import { head } from './report-header';
+import { stepAppendix } from './report-steps';
 import { mainTable } from './report-results';
 import {
   facts,
@@ -141,5 +142,5 @@ export function articleHTML(list: Project[]): string {
       refs.map((t: string) => '<li>' + esc(t) + '</li>').join('') +
       '</ol>';
   if (concl || refs.length) h += '</div>';
-  return h + appendix(list);
+  return h + stepAppendix(list);
 }

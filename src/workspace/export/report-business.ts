@@ -3,8 +3,9 @@ import { codeOf } from '../core/tree';
 import { esc, fdate, fmt, today } from '../core/util';
 import { reportHeadBlock } from '../../lib/lab-catalog';
 import { trialProgress } from '../../lib/trial-progress';
-import { appendix, chemRows, chemTable, nl, periodOf, signature } from './report';
+import { chemRows, chemTable, nl, periodOf, signature } from './report';
 import { head } from './report-header';
+import { stepAppendix } from './report-steps';
 import {
   dec,
   facts,
@@ -190,5 +191,5 @@ export function businessHTML(list: Project[]): string {
         .join('');
   if ((XO.concl || '').trim())
     h += '<h2>Nhận xét và kết luận</h2><div>' + nl(XO.concl.trim()) + '</div>';
-  return h + signature() + appendix(list);
+  return h + signature() + stepAppendix(list);
 }

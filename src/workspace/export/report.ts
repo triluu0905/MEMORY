@@ -538,7 +538,6 @@ export {
   xSyncPick,
   RP_CSS,
   vExport,
-  appendix,
   chemRows,
   chemTable,
   nl,
