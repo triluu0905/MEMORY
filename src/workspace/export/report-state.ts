@@ -22,7 +22,7 @@ var XO: any = {
   concl: '',
   abs: '',
   refs: '',
-  tpl: 'std',
+  tpl: 'art',
   author: '',
   ...Object.fromEntries(TEXTS.map((k) => [k, ''])),
   matimg: [] as string[],
@@ -129,7 +129,7 @@ function xLoad() {
   XO.refs = o.refs || '';
   TEXTS.forEach((k) => (XO[k] = typeof o[k] === 'string' ? o[k] : ''));
   XO.matimg = Array.isArray(o.matimg) ? o.matimg : [];
-  XO.tpl = o.tpl === 'art' ? 'art' : 'std';
+  XO.tpl = o.tpl === 'std' ? 'std' : 'art';
   XO.author = typeof o.author === 'string' ? o.author : S.user.name;
   XO.excluded = Array.isArray(o.excluded) ? o.excluded : [];
   XO.hide = Array.isArray(o.hide) ? o.hide : [];
