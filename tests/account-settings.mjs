@@ -7,7 +7,7 @@ import test from 'node:test';
 import pg from 'pg';
 import { testDatabaseUrl } from './helpers/test-database.mjs';
 
-// Settings page, server cases A1 to A14 (specs/settings/ACCEPTANCE.md). Disposable database only.
+// Settings page, server cases A1 to A18 (specs/settings/ACCEPTANCE.md). Disposable database only.
 const OLD = 'old-password-123456';
 const NEW = 'new-password-654321';
 
@@ -194,6 +194,46 @@ test('account settings on the server', async (t) => {
       assert.equal(cleared.data.user.name, `zz${suffix}`);
       await save(i, `zz${suffix}`, 'i');
       assert.equal((await save(j, `zz${suffix}`, 'j')).status, 409);
+    });
+
+    await t.test('A15 to A18: the device list and signing out one device', async () => {
+      const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+      const u = await register('dev');
+      const stranger = await register('stranger');
+      const login = await call({ ip: u.ip }, '/api/login', 'POST', { email: u.email, password: OLD }, { 'user-agent': CHROME });
+      const second = { ip: u.ip, cookie: login.cookie };
+      // A session from before the new columns, and one that ended.
+      await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '1 day'),($3,$2,now()-interval '1 minute')", [`old-${suffix}`, u.id, `gone-${suffix}`]);
+
+      const listed = await call(u, '/api/sessions');
+      assert.equal(listed.status, 200);
+      const list = listed.data.sessions;
+      assert.equal(list.length, 3, 'A15 own live sessions only');
+      assert.deepEqual(list.map(s => s.current), [true, false, false], 'A15 the device in use is first');
+      const chrome = list.find(s => s.device === 'Chrome, Windows');
+      assert.ok(chrome.createdAt && chrome.lastSeenAt);
+      assert.deepEqual([list[2].device, list[2].createdAt, list[2].lastSeenAt], ['', null, null], 'A15 an older session has no name');
+      for (const s of list) assert.deepEqual(Object.keys(s).sort(), ['createdAt', 'current', 'device', 'id', 'lastSeenAt'], 'A15 no token hash');
+      assert.equal((await call({ ip: u.ip }, '/api/sessions')).status, 401);
+
+      const end = (who, id, extra) => call(who, `/api/sessions/${id}`, 'DELETE', undefined, extra);
+      assert.equal((await end(stranger, chrome.id)).status, 404, 'A17 not with another account');
+      assert.equal((await end(u, chrome.id, { origin: 'https://evil.example' })).status, 403);
+      assert.equal((await end(u, list[0].id)).status, 400, 'A17 not the device in use');
+      assert.equal((await call(second, '/api/me')).status, 200);
+      assert.equal((await end(u, chrome.id)).status, 200);
+      assert.equal((await call(second, '/api/me')).status, 401, 'A16 that device is out');
+      assert.equal((await call(u, '/api/me')).status, 200, 'A16 this one stays');
+      assert.equal((await end(u, chrome.id)).status, 404, 'A17 already out');
+      assert.equal((await call(u, '/api/sessions')).data.sessions.length, 2);
+
+      const seen = async () => (await pool.query('SELECT last_seen_at FROM sessions WHERE id=$1', [list[0].id])).rows[0].last_seen_at.getTime();
+      const first = await seen();
+      await call(u, '/api/me');
+      assert.equal(await seen(), first, 'A18 no write within 10 minutes');
+      await pool.query("UPDATE sessions SET last_seen_at=now()-interval '11 minutes' WHERE id=$1", [list[0].id]);
+      await call(u, '/api/me');
+      assert.ok(await seen() >= first, 'A18 refreshed after 10 minutes');
     });
 
     await t.test('A14: a lab member exports only their own projects', async () => {

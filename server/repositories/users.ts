@@ -13,6 +13,9 @@ export type UserRow = Account & { password_salt: string; password_hash: string; 
 type NewUser = { id: string; email: string; username: string | null; name: string; salt: string; hash: string; algo: string };
 export type VerificationIssue = 'created' | 'too_soon' | 'already_verified';
 
+/** One signed-in device. `createdAt` and `lastSeenAt` are null for a session from before they were recorded. */
+export type SessionRow = { id: string; device: string; createdAt: string | null; lastSeenAt: string | null; current: boolean };
+
 /** Accounts, sessions and password-reset tokens. */
 export interface UserRepository {
   findByEmail(email: string): Promise<UserRow | null>;
@@ -20,7 +23,11 @@ export interface UserRepository {
   create(user: NewUser): Promise<'created' | 'duplicate' | 'duplicate_username'>;
   updateProfile(id: string, name: string, lab: string, language: 'vi' | 'en', username?: string | null): Promise<Account | 'duplicate_username'>;
   bySession(tokenHash: string): Promise<Account | null>;
-  createSession(tokenHash: string, userId: string, ageSeconds: number): Promise<void>;
+  createSession(tokenHash: string, userId: string, ageSeconds: number, device: string): Promise<void>;
+  /** The account's live sessions: the one in use first, then the most recently used. */
+  listSessions(userId: string, currentHash: string): Promise<SessionRow[]>;
+  /** Ends one session of this account. False when it is not there or belongs to someone else. */
+  deleteSessionById(userId: string, id: string): Promise<boolean>;
   deleteSession(tokenHash: string): Promise<void>;
   deleteAllSessions(userId: string): Promise<void>;
   /** Replaces the user's reset token and queues the mail in one transaction. `link` is the full reset URL. `limited` when the account already got its share of reset mail this hour: nothing changes. */
@@ -68,12 +75,23 @@ export class PgUserRepository implements UserRepository {
     } catch (error) { if (isUnique(error)) return 'duplicate_username'; throw error; }
   }
   async bySession(tokenHash: string): Promise<Account | null> {
-    const { rows } = await this.pool.query<Account>('SELECT u.id, u.email, u.username, u.name, u.lab, u.language, (u.email_verified_at IS NOT NULL) AS "emailVerified" FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()', [tokenHash]);
-    return rows[0] ?? null;
+    const { rows } = await this.pool.query<Account & { stale: boolean }>('SELECT u.id, u.email, u.username, u.name, u.lab, u.language, (u.email_verified_at IS NOT NULL) AS "emailVerified", (s.last_seen_at IS NULL OR s.last_seen_at<now()-interval \'10 minutes\') AS stale FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()', [tokenHash]);
+    if (!rows[0]) return null;
+    const { stale, ...account } = rows[0];
+    // At most one write per 10 minutes and session, so a busy page does not write on every request.
+    if (stale) await this.pool.query('UPDATE sessions SET last_seen_at=now() WHERE token_hash=$1', [tokenHash]);
+    return account;
   }
-  async createSession(tokenHash: string, userId: string, ageSeconds: number): Promise<void> {
+  async createSession(tokenHash: string, userId: string, ageSeconds: number, device: string): Promise<void> {
     await this.pool.query('DELETE FROM sessions WHERE expires_at < now()');
-    await this.pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+($3 * interval '1 second'))", [tokenHash, userId, ageSeconds]);
+    await this.pool.query("INSERT INTO sessions(token_hash,user_id,expires_at,device,created_at,last_seen_at) VALUES($1,$2,now()+($3 * interval '1 second'),$4,now(),now())", [tokenHash, userId, ageSeconds, device]);
+  }
+  async listSessions(userId: string, currentHash: string): Promise<SessionRow[]> {
+    const { rows } = await this.pool.query<SessionRow>('SELECT id, device, created_at AS "createdAt", last_seen_at AS "lastSeenAt", (token_hash=$2) AS current FROM sessions WHERE user_id=$1 AND expires_at>now() ORDER BY current DESC, last_seen_at DESC NULLS LAST, id', [userId, currentHash]);
+    return rows;
+  }
+  async deleteSessionById(userId: string, id: string): Promise<boolean> {
+    return (await this.pool.query('DELETE FROM sessions WHERE user_id=$1 AND id=$2', [userId, id])).rowCount === 1;
   }
   async deleteAllSessions(userId: string): Promise<void> { await this.pool.query('DELETE FROM sessions WHERE user_id=$1', [userId]); }
   async deleteSession(tokenHash: string): Promise<void> { await this.pool.query('DELETE FROM sessions WHERE token_hash=$1', [tokenHash]); }

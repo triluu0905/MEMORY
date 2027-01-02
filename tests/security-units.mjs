@@ -104,3 +104,20 @@ test('N37 an unknown account does the same hash work and fails', async () => {
   assert.deepEqual(unknown.result, { ok: false, rehash: false });
   assert.ok(unknown.ms > wrong.ms / 3, `unknown ${unknown.ms}ms vs wrong ${wrong.ms}ms: unknown must not skip the hash`);
 });
+
+test('the device list names browser and system, and nothing else', async () => {
+  const { deviceName } = await import('../dist-server/server/device.js');
+  const web = (os, rest) => `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) ${rest}`;
+  const cases = [
+    [web('Windows NT 10.0; Win64; x64', 'Chrome/131.0.0.0 Safari/537.36'), 'Chrome, Windows'],
+    [web('Windows NT 10.0; Win64; x64', 'Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0'), 'Edge, Windows'],
+    [web('Macintosh; Intel Mac OS X 10_15_7', 'Version/18.1 Safari/605.1.15'), 'Safari, macOS'],
+    [web('iPhone; CPU iPhone OS 18_1 like Mac OS X', 'Version/18.1 Mobile/15E148 Safari/604.1'), 'Safari, iPhone'],
+    [web('iPhone; CPU iPhone OS 18_1 like Mac OS X', 'CriOS/131.0 Mobile/15E148 Safari/604.1'), 'Chrome, iPhone'],
+    [web('Linux; Android 14; SM-S911B', 'SamsungBrowser/26.0 Chrome/122.0 Mobile Safari/537.36'), 'Samsung Internet, Android'],
+    ['Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0', 'Firefox, Linux'],
+    ['<img src=x onerror=alert(1)>', ''],
+    [undefined, ''],
+  ];
+  for (const [agent, name] of cases) assert.equal(deviceName(agent), name, String(agent));
+});

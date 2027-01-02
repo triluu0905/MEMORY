@@ -2,7 +2,7 @@ import { USERNAME_RE } from '../patterns.js';
 import { cookies, jsonBody, send } from '../http.js';
 import { hash, hashPassword, validPassword, verifyPassword } from '../security.js';
 import { emailVerificationRequired, tableLayout } from '../config.js';
-import { route, type AccountCtx, type Route } from './route.js';
+import { route, UUID, type AccountCtx, type Route } from './route.js';
 
 const me = async ({ res, account }: AccountCtx): Promise<void> => send(res, 200, { user: emailVerificationRequired ? account : { ...account, emailVerificationRequired: false }, features: { tableLayout } });
 
@@ -18,6 +18,21 @@ async function logoutAll({ res, deps, account }: AccountCtx): Promise<void> {
   await deps.repos.projects.closeBatchesFor(account.id);
   await deps.repos.users.deleteAllSessions(account.id);
   return send(res, 200, { ok: true }, { 'set-cookie': 'memory_session=; HttpOnly; SameSite=Lax; Path=/api; Max-Age=0' });
+}
+
+/** The devices signed in to this account. The token hash stays on the server. */
+async function sessions({ req, res, deps, account }: AccountCtx): Promise<void> {
+  return send(res, 200, { sessions: await deps.repos.users.listSessions(account.id, hash(cookies(req).memory_session!)) });
+}
+
+/** Sign out one other device. The device in use signs out with /api/logout, which also clears its cookie. */
+async function endSession({ req, res, deps, account }: AccountCtx, m: RegExpMatchArray): Promise<void> {
+  const list = await deps.repos.users.listSessions(account.id, hash(cookies(req).memory_session!));
+  const id = m[1]!.toLowerCase();
+  if (list.some(s => s.current && s.id === id)) return send(res, 400, { error: 'Đây là thiết bị bạn đang dùng. Hãy dùng nút Đăng xuất.' });
+  // Already gone is what the person wanted, but say so: the page then reloads its list.
+  if (!(await deps.repos.users.deleteSessionById(account.id, id))) return send(res, 404, { error: 'Thiết bị này đã đăng xuất.' });
+  return send(res, 200, { ok: true });
 }
 
 async function updateMe({ req, res, deps, account }: AccountCtx): Promise<void> {
@@ -57,6 +72,8 @@ export const accountRoutes: Route<AccountCtx>[] = [
   route('GET', '/api/me', me),
   route('POST', '/api/logout', logout),
   route('POST', '/api/logout-all', logoutAll),
+  route('GET', '/api/sessions', sessions),
+  route('DELETE', `/api/sessions/(${UUID})`, endSession),
   route('POST', '/api/change-password', changePassword),
   route('PATCH', '/api/me', updateMe)
 ];

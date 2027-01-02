@@ -1,5 +1,14 @@
 import { ApiError, json, request, type Account, type Features } from './api';
 
+/** A signed-in device. Times are null for a device that signed in before they were recorded. */
+export type Device = {
+  id: string;
+  device: string;
+  createdAt: string | null;
+  lastSeenAt: string | null;
+  current: boolean;
+};
+
 let current: Account | null = null;
 /** Switches the server turned on. Read with the session; everything is off until then. */
 let features: Features = { tableLayout: false };
@@ -72,6 +81,12 @@ export const auth = {
   },
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     await request('/change-password', json('POST', { currentPassword, newPassword }));
+  },
+  async devices(): Promise<Device[]> {
+    return (await request<{ sessions: Device[] }>('/sessions')).sessions;
+  },
+  async endDevice(id: string): Promise<void> {
+    await request(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
   async logout(): Promise<void> {
     await request('/logout', { method: 'POST' });
