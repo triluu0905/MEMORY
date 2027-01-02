@@ -44,7 +44,7 @@ let query = '';
 async function load(): Promise<void> {
   const user = await auth.restore();
   if (!user) {
-    location.replace('login.html?next=/admin.html');
+    location.replace('/login?next=/admin');
     return;
   }
   setLanguage(user.language);

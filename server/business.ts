@@ -263,7 +263,7 @@ export async function handleBusiness(ctx: BusinessContext): Promise<boolean> {
     try {
       const requestId = await orgs.requestSlugChange({
         org: { id: org.id, name: org.name, currentSlug: org.current_slug }, actor: { id: account.id, name: account.name },
-        newSlug: check.slug, link: `${ctx.appOrigin}/admin.html`
+        newSlug: check.slug, link: `${ctx.appOrigin}/admin`
       });
       return send(res, 201, { id: requestId, newSlug: check.slug, status: 'pending' }), true;
     } catch (error) {

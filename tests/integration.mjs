@@ -128,6 +128,11 @@ test('HTTP API persists and isolates user data', async () => {
       assert.match(csp, /frame-ancestors 'none'/, page);
       assert.equal(r.headers.get('x-content-type-options'), 'nosniff', page);
     }
+    // Old .html addresses (saved links, links in sent mail) move to the clean one and keep the query.
+    const old = await fetch(`${base}/verify-email.html?token=a`, { redirect: 'manual' });
+    assert.equal(old.status, 301);
+    assert.equal(old.headers.get('location'), '/verify-email?token=a');
+    for (const page of ['/', '/login', '/signup', '/app', '/privacy', '/error']) assert.equal((await fetch(base + page)).status, 200, page);
     const loginHtml = await (await fetch(`${base}/login.html`)).text();
     assert.doesNotMatch(loginHtml, /<script>/);
     assert.equal((await call('/api/workspace', 'GET', undefined, a.cookie)).data.data.projects[0].name, 'Renamed');

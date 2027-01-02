@@ -1,7 +1,7 @@
 /** Search engine rules in one place. Pure functions, so tests need no server. */
 
 /** Pages a search engine may list. Everything else is private or has no value in search results. */
-export const INDEXABLE_PATHS: ReadonlySet<string> = new Set(['/', '/index.html', '/signup.html']);
+export const INDEXABLE_PATHS: ReadonlySet<string> = new Set(['/', '/signup']);
 
 export function isIndexable(pathname: string): boolean {
   return INDEXABLE_PATHS.has(pathname);
@@ -9,11 +9,11 @@ export function isIndexable(pathname: string): boolean {
 
 /** Crawlers may read public pages only. `/api/` and the account and workspace routes stay closed. */
 export function robotsTxt(origin: string): string {
-  return ['User-agent: *', 'Allow: /$', 'Allow: /signup.html', 'Disallow: /api/', 'Disallow: /', '', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
+  return ['User-agent: *', 'Allow: /$', 'Allow: /signup', 'Disallow: /api/', 'Disallow: /', '', `Sitemap: ${origin}/sitemap.xml`, ''].join('\n');
 }
 
 export function sitemapXml(origin: string): string {
-  const urls = [`${origin}/`, `${origin}/signup.html`];
+  const urls = [`${origin}/`, `${origin}/signup`];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(url => `  <url><loc>${url}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
 

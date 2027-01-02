@@ -67,7 +67,7 @@ function showInviteCard(info: InviteInfo | null): Promise<'join' | 'declined' | 
           .logout()
           .then(() =>
             location.replace(
-              `/login.html?next=${encodeURIComponent(location.pathname + location.search)}`,
+              `/login?next=${encodeURIComponent(location.pathname + location.search)}`,
             ),
           );
       });
@@ -97,9 +97,7 @@ async function boot(): Promise<void> {
     mountAppShell(document.getElementById('shell')!);
     const user = await auth.restore();
     if (!user) {
-      location.replace(
-        `/login.html?next=${encodeURIComponent(location.pathname + location.search)}`,
-      );
+      location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
       return;
     }
     setLanguage(user.language);
@@ -109,7 +107,7 @@ async function boot(): Promise<void> {
     const located = await workspaceIdFromLocation();
     if (located.redirected) return;
     // The bare old address /app.html is the signed-in user's own workspace: show /me, keeping an old #/view.
-    if (location.pathname === '/app.html' && !invite && !params.has('workspace'))
+    if (location.pathname === '/app' && !invite && !params.has('workspace'))
       history.replaceState(null, '', '/me' + legacyViewSuffix());
     let workspaceId = located.id;
     if (invite) {

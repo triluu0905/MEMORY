@@ -47,7 +47,7 @@ const treeHost: TreeHost = {
 /** Leave for the sign-in page only when the session is really over; otherwise say so and stay. */
 async function logout(): Promise<void> {
   if (await signedOut(() => auth.logout())) {
-    location.href = '/login.html?out=1';
+    location.href = '/login?out=1';
     return;
   }
   // On a phone the open sidebar would cover the message.
@@ -137,7 +137,7 @@ async function loadProjects(): Promise<void> {
 
 export async function bindPageSidebar(): Promise<void> {
   const side = $('side');
-  if (/\/members(\.html)?$/.test(location.pathname)) $('membersLink').classList.add('on');
+  if (/\/members$/.test(location.pathname)) $('membersLink').classList.add('on');
   bindTree($('tree'), treeHost);
   // The menu sits outside the sidebar; its items carry the action and the project.
   document.addEventListener('click', (event) => {

@@ -1,10 +1,10 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
-import { pageForPath } from './server/slug';
+import { canonicalPath, pageForPath } from './server/slug';
 
 export default defineConfig({
   root: import.meta.dirname,
-  plugins: [{ name: 'readable-paths', configureServer: server => { server.middlewares.use((req, _res, next) => { const url = new URL(req.url ?? '/', 'http://x'); const page = pageForPath(url.pathname); if (page) req.url = page + url.search; next(); }); } }],
+  plugins: [{ name: 'readable-paths', configureServer: server => { server.middlewares.use((req, res, next) => { const url = new URL(req.url ?? '/', 'http://x'); const moved = canonicalPath(url.pathname); if (moved) { res.writeHead(301, { location: moved + url.search }); res.end(); return; } const page = pageForPath(url.pathname); if (page) req.url = page + url.search; next(); }); } }],
   // changeOrigin false keeps Host at 127.0.0.1:5173, so it matches Origin; server.ts refuses writes when they differ.
   server: { port: 5173, strictPort: true, proxy: { '/api': { target: 'http://127.0.0.1:3000', changeOrigin: false } } },
   build: {

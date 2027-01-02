@@ -62,7 +62,7 @@ async function changePassword({ req, res, deps, account }: AccountCtx): Promise<
   if (!validPassword(next)) return send(res, 400, { error: 'Mật khẩu phải có từ 12 đến 256 ký tự.' });
   if (next === current) return send(res, 400, { error: 'Mật khẩu mới phải khác mật khẩu hiện tại.' });
   const token = cookies(req).memory_session!;
-  const changed = await deps.repos.users.changePassword(account.id, stored.password_hash, await hashPassword(next), hash(token), `${deps.appOrigin}/forgot-password.html`);
+  const changed = await deps.repos.users.changePassword(account.id, stored.password_hash, await hashPassword(next), hash(token), `${deps.appOrigin}/forgot-password`);
   if (!changed) return send(res, 409, { error: 'Mật khẩu vừa được đổi ở nơi khác. Hãy thử lại.' });
   deps.kickMail();
   return send(res, 200, { ok: true });

@@ -34,7 +34,7 @@ register('logout', () => {
     }
     try {
       await window.MemoryAuth.logout();
-      location.href = '/login.html?out=1';
+      location.href = '/login?out=1';
     } catch (error) {
       toast('Không đăng xuất được. Hãy thử lại.');
     }

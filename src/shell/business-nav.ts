@@ -1,3 +1,4 @@
+import { isPageSegment } from '../../server/slug.js';
 import { translateText } from '../lib/i18n';
 import { businessWorkspacePath, legacyViewSuffix, workspaceBase } from '../lib/urls';
 
@@ -42,7 +43,9 @@ export async function renderBusinessNav(
         pointViews(target);
       }
     }
-    const here = location.pathname.endsWith('.html') ? location.pathname : workspaceBase();
+    const here = isPageSegment(location.pathname.split('/')[1] ?? '')
+      ? location.pathname
+      : workspaceBase();
     const make = (href: string, text: string) => {
       const a = document.createElement('a');
       a.className = href === here ? 'nv on' : 'nv';
@@ -69,7 +72,7 @@ export async function renderBusinessNav(
       link.style.flex = '1';
       const plus = document.createElement('a');
       plus.className = 'nv';
-      plus.href = '/create-business.html';
+      plus.href = '/create-business';
       plus.title = create;
       plus.setAttribute('aria-label', create);
       plus.style.cssText = 'flex:none;width:44px;justify-content:center;text-decoration:none';
@@ -77,7 +80,7 @@ export async function renderBusinessNav(
       row.append(link, plus);
       host.append(row);
     });
-    if (!others.length) host.append(make('/create-business.html', create));
+    if (!others.length) host.append(make('/create-business', create));
   } catch {
     /* the sidebar works without business links */
   }

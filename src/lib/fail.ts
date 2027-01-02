@@ -6,6 +6,6 @@ export function fail(error: unknown): void {
   console.error(error);
   const status = error instanceof ApiError ? error.status : 500;
   const from = location.pathname + location.search;
-  if (location.pathname.endsWith('/error.html')) return;
+  if (location.pathname === '/error') return;
   location.replace(failureUrl(status, from));
 }

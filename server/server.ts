@@ -28,7 +28,7 @@ import { match, type AccountCtx, type Deps, type Route } from './routes/route.js
 import { projectAccessRoutes } from './routes/project-access.js';
 import { workspaceRoutes } from './routes/workspace.js';
 import { hash } from './security.js';
-import { pageForPath } from './slug.js';
+import { canonicalPath, pageForPath } from './slug.js';
 import { isIndexable, robotsTxt, sitemapXml, withOrigin } from './seo.js';
 import { rowsState, runSplit } from './split-projects.js';
 import { backfillWorkspaceSlugs } from './workspace-slug.js';
@@ -90,6 +90,11 @@ function textFile(res: ServerResponse, type: string, body: string): void {
 async function staticFile(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
   if (url.pathname === '/robots.txt') return textFile(res, 'text/plain', robotsTxt(appOrigin));
   if (url.pathname === '/sitemap.xml') return textFile(res, 'application/xml', sitemapXml(appOrigin));
+  const moved = canonicalPath(url.pathname);
+  if (moved) {
+    res.writeHead(301, { location: moved + url.search, 'cache-control': 'no-store' });
+    return void res.end();
+  }
   let name = url.pathname === '/' ? '/index.html' : url.pathname;
   // /<biz> opens the business page, /<biz>/<workspace> and /me the app, /me/members the members page. The API decides if it exists.
   name = pageForPath(name) ?? name;

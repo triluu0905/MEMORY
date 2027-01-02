@@ -1,3 +1,4 @@
+import { isPageSegment } from '../../../server/slug.js';
 /* ---------- routing ----------
  * The view lives in the path after the workspace base: /me/projects/<id>-<name>/experiments, /<biz>/<ws>/calc/bal, /w/<uuid>/chart.
  * A project segment is its id, a dash, and its name without accents. Only the id finds the project, so a rename never breaks a link;
@@ -53,7 +54,7 @@ function idFrom(v: string, seg: string) {
 /** Workspace address the views hang under: /me, /w/<uuid>, /<biz>/<ws>, or the old /app.html. */
 function base() {
   var parts = location.pathname.split('/').filter(Boolean);
-  if (!parts.length || /\.html$/.test(parts[0])) return '/' + (parts[0] || 'app.html');
+  if (!parts.length || isPageSegment(parts[0])) return '/' + (parts[0] || 'app');
   return '/' + parts.slice(0, parts[0] === 'me' ? 1 : 2).join('/');
 }
 function viewParts() {
@@ -78,7 +79,7 @@ function href(v: string, id: string | null = null, tab: string | null = null) {
 }
 /** Still on an old /app.html?workspace= address that the page has not replaced yet. Views stay in the hash there. */
 function legacy() {
-  return /\.html$/.test(base());
+  return isPageSegment(base().slice(1));
 }
 function fire() {
   dispatchEvent(new Event('routechange'));

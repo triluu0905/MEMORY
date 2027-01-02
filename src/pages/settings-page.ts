@@ -89,7 +89,7 @@ ${panel(
 </div>
 </div>`;
 
-const toLogin = () => location.replace(`/login.html?next=${encodeURIComponent(location.pathname)}`);
+const toLogin = () => location.replace(`/login?next=${encodeURIComponent(location.pathname)}`);
 
 export async function startSettingsPage(): Promise<void> {
   const main = document.querySelector<HTMLElement>('main')!;
@@ -322,7 +322,7 @@ function render(main: HTMLElement, account: Account): void {
       try {
         await auth.logoutAll();
         leaving = true;
-        location.href = '/login.html?out=1';
+        location.href = '/login?out=1';
       } catch (error) {
         notice(main, translateText(reason(error)), true);
       }

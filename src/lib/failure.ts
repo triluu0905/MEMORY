@@ -29,5 +29,5 @@ export function safeReturn(value: string | null): string {
 }
 
 export function failureUrl(status: number, from: string): string {
-  return `/error.html?code=${encodeURIComponent(String(status))}&from=${encodeURIComponent(from)}`;
+  return `/error?code=${encodeURIComponent(String(status))}&from=${encodeURIComponent(from)}`;
 }

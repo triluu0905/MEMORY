@@ -22,7 +22,7 @@ export async function startSession(req: IncomingMessage, res: ServerResponse, de
 /** Issue a fresh token and queue the mail with it. The sweeper retries failures, so sign-up and resend do not depend on SMTP being up. */
 async function issueAndSendVerification(deps: Deps, userId: string, minIntervalSeconds: number): Promise<'created' | 'too_soon' | 'already_verified'> {
   const token = randomBytes(32).toString('base64url');
-  const link = `${deps.appOrigin}/verify-email.html?token=${encodeURIComponent(token)}`;
+  const link = `${deps.appOrigin}/verify-email?token=${encodeURIComponent(token)}`;
   const issued = await deps.repos.users.issueVerification(userId, hash(token), verifyTtlSeconds, minIntervalSeconds, link);
   if (issued === 'created') deps.kickMail();
   return issued;
@@ -90,7 +90,7 @@ async function forgotPassword({ req, res, deps }: PublicCtx): Promise<void> {
     const account = await deps.repos.users.findByEmail(email);
     if (account) {
       const token = randomBytes(32).toString('base64url');
-      const link = `${deps.appOrigin}/reset-password.html?token=${encodeURIComponent(token)}`;
+      const link = `${deps.appOrigin}/reset-password?token=${encodeURIComponent(token)}`;
       // Over the per-account limit the answer stays the same, so the limit does not reveal which addresses exist.
       if (await deps.repos.users.replaceResetToken(account.id, hash(token), resetTtlSeconds, link) === 'queued') deps.kickMail();
     }

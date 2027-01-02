@@ -4,7 +4,7 @@ import { auth } from '../lib/auth';
 import { initPasswordToggle } from '../lib/pw-toggle';
 import { ApiError } from '../lib/api';
 
-keepNext(document.querySelectorAll<HTMLAnchorElement>('a[href="signup.html"]'));
+keepNext(document.querySelectorAll<HTMLAnchorElement>('a[href="/signup"]'));
 
 const field = (id: string) => document.getElementById(id) as HTMLInputElement;
 const message = (value: string) => {
@@ -19,7 +19,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-soc]').forEach((button) => {
   button.title = 'Chưa hỗ trợ';
 });
 document.getElementById('useDemo')?.remove();
-document.getElementById('fg')?.setAttribute('href', 'forgot-password.html');
+document.getElementById('fg')?.setAttribute('href', '/forgot-password');
 if (new URLSearchParams(location.search).has('reset'))
   message('Mật khẩu đã được đặt lại. Hãy đăng nhập bằng mật khẩu mới.');
 if (new URLSearchParams(location.search).has('out')) message('Bạn đã đăng xuất.');
